@@ -20,7 +20,7 @@
    "users": [
     "in"
    ],
-   "action": "A closed restaurant",
+   "action": "A closed restaurant; from 'Use my current location', a pickup-only one (R47: 5 runs)",
    "expected": "Banner, no adds",
    "verify": "UI",
    "run": "maestro: apps/customer/.maestro/r36-pickup-closed.yaml",
@@ -46,11 +46,11 @@
     "us",
     "in"
    ],
-   "action": "A dish served only at other hours, spice Medium",
-   "expected": "'Served … – …', no Add; '🌶🌶 Medium'",
-   "verify": "UI vs the menu API",
-   "run": "maestro: apps/customer/.maestro/r43-propagation-{user}.yaml",
-   "maestro": "r43-propagation-{user}"
+   "action": "A dish served only at other hours next to an all-day one; then its hours become the hour around now",
+   "expected": "Outside its hours it isn't shown; inside them it shows with Add (within 60 s, measured)",
+   "verify": "UI vs GET /restaurants/{id}/menu; the website page (scripts/r43_customer.js)",
+   "run": "maestro: apps/customer/.maestro/r47-dish-hours-{user}.yaml",
+   "maestro": "r47-dish-hours-{user}"
   },
   {
    "id": "category-gone",

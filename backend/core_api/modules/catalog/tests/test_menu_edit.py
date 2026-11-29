@@ -56,6 +56,28 @@ def test_a_dish_follows_its_own_and_its_categorys_schedule() -> None:
     assert edit.schedule_of(own, breakfast) == {"from": "09:00", "until": "10:00"}  # type: ignore[arg-type]
 
 
+def test_what_a_customer_sees_now() -> None:
+    """R47: menu and search list a dish only when it's live, inside its own hours and its shown category's (sold out:
+    still listed, as "Sold out")."""
+    def dish(**k: object) -> SimpleNamespace:
+        return SimpleNamespace(**{"deleted_at": None, "is_available": True, "available_from": None, "available_until": None, **k})
+
+    def cat(**k: object) -> SimpleNamespace:
+        return SimpleNamespace(**{"is_active": True, "available_from": None, "available_until": None, **k})
+
+    eight, noon = time(8), time(12)
+    assert edit.listed_now(dish(), None, eight) and edit.listed_now(dish(), cat(), eight)  # type: ignore[arg-type]
+    timed = dish(available_from=time(7), available_until=time(11))
+    assert edit.listed_now(timed, None, eight) and not edit.listed_now(timed, None, noon)  # type: ignore[arg-type]
+    brunch = cat(available_from=time(7), available_until=time(11))
+    assert edit.listed_now(dish(), brunch, eight) and not edit.listed_now(dish(), brunch, noon)  # type: ignore[arg-type]
+    assert not edit.listed_now(dish(), cat(is_active=False), eight)  # type: ignore[arg-type]
+    assert not edit.listed_now(dish(is_available=False), None, eight)  # type: ignore[arg-type]
+    assert not edit.listed_now(dish(deleted_at=datetime(2026, 11, 28)), None, eight)  # type: ignore[arg-type]
+    assert not edit.listed_now(dish(available_from=time(22), available_until=time(2)), None, noon)  # type: ignore[arg-type]
+    assert edit.listed_now(dish(available_from=time(22), available_until=time(2)), None, time(1))  # type: ignore[arg-type]
+
+
 def test_seconds_to_the_next_schedule_edge() -> None:
     local = datetime(2026, 11, 25, 10, 30)
     assert edit.seconds_to_next_edge([(time(7), time(11))], local) == 30 * 60

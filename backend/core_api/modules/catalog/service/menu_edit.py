@@ -94,6 +94,13 @@ def served_now(item: MenuItem, category: MenuCategory | None, local: datetime) -
         category is None or in_window(category.available_from, category.available_until, t))
 
 
+def listed_now(item: MenuItem, category: MenuCategory | None, t: time) -> bool:
+    """R47: a customer sees the dish now (menu and search): not deleted or hidden, inside its own hours,
+    and its category (if any) shown and inside its hours. A sold-out dish is still listed, as "Sold out"."""
+    return (item.deleted_at is None and item.is_available and in_window(item.available_from, item.available_until, t)
+            and (category is None or (category.is_active and in_window(category.available_from, category.available_until, t))))
+
+
 def schedule_of(item: MenuItem, category: MenuCategory | None) -> dict | None:
     """The window that limits the dish (its own first, else its category's), as "HH:MM"."""
     for src in (item, category):

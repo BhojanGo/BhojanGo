@@ -4566,6 +4566,11 @@
           "restaurant_slug": {
             "title": "Restaurant Slug",
             "type": "string"
+          },
+          "sold_out": {
+            "default": false,
+            "title": "Sold Out",
+            "type": "boolean"
           }
         },
         "required": [

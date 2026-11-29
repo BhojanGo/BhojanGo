@@ -6851,6 +6851,11 @@ export interface components {
             restaurant_path: string;
             /** Restaurant Slug */
             restaurant_slug: string;
+            /**
+             * Sold Out
+             * @default false
+             */
+            sold_out?: boolean;
         };
         /** Document */
         Document: {

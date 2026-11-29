@@ -1,0 +1,70 @@
+# R47: the app's search finds only dishes the menu shows now (MARKET). Seven test dishes on the market's restaurant
+# (API, as the tablet does), one per case: Plain (shown), Timed (its own hours aren't now), Brunchy (its category's
+# hours aren't now), Tucked (its category is hidden), Gone (sold out today), Shy (hidden), Deleted. Searching their
+# tag finds Plain (with add) and Gone ("Sold out", no add) only. Then Timed's and the category's hours become now:
+# searching again finds them too, with add.
+appId: com.bhojango.app
+---
+- runScript:
+    file: ../scripts/r43_customer.js
+    env: { STEP: shsetup, MARKET: "${MARKET}" }
+- runFlow:
+    file: ../sign-in.yaml
+    env:
+      PHONE: ${PHONE}
+      COUNTRY: ${COUNTRY}
+- openLink: bhojango://search
+- tapOn:
+    id: "search-input"
+- inputText: ${output.tag}
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: "dish-hit-${output.Plain}"
+    timeout: 30000
+- assertVisible:
+    id: "dish-hit-add-${output.Plain}"
+- assertVisible:
+    id: "dish-hit-${output.Gone}"
+- assertVisible:
+    id: "dish-hit-sold-out-${output.Gone}"
+    text: "Sold out"
+- assertNotVisible:
+    id: "dish-hit-add-${output.Gone}"
+- assertNotVisible:
+    id: "dish-hit-${output.Timed}"
+- assertNotVisible:
+    id: "dish-hit-${output.Brunchy}"
+- assertNotVisible:
+    id: "dish-hit-${output.Tucked}"
+- assertNotVisible:
+    id: "dish-hit-${output.Shy}"
+- assertNotVisible:
+    id: "dish-hit-${output.Deleted}"
+- takeScreenshot: docs/screenshots/customer/r47-search-${MARKET}-outside
+- runScript:
+    file: ../scripts/r43_customer.js
+    env: { STEP: shnow, MARKET: "${MARKET}", TAG: "${output.tag}", TIMED_ID: "${output.Timed}", BRUNCH_ID: "${output.brunchId}" }
+# search again (the screen asks the server when the words change)
+- tapOn:
+    id: "search-input"
+- eraseText: 20
+- inputText: ${output.tag}
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: "dish-hit-${output.Timed}"
+    timeout: 30000
+- assertVisible:
+    id: "dish-hit-add-${output.Timed}"
+- assertVisible:
+    id: "dish-hit-${output.Brunchy}"
+- assertVisible:
+    id: "dish-hit-add-${output.Brunchy}"
+- assertVisible:
+    id: "dish-hit-sold-out-${output.Gone}"
+- assertNotVisible:
+    id: "dish-hit-${output.Tucked}"
+- assertNotVisible:
+    id: "dish-hit-${output.Shy}"
+- takeScreenshot: docs/screenshots/customer/r47-search-${MARKET}-inside

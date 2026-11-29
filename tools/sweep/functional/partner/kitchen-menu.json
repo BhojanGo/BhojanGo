@@ -138,8 +138,8 @@
     "in"
    ],
    "action": "Serve a dish only at set hours",
-   "expected": "Saved; customers see its hours and can't order it outside them",
-   "verify": "UI; API menu available_now",
+   "expected": "Saved; outside them customers' menu doesn't list it (R47) and the quote refuses it",
+   "verify": "UI; API /menu, POST /pricing/quote",
    "run": "maestro: apps/partner/.maestro/r43-options-{user}.yaml",
    "maestro": "r43-options-{user}"
   },

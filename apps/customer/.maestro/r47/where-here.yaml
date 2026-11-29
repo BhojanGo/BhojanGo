@@ -1,0 +1,40 @@
+# R47 (brief item 3): "Use my current location" (the R46 fix: a recent fix at once, else at most 15 s, then a
+# message). The emulator is put at a point in the market's city (LAT, LNG); Change → Use my current location goes
+# back to Home for that city, without the "couldn't tell where you are" message, well inside the 15 s limit.
+appId: com.bhojango.app
+---
+- setLocation:
+    latitude: ${LAT}
+    longitude: ${LNG}
+- runFlow:
+    file: ../sign-in.yaml
+    env:
+      PHONE: ${PHONE}
+      COUNTRY: ${COUNTRY}
+- extendedWaitUntil:
+    visible:
+      id: "home"
+    timeout: 60000
+- tapOn:
+    id: "change-city"
+- extendedWaitUntil:
+    visible:
+      id: "where-here"
+    timeout: 20000
+- tapOn:
+    id: "where-here"
+- extendedWaitUntil:
+    visible:
+      id: "home"
+    timeout: 20000
+- assertNotVisible: ".*couldn't tell where you are.*"
+- extendedWaitUntil:
+    visible:
+      id: "location-city"
+      text: "${CITY}.*"
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: "kitchen-card-.*"
+    timeout: 30000
+- takeScreenshot: docs/screenshots/customer/r47-where-here-${MARKET}

@@ -114,6 +114,7 @@ class DishHit(BaseModel):
     open_now: bool
     deliverable: bool
     pickup_only: bool
+    sold_out: bool = False  # R47: "Sold out" and no Add (sold out today)
 
 
 class SearchOut(BaseModel):
@@ -130,11 +131,17 @@ async def search(db: DB, viewer: Looker, q: str = Query(..., min_length=2, max_l
                  lat: float | None = Query(None, ge=-90, le=90), lng: float | None = Query(None, ge=-180, le=180),
                  city: str | None = Query(None, pattern=r"^[A-Z]{2}-[A-Z0-9]{1,3}-[A-Z0-9]{2,5}$")) -> SearchOut:
     """R36: restaurants by name, cuisine or tag, and dishes by name ("curry": every restaurant's curries),
-    for a point (or a whole city), among the kitchens /discover lists there."""
+    for a point (or a whole city), among the kitchens /discover lists there. R47: only dishes the menu shows
+    now (edit.listed_now: not deleted or hidden, inside the dish's and its category's hours, the category
+    shown), on the city's clock; a sold-out dish is found, marked sold_out."""
     if city is None and (lat is None or lng is None):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Give lat and lng, or a city code")
-    from core_api.modules.catalog.models.menu import MenuItem
+    from zoneinfo import ZoneInfo
+
+    from core_api.modules.catalog.models.menu import MenuCategory, MenuItem
     from core_api.modules.catalog.models.options import MenuItemOptionGroup
+    from core_api.modules.catalog.service import menu as menu_svc
+    from core_api.modules.catalog.service import menu_edit as edit
     from core_api.modules.markets.service import review
 
     hidden = await review.hidden_for(db, viewer)
@@ -153,6 +160,11 @@ async def search(db: DB, viewer: Looker, q: str = Query(..., min_length=2, max_l
     rows = (await db.execute(select(MenuItem).where(
         MenuItem.restaurant_id.in_([uuid.UUID(i) for i in cards]), MenuItem.name.ilike(like),
         MenuItem.deleted_at.is_(None), MenuItem.is_available.is_(True)))).scalars().all()
+    cat_ids = {m.category_id for m in rows if m.category_id is not None}
+    cats = {c.id: c for c in (await db.execute(select(MenuCategory).where(
+        MenuCategory.id.in_(cat_ids)))).scalars().all()} if cat_ids else {}
+    now_t = datetime.now(UTC).astimezone(ZoneInfo(d.timezone or "UTC")).time().replace(tzinfo=None)
+    rows = [m for m in rows if edit.listed_now(m, cats.get(m.category_id) if m.category_id else None, now_t)]
     with_options = set((await db.execute(select(MenuItemOptionGroup.menu_item_id).where(
         MenuItemOptionGroup.menu_item_id.in_([m.id for m in rows])))).scalars().all()) if rows else set()
     rows = sorted(rows, key=lambda m: (rank[str(m.restaurant_id)], m.sort_order, m.name))[:SEARCH_DISHES_MAX]
@@ -161,7 +173,8 @@ async def search(db: DB, viewer: Looker, q: str = Query(..., min_length=2, max_l
         out.dishes.append(DishHit(
             id=str(m.id), name=m.name, price=str(m.price), photo_url=m.image_url, has_options=m.id in with_options,
             restaurant_id=c.id, restaurant_slug=c.slug, restaurant_name=c.name, restaurant_path=c.path,
-            open_now=c.open_now, deliverable=c.deliverable, pickup_only=c.pickup_only))
+            open_now=c.open_now, deliverable=c.deliverable, pickup_only=c.pickup_only,
+            sold_out=menu_svc.is_sold_out(m)))
     return out
 
 
