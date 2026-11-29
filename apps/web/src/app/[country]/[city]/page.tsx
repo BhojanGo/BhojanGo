@@ -173,7 +173,7 @@ async function LiveCity({ c, search }: { c: CityPage; search: Awaited<Query> }) 
               })}
             </nav>
           )}
-          {q && (shown.length > 0 || dishes.length > 0) && (
+          {q && shown.length > 0 && (  // R47: no empty "Restaurants" heading when only dishes match
             <h3 className="m-0 mt-6 text-h3" data-testid="search-restaurants">{t("app.search.restaurants")}</h3>
           )}
           {shown.length ? (

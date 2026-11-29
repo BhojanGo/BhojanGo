@@ -45,17 +45,20 @@ function fromAddress(a: CoreSchemas["AddressResponse"]): DropPoint {
   };
 }
 
+/** The promise's answer, or a "timeout" error after ms (a location call that never settles). */
+function within<T>(p: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error("location timeout")), ms))]);
+}
+
 async function here(): Promise<DropPoint> {
   const perm = await Location.requestForegroundPermissionsAsync();
   if (perm.status !== "granted") throw new Error("location");
   // R46: a recent fix at once; else ask for one, but never wait more than 15 s (without a fix the request never
   // settled, so "Use my current location" spun with no message). Giving up shows "couldn't find you" (Retry).
-  const last = await Location.getLastKnownPositionAsync({ maxAge: 2 * 60_000 }).catch(() => null);
-  const pos = last ?? await Promise.race([
-    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-    new Promise<never>((_, reject) => setTimeout(() => reject(new Error("location timeout")), 15_000)),
-  ]);
-  const geo = (await Location.reverseGeocodeAsync(pos.coords).catch(() => []))[0];
+  // R47: the address lookup (Android's geocoder) can hang too: at most 5 s, then the point without an area name.
+  const last = await within(Location.getLastKnownPositionAsync({ maxAge: 2 * 60_000 }), 3_000).catch(() => null);
+  const pos = last ?? await within(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), 15_000);
+  const geo = (await within(Location.reverseGeocodeAsync(pos.coords), 5_000).catch(() => []))[0];
   return {
     label: geo?.city || geo?.district || "", addressId: null,
     lat: pos.coords.latitude, lng: pos.coords.longitude, street: geo?.street || geo?.name || "Current location", // sent with the order when the phone has no street

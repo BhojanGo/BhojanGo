@@ -112,6 +112,7 @@ def _(t: T) -> str:
     with Cases(t.user) as c:
         def ui() -> dict[str, object]:
             p = t.open(f"{t.m['path']}?q={c.tag}#kitchens")
+            p.reload(wait_until="networkidle")  # the same URL again (with #kitchens) is only a scroll, not a load
             rows = p.get_by_test_id("dish-hit")
             return {rows.nth(i).locator("b").first.inner_text(): rows.nth(i) for i in range(rows.count())}
 

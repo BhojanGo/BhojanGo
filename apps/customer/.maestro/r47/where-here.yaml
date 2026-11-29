@@ -1,6 +1,7 @@
 # R47 (brief item 3): "Use my current location" (the R46 fix: a recent fix at once, else at most 15 s, then a
 # message). The emulator is put at a point in the market's city (LAT, LNG); Change → Use my current location goes
-# back to Home for that city, without the "couldn't tell where you are" message, well inside the 15 s limit.
+# back to Home for that city, without the "couldn't tell where you are" message. R47: the address lookup can hang
+# as well; it now has its own 5 s limit (lib/where.ts).
 appId: com.bhojango.app
 ---
 - setLocation:
@@ -15,6 +16,12 @@ appId: com.bhojango.app
     visible:
       id: "home"
     timeout: 60000
+# Home may open scrolled down (the header with "Change" above the screen)
+- scrollUntilVisible:
+    element:
+      id: "change-city"
+    direction: UP
+    timeout: 20000
 - tapOn:
     id: "change-city"
 - extendedWaitUntil:
@@ -23,18 +30,21 @@ appId: com.bhojango.app
     timeout: 20000
 - tapOn:
     id: "where-here"
+# the app's limits: a recent fix at once, else 15 s for a fix and 5 s for the address (then Home or a message)
 - extendedWaitUntil:
     visible:
       id: "home"
-    timeout: 20000
+    timeout: 30000
 - assertNotVisible: ".*couldn't tell where you are.*"
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: "location-city"
       text: "${CITY}.*"
+    direction: UP
     timeout: 20000
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: "kitchen-card-.*"
+    direction: DOWN
     timeout: 30000
 - takeScreenshot: docs/screenshots/customer/r47-where-here-${MARKET}
