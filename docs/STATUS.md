@@ -827,6 +827,24 @@ No migration, no data change.
   carried from an earlier round, 1 flaky (the location wait above), no leftovers; 3 h 11 min. Report:
   qa-artifacts/r46/functional/index.md, notes in qa-artifacts/r46/notes.md.
 
+## Dish hours and search (round 47, 2026-11-29)
+
+No migration, no data change.
+
+- **Dish hours:** a dish with its own hours is on customers' menu (website and app) only inside them, on the
+  restaurant's clock, like a category (round 46). It used to be listed as "Served …" with no Add. One rule for menu
+  and search: `menu_edit.listed_now`.
+- **Search:** dish search (`/discover/search`: the city page and the app) and the restaurant page's menu search never
+  show a dish outside its own or its category's hours, in a hidden category, hidden, or deleted. A sold-out dish shows
+  "Sold out" with no Add. The website's city search is no longer cached (30 s), so a dish that just became hidden
+  never shows; no empty "Restaurants" heading when only dishes match.
+- **"Use my current location":** the address lookup after the location fix could hang too (the round 46 limit
+  covered only the fix); every location call now has a limit (address 5 s).
+- **Tests:** integration (Boise and Hyderabad: dish hours and every search case), a unit test, website functions
+  `dish-search-hidden`, `menu-search-hidden` and the updated `dish-hours-and-spice`, app flows `r47-dish-hours`,
+  `r47-search-hidden`, `r47-where-here` (US and India), the tablet's schedule check against customers' menu.
+- **Full fresh run:** RUN_SUMMARY Report: qa-artifacts/r47/functional/index.md, notes in qa-artifacts/r47/notes.md.
+
 ## What's left before the pilot
 
 In order. Items 1–4 are Srini's; the rest follow from them.
