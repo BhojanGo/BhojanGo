@@ -41,7 +41,7 @@ appId: com.bhojango.app
     id: "dish-hit-${output.Shy}"
 - assertNotVisible:
     id: "dish-hit-${output.Deleted}"
-- takeScreenshot: docs/screenshots/customer/r47-search-${MARKET}-outside
+- takeScreenshot: docs/screenshots/customer/r47-search-hidden-${MARKET}-outside
 - runScript:
     file: ../scripts/r43_customer.js
     env: { STEP: shnow, MARKET: "${MARKET}", TAG: "${output.tag}", TIMED_ID: "${output.Timed}", BRUNCH_ID: "${output.brunchId}" }
@@ -67,4 +67,4 @@ appId: com.bhojango.app
     id: "dish-hit-${output.Tucked}"
 - assertNotVisible:
     id: "dish-hit-${output.Shy}"
-- takeScreenshot: docs/screenshots/customer/r47-search-${MARKET}-inside
+- takeScreenshot: docs/screenshots/customer/r47-search-hidden-${MARKET}-inside

@@ -843,7 +843,12 @@ No migration, no data change.
 - **Tests:** integration (Boise and Hyderabad: dish hours and every search case), a unit test, website functions
   `dish-search-hidden`, `menu-search-hidden` and the updated `dish-hours-and-spice`, app flows `r47-dish-hours`,
   `r47-search-hidden`, `r47-where-here` (US and India), the tablet's schedule check against customers' menu.
-- **Full fresh run:** RUN_SUMMARY Report: qa-artifacts/r47/functional/index.md, notes in qa-artifacts/r47/notes.md.
+- **The round 46 flaky row, 5 times:** `r36-pickup-closed` and the new `r47-where-here-us/-in` ran 5 times each in the
+  full run: 15 of 15 passed on the first try.
+- **Full fresh run:** 571 rows (98 pages and screens, 335 functions, US and India), 571 PASS, 0 FAIL, 0 not run, none
+  carried from an earlier round, 0 flaky, no leftovers; 3 h 56 min. A dish inside its hours appeared in the app in
+  13.5 s (US) and 12.8 s (India), on the website at once. Stripe 13/13. Report: qa-artifacts/r47/functional/index.md,
+  notes in qa-artifacts/r47/notes.md.
 
 ## What's left before the pilot
 

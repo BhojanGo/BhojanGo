@@ -19,7 +19,7 @@ appId: com.bhojango.app
     timeout: 40000
 # Timed sorts right after Plain: it would be on screen
 - assertNotVisible: ${output.timed}
-- takeScreenshot: docs/screenshots/customer/r47-dishhours-${MARKET}-outside
+- takeScreenshot: docs/screenshots/customer/r47-dish-hours-${MARKET}-outside
 - runScript:
     file: ../scripts/r43_customer.js
     env: { STEP: dhnow, MARKET: "${MARKET}", TIMED_ID: "${output.timedId}", TIMED: "${output.timed}" }
@@ -43,4 +43,4 @@ appId: com.bhojango.app
 - runScript:
     file: ../scripts/r43_customer.js
     env: { STEP: elapsed, MARKET: "${MARKET}", T0: "${output.t0}" }
-- takeScreenshot: docs/screenshots/customer/r47-dishhours-${MARKET}-inside
+- takeScreenshot: docs/screenshots/customer/r47-dish-hours-${MARKET}-inside
