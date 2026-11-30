@@ -97,9 +97,27 @@ Delivery PINs have no fixed value anywhere (R27): every order gets a random one,
   - It copies the newest hourly dump to `qa-backups/YYYY-MM-DD/` (git-ignored, OneDrive-synced), checks its sha256,
     and keeps 8 weeks. Its log is `qa-backups/fetch.log`.
   - To restore, use `tools/backup/qa_restore_drill.sh`, or `pg_restore` into a new database.
-- **QA is capped per service instead.** Each service has a CPU and memory ceiling (`limitOverride` in the config):
-  - core-api and postgres: 1 vCPU, 1 GB;
-  - realtime, worker, web and admin: 0.5 vCPU, 0.5 GB.
+- **QA is capped per service instead.** Each service has a CPU and memory ceiling (`limitOverride` in the config).
+  Since 2026-11-30 memory is about 1.5x each service's real peak over the 7 days before (Railway metrics, 5-minute
+  averages), at least 260 MB:
+
+  | Service | CPU | Memory (MB) | 7-day peak (MB) |
+  |---|---|---|---|
+  | core-api | 1 | 580 | 386 |
+  | postgres | 1 | 560 | 369 |
+  | osrm | 0.5 | 480 | 320 |
+  | web | 0.5 | 400 | 262 |
+  | admin | 0.5 | 310 | 207 |
+  | worker | 0.5 | 300 | 198 |
+  | realtime | 0.5 | 290 | 191 |
+  | db-backup | 0.5 | 260 | 100 |
+  | redis (set in Railway; not in the config) | - | 260 | 29 |
+
+  - A memory cap doesn't lower the bill by itself (Railway bills what is used); it stops a leak from growing it.
+  - If a service is killed for memory (its deploy log says "OOM" or it restarts under load), raise its number here
+    and in Railway.
+  - **Gotcha:** the GraphQL `serviceInstanceLimitsUpdate` with only `memoryGB` resets the CPU cap to the plan's
+    maximum. Send `memoryGB` and `vCPUs` together. The change applies to the running container, with no redeploy.
 - **Web and admin sleep** after about 10 minutes without outbound traffic, and wake on the next request.
   - The first request after sleep took **2.5 s** (web) and **1.4 s** (admin).
   - The backends don't sleep: they run timers (dispatch retries, the outbox relay, payment and acceptance timeouts)

@@ -16,7 +16,6 @@ import { bucket, defineRailway, github, group, preserve, redis, service, volume,
 type Env = Record<string, string | VariableValue>;
 
 const REPO = "BhojanGo/BhojanGo";
-const GIB = 1024 ** 3;
 
 export default defineRailway((ctx, project) => {
   const prod = ctx.isEnvironment("production");
@@ -24,10 +23,12 @@ export default defineRailway((ctx, project) => {
   const branch = prod ? "main" : "dev";
   const appEnv = prod ? "production" : qa ? "qa" : "staging";
   const src = (rootDirectory?: string) => github(REPO, { branch, ...(rootDirectory ? { rootDirectory } : {}) });
-  // QA: hard caps per service (CPU in vCPUs) so a runaway process can't run up
-  // the bill. Railway's spending limit is per workspace, not per project.
-  const cap = (cpu: number, memoryGiB: number) =>
-    qa ? { limitOverride: { containers: { cpu, memoryBytes: Math.round(memoryGiB * GIB) } } } : {};
+  // QA: hard caps per service (CPU in vCPUs, memory in MB of 1,000,000 bytes, as Railway's API sets it) so
+  // a runaway process can't run up the bill. Railway's spending limit is per workspace, not per project.
+  // Memory is about 1.5x each service's real peak over 7 days, at least 260 MB (set live 2026-11-30;
+  // docs/runbooks/railway-deploy.md, "Cost control").
+  const cap = (cpu: number, memoryMB: number) =>
+    qa ? { limitOverride: { containers: { cpu, memoryBytes: memoryMB * 1_000_000 } } } : {};
 
   // ── Data ───────────────────────────────────────────────────────────────
   // Postgres with PostGIS: Railway's Postgres image plus the PostGIS package
@@ -40,7 +41,7 @@ export default defineRailway((ctx, project) => {
     build: { builder: "DOCKERFILE", dockerfilePath: "infra/railway/postgis.Dockerfile",
              watchPatterns: ["infra/railway/postgis.Dockerfile"] },
     volumeMounts: { "/var/lib/postgresql/data": pgData },
-    deploy: { ...cap(1, 1) },
+    deploy: { ...cap(1, 560) },
     env: {
       POSTGRES_USER: "bhojango",
       POSTGRES_DB: "bhojango",
@@ -116,7 +117,7 @@ export default defineRailway((ctx, project) => {
   // network resolves *.railway.internal to IPv4 too in environments created after
   // 2025-10-16; an older (IPv6-only) environment needs a dual-stack socket instead.
   const backend = (name: string, dir: string, port: number, app: string, extra: Env,
-                   opts: { preDeploy?: string; cpu: number; memoryGiB: number; start?: string; replicas?: number }) =>
+                   opts: { preDeploy?: string; cpu: number; memoryMB: number; start?: string; replicas?: number }) =>
     service(name, {
       source: src("backend"),
       build: { builder: "DOCKERFILE", dockerfilePath: `${dir}/Dockerfile`,
@@ -126,7 +127,7 @@ export default defineRailway((ctx, project) => {
       healthcheckTimeout: 120,
       ...(opts.preDeploy ? { preDeploy: opts.preDeploy } : {}),
       ...(opts.replicas ? { replicas: opts.replicas } : {}),
-      deploy: { ...cap(opts.cpu, opts.memoryGiB) },
+      deploy: { ...cap(opts.cpu, opts.memoryMB) },
       env: { ...backendEnv, PORT: String(port), ...extra },
     });
 
@@ -139,7 +140,7 @@ export default defineRailway((ctx, project) => {
     service("osrm", {
       source: src("infra/docker/osrm"),
       build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile", watchPatterns: ["infra/docker/osrm/**"] },
-      deploy: { ...cap(0.5, 1) },
+      deploy: { ...cap(0.5, 480) },
       env: {},
     });
   }
@@ -200,14 +201,14 @@ export default defineRailway((ctx, project) => {
       TWILIO_AUTH_TOKEN: preserve(), // sealed
       TWILIO_VERIFY_SERVICE_SID: preserve(), // sealed; Verify service (VA...)
     } : {}),
-  }, { preDeploy: "alembic upgrade head", cpu: 1, memoryGiB: 1, start: "sh core_api/start.sh", replicas: prod ? 2 : 1 });
+  }, { preDeploy: "alembic upgrade head", cpu: 1, memoryMB: 580, start: "sh core_api/start.sh", replicas: prod ? 2 : 1 });
 
   const realtime = backend("realtime", "realtime", 8004, "app.main:app", {
     SERVICE_NAME: "realtime",
     REDIS_URL: redisDb(3),
     // R27: kitchen tablet heartbeats go to core-api's Redis database (it reads them): shared/kitchen_live.py
     KITCHEN_LIVE_REDIS_URL: redisDb(0),
-  }, { cpu: 0.5, memoryGiB: 0.5 });
+  }, { cpu: 0.5, memoryMB: 290 });
 
   const worker = backend("worker", "worker", 8006, "app.main:app", {
     SERVICE_NAME: "worker",
@@ -230,7 +231,7 @@ export default defineRailway((ctx, project) => {
       EMAIL_FROM: preserve(), // e.g. orders@<domain>: an address on the domain verified in SES
       EMAIL_FROM_NAME: "BhojanGo",
     } : {}),
-  }, { cpu: 0.5, memoryGiB: 0.5 });
+  }, { cpu: 0.5, memoryMB: 300 });
 
   // ── Backups (R22) ──────────────────────────────────────────────────────
   // 1. Railway's volume backups of postgres-data: daily (kept 6 days) and weekly (kept 27 days), set on the
@@ -246,7 +247,7 @@ export default defineRailway((ctx, project) => {
     build: { builder: "DOCKERFILE", dockerfilePath: "infra/railway/db-backup.Dockerfile",
              watchPatterns: ["infra/railway/db-backup.Dockerfile", "tools/backup/hourly_dump.sh"] },
     // Every hour at :07; the container backs up, prunes and exits (cron services must exit).
-    deploy: { cronSchedule: "7 * * * *", restartPolicyType: "NEVER", ...cap(0.5, 0.5) },
+    deploy: { cronSchedule: "7 * * * *", restartPolicyType: "NEVER", ...cap(0.5, 260) },
     env: {
       PGHOST: "postgres.railway.internal",
       PGPORT: "5432",
@@ -270,14 +271,14 @@ export default defineRailway((ctx, project) => {
   // frontends sleep when idle (Railway "Serverless"); the backends don't: they
   // run timers (dispatch, outbox, sweeps) that must keep going.
   // Health check: a page that answers 200 without signing in (admin's / redirects).
-  const next = (name: string, pkg: string, dir: string, healthcheck: string, extra: Env) =>
+  const next = (name: string, pkg: string, dir: string, healthcheck: string, memoryMB: number, extra: Env) =>
     service(name, {
       source: src(),
       build: { builder: "DOCKERFILE", dockerfilePath: "infra/docker/next-app.Dockerfile",
                watchPatterns: [`${dir}/**`, "packages/**", "pnpm-lock.yaml", "infra/docker/next-app.Dockerfile"] },
       healthcheck,
       healthcheckTimeout: 120,
-      deploy: { ...(prod ? {} : { sleepApplication: true }), ...cap(0.5, 0.5) },
+      deploy: { ...(prod ? {} : { sleepApplication: true }), ...cap(0.5, memoryMB) },
       env: {
         APP: pkg, APP_DIR: dir, PORT: "3000",
         // production only is indexable (robots.txt, meta and X-Robots-Tag); a build arg too
@@ -292,13 +293,13 @@ export default defineRailway((ctx, project) => {
       },
     });
 
-  const web = next("web", "@bhojango/web", "apps/web", "/", {
+  const web = next("web", "@bhojango/web", "apps/web", "/", 400, {
     CORE_API_INTERNAL_URL: "http://core-api.railway.internal:8001",
     NEXT_PUBLIC_APP_URL: prod ? preserve() : publicUrl("web"), // canonical links and the sitemap; production: by hand
     // Production pays through Stripe (a build arg; unset = the fake one, which production refuses: lib/payments.ts).
     ...(prod ? { NEXT_PUBLIC_PAYMENTS_PROVIDER: "stripe" } : {}),
   });
-  const admin = next("admin", "@bhojango/admin", "apps/admin", "/login", {});
+  const admin = next("admin", "@bhojango/admin", "apps/admin", "/login", 310, {});
 
   return project("bhojango", {
     environments: ["QA", "staging", "production"],
