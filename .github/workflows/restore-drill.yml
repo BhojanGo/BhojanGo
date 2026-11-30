@@ -63,9 +63,10 @@ jobs:
         ports: ["6379:6379"]
     env:
       SOURCE_MODE: ${{ inputs.source || 'bucket' }}
-      # A database of its own, from template0: the postgis image puts its extensions in POSTGRES_DB.
-      PSQL_URL: postgresql://bhojango:bhojango_drill@localhost:5432/qa_restore
-      DATABASE_URL: postgresql+asyncpg://bhojango:bhojango_drill@localhost:5432/qa_restore
+      # A database of its own, from template0: the postgis image puts its extensions in POSTGRES_DB. Its name has
+      # "test" in it: the finance-invariant tests refuse any other database (tools/target_guard.py, R42).
+      PSQL_URL: postgresql://bhojango:bhojango_drill@localhost:5432/qa_restore_test
+      DATABASE_URL: postgresql+asyncpg://bhojango:bhojango_drill@localhost:5432/qa_restore_test
       REDIS_URL: redis://localhost:6379/0
       JWT_SECRET: test_jwt_secret_for_ci_minimum_32_characters
     steps:
@@ -81,7 +82,7 @@ jobs:
 
       - name: An empty database to restore into
         run: |
-          psql "${PSQL_URL%/*}/bhojango" -v ON_ERROR_STOP=1 -qc "CREATE DATABASE qa_restore TEMPLATE template0"
+          psql "${PSQL_URL%/*}/bhojango" -v ON_ERROR_STOP=1 -qc "CREATE DATABASE qa_restore_test TEMPLATE template0"
           docker pull -q "$PG_IMAGE" >/dev/null
 
       - name: "Source: the backup bucket (read with the backup bucket's credentials)"
@@ -148,8 +149,8 @@ jobs:
         image: redis:7-alpine
         ports: ["6379:6379"]
     env:
-      PSQL_URL: postgresql://bhojango:bhojango_drill@localhost:5432/qa_restore
-      DATABASE_URL: postgresql+asyncpg://bhojango:bhojango_drill@localhost:5432/qa_restore
+      PSQL_URL: postgresql://bhojango:bhojango_drill@localhost:5432/qa_restore_test
+      DATABASE_URL: postgresql+asyncpg://bhojango:bhojango_drill@localhost:5432/qa_restore_test
       REDIS_URL: redis://localhost:6379/0
       JWT_SECRET: test_jwt_secret_for_ci_minimum_32_characters
       SRC: postgresql://bhojango:bhojango_drill@localhost:5432/qa_source
@@ -169,7 +170,7 @@ jobs:
         run: |
           uv sync --frozen
           psql "${PSQL_URL%/*}/bhojango" -v ON_ERROR_STOP=1 -qc "CREATE DATABASE qa_source TEMPLATE template0"
-          psql "${PSQL_URL%/*}/bhojango" -v ON_ERROR_STOP=1 -qc "CREATE DATABASE qa_restore TEMPLATE template0"
+          psql "${PSQL_URL%/*}/bhojango" -v ON_ERROR_STOP=1 -qc "CREATE DATABASE qa_restore_test TEMPLATE template0"
           psql "$SRC" -v ON_ERROR_STOP=1 -q -f ../infra/docker/db/init.sql
           DATABASE_URL="postgresql+asyncpg://${SRC#postgresql://}" uv run --frozen alembic upgrade head
           DATABASE_URL="postgresql+asyncpg://${SRC#postgresql://}" uv run --frozen python ../tools/seed/seed.py > /dev/null
