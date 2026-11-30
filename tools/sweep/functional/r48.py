@@ -33,12 +33,23 @@ def fresh_cart(t: T) -> None:
     p.get_by_role("button", name="Create account").click()
     p.get_by_role("textbox", name="Digit 1").fill(OTP)
     p.get_by_role("button", name="Continue").click()
+    p.wait_for_url(lambda u: "/signin" not in u, timeout=30000)
     p.wait_for_load_state("networkidle")
     p.goto(f"{WEB}{t.m['path']}/{t.m['rest']}", wait_until="networkidle")
     p.get_by_role("button", name=f"Add {t.m['dish']}").first.click()
     if p.get_by_role("dialog").count():
         p.get_by_role("dialog").get_by_role("button", name=re.compile("^Add to cart")).click()
     p.get_by_role("main").get_by_role("button", name=f"One more {t.m['dish']}").first.click()  # over any minimum
+
+
+def pay_enabled(p, seconds: int = 20) -> bool:  # type: ignore[no-untyped-def]
+    """The checkout's Pay button is enabled within the time (polled: the site's CSP refuses evaluated page scripts)."""
+    pay = p.get_by_role("button", name=re.compile(r"^Pay"))
+    for _ in range(seconds * 2):
+        if pay.count() and pay.last.is_enabled():
+            return True
+        p.wait_for_timeout(500)
+    return False
 
 
 def fresh_token(t: T) -> str:
@@ -99,8 +110,12 @@ def _(t: T) -> str:
     p.get_by_test_id("checkout-zip").fill("8370")
     ok(p.get_by_text("A ZIP code has 5 digits").count() == 1, "a 4-digit ZIP isn't flagged")
     p.get_by_test_id("checkout-zip").fill("83702")
-    p.get_by_text("Idaho sales tax").first.wait_for(timeout=20000)
-    p.wait_for_function("() => [...document.querySelectorAll('button')].some(b => /^Pay \\$/.test(b.innerText) && !b.disabled)", timeout=20000)
+    for _ in range(40):  # the bill shows the tax once the quote has the ZIP (a hidden copy of the bill is in the page too)
+        if any(x.is_visible() for x in p.get_by_text("Idaho sales tax").all()):
+            break
+        p.wait_for_timeout(500)
+    ok(any(x.is_visible() for x in p.get_by_text("Idaho sales tax").all()), "no Idaho sales tax on the bill with the ZIP")
+    ok(pay_enabled(p), "Pay isn't enabled with the street and ZIP")
     t.shot("after")
     forget(token=fresh_token(t))
     return "checkout's own 'Set your delivery address'; ZIP asked for the area; tax on the bill and Pay enabled with 83702"
@@ -118,7 +133,7 @@ def _(t: T) -> str:
         return "this restaurant takes no pickup orders (no switch)"
     p.get_by_test_id("how-pickup").click()
     pay = p.get_by_role("button", name=re.compile(r"^Pay \$|^Pay ₹|^Pay "))
-    p.wait_for_function("() => [...document.querySelectorAll('button')].some(b => /^Pay /.test(b.innerText) && !b.disabled)", timeout=20000)
+    ok(pay_enabled(p), "Pay isn't enabled for pickup")
     t.shot("before")
     pay.last.click()
     dlg = p.get_by_role("dialog", name="Pay (test mode)")

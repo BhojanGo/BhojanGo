@@ -481,7 +481,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
                   {!place && list.length === 0 && addresses !== null && !loadFailed && (
                     <p className="m-0 text-body text-muted" data-testid="checkout-no-address">
                       {t("checkout.no_address")}{" "}
-                      <AddressPill inline label={t("checkout.set_address")} country={rest?.country ?? null} />
+                      <AddressPill inline stay label={t("checkout.set_address")} country={rest?.country ?? null} />
                     </p>
                   )}
                 </fieldset>
