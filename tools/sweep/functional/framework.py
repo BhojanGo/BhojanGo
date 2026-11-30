@@ -342,13 +342,16 @@ class T:
         return (locator if locator is not None else self.page.locator("main").first).inner_text()
 
     def _keep(self) -> None:
-        """R48: the user's cookies back into the run's shared sessions before this context closes. A page renews an
-        expired access token (15 min) and the API rotates the refresh token; the shared copy kept the old one, so
-        the next function's refresh was refused and the user signed out: in a long run every later page timed out."""
+        """R48: the user's cookies (only) back into the run's shared sessions before this context closes. A page renews
+        an expired access token (15 min) and the API rotates the refresh token; the shared copy kept the old one, so
+        the next function's refresh was refused and the user signed out: in a long run every later page timed out.
+        Local storage (the cart) stays as it was at sign-in, so a function never inherits another's cart."""
         who_app = self.vars.get("_who")
-        if self._ctx and who_app and who_app[0] not in ("anon",) and (who_app[1], who_app[0]) in sessions.states:
+        key = (who_app[1], who_app[0]) if who_app else None
+        if self._ctx and key and who_app[0] != "anon" and sessions.states.get(key):
             try:
-                sessions.states[(who_app[1], who_app[0])] = self._ctx.storage_state()
+                cookies = self._ctx.storage_state()["cookies"]
+                sessions.states[key] = {**sessions.states[key], "cookies": cookies}
             except Exception:  # noqa: BLE001 - a closed or broken context: keep the old copy
                 pass
 
