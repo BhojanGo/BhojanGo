@@ -7,6 +7,8 @@
 * DELETE /restaurants/{id}/categories/{c}  remove an empty category (R44; one with dishes: 409 CATEGORY_NOT_EMPTY).
 * PUT  /restaurants/{id}/categories-order  the categories in this order (drag to reorder).
 * GET  /restaurants/{id}/menu/history    the menu's history (who, when, old -> new), newest first.
+* POST /restaurants/{id}/menu-items/bulk  R48: several dishes at once: move to a category, hide or show
+                                        (one history row per dish that changed).
 
 Who: the restaurant's owner, or an admin with partners.edit for its city (reading the history: partners.view).
 Dishes are added, changed and deleted with /restaurants/{id}/menu-items (restaurants.py); option groups with
@@ -14,7 +16,7 @@ Dishes are added, changed and deleted with /restaurants/{id}/menu-items (restaur
 """
 import uuid
 from datetime import datetime, time
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
@@ -47,6 +49,15 @@ class CategoryPatch(BaseModel):
     is_active: bool | None = Field(default=None, description="False hides the category and its dishes from customers")
     available_from: time | None = None
     available_until: time | None = None
+
+
+class BulkIn(BaseModel):
+    """R48: the tablet's "select dishes" bar. Every dish must be this restaurant's (and not deleted), or nothing
+    changes. move: to category_id (hidden categories too); hide: off customers' menu (is_available false); show:
+    back on it."""
+    item_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+    action: Literal["move", "hide", "show"]
+    category_id: uuid.UUID | None = Field(default=None, description="Where to move them (action move only)")
 
 
 class OrderIn(BaseModel):
@@ -170,6 +181,46 @@ async def delete_category(restaurant_id: uuid.UUID, category_id: uuid.UUID, user
                       changes=None)
     await db.delete(c)
     await db.flush()
+
+
+@router.post("/{restaurant_id}/menu-items/bulk")
+async def bulk_dishes(restaurant_id: uuid.UUID, data: BulkIn, user: User, db: DB) -> dict:
+    """Move several dishes to a category, or hide or show them, in one go: all of them or none. Each dish that
+    changes gets its own row in the menu's history (like an edit of that dish); one already there is left alone
+    and listed in `unchanged`. Customers' menu and search follow at once (cache versions)."""
+    r = await access.manage(db, user, restaurant_id)
+    ids = list(dict.fromkeys(data.item_ids))
+    if data.action == "move" and data.category_id is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
+                            detail={"code": "BULK_RULE", "message": "Choose the category to move the dishes to"})
+    if data.action != "move" and data.category_id is not None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
+                            detail={"code": "BULK_RULE", "message": "A category goes with Move only"})
+    target = await _category(db, r.id, data.category_id) if data.category_id else None
+    found = {i.id: i for i in (await db.execute(select(MenuItem).where(
+        MenuItem.restaurant_id == r.id, MenuItem.id.in_(ids), MenuItem.deleted_at.is_(None)).with_for_update())).scalars()}
+    missing = [str(i) for i in ids if i not in found]
+    if missing:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail={
+            "code": "DISH_NOT_FOUND", "message": f"{len(missing)} of the dishes aren't on this menu (deleted?)", "missing": missing})
+    changed, unchanged = [], []
+    for i in (found[x] for x in ids):
+        before, was_in = edit.snapshot(i, edit.DISH_FIELDS), i.category_id
+        if target is not None:
+            i.category_id, i.category = target.id, target.name
+        else:
+            i.is_available = data.action == "show"
+        diff = edit.diff(before, edit.snapshot(i, edit.DISH_FIELDS))
+        if target is not None and was_in != target.id and not diff:  # a loose dish already named after the category
+            diff = [{"field": "category", "old": before["category"], "new": target.name}]
+        if not diff:
+            unchanged.append(str(i.id))
+            continue
+        changed.append(str(i.id))
+        await edit.record(db, r, user, entity="dish", entity_id=i.id, name=i.name, action="changed", changes=diff)
+    await db.flush()
+    return {"action": data.action, "category": _category_out(target) if target else None,
+            "changed": changed, "unchanged": unchanged}
 
 
 @router.put("/{restaurant_id}/categories-order")

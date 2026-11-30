@@ -12,7 +12,7 @@ import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleShe
 import { imageUri, useFormat, useKitchen, useLoad, type Offer } from "../../lib/data";
 import { DishPreview } from "../../lib/dish";
 import { useLayout } from "../../lib/layout";
-import { CategoriesEditor, DishEditor, HistorySheet, loadManage, type ManageItem } from "../../lib/menuEdit";
+import { bulkDishes, CategoriesEditor, DishEditor, HistorySheet, HoursSheet, loadManage, MoveSheet, type BulkAction, type BulkResult, type ManageCategory, type ManageItem } from "../../lib/menuEdit";
 import { Btn, color, Icon, radius, Segmented, t, tone } from "../../lib/ui";
 import { menuPhotoUrl, uploadFile } from "../../lib/upload";
 
@@ -56,7 +56,11 @@ export default function MenuScreen() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<MenuItem | null>(null); // the photo screen
   const [dish, setDish] = useState<ManageItem | "new" | null>(null); // R43: the dish editor
-  const [sheet, setSheet] = useState<"categories" | { history: { id: string; name: string } | null } | null>(null);
+  const [sheet, setSheet] = useState<"categories" | "move" | "hours" | { history: { id: string; name: string } | null } | null>(null);
+  // R48: "Select dishes": tick several (across categories), then Move to… / Hide / Show them together
+  const [picked, setPicked] = useState<Set<string> | null>(null);
+  const [bulkMsg, setBulkMsg] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [bulkBusy, setBulkBusy] = useState<BulkAction | null>(null);
   const cur = kitchen.currency;
   const hm: Clock = (hhmm) => clock(`2000-01-01T${hhmm.slice(0, 5)}:00`);
   const day = (d: number) => {
@@ -90,6 +94,38 @@ export default function MenuScreen() {
     }
   }
 
+  function pick(i: Row) {
+    const next = new Set(picked ?? []);
+    if (next.has(i.id)) next.delete(i.id); else next.add(i.id);
+    setPicked(next);
+    setBulkMsg(null);
+  }
+
+  function said(res: BulkResult): string {
+    const n = res.changed.length, same = res.unchanged.length;
+    const main = res.action === "move" ? tr("partner.bulk.moved", { count: n, name: res.category?.name ?? "" })
+      : res.action === "hide" ? tr("partner.bulk.hidden", { count: n }) : tr("partner.bulk.shown", { count: n });
+    const already = tr("partner.bulk.already", { count: same });
+    return !n ? already : same ? `${main} ${already}` : main;
+  }
+
+  async function bulk(action: BulkAction, c?: ManageCategory) {
+    const ids = [...(picked ?? [])];
+    if (!ids.length) return;
+    setBulkBusy(action);
+    try {
+      const res = await bulkDishes(id, ids, action, c?.id);
+      setPicked(new Set());
+      setBulkMsg({ text: said(res) });
+      await menu.reload();
+    } catch (e) {
+      if (action === "move") throw e; // the move sheet shows it
+      setBulkMsg({ text: e instanceof ApiError ? e.message : loadErrorText(e, tr).reason, bad: true });
+    } finally {
+      setBulkBusy(null);
+    }
+  }
+
   async function setPrep(minutes: number) {
     unwrap(await api.core.PUT("/api/v1/restaurants/{restaurant_id}/prep-time", { params: { path: { restaurant_id: id } }, body: { minutes } }));
     await today.reload();
@@ -110,7 +146,22 @@ export default function MenuScreen() {
         <Btn testID="add-dish" title={tr("partner.edit.add_dish")} kind="primary" onPress={() => setDish("new")} disabled={!menu.data} />
         <Btn testID="manage-categories" title={tr("partner.edit.categories")} onPress={() => setSheet("categories")} disabled={!menu.data} />
         <Btn testID="menu-history" title={tr("partner.edit.history")} onPress={() => setSheet({ history: null })} disabled={!menu.data} />
+        {picked ? null : <Btn testID="select-dishes" title={tr("partner.bulk.select")} onPress={() => { setPicked(new Set()); setBulkMsg(null); }} disabled={!menu.data} />}
       </View>
+      {picked ? (
+        <View testID="bulk-bar" style={s.bulkBar}>
+          <Text testID="bulk-count" style={[type.label, { minWidth: 110 }]}>{tr("partner.bulk.selected", { count: picked.size })}</Text>
+          <Btn testID="bulk-move" title={tr("partner.bulk.move")} kind="primary" disabled={!picked.size || bulkBusy !== null} onPress={() => setSheet("move")} />
+          <Btn testID="bulk-hide" title={tr("partner.bulk.hide")} disabled={!picked.size || (bulkBusy !== null && bulkBusy !== "hide")} busy={bulkBusy === "hide"} onPress={() => void bulk("hide")} />
+          <Btn testID="bulk-show" title={tr("partner.bulk.show")} disabled={!picked.size || (bulkBusy !== null && bulkBusy !== "show")} busy={bulkBusy === "show"} onPress={() => void bulk("show")} />
+          <Btn testID="bulk-all" title={tr("partner.bulk.all")} disabled={!items.length} onPress={() => { setPicked(new Set([...picked, ...items.map((i) => i.id)])); setBulkMsg(null); }} />
+          <Btn testID="bulk-done" title={tr("partner.bulk.done")} onPress={() => { setPicked(null); setBulkMsg(null); }} />
+          {bulkMsg ? (
+            <Text testID="bulk-msg" accessibilityRole="alert" accessibilityLiveRegion="polite"
+              style={[type.label, { width: "100%", color: bulkMsg.bad ? color.chili : color.peacockDeep }]}>{bulkMsg.text}</Text>
+          ) : <Text style={[t.muted, { width: "100%" }]}>{tr("partner.bulk.hint")}</Text>}
+        </View>
+      ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
         {cats.map((c, ci) => {
           const on = !q && c.name === current;
@@ -151,11 +202,18 @@ export default function MenuScreen() {
             </Pressable>
           );
           return (
-            <View key={i.id} style={[s.tr, narrow && s.trNarrow]}>
-              <Pressable testID={n === 0 ? "menu-item-0" : `menu-item-${i.id}`} accessibilityRole="button"
-                accessibilityLabel={tr("partner.edit.open", { name: i.name })} onPress={() => setDish(i)}
+            <View key={i.id} style={[s.tr, narrow && s.trNarrow, picked?.has(i.id) && s.trPicked]}>
+              <Pressable testID={picked ? `pick-${i.name}` : n === 0 ? "menu-item-0" : `menu-item-${i.id}`}
+                accessibilityRole={picked ? "checkbox" : "button"} accessibilityState={picked ? { checked: picked.has(i.id) } : undefined}
+                accessibilityLabel={picked ? tr("partner.bulk.pick", { name: i.name }) : tr("partner.edit.open", { name: i.name })}
+                onPress={() => (picked ? pick(i) : setDish(i))}
                 style={({ pressed }) => [{ flex: narrow ? undefined : 1, flexDirection: "row", gap: 12, alignItems: "center", minHeight: narrow ? 52 : 64 },
                   pressed && { opacity: 0.7 }]}>
+                {picked ? (
+                  <View style={[s.box, picked.has(i.id) && s.boxOn]}>
+                    {picked.has(i.id) ? <Icon name="check" size={16} stroke={color.white} /> : null}
+                  </View>
+                ) : null}
                 <View style={[s.veg, { borderColor: i.is_veg ? "#2E7D32" : "#8C1D18" }]}><View style={[s.vegDot, { backgroundColor: i.is_veg ? "#2E7D32" : "#8C1D18" }]} /></View>
                 <View style={{ flex: 1 }}>
                   <Text style={type.label}>{i.name}{tags.length ? <Text style={[type.caption, { color: tone.kesarInk }]}>{`  ${tags.join(" · ")}`}</Text> : null}</Text>
@@ -185,7 +243,11 @@ export default function MenuScreen() {
   const storePanels = (
     <>
       <View testID="hours-panel" style={[s.panel, narrow && s.panelNarrow]} accessibilityLabel={tr("partner.menu.hours")}>
-        <Text style={type.h3}>{tr("partner.menu.hours")}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <Text style={type.h3}>{tr("partner.menu.hours")}</Text>
+          <Btn testID="hours-edit" title={tr("partner.hours.edit")} height={44} disabled={!hours.data} onPress={() => setSheet("hours")} />
+        </View>
+        {hours.data && !hours.data.weekly.length ? <Text testID="hours-none" style={[type.label, { color: tone.kesarInk }]}>{tr("partner.hours.none")}</Text> : null}
         {hours.data ? hourRows(hours.data, day, hm, tr("partner.menu.closed")).map((r) => (
           <View key={r.days} style={s.hoursRow}><Text style={t.body}>{r.days}</Text><Text style={[t.label, { flexShrink: 1, textAlign: "right" }]}>{r.hours}</Text></View>
         )) : null}
@@ -263,7 +325,15 @@ export default function MenuScreen() {
       {sheet === "categories" && menu.data ? (
         <CategoriesEditor data={menu.data} onClose={() => setSheet(null)} onChanged={async () => { await menu.reload(); }} />
       ) : null}
-      {sheet && sheet !== "categories" ? (
+      {sheet === "move" && menu.data && picked ? (
+        <MoveSheet data={menu.data} count={picked.size} onClose={() => setSheet(null)}
+          onPick={async (c) => { await bulk("move", c); setSheet(null); }} />
+      ) : null}
+      {sheet === "hours" && hours.data ? (
+        <HoursSheet rid={id} weekly={hours.data.weekly} day={day} onClose={() => setSheet(null)}
+          onSaved={async () => { setSheet(null); await hours.reload(); }} />
+      ) : null}
+      {sheet && sheet !== "categories" && sheet !== "move" && sheet !== "hours" ? (
         <HistorySheet rid={id} currency={cur} item={sheet.history} onClose={() => setSheet(null)} />
       ) : null}
       {editing ? (
@@ -469,6 +539,12 @@ const s = StyleSheet.create({
   thText: { color: color.muted },
   tr: { flexDirection: "row", alignItems: "center", minHeight: 64, borderBottomWidth: 1, borderBottomColor: color.divider },
   trNarrow: { flexDirection: "column", alignItems: "stretch", paddingBottom: 6 },
+  // R48: select mode
+  trPicked: { backgroundColor: color.peacockMist },
+  bulkBar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, padding: 12, marginBottom: 12, borderRadius: radius.card,
+    borderWidth: 1.5, borderColor: color.peacock, backgroundColor: color.white },
+  box: { width: 26, height: 26, borderRadius: 6, borderWidth: 2, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
+  boxOn: { backgroundColor: color.peacock, borderColor: color.peacock },
   veg: { width: 16, height: 16, borderWidth: 1.5, borderRadius: 3, alignItems: "center", justifyContent: "center" },
   vegDot: { width: 6, height: 6, borderRadius: 3 },
   photoTag: { paddingHorizontal: 10, height: 28, borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, justifyContent: "center" },

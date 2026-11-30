@@ -4078,6 +4078,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/menu-items/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Dishes
+         * @description Move several dishes to a category, or hide or show them, in one go: all of them or none. Each dish that
+         *     changes gets its own row in the menu's history (like an edit of that dish); one already there is left alone
+         *     and listed in `unchanged`. Customers' menu and search follow at once (cache versions).
+         */
+        post: operations["bulk_dishes_api_v1_restaurants__restaurant_id__menu_items_bulk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/menu-items/{item_id}": {
         parameters: {
             query?: never;
@@ -5784,6 +5806,26 @@ export interface components {
             month: string;
             /** Rows */
             rows: components["schemas"]["BudgetRow"][];
+        };
+        /**
+         * BulkIn
+         * @description R48: the tablet's "select dishes" bar. Every dish must be this restaurant's (and not deleted), or nothing
+         *     changes. move: to category_id (hidden categories too); hide: off customers' menu (is_available false); show:
+         *     back on it.
+         */
+        BulkIn: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "move" | "hide" | "show";
+            /**
+             * Category Id
+             * @description Where to move them (action move only)
+             */
+            category_id?: string | null;
+            /** Item Ids */
+            item_ids: string[];
         };
         /**
          * BusinessIn
@@ -18764,6 +18806,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MenuItemResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_dishes_api_v1_restaurants__restaurant_id__menu_items_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

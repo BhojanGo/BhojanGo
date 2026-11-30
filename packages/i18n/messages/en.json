@@ -1549,7 +1549,7 @@
       "terms": "Your terms",
       "terms_body": "Commission on food only. Weekly payouts. You set your own prices and offers.",
       "step_of": "Step {n} of {total}",
-      "menu_note": "Add dishes, prices and photos with your BhojanGo account manager; this tablet shows them once you're live.",
+      "menu_note": "Add your dishes, prices and photos here on the tablet, at least 5 dishes. Customers see them once you're live.",
       "go_live_note": "When every step is done we check your details and switch your restaurant on. This tablet then rings for new orders.",
       "done": "Done",
       "not_done": "Not done yet",
@@ -1615,7 +1615,10 @@
       "permit_check": "We review your permit before your restaurant goes live. We remind you 30 days before it expires; if it expires, your listing pauses until we approve the renewed one.",
       "permit_pending": "Sent: we're reviewing it",
       "permit_approved": "Approved, valid until {date}",
-      "permit_rejected": "Not approved: {note}. Please send it again."
+      "permit_rejected": "Not approved: {note}. Please send it again.",
+      "open_menu": "Set up your menu",
+      "back_to_application": "Back to your application",
+      "menu_before_live": "Not live yet: set up your menu now. Customers see it once we switch you on."
     },
     "orders": {
       "failed": "That didn't go through",
@@ -2001,6 +2004,57 @@
       "field_max_picks": "At most",
       "field_is_active": "Shown",
       "field_order": "Order"
+    },
+    "bulk": {
+      "select": "Select dishes",
+      "selected": {
+        "one": "{count} selected",
+        "other": "{count} selected"
+      },
+      "move": "Move to…",
+      "hide": "Hide",
+      "show": "Show",
+      "all": "Select all",
+      "done": "Done",
+      "hint": "Tap dishes to select them. You can switch categories and keep what you selected.",
+      "pick": "Select {name}",
+      "move_title": {
+        "one": "Move {count} dish to…",
+        "other": "Move {count} dishes to…"
+      },
+      "no_categories": "No categories yet. Add one under Categories first.",
+      "moved": {
+        "one": "Moved {count} dish to {name}.",
+        "other": "Moved {count} dishes to {name}."
+      },
+      "hidden": {
+        "one": "{count} dish hidden: customers don't see it.",
+        "other": "{count} dishes hidden: customers don't see them."
+      },
+      "shown": {
+        "one": "{count} dish is back on the menu.",
+        "other": "{count} dishes are back on the menu."
+      },
+      "already": {
+        "one": "{count} was already that way.",
+        "other": "{count} were already that way."
+      }
+    },
+    "hours": {
+      "edit": "Edit hours",
+      "title": "Opening hours",
+      "note": "When customers can order, on your restaurant's clock. A closing time earlier than the opening time runs past midnight.",
+      "open": "Open",
+      "closed": "Closed",
+      "opens": "opens",
+      "closes": "closes",
+      "second": "Add a second time",
+      "remove": "Remove",
+      "copy": "Same as Monday, every day",
+      "save": "Save hours",
+      "bad_time": "Use a 24-hour time, like 09:00 or 21:30",
+      "same": "Opening and closing can't be the same time",
+      "none": "Not set yet: until you set them, customers can order at any time the city has delivery."
     }
   },
   "location": {
@@ -2213,7 +2267,7 @@
     "how_2_title": "Documents",
     "how_2_body": "Add your address, licence, tax details and bank account here, at your own pace. Every step is saved.",
     "how_3_title": "Menu and photos",
-    "how_3_body": "Set up your dishes and prices with your BhojanGo account manager, then keep them fresh, photos too, in the BhojanGo Restaurant app on your tablet.",
+    "how_3_body": "Add your dishes, prices and photos yourself in the BhojanGo Restaurant app on your tablet, and keep them fresh there. We're happy to help.",
     "how_4_title": "Go live",
     "how_4_body": "We check everything and switch your restaurant on. New orders ring in the BhojanGo Restaurant app.",
     "docs_title": "Documents you'll need",
@@ -2314,7 +2368,7 @@
     "fssai_date_hint": "The expiry date on your certificate",
     "permit_done": "No food permit is collected online in your country. We may ask to see it during review.",
     "bank_note": "Opens our payments partner's secure page. Come back here when you're done.",
-    "menu_body": "Add your dishes, prices and photos with your BhojanGo account manager. The BhojanGo Restaurant app shows them once you're live.",
+    "menu_body": "Add your dishes, prices and photos in the BhojanGo Restaurant app on your tablet: sign in with this account and tap Set up your menu. At least 5 dishes. Customers see them once you're live.",
     "go_live_body": "When every step is done we check your details and switch your restaurant on. Orders then ring in the BhojanGo Restaurant app.",
     "step_done": "Done",
     "step_todo": "To do",

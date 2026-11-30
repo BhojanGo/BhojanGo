@@ -1685,6 +1685,49 @@
         "title": "Budgets",
         "type": "object"
       },
+      "BulkIn": {
+        "description": "R48: the tablet's \"select dishes\" bar. Every dish must be this restaurant's (and not deleted), or nothing\nchanges. move: to category_id (hidden categories too); hide: off customers' menu (is_available false); show:\nback on it.",
+        "properties": {
+          "action": {
+            "enum": [
+              "move",
+              "hide",
+              "show"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where to move them (action move only)",
+            "title": "Category Id"
+          },
+          "item_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Item Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "item_ids",
+          "action"
+        ],
+        "title": "BulkIn",
+        "type": "object"
+      },
       "BusinessIn": {
         "description": "The application's first step: where the kitchen is and what it cooks.",
         "properties": {
@@ -29286,6 +29329,67 @@
         "summary": "Create Menu Item",
         "tags": [
           "Restaurants"
+        ]
+      }
+    },
+    "/api/v1/restaurants/{restaurant_id}/menu-items/bulk": {
+      "post": {
+        "description": "Move several dishes to a category, or hide or show them, in one go: all of them or none. Each dish that\nchanges gets its own row in the menu's history (like an edit of that dish); one already there is left alone\nand listed in `unchanged`. Customers' menu and search follow at once (cache versions).",
+        "operationId": "bulk_dishes_api_v1_restaurants__restaurant_id__menu_items_bulk_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "restaurant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Restaurant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Bulk Dishes Api V1 Restaurants  Restaurant Id  Menu Items Bulk Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Bulk Dishes",
+        "tags": [
+          "Menu editing"
         ]
       }
     },

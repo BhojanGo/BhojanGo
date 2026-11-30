@@ -122,6 +122,10 @@ screen(C, "restaurant/[id]", ("menu", "button", "Add, customise", "In the cart",
         "first one's hours become the hour around now", "Only the all-day one shows; the empty one never; inside its hours the "
         "first one shows (within 60 s, measured)", "UI vs GET /restaurants/{id}/menu; the website page (scripts/r43_customer.js)",
         "r46-category-hours-{user}"),
+       # R48: dishes moved and hidden together on the tablet (measured)
+       ("bulk-dishes", "number", "The restaurant moves two dishes to another category in one go, then hides them in one go",
+        "The new category shows with the dish within 60 s of the move; its heading goes within 60 s of the hide (measured)",
+        "UI vs POST /menu-items/bulk, GET /restaurants/{id}/menu (scripts/r43_customer.js)", "r48-bulk-{user}"),
        nas=(PUBLIC, ("empty", "a menu always has dishes (a closed one: see closed)"), ("error", "API down: r42-api-down")))
 screen(C, "where", ("set-location", "form", "Choose a city and address", "Home for that place", "UI", "r41-sweep-us"),
        # R47 (brief item 3): the R46 location fix, run 5 times per market in the full run
@@ -176,6 +180,11 @@ screen(P, "(kitchen)/menu", ("stock-to-web", "toggle", "Mark a dish sold out, th
         "No hours: '✓ All day', empty time fields (no example times), no Clear; with hours: '07:00 – 11:00' and 'Clear (all "
         "day)'; cleared: All day again", "UI; API /menu/manage hours, /menu lists it only inside them (scripts/r43_menu.js)",
         "r46-category-hours-{user}"),
+       # R48: several dishes at once
+       ("bulk-dishes", "form", "Select dishes: tick two, Move to… another category; tick one in each of two categories, Hide, "
+        "then Show; Done", "'Moved 2 dishes to …', '2 dishes hidden …', '2 dishes are back on the menu'; the API and customers' "
+        "menu agree; one history row per dish (old → new, by you); the website follows each within 60 s (measured)",
+        "UI; API /menu/manage, /menu, /menu/history; the website page (scripts/r43_menu.js)", "r48-bulk-{user}"),
        ("options", "form", "A new option group (required, at least 1 / at most 1, priced options) on a dish", "Saved; the quote adds the option's price",
         "UI; API POST /pricing/quote", "r43-options-{user}"),
        ("schedule", "form", "Serve a dish only at set hours", "Saved; outside them customers' menu doesn't list it (R47) and the quote refuses it",

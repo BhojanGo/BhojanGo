@@ -6,14 +6,29 @@ name: QA health
 # On a failure it opens an issue labelled qa-down (GitHub emails the repository's watchers), or
 # comments on the open one; when QA passes again it closes it. Added after the 2026-11-29 outage:
 # the workspace reached its hard spending limit and Railway stopped every project for 7 hours.
+#
+# Spend warning (job "spend", tools/railway/spend_check.py, read-only): the workspace's spend this billing
+# period against its hard limit. From 80% it opens an issue labelled railway-spend (spend, limit, projected
+# end-of-period total, top 5 services, BhojanGo QA per service); from 95% the issue is marked urgent (title,
+# label, a comment so GitHub emails again). Under 80% again: it closes the issue. Needs the repository secret
+# RAILWAY_SPEND_TOKEN (a Railway workspace token; the check only queries). Test: Run workflow with
+# simulate_spend (recorded API answers, a made-up spend; the issue says "simulated").
 
 on:
   schedule:
     - cron: "23 5 * * *"   # daily 05:23 UTC
   workflow_dispatch:
+    inputs:
+      simulate_spend:
+        description: "Spend warning test: a made-up spend in dollars (e.g. 49 = 82%, 57.5 = 96%, 40 = back under 80%)"
+        required: false
+        default: ""
   pull_request:
     paths:
       - tools/railway/qa_health.py
+      - tools/railway/spend_check.py
+      - tools/railway/test_spend_check.py
+      - tools/railway/fixtures/spend.json
       - .github/workflows/qa-health.yml
 
 permissions:
@@ -25,6 +40,74 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  spend:
+    name: Railway spend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tests (recorded API answers)
+        run: python3 -m unittest tools/railway/test_spend_check.py
+
+      - name: Spend against the hard limit (read-only)
+        id: spend
+        if: github.event_name != 'pull_request'
+        env:
+          RAILWAY_SPEND_TOKEN: ${{ secrets.RAILWAY_SPEND_TOKEN }}
+          SIMULATE: ${{ inputs.simulate_spend }}
+        run: |
+          set +e
+          if [ -n "$SIMULATE" ]; then
+            python3 tools/railway/spend_check.py --fixture tools/railway/fixtures/spend.json               --simulate-spend "$SIMULATE" --summary body.md --out spend.json
+          elif [ -z "$RAILWAY_SPEND_TOKEN" ]; then
+            echo "::warning::RAILWAY_SPEND_TOKEN isn't set: the spend warning can't read Railway (see the comment at the top)"
+            echo "level=unknown" >> "$GITHUB_OUTPUT"; exit 0
+          else
+            python3 tools/railway/spend_check.py --summary body.md --out spend.json
+          fi
+          code=$?
+          if [ "$code" = 3 ]; then
+            echo "::warning::couldn't read Railway's spend (see the log)"; echo "level=unknown" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "level=$(python3 -c 'import json;print(json.load(open("spend.json"))["level"])')" >> "$GITHUB_OUTPUT"
+          cat body.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Issue (labelled railway-spend)
+        if: github.event_name != 'pull_request' && steps.spend.outputs.level != 'unknown'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LEVEL: ${{ steps.spend.outputs.level }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create railway-spend --color D93F0B --description "Railway spend near the hard limit" 2>/dev/null || true
+          gh label create urgent --color B60205 --description "Needs action today" 2>/dev/null || true
+          read -r pct spend hard <<< "$(python3 -c 'import json;r=json.load(open("spend.json"));print(round(r["share"]*100), "%.2f" % r["spend"], "%.2f" % r["hard_limit"])')"
+          sim=$(python3 -c 'import json;print(" (simulated)" if json.load(open("spend.json"))["simulated"] else "")')
+          printf '%s\n\nRun: %s\n' "$(cat body.md)" "$RUN" > issue.md
+          open=$(gh issue list --label railway-spend --state open --json number -q '.[0].number')
+          was_urgent=$(gh issue list --label railway-spend --label urgent --state open --json number -q '.[0].number')
+          if [ "$LEVEL" = ok ]; then
+            [ -n "$open" ] && gh issue close "$open" --comment "Back under 80%: \$$spend of \$$hard ($pct%)$sim. $RUN"
+            exit 0
+          fi
+          if [ "$LEVEL" = urgent ]; then title="URGENT: Railway spend at $pct% of the \$$hard hard limit$sim"
+          else title="Railway spend at $pct% of the \$$hard hard limit$sim"; fi
+          if [ -z "$open" ]; then
+            if [ "$LEVEL" = urgent ]; then gh issue create --title "$title" --label railway-spend --label urgent --body-file issue.md
+            else gh issue create --title "$title" --label railway-spend --body-file issue.md; fi
+            exit 0
+          fi
+          # open already: keep its body current; comment (GitHub emails) only when the level changes
+          gh issue edit "$open" --title "$title" --body-file issue.md
+          if [ "$LEVEL" = urgent ] && [ -z "$was_urgent" ]; then
+            gh issue edit "$open" --add-label urgent
+            gh issue comment "$open" --body "**Now URGENT: $pct% of the hard limit** (\$$spend of \$$hard)$sim. $RUN"
+          elif [ "$LEVEL" = warn ] && [ -n "$was_urgent" ]; then
+            gh issue edit "$open" --remove-label urgent
+            gh issue comment "$open" --body "Down to $pct% (\$$spend of \$$hard)$sim: no longer urgent, still over 80%. $RUN"
+          fi
+
   health:
     name: QA is up
     runs-on: ubuntu-latest

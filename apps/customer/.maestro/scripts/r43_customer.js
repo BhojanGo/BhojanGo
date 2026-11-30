@@ -15,6 +15,9 @@
 //   shsetup  (R47) seven dishes, one per case: Plain (shown), Timed (own hours not now), Brunchy (its category's hours
 //            not now), Tucked (hidden category), Gone (sold out), Shy (hidden), Deleted; search finds only Plain, Gone
 //   shnow    Timed's and the Brunch category's hours become now: search finds them too
+//   bksetup  (R48) "R48 Snacks …" with two dishes, and an empty "R48 Specials …" (the app shows only Snacks)
+//   bkmove   the restaurant moves both dishes to Specials in one go (the tablet's bulk API); output.t0
+//   bkhide   the restaurant hides both in one go; output.t0 (Specials is then empty: the app drops its heading)
 //   cleanup  every test dish and category ("R4x …") deleted, pass or fail
 var API = "http://localhost:8001/api/v1";
 var M = (typeof MARKET !== "undefined" && MARKET) || "in";
@@ -101,6 +104,28 @@ if (STEP === "catdelete") {
   must(call("DELETE", API + "/restaurants/" + rid + "/categories/" + CAT_ID, ptok).status === 204, "delete category");
   output.t0 = String(Date.now());
 }
+
+// R48: several dishes at once (the tablet's "Select dishes": POST /menu-items/bulk), then the app
+function bulk(body) {
+  var r = call("POST", API + "/restaurants/" + rid + "/menu-items/bulk", ptok, body);
+  must(r.status === 200 && r.body.changed.length === body.item_ids.length, "bulk " + body.action + " " + r.status + " " + JSON.stringify(r.body).slice(0, 200));
+  output.t0 = String(Date.now());
+}
+if (STEP === "bksetup") {
+  var tb = String(Math.floor(1000 + Math.random() * 8999));
+  var from = call("POST", API + "/restaurants/" + rid + "/categories", ptok, { name: "R48 Snacks " + tb });
+  var to = call("POST", API + "/restaurants/" + rid + "/categories", ptok, { name: "R48 Specials " + tb });
+  must(from.status === 201 && to.status === 201, "categories " + from.status + "/" + to.status);
+  var ids = ["R48 Samosa " + tb, "R48 Tikki " + tb].map(function (n) {
+    var d = call("POST", API + "/restaurants/" + rid + "/menu-items", ptok, { name: n, price: P.base, category: from.body.name, category_id: from.body.id });
+    must(d.status === 201, "dish " + d.status);
+    return d.body.id;
+  });
+  output.rid = rid; output.from = from.body.name; output.to = to.body.name; output.toId = to.body.id; output.ids = ids.join(",");
+  output.dish = "R48 Samosa " + tb;
+}
+if (STEP === "bkmove") bulk({ item_ids: IDS.split(","), action: "move", category_id: TO_ID });
+if (STEP === "bkhide") bulk({ item_ids: IDS.split(","), action: "hide" });
 
 // R46: category hours, on the restaurant's clock
 var WEB = "http://localhost:3000", PAGE = M === "us" ? "/us/boise/boise-bowl-co-hyde-park" : "/in/hyderabad/spice-route-kitchen-madhapur";

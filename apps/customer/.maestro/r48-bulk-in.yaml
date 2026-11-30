@@ -1,0 +1,12 @@
+# R48: dishes moved and hidden together on the tablet reach the app (in). See r48/bulk.yaml.
+appId: com.bhojango.app
+env:
+  MARKET: "in"
+  PHONE: "9000000101"
+  COUNTRY: "IN"
+onFlowComplete:  # pass or fail, the test dishes and categories go
+  - runScript:
+      file: scripts/r43_customer.js
+      env: { STEP: cleanup, MARKET: "in" }
+---
+- runFlow: r48/bulk.yaml

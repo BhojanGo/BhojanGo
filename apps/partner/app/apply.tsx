@@ -164,6 +164,7 @@ function StepBody({ app: a, stepKey, onSaved }: { app: Application; stepKey: str
       <Text style={t.big}>{text.title}</Text>
       <Text style={t.body}>{text.detail}</Text>
       {stepKey === "menu" ? <Text style={t.muted}>{tr("partner.apply.menu_note")}</Text> : null}
+      {stepKey === "menu" ? <Btn testID="apply-open-menu" title={tr("partner.apply.open_menu")} kind="primary" onPress={() => router.push("/menu")} /> : null}
       {stepKey === "go_live" ? <Text style={t.muted}>{tr("partner.apply.go_live_note")}</Text> : null}
       <Text style={[type.label, { color: step.done ? color.peacock : tone.kesarInk }]}>{step.done ? tr("partner.apply.done") : tr("partner.apply.not_done")}</Text>
     </>

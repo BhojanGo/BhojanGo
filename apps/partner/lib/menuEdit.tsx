@@ -97,6 +97,111 @@ function useTr() {
   return { tr };
 }
 
+// ── R48: several dishes at once ──────────────────────────────────────────────
+
+export type BulkAction = "move" | "hide" | "show";
+export type BulkResult = { action: BulkAction; category: ManageCategory | null; changed: string[]; unchanged: string[] };
+
+/** Move the dishes to a category, or hide or show them: all of them or none (one history row per dish changed). */
+export async function bulkDishes(rid: string, itemIds: string[], action: BulkAction, categoryId?: string): Promise<BulkResult> {
+  return unwrap(await api.core.POST("/api/v1/restaurants/{restaurant_id}/menu-items/bulk", {
+    ...r(rid), body: { item_ids: itemIds, action, ...(categoryId ? { category_id: categoryId } : {}) } })) as unknown as BulkResult;
+}
+
+/** "Move 3 dishes to…": every category (hidden ones say so); tapping one moves them. */
+export function MoveSheet({ data, count, onClose, onPick }: {
+  data: Manage; count: number; onClose: () => void; onPick: (c: ManageCategory) => Promise<void>;
+}) {
+  const { tr } = useTr();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  return (
+    <Sheet testID="move-sheet" title={tr("partner.bulk.move_title", { count })} onClose={onClose} msg={msg}>
+      {data.categories.length === 0 ? <Text style={t.muted}>{tr("partner.bulk.no_categories")}</Text> : null}
+      {data.categories.map((c) => (
+        <Btn key={c.id} testID={`move-to-${c.name}`} busy={busy === c.id} disabled={busy !== null && busy !== c.id}
+          title={c.is_active ? c.name : `${c.name} · ${tr("partner.edit.hidden")}`}
+          onPress={() => { setBusy(c.id); setMsg(null); onPick(c).catch((e) => { setMsg(e instanceof ApiError ? errorMessage(e.body, tr("partner.edit.failed")) : tr("partner.edit.failed")); setBusy(null); }); }} />
+      ))}
+    </Sheet>
+  );
+}
+
+// ── R48: opening hours (the launch rehearsal found no screen to set them) ──────
+
+type Range = { from: string; until: string };
+export type WeeklyHours = { weekday: number; opens: string; closes: string }[];
+
+/** The week's opening hours: each day closed or open, one time range or two (lunch and dinner); "Same as Monday"
+ * copies Monday to every day. Saved with PUT /hours (the whole week at once). */
+export function HoursSheet({ rid, weekly, day, onClose, onSaved }: {
+  rid: string; weekly: WeeklyHours; day: (d: number) => string; onClose: () => void; onSaved: () => Promise<void>;
+}) {
+  const { tr } = useTr();
+  const { narrow } = useLayout();
+  const start = (d: number): Range[] => weekly.filter((w) => w.weekday === d).map((w) => ({ from: w.opens.slice(0, 5), until: w.closes.slice(0, 5) }));
+  const [days, setDays] = useState<Range[][]>(() => [0, 1, 2, 3, 4, 5, 6].map(start));
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const set = (d: number, ranges: Range[]) => { setDays(days.map((x, i) => (i === d ? ranges : x))); setMsg(null); };
+  const problem = (): string | null => {
+    for (const ranges of days) {
+      for (const r of ranges) {
+        if (!okTime(r.from) || !okTime(r.until)) return tr("partner.hours.bad_time");
+        if (r.from.trim() === r.until.trim()) return tr("partner.hours.same");
+      }
+    }
+    return null;
+  };
+  async function save() {
+    const p = problem();
+    if (p) { setMsg(p); return; }
+    setBusy(true);
+    try {
+      const body = { weekly: days.flatMap((ranges, d) => ranges.map((x) => ({ weekday: d, opens: x.from.trim(), closes: x.until.trim() }))) };
+      unwrap(await api.core.PUT("/api/v1/restaurants/{restaurant_id}/hours", { ...r(rid), body }));
+      await onSaved();
+    } catch (e) {
+      setMsg(e instanceof ApiError ? errorMessage(e.body, tr("partner.edit.failed")) : tr("partner.edit.failed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const time = (d: number, i: number, k: keyof Range, label: string) => (
+    <TextInput testID={`hours-${k}-${d}-${i}`} disableFullscreenUI accessibilityLabel={`${day(d)} ${label}`} placeholder="--:--" placeholderTextColor={color.muted}
+      value={days[d]![i]![k]} maxLength={5} keyboardType="numbers-and-punctuation"
+      onChangeText={(v) => set(d, days[d]!.map((x, j) => (j === i ? { ...x, [k]: v } : x)))} style={[s.input, num, { width: 96 }]} />
+  );
+  return (
+    <Sheet testID="hours-sheet" title={tr("partner.hours.title")} onClose={onClose} msg={msg}
+      footer={<Btn testID="hours-save" title={tr("partner.hours.save")} kind="primary" height={56} busy={busy} onPress={() => void save()} />}>
+      <Text style={t.muted}>{tr("partner.hours.note")}</Text>
+      <Btn testID="hours-copy" title={tr("partner.hours.copy")} disabled={!days[0]!.length} onPress={() => setDays(days.map(() => days[0]!.map((x) => ({ ...x }))))} />
+      {days.map((ranges, d) => (
+        <View key={d} testID={`hours-day-${d}`} style={{ flexDirection: narrow ? "column" : "row", alignItems: narrow ? "stretch" : "center", gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: color.line }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, width: narrow ? undefined : 230 }}>
+            <Text style={[type.label, { width: 64 }]}>{day(d)}</Text>
+            <Toggle testID={`hours-open-${d}`} on={ranges.length > 0} label={ranges.length ? tr("partner.hours.open") : tr("partner.hours.closed")}
+              onPress={() => set(d, ranges.length ? [] : [{ from: "11:00", until: "22:00" }])} />
+          </View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, flex: 1 }}>
+            {ranges.map((_, i) => (
+              <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                {time(d, i, "from", tr("partner.hours.opens"))}
+                <Text style={t.body}>–</Text>
+                {time(d, i, "until", tr("partner.hours.closes"))}
+                {i === 1 ? <Btn testID={`hours-remove-${d}`} title={tr("partner.hours.remove")} height={44} onPress={() => set(d, ranges.slice(0, 1))} /> : null}
+              </View>
+            ))}
+            {ranges.length === 1 ? <Btn testID={`hours-second-${d}`} title={tr("partner.hours.second")} height={44}
+              onPress={() => set(d, [...ranges, { from: "18:00", until: "22:00" }])} /> : null}
+          </View>
+        </View>
+      ))}
+    </Sheet>
+  );
+}
+
 // ── the dish editor ──────────────────────────────────────────────────────────
 
 export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory }: {
