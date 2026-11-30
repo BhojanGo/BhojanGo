@@ -308,3 +308,21 @@ if (STEP === "bulkshown") {
   must(pubCat(A) === TO && pubCat(C) === FROM, "customers' menu: " + pubCat(A) + " / " + pubCat(C));
   within60(A, true, newest(A_ID).at);
 }
+
+// R48: opening hours (the tablet's Edit hours)
+//   hourscheck  Monday to Saturday 06:00-23:30, one range each, Sunday closed (no range)
+if (STEP === "hourscheck") {
+  var hw = call("GET", API + "/restaurants/" + rid + "/hours").body.weekly;
+  for (var d = 0; d < 7; d++) {
+    var rs = hw.filter(function (w) { return w.weekday === d; });
+    if (d === 6) must(rs.length === 0, "Sunday has hours " + JSON.stringify(rs));
+    else must(rs.length === 1 && rs[0].opens === "06:00" && rs[0].closes === "23:30", "day " + d + ": " + JSON.stringify(rs));
+  }
+}
+//   hourssave     the weekly hours before the flow: output.orig (JSON)
+//   hoursrestore  ORIG put back (PUT /hours)
+if (STEP === "hourssave") output.orig = JSON.stringify(call("GET", API + "/restaurants/" + rid + "/hours").body.weekly);
+if (STEP === "hoursrestore") {
+  var back = call("PUT", API + "/restaurants/" + rid + "/hours", tok, { weekly: JSON.parse(ORIG) });
+  must(back.status === 200, "restore hours " + back.status);
+}

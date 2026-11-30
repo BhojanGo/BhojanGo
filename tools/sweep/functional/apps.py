@@ -78,6 +78,9 @@ screen(C, "bag", ("bill-equals-quote", "number", "Add the dish, open the cart", 
        ("bill-in", "number", "The same in Hyderabad", "Lines = quote in paise", "UI vs API", "r42-bill-in", ("in",)),
        ("pay", "form", "Pay and approve (test provider)", "Tracking opens", "UI", "order-and-track", ("in",)),
        ("languages", "toggle", "The cart in each language", "Fits, translated", "UI", "cart-languages"),
+       # R48 (launch rehearsal): a place from the city list has no street or ZIP
+       ("address-asked", "form", "A new customer who picked Boise from the city list opens the cart",
+        "Street and ZIP asked; Pay waits; with them the bill has Idaho sales tax and Pay is enabled", "UI", "r48-bag-address-us", ("us",)),
        ("declined", "error", "Decline the payment", "'Payment failed' and retry", "UI", "payment-failed"),
        ("empty-cart", "empty", "Open the cart with nothing in it", "'Your cart is empty'", "UI", "r43-new-account-{user}"),
        nas=(("permission", "the customer's own cart on the device"),))
@@ -180,6 +183,10 @@ screen(P, "(kitchen)/menu", ("stock-to-web", "toggle", "Mark a dish sold out, th
         "No hours: '✓ All day', empty time fields (no example times), no Clear; with hours: '07:00 – 11:00' and 'Clear (all "
         "day)'; cleared: All day again", "UI; API /menu/manage hours, /menu lists it only inside them (scripts/r43_menu.js)",
         "r46-category-hours-{user}"),
+       # R48 (launch rehearsal): no screen set opening hours
+       ("opening-hours", "form", "Store hours > Edit hours: Monday 06:00-23:30, Same as Monday every day, Sunday closed, Save",
+        "The panel and GET /hours: Monday-Saturday 06:00-23:30, Sunday closed (then put back)", "UI; API /hours (scripts/r43_menu.js)",
+        "r48-hours-{user}"),
        # R48: several dishes at once
        ("bulk-dishes", "form", "Select dishes: tick two, Move to… another category; tick one in each of two categories, Hide, "
         "then Show; Done", "'Moved 2 dishes to …', '2 dishes hidden …', '2 dishes are back on the menu'; the API and customers' "
@@ -206,6 +213,10 @@ screen(P, "account", ("account", "navigation", "Account and sign out", "Signed o
 screen(P, "apply", ("documents", "form", "Apply: documents, FSSAI / food permit", "Sent for review", "UI; API", "apply"),
        ("permit-us", "form", "A US food permit", "Waiting for review", "UI", "r39-permit-us", ("us",)),
        ("permit-in", "form", "India FSSAI", "Waiting for review", "UI", "r39-permit-in", ("in",)),
+       # R48 (launch rehearsal): before approval nothing let a restaurant add its menu
+       ("menu-before-live", "form", "A new Boise restaurant: Menu and photos > Set up your menu; add a dish; Back to your application",
+        "The menu editor opens (Menu only, no Orders); the dish saves; the step says '1 of at least 5 dishes'", "UI; API counts",
+        "r48-menu-before-live-us", ("us",)),
        nas=(("permission", "a signed-up owner's own application"), ("empty", "a form"), ("error", "the form's checks")))
 screen(P, "join", ("signup", "form", "Sign up a new restaurant", "The application", "UI", "signup"),
        nas=(PUBLIC, ("empty", "a form"), ("error", "the form's checks")))
@@ -239,7 +250,10 @@ screen(R, "delivery/[id]", ("pickup-dropoff", "button", "Pickup, drop-off, PIN",
 screen(R, "documents", ("checklist", "button", "Onboarding checklist", "Each document's state", "UI", "onboarding", ("in",)),
        ("signup-checklist", "display", "A new rider's checklist", "Steps to go", "UI", "signup"),
        nas=(("permission", "own documents"), ("empty", "the checklist always lists what's needed"), ("error", "API down: r42-api-down")))
-screen(R, "document", ("upload", "form", "Upload a document photo", "Sent for review", "UI", "onboarding", ("in",)),
+# R48: this row's flow (onboarding) only opened the sheet, so the broken upload went unseen; now a real upload
+screen(R, "document", ("upload", "form", "A new delivery partner: Upload licence, Choose photo, Send for review",
+                       "Sent: the checklist says 'We're checking it' (it failed: 'Unsupported FormDataPart implementation')",
+                       "UI", "r48-documents-in", ("in",)),
        nas=(("permission", "own documents"), ("empty", "a form"), ("error", "upload refused: message")))
 screen(R, "join", ("signup", "form", "Sign up to deliver", "The checklist", "UI", "signup"), nas=(PUBLIC, ("empty", "a form"), ("error", "form checks")))
 screen(R, "payouts", ("statements", "link", "Open payouts from Earnings", "Statements listed", "UI", "sos", ("in",)),

@@ -271,7 +271,9 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
     try {
       let orderId = order?.quoteId === q.quote_id ? order.id : null;
       if (!orderId) {
-        const where = address
+        // R48 (launch rehearsal): a pickup order has no delivery address; building one read place!.label, and a
+        // customer with no place set (pickup only) got "Cannot read properties of null" and couldn't pay.
+        const where = pickup ? null : address
           ? { street: address.street, city: address.city, state: address.state ?? "", zip: address.postal_code ?? "", country: address.country, ...(address.lat != null && address.lng != null ? { lat: address.lat, lng: address.lng } : {}) }
           : { street: street.trim() || place!.label, city: kitchen.city, state: "", zip: needsZip ? zip.trim() : "", country: place!.country, lat: place!.lat, lng: place!.lng, landmark: place!.zone ?? null };
         const created = unwrap(
@@ -282,7 +284,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
               items: cartItems(lines),
               payment_method: chosen.type,
               quote_token: q.token,
-              ...(pickup ? {} : { delivery_address: where }),
+              ...(pickup || !where ? {} : { delivery_address: where }),
               ...(promo ? { promo_code: promo } : {}),
               ...(riderNote.trim() && !pickup ? { special_instructions: riderNote.trim() } : {}),
             },

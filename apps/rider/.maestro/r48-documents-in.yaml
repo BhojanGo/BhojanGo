@@ -1,0 +1,85 @@
+# R48 (launch rehearsal): a new delivery partner's document upload. Every upload from the Delivery app failed with
+# "Unsupported FormDataPart implementation" (Expo's fetch; R39 fixed only the restaurant app). Sign up, Upload licence,
+# Choose photo (the runner puts one in Pictures), Send for review: the checklist says "We're checking it".
+appId: com.bhojango.rider
+onFlowComplete:
+  - runScript:
+      file: ../../../tools/mobile/maestro/forget.js
+      env: { PHONE: "${output.phone}", COUNTRY: "IN" }
+---
+- runScript: scripts/new_phone.js
+- runFlow:
+    file: sign-in.yaml
+    env:
+      PHONE: ${output.phone}
+      INDIA: "true"
+- extendedWaitUntil:
+    visible: "Sign up to deliver"
+    timeout: 30000
+- tapOn:
+    id: "name"
+- inputText: "Kiran Rao"
+- hideKeyboard
+- tapOn: "Hyderabad"
+- scrollUntilVisible:
+    element:
+      id: "dob-day"
+    direction: DOWN
+- tapOn:
+    id: "dob-day"
+- inputText: "14"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "dob-month"
+    direction: DOWN
+- tapOn:
+    id: "dob-month"
+- inputText: "06"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "dob-year"
+    direction: DOWN
+- tapOn:
+    id: "dob-year"
+- inputText: "1995"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "vehicle-motorcycle"
+    direction: DOWN
+- tapOn:
+    id: "vehicle-motorcycle"
+- scrollUntilVisible:
+    element:
+      id: "join-continue"
+    direction: DOWN
+- tapOn:
+    id: "join-continue"
+- extendedWaitUntil:
+    visible: "Almost ready to deliver.*"
+    timeout: 30000
+- tapOn: "Upload licence"
+- extendedWaitUntil:
+    visible: "Choose photo"
+    timeout: 15000
+- tapOn: "Choose photo"
+- extendedWaitUntil:
+    visible: "Photo taken.*"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn:
+    text: "Photo taken.*"
+    index: 0
+- extendedWaitUntil:
+    notVisible: "No photo yet"
+    timeout: 30000
+- takeScreenshot: docs/screenshots/rider/r48-document-chosen
+- tapOn: "Send for review"
+- extendedWaitUntil:
+    visible: "We're checking it"
+    timeout: 60000
+- assertNotVisible: ".*FormDataPart.*"
+- takeScreenshot: docs/screenshots/rider/r48-document-sent

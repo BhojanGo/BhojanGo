@@ -5244,6 +5244,8 @@ export interface components {
     schemas: {
         /** AccountCreate */
         AccountCreate: {
+            /** Contact Email */
+            contact_email?: string | null;
             /**
              * Payee Type
              * @enum {string}

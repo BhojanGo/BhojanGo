@@ -30,6 +30,7 @@ import apps  # noqa: E402,F401  (the app screens: Maestro flows, and the API che
 import web  # noqa: E402,F401  (registers the website functions)
 import r43  # noqa: E402,F401  (R43: menu editing where customers and admins see it)
 import r47  # noqa: E402,F401  (R47: search finds only what the menu shows now)
+import r48  # noqa: E402,F401  (R48: the launch rehearsal's website fixes)
 
 OUT = os.environ.get("OUT", "/out")
 ONLY = re.compile(os.environ.get("ONLY", ".*"))

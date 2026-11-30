@@ -3,6 +3,19 @@
     "schemas": {
       "AccountCreate": {
         "properties": {
+          "contact_email": {
+            "anyOf": [
+              {
+                "maxLength": 254,
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email"
+          },
           "payee_type": {
             "enum": [
               "restaurant",
