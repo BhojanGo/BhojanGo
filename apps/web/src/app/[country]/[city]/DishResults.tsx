@@ -1,6 +1,7 @@
 "use client";
 // R36: the city page's search, "Dishes": each dish found by name with its restaurant, its price and add.
 // A dish with options (size, spice) opens its restaurant's menu; a cart from another restaurant asks first.
+// R47: only dishes the menu shows now (the API's rule); a sold-out one says "Sold out", with no Add.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -41,14 +42,15 @@ export function DishResults({ dishes, currency, cityName }: { dishes: DishHit[];
               <b className="block break-words text-label">{d.name}</b>
               <Link href={d.restaurant_path} className="block truncate text-small text-muted" data-testid="dish-hit-restaurant">{d.restaurant_name}</Link>
               <b className="block text-label tabular-nums">{f.money(d.price, currency)}</b>
-              {!orderable && <span className="block text-small text-[#8C1D18]">{d.open_now ? t("common.too_far") : t("common.closed")}</span>}
+              {d.sold_out ? <span className="block text-small text-[#8C1D18]" data-testid="dish-hit-sold-out">{t("kitchen.sold_out")}</span>
+                : !orderable && <span className="block text-small text-[#8C1D18]">{d.open_now ? t("common.too_far") : t("common.closed")}</span>}
             </span>
-            <button type="button" disabled={!orderable} onClick={() => add(d)} aria-label={t("kitchen.add_dish", { name: d.name })}
+            {!d.sold_out && <button type="button" disabled={!orderable} onClick={() => add(d)} aria-label={t("kitchen.add_dish", { name: d.name })}
               data-testid="dish-hit-add"
               className="flex h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-full border-[1.5px] border-[#0B5D66] bg-white px-2 font-bold text-[#0B5D66] disabled:cursor-not-allowed disabled:border-dashed disabled:border-[#C9D3D4] disabled:text-[#8A9599]">
               {n > 0 && <span className="tabular-nums">{n}</span>}
               <Plus color={orderable ? "#0B5D66" : "#8A9599"} />
-            </button>
+            </button>}
           </li>
         );
       })}

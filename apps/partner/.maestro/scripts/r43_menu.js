@@ -146,7 +146,11 @@ if (STEP === "options") {
   var item = { menu_item_id: d4.id, quantity: 4, options: [{ group: g.id, option: full.id }] };
   var q = call("POST", API + "/pricing/quote", cust2, { restaurant_id: rid, items: [item], deliver_to: { lat: P.lat, lng: P.lng } });
   must(q.status === 422 && JSON.stringify(q.body).indexOf("is served") >= 0, "the quote took it outside its hours: " + q.status);
+  // R47: outside its hours customers' menu doesn't list it at all; with its hours cleared it does
+  var pub = function () { var m = call("GET", API + "/restaurants/" + rid + "/menu").body; return m.uncategorized_items.concat.apply(m.uncategorized_items, m.categories.map(function (c) { return c.items; })).map(function (i) { return i.id; }); };
+  must(pub().indexOf(d4.id) < 0, "customers' menu lists the dish outside its hours");
   call("PUT", API + "/restaurants/" + rid + "/menu-items/" + d4.id, tok, { available_from: null, available_until: null });
+  must(pub().indexOf(d4.id) >= 0, "customers' menu doesn't list the dish once its hours are cleared");
   q = call("POST", API + "/pricing/quote", cust2, { restaurant_id: rid, items: [item], deliver_to: { lat: P.lat, lng: P.lng } });
   must(q.status === 200, "quote " + q.status + " " + JSON.stringify(q.body).slice(0, 160));
   var food = q.body.lines.filter(function (l) { return l.code === "food"; })[0].amount;

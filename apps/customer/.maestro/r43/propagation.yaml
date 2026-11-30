@@ -1,6 +1,7 @@
 # R43 (brief item 1): a menu change reaches the customer app. The restaurant changes dish A's price (API, as the
 # tablet does); the customer reopens the restaurant until the new price shows: the time from the change is measured
-# (limit 60 s; R43_SECONDS in the log). Dish B is served only at other hours: its hours, no Add, '🌶🌶 Medium'.
+# (limit 60 s; R43_SECONDS in the log). Dish B is served only at other hours: R47, it isn't shown at all (it sorts
+# right after A, so it would be on screen). Dish A's spice: '🌶🌶 Medium'.
 appId: com.bhojango.app
 ---
 - runScript:
@@ -40,15 +41,9 @@ appId: com.bhojango.app
     file: ../scripts/r43_customer.js
     env: { STEP: elapsed, MARKET: "${MARKET}", T0: "${output.t0}" }
 - takeScreenshot: docs/screenshots/customer/r43-propagation-${MARKET}-after
-# dish B: outside its hours
-- scrollUntilVisible:
-    element: ${output.b}
-    direction: DOWN
-    timeout: 15000
-- assertVisible: "Served .* – .*"
+# dish B: outside its hours, not shown (R47)
+- assertNotVisible: ${output.b}
 - assertVisible: ".*🌶🌶 Medium.*"
-- assertNotVisible:
-    id: "dish-add-${output.bid}"
 - takeScreenshot: docs/screenshots/customer/r43-propagation-${MARKET}-hours
 - runScript:
     file: ../scripts/r43_customer.js

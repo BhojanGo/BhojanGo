@@ -38,6 +38,11 @@ screen(C, "(tabs)/home", ("restaurants", "navigation", "Scroll the list, open a 
        ("out-of-area", "empty", "An address outside every zone", "'We're not there yet' and Notify me", "UI", "out-of-area"),
        (*DOWN, "r42-api-down"), nas=(("permission", "Home is the customer's own; every customer may open it"),))
 screen(C, "(tabs)/search", ("search", "filter", "Search 'curry'", "Restaurants and dishes matching", "UI vs /search", "r36-search-curry"),
+       # R47: search finds only what the menu shows now
+       ("search-hidden", "filter", "Seven dishes: shown; outside its own hours; in a category outside its hours; in a hidden "
+        "category; sold out; hidden; deleted. Search them; then the timed dish's and the category's hours become now",
+        "Only the shown dish (add) and the sold-out one ('Sold out', no add); inside their hours the timed ones too, with add",
+        "UI vs GET /discover/search (scripts/r43_customer.js)", "r47-search-hidden-{user}"),
        ("tabbar", "navigation", "Tab bar clears the content", "Nothing under the tab bar", "UI", "tabbar-clearance"),
        ("nothing-found", "empty", "Search nonsense", "'Nothing matches “…” nearby'", "UI", "r43-new-account-{user}"),
        (*DOWN, "r42-api-down"), nas=(("permission", "any signed-in customer"),))
@@ -99,12 +104,15 @@ screen(C, "payment-failed", ("retry", "button", "Payment failed: retry, approve"
 screen(C, "report/[id]", ("report-refund", "form", "Report a missing item", "Refunded, amount shown", "UI vs refunds", "report-problem", ("in",)),
        nas=(("permission", "own orders only (API refuses others)"), ("empty", "about one order"), ("error", "Send disabled until chosen (report-problem)")))
 screen(C, "restaurant/[id]", ("menu", "button", "Add, customise", "In the cart", "UI", "order-and-track", ("in",)),
-       ("closed", "display", "A closed restaurant", "Banner, no adds", "UI", "r36-pickup-closed", ("in",)),
+       ("closed", "display", "A closed restaurant; from 'Use my current location', a pickup-only one (R47: 5 runs)", "Banner, no adds",
+        "UI", "r36-pickup-closed", ("in",)),
        # R43: a menu change reaching the app (measured), a dish outside its hours, spice
        ("menu-change", "number", "The restaurant changes a dish's price; the customer opens the restaurant",
         "The new price shows within 60 s (measured from the change)", "UI vs GET /restaurants/{id}/menu (scripts/r43_menu.js)", "r43-propagation-{user}"),
-       ("dish-hours", "display", "A dish served only at other hours, spice Medium", "'Served … – …', no Add; '🌶🌶 Medium'", "UI vs the menu API",
-        "r43-propagation-{user}"),
+       # R47: a dish with its own hours shows only inside them (the restaurant's clock), as a category does (R46)
+       ("dish-hours", "display", "A dish served only at other hours next to an all-day one; then its hours become the hour "
+        "around now", "Outside its hours it isn't shown; inside them it shows with Add (within 60 s, measured)",
+        "UI vs GET /restaurants/{id}/menu; the website page (scripts/r43_customer.js)", "r47-dish-hours-{user}"),
        # R45: a category the restaurant deletes leaves the app (measured)
        ("category-gone", "number", "The restaurant deletes a category's dish, then the category; the customer opens the restaurant",
         "Its heading is gone within 60 s (measured from the delete)", "UI vs GET /restaurants/{id}/menu (scripts/r43_customer.js)",
@@ -116,6 +124,9 @@ screen(C, "restaurant/[id]", ("menu", "button", "Add, customise", "In the cart",
         "r46-category-hours-{user}"),
        nas=(PUBLIC, ("empty", "a menu always has dishes (a closed one: see closed)"), ("error", "API down: r42-api-down")))
 screen(C, "where", ("set-location", "form", "Choose a city and address", "Home for that place", "UI", "r41-sweep-us"),
+       # R47 (brief item 3): the R46 location fix, run 5 times per market in the full run
+       ("use-my-location", "form", "The phone at a point in the city; Change → Use my current location (5 runs)",
+        "Home for that city each time, no 'couldn't tell where you are'", "UI", "r47-where-here-{user}"),
        nas=(PUBLIC, ("empty", "a picker"), ("error", "API down: r42-api-down")))
 
 # ── Restaurant app ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -167,7 +178,8 @@ screen(P, "(kitchen)/menu", ("stock-to-web", "toggle", "Mark a dish sold out, th
         "r46-category-hours-{user}"),
        ("options", "form", "A new option group (required, at least 1 / at most 1, priced options) on a dish", "Saved; the quote adds the option's price",
         "UI; API POST /pricing/quote", "r43-options-{user}"),
-       ("schedule", "form", "Serve a dish only at set hours", "Saved; customers see its hours and can't order it outside them", "UI; API menu available_now",
+       ("schedule", "form", "Serve a dish only at set hours", "Saved; outside them customers' menu doesn't list it (R47) and the quote refuses it",
+        "UI; API /menu, POST /pricing/quote",
         "r43-options-{user}"),
        ("history", "display", "Open History after the changes", "Each change: who, when, old → new; as the API's history", "UI vs GET /menu/history",
         "r43-menu-edit-{user}"),

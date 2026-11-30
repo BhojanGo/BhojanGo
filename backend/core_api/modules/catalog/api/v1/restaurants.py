@@ -239,9 +239,9 @@ async def _menu(db: AsyncSession, restaurant_id: uuid.UUID, viewer: uuid.UUID | 
 
 
 async def _menu_out(db: AsyncSession, restaurant, local=None) -> RestaurantMenuResponse:  # type: ignore[no-untyped-def]
-    """Customers' menu: shown categories in order, each one's available dishes (R43: never a deleted one;
-    a dish outside its schedule is listed with available_now False). R46: a category with hours is listed only
-    inside them (the restaurant's clock); "All day" categories always. The cache ends at the next edge."""
+    """Customers' menu: shown categories in order, each one's available dishes (R43: never a deleted one).
+    R46: a category with hours is listed only inside them (the restaurant's clock); "All day" categories always.
+    R47: likewise a dish with its own hours (edit.listed_now). The cache ends at the next edge."""
     from datetime import UTC, datetime
 
     from core_api.modules.catalog.schemas.restaurant import MenuCategoryResponse
@@ -264,7 +264,7 @@ async def _menu_out(db: AsyncSession, restaurant, local=None) -> RestaurantMenuR
             available_from=cat.available_from,
             available_until=cat.available_until,
             items=[item_out(item, groups.get(item.id, []), cat, local)
-                   for item in sorted(cat.items, key=order) if item.is_available and item.deleted_at is None],
+                   for item in sorted(cat.items, key=order) if edit.listed_now(item, cat, now_t)],
         )
         for cat in sorted(restaurant.categories, key=lambda c: (c.sort_order, c.name))
         if cat.is_active and edit.in_window(cat.available_from, cat.available_until, now_t)
@@ -273,7 +273,7 @@ async def _menu_out(db: AsyncSession, restaurant, local=None) -> RestaurantMenuR
     uncategorized = [
         item_out(item, groups.get(item.id, []), None, local)
         for item in sorted(live, key=order)
-        if (item.category_id is None or item.category_id not in by_id) and item.is_available
+        if (item.category_id is None or item.category_id not in by_id) and edit.listed_now(item, None, now_t)
     ]
 
     return RestaurantMenuResponse(

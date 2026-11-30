@@ -710,7 +710,9 @@ export interface paths {
         /**
          * Search
          * @description R36: restaurants by name, cuisine or tag, and dishes by name ("curry": every restaurant's curries),
-         *     for a point (or a whole city), among the kitchens /discover lists there.
+         *     for a point (or a whole city), among the kitchens /discover lists there. R47: only dishes the menu shows
+         *     now (edit.listed_now: not deleted or hidden, inside the dish's and its category's hours, the category
+         *     shown), on the city's clock; a sold-out dish is found, marked sold_out.
          */
         get: operations["search_api_v1_discover_search_get"];
         put?: never;
@@ -6851,6 +6853,11 @@ export interface components {
             restaurant_path: string;
             /** Restaurant Slug */
             restaurant_slug: string;
+            /**
+             * Sold Out
+             * @default false
+             */
+            sold_out?: boolean;
         };
         /** Document */
         Document: {

@@ -23,6 +23,7 @@ import admin  # noqa: E402,F401
 import apps  # noqa: E402,F401
 import web  # noqa: E402,F401
 import r43  # noqa: E402,F401  (R43: menu editing where customers and admins see it)
+import r47  # noqa: E402,F401  (R47: search finds only what the menu shows now)
 
 FLOWS = {"customer": "apps/customer/.maestro", "partner": "apps/partner/.maestro", "rider": "apps/rider/.maestro"}
 

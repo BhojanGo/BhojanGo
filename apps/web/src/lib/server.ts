@@ -104,7 +104,8 @@ export type SearchHits = CoreSchemas["SearchOut"];
 export type DishHit = CoreSchemas["DishHit"];
 export async function search(q: string, where: { lat: number; lng: number } | { city: string }): Promise<SearchHits | null> {
   const at = "city" in where ? `city=${encodeURIComponent(where.city)}` : `lat=${where.lat}&lng=${where.lng}`;
-  return get<SearchHits>(`/discover/search?q=${encodeURIComponent(q)}&${at}`, 30);
+  // R47: never from the website's cache: a dish hidden now (hours, deleted) never shows; sold out shows at once
+  return get<SearchHits>(`/discover/search?q=${encodeURIComponent(q)}&${at}`, 0);
 }
 
 export async function restaurant(slug: string): Promise<Restaurant | null> {

@@ -111,7 +111,8 @@ export default function Search() {
   );
 }
 
-/** R36: a dish found by name: its name, its kitchen, its price, and add (or open it when there's a choice to make). */
+/** R36: a dish found by name: its name, its kitchen, its price, and add (or open it when there's a choice to make).
+ *  R47: only dishes the menu shows now (the API's rule); a sold-out one says "Sold out", with no add. */
 function DishResult({ d, currency }: { d: Dish; currency: string | null }) {
   const { t, money } = useI18n();
   const bag = useBag();
@@ -119,14 +120,14 @@ function DishResult({ d, currency }: { d: Dish; currency: string | null }) {
   const qty = bag.restaurantId === d.restaurant_id ? bag.lines.filter((l) => l.menuItemId === d.id).reduce((n, l) => n + l.quantity, 0) : 0;
   const open = () => router.push({ pathname: "/item", params: { restaurantId: d.restaurant_id, itemId: d.id } });
   const add = () => {
-    if (!orderable) return;
+    if (!orderable || d.sold_out) return;
     if (d.has_options || (bag.restaurantId && bag.restaurantId !== d.restaurant_id)) return open();
     if (d.pickup_only) bag.setFulfillment("pickup");
     bag.add({ id: d.restaurant_id, name: d.restaurant_name }, { menuItemId: d.id, name: d.name, unitPrice: Number(d.price), quantity: 1, picks: [], summary: "" });
   };
   const pic = photo(d.photo_url, 400);
   return (
-    <Pressable testID={`dish-hit-${d.id}`} accessibilityRole="button" accessibilityLabel={`${d.name}, ${d.restaurant_name}`}
+    <Pressable testID={`dish-hit-${d.id}`} accessibilityRole="button" accessibilityLabel={`${d.name}, ${d.restaurant_name}${d.sold_out ? `, ${t("kitchen.sold_out")}` : ""}`}
       onPress={() => router.push(`/restaurant/${d.restaurant_id}`)}
       style={{ flexDirection: "row", alignItems: "center", gap: space[3], padding: space[3], borderRadius: radius.card, backgroundColor: color.white }}>
       {pic ? <Photo uri={pic} label={d.name} style={{ width: 64, height: 64, borderRadius: radius.card }} /> : null}
@@ -134,14 +135,15 @@ function DishResult({ d, currency }: { d: Dish; currency: string | null }) {
         <Text numberOfLines={2} style={[type.label, { color: color.kohl }]}>{d.name}</Text>
         <Text testID="dish-hit-restaurant" numberOfLines={1} style={[type.small, { color: color.muted }]}>{d.restaurant_name}</Text>
         <Text style={[type.label, { color: color.kohl }]}>{money(d.price, currency)}</Text>
-        {!orderable ? <Text style={[type.small, { color: color.chili }]}>{d.open_now ? t("common.too_far") : t("common.closed")}</Text> : null}
+        {d.sold_out ? <Text testID={`dish-hit-sold-out-${d.id}`} style={[type.small, { color: color.chili }]}>{t("kitchen.sold_out")}</Text>
+          : !orderable ? <Text style={[type.small, { color: color.chili }]}>{d.open_now ? t("common.too_far") : t("common.closed")}</Text> : null}
       </View>
-      <Pressable testID={`dish-hit-add-${d.id}`} accessibilityRole="button" accessibilityLabel={t("kitchen.add_dish", { name: d.name })}
+      {d.sold_out ? null : <Pressable testID={`dish-hit-add-${d.id}`} accessibilityRole="button" accessibilityLabel={t("kitchen.add_dish", { name: d.name })}
         accessibilityState={{ disabled: !orderable }} disabled={!orderable} onPress={add} hitSlop={6}
         style={{ minWidth: 44, height: 44, paddingHorizontal: qty ? 12 : 0, borderRadius: radius.pill, borderWidth: 1.5,
           borderColor: orderable ? color.lineStrong : color.line, alignItems: "center", justifyContent: "center", opacity: orderable ? 1 : 0.5 }}>
         <Text style={[type.h3, { color: orderable ? color.peacock : color.muted }]}>{qty ? `${qty} +` : "+"}</Text>
-      </Pressable>
+      </Pressable>}
     </Pressable>
   );
 }

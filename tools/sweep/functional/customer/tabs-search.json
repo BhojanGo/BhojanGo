@@ -16,6 +16,19 @@
    "maestro": "r36-search-curry"
   },
   {
+   "id": "search-hidden",
+   "kind": "filter",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Seven dishes: shown; outside its own hours; in a category outside its hours; in a hidden category; sold out; hidden; deleted. Search them; then the timed dish's and the category's hours become now",
+   "expected": "Only the shown dish (add) and the sold-out one ('Sold out', no add); inside their hours the timed ones too, with add",
+   "verify": "UI vs GET /discover/search (scripts/r43_customer.js)",
+   "run": "maestro: apps/customer/.maestro/r47-search-hidden-{user}.yaml",
+   "maestro": "r47-search-hidden-{user}"
+  },
+  {
    "id": "tabbar",
    "kind": "navigation",
    "users": [

@@ -16,6 +16,19 @@
    "maestro": "r41-sweep-us"
   },
   {
+   "id": "use-my-location",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "The phone at a point in the city; Change → Use my current location (5 runs)",
+   "expected": "Home for that city each time, no 'couldn't tell where you are'",
+   "verify": "UI",
+   "run": "maestro: apps/customer/.maestro/r47-where-here-{user}.yaml",
+   "maestro": "r47-where-here-{user}"
+  },
+  {
    "id": "na-permission",
    "kind": "permission",
    "na": "the way in: anyone may open it"

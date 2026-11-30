@@ -124,9 +124,9 @@
     "us",
     "in"
    ],
-   "action": "A dish served only at another time of day, with spice 'Medium'; open the restaurant page",
-   "expected": "The dish shows 'Served <from> – <until>' in the restaurant's clock and 'Later' instead of Add; '🌶🌶 Medium'",
-   "verify": "UI: the dish row; API: the menu's schedule, available_now, spice_level; the quote refuses it",
+   "action": "A dish served only at another time of day, with spice 'Medium'; open the restaurant page; then its hours become the hour around now (the restaurant's clock)",
+   "expected": "R47: outside its hours the dish isn't on the page; inside them it shows with Add and '🌶🌶 Medium'",
+   "verify": "UI: the page's dish rows; API: the menu lists it only inside its hours (spice_level); the quote refuses it outside them",
    "run": "playwright + API: tools/sweep/functional/run_web.py",
    "test": "web/[country]/[city]/[kitchen]#dish-hours-and-spice"
   },
@@ -142,6 +142,19 @@
    "verify": "UI: the page's category headings; API: the menu's categories at the restaurant's local time",
    "run": "playwright + API: tools/sweep/functional/run_web.py",
    "test": "web/[country]/[city]/[kitchen]#category-hours"
+  },
+  {
+   "id": "menu-search-hidden",
+   "kind": "filter",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "The same seven dishes; search the restaurant page's menu for them; then the timed dish's and the category's hours become now",
+   "expected": "Only the shown dish (with Add) and the sold-out one ('Sold out', no Add); inside their hours the timed dish and the category's dish too, with Add",
+   "verify": "UI: the menu search's dish rows; API: GET /restaurants/{id}/menu",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/[country]/[city]/[kitchen]#menu-search-hidden"
   },
   {
    "id": "na-permission",

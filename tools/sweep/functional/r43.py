@@ -2,7 +2,7 @@
 
 * a menu change (price) reaches the restaurant page: measured, limit 60 s;
 * a new dish, then renamed, is found by the website's dish search; a deleted one isn't;
-* a dish outside its hours shows them and "Later" (no Add); spice marks;
+* a dish outside its hours isn't on the page (R47; it showed them and "Later" before); inside them, Add; spice marks;
 * R46: a category with hours is on the page only inside them (the restaurant's clock); all-day always; empty never;
 * the held price: the restaurant raises the price while the customer is at checkout; Pay charges the quoted price;
 * after the hold: "Get a fresh price" re-prices the cart and says "Price changed: <dish> <old> → <new>" above Pay;
@@ -141,29 +141,38 @@ def _(t: T) -> str:
 
 
 @fn(W, K, "dish-hours-and-spice", kind="display",
-    action="A dish served only at another time of day, with spice 'Medium'; open the restaurant page",
-    expected="The dish shows 'Served <from> – <until>' in the restaurant's clock and 'Later' instead of Add; '🌶🌶 Medium'",
-    verify="UI: the dish row; API: the menu's schedule, available_now, spice_level; the quote refuses it")
+    action="A dish served only at another time of day, with spice 'Medium'; open the restaurant page; then its hours "
+           "become the hour around now (the restaurant's clock)",
+    expected="R47: outside its hours the dish isn't on the page; inside them it shows with Add and '🌶🌶 Medium'",
+    verify="UI: the page's dish rows; API: the menu lists it only inside its hours (spice_level); the quote refuses it outside them")
 def _(t: T) -> str:
-    tz = ZoneInfo(t.m["tz"])
-    h = (datetime.now(tz).hour + 3) % 24
-    frm, until = f"{h:02d}:00", f"{(h + 2) % 24:02d}:00"
+    rid = restaurant(t.user)["id"]
+    h = int(api("GET", f"/restaurants/{rid}/availability")["local_time"][11:13])
+    frm, until = f"{(h + 3) % 24:02d}:00", f"{(h + 5) % 24:02d}:00"
     with Dish(t.user, "9.00" if t.user == "us" else "150", spice_level=2, available_from=frm, available_until=until) as d:
-        menu = api("GET", f"/restaurants/{d.rid}/menu")
-        item = next(i for i in [*menu["uncategorized_items"], *(x for c in menu["categories"] for x in c["items"])] if i["id"] == d.id)
-        ok(item["available_now"] is False and item["schedule"] == {"from": frm, "until": until} and item["spice_level"] == 2, item)
+        def listed() -> dict[str, dict]:
+            m = api("GET", f"/restaurants/{d.rid}/menu")
+            return {i["id"]: i for i in [*m["uncategorized_items"], *(x for c in m["categories"] for x in c["items"])]}
+
+        ok(d.id not in listed(), "the menu API lists the dish outside its hours")
         p = open_kitchen(t)
-        row = dish_row(p, d.name)
-        text = row.inner_text()
-        clock = lambda hm: (f"{int(hm[:2]) % 12 or 12}:{hm[3:]}")  # noqa: E731 - "7:00" (am/pm per locale)
-        ok(re.search(rf"Served {clock(frm)}\s?[ap]m – {clock(until)}\s?[ap]m", text, re.I), f"hours not shown: {text[:160]!r}")
-        ok("Later" in text and row.get_by_role("button", name=f"Add {d.name}").count() == 0, "an Add button outside its hours")
-        ok(re.search(r"🌶🌶 medium", text, re.I), f"no spice mark: {text[:160]!r}")  # a caption: shown upper-case
-        t.shot("later")
+        ok(d.name not in p.get_by_role("main").inner_text(), "the dish shows outside its hours")
+        t.shot("outside")
         q = api("POST", "/pricing/quote", token(t.user), {"restaurant_id": d.rid, "items": [{"menu_item_id": d.id, "quantity": 5}],
                                                          "deliver_to": t.m["to"]}, raw=True)
         ok(q[0] == 422 and "is served" in str(q[1]), f"the quote took a dish outside its hours: {q}")
-        return f"'Served {frm}–{until}' + 'Later' (no Add), '🌶🌶 Medium'; the quote refuses it (422)"
+        now = (f"{h:02d}:00", f"{(h + 1) % 24:02d}:00")
+        d.put(available_from=now[0], available_until=now[1])
+        item = listed().get(d.id)
+        ok(item is not None and item["available_now"] is True and item["spice_level"] == 2, f"inside its hours: {item}")
+        p.reload(wait_until="networkidle")
+        row = dish_row(p, d.name)
+        text = row.inner_text()
+        ok(row.get_by_role("button", name=f"Add {d.name}").count() == 1, "no Add button inside its hours")
+        ok(re.search(r"🌶🌶 medium", text, re.I), f"no spice mark: {text[:160]!r}")  # a caption: shown upper-case
+        t.shot("inside")
+        return (f"hours {frm}-{until}: not on the page or the menu API, the quote refuses it (422); "
+                f"hours {now[0]}-{now[1]}: shown with Add and '🌶🌶 Medium'")
 
 
 @fn(W, K, "category-hours", kind="display",

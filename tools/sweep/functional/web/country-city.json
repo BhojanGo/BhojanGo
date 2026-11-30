@@ -79,6 +79,19 @@
    "test": "web/[country]/[city]#api-down"
   },
   {
+   "id": "dish-search-hidden",
+   "kind": "filter",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Seven dishes: shown; outside its own hours; in a category outside its hours; in a hidden category; sold out; hidden; deleted. Search the city page for them; then the timed dish's and the category's hours become now",
+   "expected": "Only the shown dish (with Add) and the sold-out one ('Sold out', no Add); never a hidden one. Inside their hours the timed dish and the category's dish are found too, with Add",
+   "verify": "UI: the city page's Dishes results; API: GET /discover/search (each hidden dish also by its own name), GET /restaurants/{id}/menu (the same dishes)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/[country]/[city]#dish-search-hidden"
+  },
+  {
    "id": "na-permission",
    "kind": "permission",
    "na": "public page"
