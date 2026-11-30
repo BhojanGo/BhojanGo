@@ -299,6 +299,7 @@ class T:
         app = app or self.fn.app
         who = who or self.user
         if self.page is None or self.vars.get("_who") != (who, app):
+            self._keep()
             if self._ctx:
                 self._ctx.close()
             state = sessions.get(self.browser, app, who, self.m)
@@ -340,7 +341,19 @@ class T:
     def text(self, locator: Any = None) -> str:
         return (locator if locator is not None else self.page.locator("main").first).inner_text()
 
+    def _keep(self) -> None:
+        """R48: the user's cookies back into the run's shared sessions before this context closes. A page renews an
+        expired access token (15 min) and the API rotates the refresh token; the shared copy kept the old one, so
+        the next function's refresh was refused and the user signed out: in a long run every later page timed out."""
+        who_app = self.vars.get("_who")
+        if self._ctx and who_app and who_app[0] not in ("anon",) and (who_app[1], who_app[0]) in sessions.states:
+            try:
+                sessions.states[(who_app[1], who_app[0])] = self._ctx.storage_state()
+            except Exception:  # noqa: BLE001 - a closed or broken context: keep the old copy
+                pass
+
     def close(self) -> None:
+        self._keep()
         if self._ctx:
             self._ctx.close()
 
