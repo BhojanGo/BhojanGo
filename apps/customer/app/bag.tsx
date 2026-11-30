@@ -105,7 +105,8 @@ export default function Bag() {
   const [zip2, setZip2] = useState("");
   const loose = !pickup && !!point && !point.addressId && !point.browse; // a browsing city sends them to set an address
   const needStreet = loose && !point!.street;
-  const needZip = loose && (point!.country || country?.code) === "US" && !point!.zip;
+  // a US sales tax market (Markets: tax_regime) prices tax by ZIP (Stripe Tax)
+  const needZip = loose && country?.tax_regime === "us_sales_tax" && !point!.zip;
   const zip = point?.zip || (/^\d{5}(-\d{4})?$/.test(zip2.trim()) ? zip2.trim() : "");
   const addrMissing = (needStreet && !street2.trim()) || (needZip && !zip);
 
