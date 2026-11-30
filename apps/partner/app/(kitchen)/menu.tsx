@@ -214,7 +214,8 @@ export default function MenuScreen() {
                     {picked.has(i.id) ? <Icon name="check" size={16} stroke={color.white} /> : null}
                   </View>
                 ) : null}
-                <View style={[s.veg, { borderColor: i.is_veg ? "#2E7D32" : "#8C1D18" }]}><View style={[s.vegDot, { backgroundColor: i.is_veg ? "#2E7D32" : "#8C1D18" }]} /></View>
+                {/* R48: veg / non-veg marks only where the market uses them (India); a US menu showed every dish as non-veg */}
+                {menu.data?.veg_marks ? <View style={[s.veg, { borderColor: i.is_veg ? "#2E7D32" : "#8C1D18" }]}><View style={[s.vegDot, { backgroundColor: i.is_veg ? "#2E7D32" : "#8C1D18" }]} /></View> : null}
                 <View style={{ flex: 1 }}>
                   <Text style={type.label}>{i.name}{tags.length ? <Text style={[type.caption, { color: tone.kesarInk }]}>{`  ${tags.join(" · ")}`}</Text> : null}</Text>
                   <Text style={t.muted} numberOfLines={1}>

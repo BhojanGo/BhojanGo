@@ -10,6 +10,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { km } from "@/components/discover/places";
 import { FairBill } from "@/components/FairBill";
+import { AddressPill } from "@/components/HeaderParts";
 import { Check, Clock, Close, Pin } from "@/components/Icons";
 import { foodSubtotal, useQuote, type DeliverTo } from "@/components/order/useQuote";
 import { useFitBelowHeader } from "@/lib/bottomSpace";
@@ -105,6 +106,9 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
   const [choice, setChoice] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [street, setStreet] = useState("");
+  // R48 (launch rehearsal): a US order to an area (not a saved address) had no ZIP, so tax couldn't be
+  // calculated and Pay never enabled: a new US customer couldn't order. The ZIP is asked next to the street.
+  const [zip, setZip] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [promoInput, setPromoInput] = useState("");
   const [promo, setPromo] = useState<string | null>(null);
@@ -155,7 +159,10 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
   const picked = choice ?? fallback;
   const address = picked && picked !== "place" ? list.find((a) => a.id === picked) ?? null : null;
   const usingPlace = picked === "place" && !!place;
-  const deliverTo: DeliverTo | null = address ? { address_id: address.id } : usingPlace && place ? (place.address_id ? { address_id: place.address_id } : { lat: place.lat, lng: place.lng }) : null;
+  const needsZip = usingPlace && !!place && !place.address_id && place.country === "US";
+  const zipOk = /^\d{5}(-\d{4})?$/.test(zip.trim());
+  const deliverTo: DeliverTo | null = address ? { address_id: address.id } : usingPlace && place
+    ? (place.address_id ? { address_id: place.address_id } : { lat: place.lat, lng: place.lng, ...(needsZip && zipOk ? { postal_code: zip.trim() } : {}) }) : null;
   const riderNote = note ?? address?.delivery_notes ?? "";
 
   const lines = bag.lines;
@@ -266,7 +273,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
       if (!orderId) {
         const where = address
           ? { street: address.street, city: address.city, state: address.state ?? "", zip: address.postal_code ?? "", country: address.country, ...(address.lat != null && address.lng != null ? { lat: address.lat, lng: address.lng } : {}) }
-          : { street: street.trim() || place!.label, city: kitchen.city, state: "", zip: "", country: place!.country, lat: place!.lat, lng: place!.lng, landmark: place!.zone ?? null };
+          : { street: street.trim() || place!.label, city: kitchen.city, state: "", zip: needsZip ? zip.trim() : "", country: place!.country, lat: place!.lat, lng: place!.lng, landmark: place!.zone ?? null };
         const created = unwrap(
           await api.core.POST("/api/v1/orders", {
             params: { header: { "X-Idempotency-Key": q.quote_id } },
@@ -468,13 +475,28 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
                       <span><b className="block">{placeLine(a)}</b><span className="text-small text-muted">{[a.city, a.delivery_notes].filter(Boolean).join(" · ")}</span></span>
                     </label>
                   ))}
-                  {!place && list.length === 0 && addresses !== null && !loadFailed && <p className="m-0 text-body text-muted">{t("checkout.no_address")}</p>}
+                  {/* R48 (launch rehearsal): the picker right here; on a phone nothing at "the top of the page" set an address */}
+                  {!place && list.length === 0 && addresses !== null && !loadFailed && (
+                    <p className="m-0 text-body text-muted" data-testid="checkout-no-address">
+                      {t("checkout.no_address")}{" "}
+                      <AddressPill inline label={t("checkout.set_address")} country={rest?.country ?? null} />
+                    </p>
+                  )}
                 </fieldset>
               )}
               {usingPlace && (
                 <label className="mt-3 block">
                   <span className="sr-only">{t("checkout.street")}</span>
                   <input value={street} onChange={(e) => setStreet(e.target.value)} placeholder={t("checkout.street")} autoComplete="address-line1" className="h-12 w-full rounded-[14px] border border-[#C9D3D4] px-[14px] text-body outline-none focus:border-[#0B5D66]" />
+                </label>
+              )}
+              {needsZip && (
+                <label className="mt-3 block">
+                  <span className="sr-only">{t("checkout.zip")}</span>
+                  <input value={zip} onChange={(e) => setZip(e.target.value.replace(/[^\d-]/g, "").slice(0, 10))} placeholder={t("checkout.zip")} inputMode="numeric"
+                    autoComplete="postal-code" data-testid="checkout-zip" aria-invalid={zip.length > 0 && !zipOk}
+                    className="h-12 w-full rounded-[14px] border border-[#C9D3D4] px-[14px] text-body outline-none focus:border-[#0B5D66] aria-[invalid=true]:border-chili" />
+                  {zip.length > 0 && !zipOk ? <span className="mt-1 block text-small text-chili">{t("checkout.zip_invalid")}</span> : null}
                 </label>
               )}
               {deliverTo && (

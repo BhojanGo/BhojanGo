@@ -102,14 +102,14 @@
     "photo_credits": "Créditos de fotos"
   },
   "address": {
-    "placeholder": "Ingresa tu dirección de entrega",
+    "placeholder": "Tu zona o ciudad, p. ej. Centro",
     "find_food": "Buscar comida",
     "use_my_location": "Usar mi ubicación",
     "locating": "Buscando tu ubicación…",
     "location_denied": "No pudimos obtener tu ubicación. Escribe tu zona.",
     "near_hint": "Parece que estás cerca de {place}.",
     "we_deliver_there": "Entregamos ahí.",
-    "no_match": "No hay ninguna zona con ese nombre. Prueba con la zona o la ciudad.",
+    "no_match": "Buscamos por zona o ciudad, no por calle: prueba con tu zona (la calle la agregas al pagar).",
     "served": "Con entregas",
     "not_served": "Próximamente",
     "label": "Dirección de entrega",
@@ -426,7 +426,7 @@
     "change": "Cambiar",
     "done": "Listo",
     "the_area_you_chose": "La zona que elegiste",
-    "no_address": "Elige a dónde va: indica tu dirección en la parte de arriba de la página.",
+    "no_address": "¿A dónde lo llevamos?",
     "street": "Departamento, casa y calle",
     "rider_note": "Instrucciones para el repartidor (opcional)",
     "from_kitchen": "A {distance} del restaurante",
@@ -505,7 +505,10 @@
     "pickup_note": "Sin tarifa de entrega. Cuando esté listo recibirás un código para mostrar en el mostrador.",
     "add_more": "Añade {amount} más para pedir en {restaurant}",
     "minimum_is": "Pedido mínimo {amount}",
-    "price_changed": "Cambió el precio: {name} {was} → {now}"
+    "price_changed": "Cambió el precio: {name} {was} → {now}",
+    "set_address": "Elige tu dirección de entrega",
+    "zip": "Código postal (ZIP)",
+    "zip_invalid": "El código ZIP tiene 5 dígitos, como 83702."
   },
   "track": {
     "title": "Tu pedido",
@@ -1414,7 +1417,10 @@
         "one": "{count} entrega",
         "other": "{count} entregas"
       },
-      "top_up": "complemento al mínimo {amount}"
+      "top_up": "complemento al mínimo {amount}",
+      "email_label": "Tu correo",
+      "email_needed": "Agrega tu correo: Stripe te envía ahí los avisos de pago. Luego toca el botón otra vez.",
+      "email_invalid": "Revisa el correo, como nombre@ejemplo.com."
     },
     "account": {
       "title": "Cuenta",

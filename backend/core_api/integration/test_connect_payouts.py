@@ -235,3 +235,29 @@ async def test_a_delivery_partner_sets_up_from_the_delivery_app(client: AsyncCli
     other = str((await _q("SELECT id FROM users WHERE email = 'rider2.boi@example.com'"))[0][0])
     assert (await client.get("/api/v1/finance/payout-accounts/me/setup", headers=rider,
                              params={"payee_type": "restaurant", "restaurant_id": other})).status_code == 404
+
+
+async def test_a_delivery_partner_without_an_email_gives_one_for_stripe(client: AsyncClient) -> None:
+    """R48 (launch rehearsal): a delivery partner who signed up with a phone number has no email, and Stripe refuses an
+    account without a contact email ("configuration.recipient ... must have a contact email"): set-up failed with a
+    provider error. Now the API asks for one (422 EMAIL_NEEDED) and passes the one the app sends to Stripe."""
+    rider = await login(client, "rider2.boi@example.com")
+    rider_id = uuid.UUID(str((await _q("SELECT id FROM users WHERE email = 'rider2.boi@example.com'"))[0][0]))
+    await _q("DELETE FROM payout_accounts WHERE payee_id = :k", k=rider_id)
+    await _q("UPDATE users SET email = NULL WHERE id = :k", k=rider_id)
+    try:
+        r = await client.post("/api/v1/finance/payout-accounts", headers=rider, json={"payee_type": "rider"})
+        assert r.status_code == 422 and r.json()["detail"]["code"] == "EMAIL_NEEDED", r.text
+        bad = await client.post("/api/v1/finance/payout-accounts", headers=rider, json={"payee_type": "rider", "contact_email": "not-an-email"})
+        assert bad.status_code == 422
+        r = await client.post("/api/v1/finance/payout-accounts", headers=rider,
+                              json={"payee_type": "rider", "contact_email": "riley.r48@example.com"})
+        assert r.status_code == 201, r.text
+        acct_id = (await _q("SELECT external_id FROM payout_accounts WHERE payee_id = :k", k=rider_id))[0][0]
+        assert MockConnect.accounts[acct_id]["payee"]["email"] == "riley.r48@example.com"
+        # the account exists now: asking again for a fresh link needs no email
+        again = await client.post("/api/v1/finance/payout-accounts", headers=rider, json={"payee_type": "rider"})
+        assert again.status_code == 201, again.text
+    finally:
+        await _q("UPDATE users SET email = 'rider2.boi@example.com' WHERE id = :k", k=rider_id)
+        await _q("DELETE FROM payout_accounts WHERE payee_id = :k", k=rider_id)

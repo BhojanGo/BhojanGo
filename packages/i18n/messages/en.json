@@ -102,14 +102,14 @@
     "photo_credits": "Photo credits"
   },
   "address": {
-    "placeholder": "Enter your delivery address",
+    "placeholder": "Your area or city, e.g. Downtown",
     "find_food": "Find food",
     "use_my_location": "Use my location",
     "locating": "Finding you…",
     "location_denied": "We couldn't get your location. Type your area instead.",
     "near_hint": "Looks like you're near {place}.",
     "we_deliver_there": "We deliver there.",
-    "no_match": "No area by that name. Try the area or city.",
+    "no_match": "We find places by area or city, not street: try your area (you add the street at checkout).",
     "served": "Delivering",
     "not_served": "Coming soon",
     "label": "Delivery address",
@@ -426,7 +426,7 @@
     "change": "Change",
     "done": "Done",
     "the_area_you_chose": "The area you chose",
-    "no_address": "Choose where it goes: set your address at the top of the page.",
+    "no_address": "Where should it go?",
     "street": "Flat, house and street",
     "rider_note": "Instructions for the delivery partner (optional)",
     "from_kitchen": "{distance} from the restaurant",
@@ -505,7 +505,10 @@
     "pickup_note": "No delivery fee. When it's ready you get a pickup code to show at the counter.",
     "add_more": "Add {amount} more to order from {restaurant}",
     "minimum_is": "Minimum order {amount}",
-    "price_changed": "Price changed: {name} {was} → {now}"
+    "price_changed": "Price changed: {name} {was} → {now}",
+    "set_address": "Set your delivery address",
+    "zip": "ZIP code",
+    "zip_invalid": "A ZIP code has 5 digits, like 83702."
   },
   "track": {
     "title": "Your order",
@@ -1414,7 +1417,10 @@
         "one": "{count} delivery",
         "other": "{count} deliveries"
       },
-      "top_up": "Minimum pay top-up {amount}"
+      "top_up": "Minimum pay top-up {amount}",
+      "email_label": "Your email",
+      "email_needed": "Add your email: Stripe sends your payout notices there. Then tap the button again.",
+      "email_invalid": "Check the email address, like name@example.com."
     },
     "account": {
       "title": "Account",
