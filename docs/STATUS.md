@@ -17,6 +17,10 @@ mostly the accounts (task 4) and the domain (task 3). What is ready and costs no
   city, 713 past orders with ratings), a demo rider simulator with its own riders so there is always an order on its
   way, and the "Test site" banner everywhere. Tests never write to QA; it gets read-only checks and the demo seed
   ([railway-deploy.md](runbooks/railway-deploy.md)).
+  - **2026-11-29 outage:** the Railway workspace reached its hard spending limit. Every project, QA included, was
+    stopped from 09:36 to 16:33 UTC. No data was lost.
+  - QA now has a daily health check that opens a `qa-down` issue on failure (qa-health.yml), and a weekly copy of its
+    database outside Railway (tools/backup/fetch_qa_backup.py).
 - **Every `make ci` stage runs on GitHub** on each pull request, and is the merge gate (#80). The Android apps are
   built there (android-apk.yml), and the app screens that need a throwaway stack are taken there (app-screens.yml, #106).
 - **Pilot dress rehearsal.** A two-hour Boise dinner rush has been run, first with 8 riders and then with 25 ([load/soak-report.md](load/soak-report.md), #50, #55).

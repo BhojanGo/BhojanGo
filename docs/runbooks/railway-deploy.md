@@ -76,6 +76,27 @@ Delivery PINs have no fixed value anywhere (R27): every order gets a random one,
   - Our workspace also runs other live projects (Pro plan; limits on 2026-11-14: soft $20, hard $50). A $20 hard
     limit would have stopped them mid-month, so it was left as it was.
   - To change it: railway.com → workspace → **Usage** → **Usage limits** (Compute).
+  - **It happened on 2026-11-29.** The workspace reached the $50 hard limit at about 09:36 UTC.
+    - Railway removed the running deployment of every service in every project: QA, and ETicketsGo, SaaradhiGo and the
+      others. QA's addresses answered "Application not found".
+    - Volumes and buckets were kept, and no QA data was lost: the per-table row counts before and after only grew.
+    - At 16:33 UTC the limit was raised (now soft $30, hard $60) and everything was redeployed.
+    - Spend that period (Nov 3 to Dec 3), from Railway's usage API at list prices: about $51 by Nov 30. Most of it is
+      SaaradhiGo ($26) and ETicketsGo ($18), almost all memory; QA is $5.
+    - **How it looks:** every service's live deployment shows REMOVED at the same minute, and the "latest deployment"
+      falls back to an old FAILED one. Check the timestamps' dates before blaming that old deploy.
+- **QA is watched daily.**
+  - `.github/workflows/qa-health.yml` runs `tools/railway/qa_health.py` at 05:23 UTC, and by hand from Actions. It
+    checks core-api and realtime health, the website, admin, restaurants in both cities, and that the newest hourly
+    backup is under 2 hours old.
+  - A failure opens an issue labelled `qa-down`, which emails watchers. The next pass closes it.
+- **A weekly copy of QA's database outside Railway.**
+  - The Windows scheduled task "BhojanGo QA weekly backup" runs Mondays at 08:30 on the lead's machine.
+  - It runs `C:\Users\srini\wt\qa-weekly-backup.cmd`, which updates the `C:\Users\srini\wt\ops` checkout to
+    `origin/dev` and runs `tools/backup/fetch_qa_backup.py`.
+  - It copies the newest hourly dump to `qa-backups/YYYY-MM-DD/` (git-ignored, OneDrive-synced), checks its sha256,
+    and keeps 8 weeks. Its log is `qa-backups/fetch.log`.
+  - To restore, use `tools/backup/qa_restore_drill.sh`, or `pg_restore` into a new database.
 - **QA is capped per service instead.** Each service has a CPU and memory ceiling (`limitOverride` in the config):
   - core-api and postgres: 1 vCPU, 1 GB;
   - realtime, worker, web and admin: 0.5 vCPU, 0.5 GB.

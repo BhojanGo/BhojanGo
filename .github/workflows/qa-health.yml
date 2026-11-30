@@ -1,0 +1,74 @@
+name: QA health
+
+# Daily: is QA up? (tools/railway/qa_health.py: core-api and realtime health, the website, admin,
+# restaurants listed in Boise and Hyderabad, and the newest hourly backup under 2 hours old.)
+# Read-only: public endpoints and the backup bucket's latest.json (the restore drill's secrets).
+# On a failure it opens an issue labelled qa-down (GitHub emails the repository's watchers), or
+# comments on the open one; when QA passes again it closes it. Added after the 2026-11-29 outage:
+# the workspace reached its hard spending limit and Railway stopped every project for 7 hours.
+
+on:
+  schedule:
+    - cron: "23 5 * * *"   # daily 05:23 UTC
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - tools/railway/qa_health.py
+      - .github/workflows/qa-health.yml
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: qa-health
+  cancel-in-progress: false
+
+jobs:
+  health:
+    name: QA is up
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The newest backup's latest.json (backup bucket, read only)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ secrets.BACKUP_REGION || 'auto' }}
+          ENDPOINT: ${{ secrets.BACKUP_ENDPOINT_URL }}
+          BUCKET: ${{ secrets.BACKUP_BUCKET }}
+          STYLE: ${{ secrets.BACKUP_ADDRESSING_STYLE }}
+        run: |
+          case "$STYLE" in virtual*) aws configure set default.s3.addressing_style virtual ;; esac
+          aws --endpoint-url "$ENDPOINT" s3 cp --only-show-errors "s3://$BUCKET/qa/latest.json" latest.json \
+            || echo "::warning::couldn't read the backup bucket (the backup check will fail)"
+
+      - name: Checks
+        id: checks
+        run: |
+          set +e
+          python3 tools/railway/qa_health.py --backup-latest latest.json --summary summary.md
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Alert (an issue labelled qa-down)
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CODE: ${{ steps.checks.outputs.code }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open=$(gh issue list --label qa-down --state open --json number -q '.[0].number')
+          if [ "$CODE" != "0" ]; then
+            gh label create qa-down --color B60205 --description "QA health check failing" 2>/dev/null || true
+            printf '%s\n\nRun: %s\n' "$(cat summary.md)" "$RUN" > body.md
+            if [ -n "$open" ]; then gh issue comment "$open" --body-file body.md
+            else gh issue create --title "QA is down ($(date -u +%Y-%m-%d))" --label qa-down --body-file body.md; fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "QA passes again: $RUN"
+          fi
+
+      - name: Result
+        run: '[ "${{ steps.checks.outputs.code }}" = "0" ]'

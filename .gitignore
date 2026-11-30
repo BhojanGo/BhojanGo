@@ -97,3 +97,6 @@ tools/a11y/vendor/
 
 # R41: the validation sweep writes here (CI uploads it as an artifact)
 docs/screenshots/sweep/
+
+# QA database copies (tools/backup/fetch_qa_backup.py): never committed
+qa-backups/
