@@ -103,7 +103,7 @@ export default function Bag() {
   // no ZIP: the order went out with an empty street, and a US quote couldn't calculate tax (no Pay). Asked here.
   const [street2, setStreet2] = useState("");
   const [zip2, setZip2] = useState("");
-  const loose = !pickup && !!point && !point.addressId;
+  const loose = !pickup && !!point && !point.addressId && !point.browse; // a browsing city sends them to set an address
   const needStreet = loose && !point!.street;
   const needZip = loose && (point!.country || country?.code) === "US" && !point!.zip;
   const zip = point?.zip || (/^\d{5}(-\d{4})?$/.test(zip2.trim()) ? zip2.trim() : "");

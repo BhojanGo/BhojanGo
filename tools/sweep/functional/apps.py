@@ -79,8 +79,9 @@ screen(C, "bag", ("bill-equals-quote", "number", "Add the dish, open the cart", 
        ("pay", "form", "Pay and approve (test provider)", "Tracking opens", "UI", "order-and-track", ("in",)),
        ("languages", "toggle", "The cart in each language", "Fits, translated", "UI", "cart-languages"),
        # R48 (launch rehearsal): a place from the city list has no street or ZIP
-       ("address-asked", "form", "A new customer who picked Boise from the city list opens the cart",
-        "Street and ZIP asked; Pay waits; with them the bill has Idaho sales tax and Pay is enabled", "UI", "r48-bag-address-us", ("us",)),
+       ("address-zip", "number", "A new customer at their current location in Boise (GPS, no saved address) opens the cart",
+        "The quote has the ZIP (the phone's address lookup, or asked in the cart with the street): the bill has Idaho sales "
+        "tax, no 'needs a ZIP code'", "UI", "r48-bag-address-us", ("us",)),
        ("declined", "error", "Decline the payment", "'Payment failed' and retry", "UI", "payment-failed"),
        ("empty-cart", "empty", "Open the cart with nothing in it", "'Your cart is empty'", "UI", "r43-new-account-{user}"),
        nas=(("permission", "the customer's own cart on the device"),))

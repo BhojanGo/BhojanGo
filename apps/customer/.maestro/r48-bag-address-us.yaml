@@ -1,12 +1,16 @@
-# R48 (launch rehearsal): a new US customer who chose the city from the list (not GPS, not a saved address) has no
-# street and no ZIP: the order went out with an empty street and the quote couldn't calculate tax (Pay never came).
-# The bag now asks for both; Pay waits for them; with them the bill has Idaho sales tax. Nothing is ordered.
+# R48 (launch rehearsal): a new US customer at their current location (GPS, no saved address). The app knew the ZIP
+# (the phone's address lookup) but priced the cart with the point alone, so Stripe Tax had no ZIP and Pay never came.
+# Now the ZIP goes with the quote; where the lookup gave no street or ZIP the cart asks for them. With them the bill
+# has Idaho sales tax (Pay then waits only for the restaurant's own minimum). Nothing is ordered.
 appId: com.bhojango.app
 onFlowComplete:
   - runScript:
       file: ../../../tools/mobile/maestro/forget.js
       env: { PHONE: "${output.phone}", COUNTRY: "US" }
 ---
+- setLocation:
+    latitude: 43.6150
+    longitude: -116.2023
 - runScript:
     file: scripts/r43_customer.js
     env: { STEP: phone, MARKET: "us" }
@@ -17,30 +21,12 @@ onFlowComplete:
       COUNTRY: "US"
 - extendedWaitUntil:
     visible:
-      id: "home|change-city|where-here"
-    timeout: 60000
-- runFlow:
-    when:
-      visible:
-        id: "change-city"
-    commands:
-      - tapOn:
-          id: "change-city"
-- extendedWaitUntil:
-    visible: "Boise"
-    timeout: 30000
-- tapOn: "Boise"
-- extendedWaitUntil:
-    visible:
       id: "home"
-    timeout: 30000
-- scrollUntilVisible:
-    element:
-      id: "kitchen-card-boise-bowl-co-hyde-park"
-    direction: DOWN
-    timeout: 30000
-- tapOn:
-    id: "kitchen-card-boise-bowl-co-hyde-park"
+    timeout: 60000
+- runScript:
+    file: scripts/r43_customer.js
+    env: { STEP: rid, MARKET: "us" }
+- openLink: bhojango://restaurant/${output.rid}
 - scrollUntilVisible:
     element:
       text: "Teriyaki Chicken Bowl"
@@ -57,32 +43,36 @@ onFlowComplete:
 - tapOn:
     text: "View cart.*"
 - extendedWaitUntil:
-    visible:
-      id: "bag-street"
+    visible: "Your cart"
     timeout: 30000
-- assertVisible:
-    id: "bag-zip"
-- assertVisible:
-    id: "pay"
-    enabled: false
-- takeScreenshot: docs/screenshots/customer/r48-bag-address-us-asked
-- tapOn:
-    id: "bag-street"
-- inputText: "800 W Main St"
-- pressKey: Enter
-- tapOn:
-    id: "bag-zip"
-- inputText: "83702"
-- pressKey: Enter
+- takeScreenshot: docs/screenshots/customer/r48-bag-address-us-cart
+- runFlow:
+    when:
+      visible:
+        id: "bag-street"
+    commands:
+      - tapOn:
+          id: "bag-street"
+      - inputText: "800 W Main St"
+      - pressKey: Enter
+- runFlow:
+    when:
+      visible:
+        id: "bag-zip"
+    commands:
+      - assertVisible:
+          id: "pay"
+          enabled: false
+      - tapOn:
+          id: "bag-zip"
+      - inputText: "83702"
+      - pressKey: Enter
 - scrollUntilVisible:
     element:
       text: "Idaho sales tax"
     direction: DOWN
     timeout: 30000
-- scrollUntilVisible:
-    element:
-      id: "pay"
-      enabled: true
-    direction: DOWN
-    timeout: 30000
+- assertNotVisible: ".*needs a ZIP code.*"
+- assertVisible:
+    id: "pay"
 - takeScreenshot: docs/screenshots/customer/r48-bag-address-us-ready

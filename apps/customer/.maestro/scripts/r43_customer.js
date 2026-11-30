@@ -242,3 +242,5 @@ if (STEP === "shnow") {
   must(names(f2) === ["R47 Brunchy ", "R47 Gone ", "R47 Plain ", "R47 Timed "].map(function (x) { return x + TAG; }).join(", "), "search finds " + names(f2));
   output.hours = around.available_from + "-" + around.available_until;
 }
+// R48: the market's restaurant, for a flow that opens it by link
+if (STEP === "rid") output.rid = rid;
