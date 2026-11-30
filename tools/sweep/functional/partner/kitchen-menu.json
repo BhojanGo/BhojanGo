@@ -118,6 +118,32 @@
    "maestro": "r46-category-hours-{user}"
   },
   {
+   "id": "opening-hours",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Store hours > Edit hours: Monday 06:00-23:30, Same as Monday every day, Sunday closed, Save",
+   "expected": "The panel and GET /hours: Monday-Saturday 06:00-23:30, Sunday closed (then put back)",
+   "verify": "UI; API /hours (scripts/r43_menu.js)",
+   "run": "maestro: apps/partner/.maestro/r48-hours-{user}.yaml",
+   "maestro": "r48-hours-{user}"
+  },
+  {
+   "id": "bulk-dishes",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Select dishes: tick two, Move to… another category; tick one in each of two categories, Hide, then Show; Done",
+   "expected": "'Moved 2 dishes to …', '2 dishes hidden …', '2 dishes are back on the menu'; the API and customers' menu agree; one history row per dish (old → new, by you); the website follows each within 60 s (measured)",
+   "verify": "UI; API /menu/manage, /menu, /menu/history; the website page (scripts/r43_menu.js)",
+   "run": "maestro: apps/partner/.maestro/r48-bulk-{user}.yaml",
+   "maestro": "r48-bulk-{user}"
+  },
+  {
    "id": "options",
    "kind": "form",
    "users": [

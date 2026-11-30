@@ -53,6 +53,18 @@
    "maestro": "cart-languages"
   },
   {
+   "id": "address-asked",
+   "kind": "form",
+   "users": [
+    "us"
+   ],
+   "action": "A new customer who picked Boise from the city list opens the cart",
+   "expected": "Street and ZIP asked; Pay waits; with them the bill has Idaho sales tax and Pay is enabled",
+   "verify": "UI",
+   "run": "maestro: apps/customer/.maestro/r48-bag-address-us.yaml",
+   "maestro": "r48-bag-address-us"
+  },
+  {
    "id": "declined",
    "kind": "error",
    "users": [

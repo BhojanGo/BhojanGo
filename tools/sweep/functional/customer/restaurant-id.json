@@ -79,6 +79,19 @@
    "maestro": "r46-category-hours-{user}"
   },
   {
+   "id": "bulk-dishes",
+   "kind": "number",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "The restaurant moves two dishes to another category in one go, then hides them in one go",
+   "expected": "The new category shows with the dish within 60 s of the move; its heading goes within 60 s of the hide (measured)",
+   "verify": "UI vs POST /menu-items/bulk, GET /restaurants/{id}/menu (scripts/r43_customer.js)",
+   "run": "maestro: apps/customer/.maestro/r48-bulk-{user}.yaml",
+   "maestro": "r48-bulk-{user}"
+  },
+  {
    "id": "na-permission",
    "kind": "permission",
    "na": "the way in: anyone may open it"

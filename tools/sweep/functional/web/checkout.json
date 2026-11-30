@@ -155,6 +155,31 @@
    "verify": "Stripe API (PaymentIntent, Charge, Refund) vs API (order, refunds) and DB (payment_intents)",
    "run": "stripe test mode: tools/stripe_e2e/test_r43_full_path.py (Railway qa-runner)",
    "maestro": "stripe-r43_full_us_path_on_stripe"
+  },
+  {
+   "id": "new-customer-zip",
+   "kind": "form",
+   "users": [
+    "us"
+   ],
+   "action": "A new customer (no saved address) opens checkout; 'Set your delivery address' → the area (Downtown); street; then the ZIP",
+   "expected": "Checkout offers the address picker itself; for the area it asks for the ZIP and Pay waits for it; with 83702 the bill has Idaho sales tax and Pay is enabled",
+   "verify": "UI: checkout-no-address, checkout-zip, Pay; API: the quote the page receives has a tax line",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/checkout#new-customer-zip"
+  },
+  {
+   "id": "new-customer-pickup",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "A new customer who never set a location: the dish in the cart, Pickup, Pay, Approve in the test checkout",
+   "expected": "The order is placed and tracking opens (it used to fail: 'Cannot read properties of null')",
+   "verify": "UI: tracking URL, no alert; API: GET /orders/{id} fulfillment pickup, paid",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/checkout#new-customer-pickup"
   }
  ]
 }

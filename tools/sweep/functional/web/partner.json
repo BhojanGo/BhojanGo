@@ -42,6 +42,19 @@
    "test": "web/partner#api-down"
   },
   {
+   "id": "code-after-reload",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Fill the restaurant sign-up and Create account; reload the page at 'Check your email' (as when leaving to read it)",
+   "expected": "After the reload the code screen is still there for that email; the code creates the account and opens the application",
+   "verify": "UI: partner-code after reload, partner-application; API: the new partner signs in (deleted afterwards)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/partner#code-after-reload"
+  },
+  {
    "id": "na-permission",
    "kind": "permission",
    "na": "public page"
