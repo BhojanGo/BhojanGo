@@ -320,6 +320,7 @@ POLICY: dict[tuple[str, str], Policy] = {
         "template": "free_delivery", "name": "Sweep", "weekly_cap": "100"}),
     ("POST", f"{R}/offers/{{offer_id}}/end"): user("customer", "rider", "other_partner", "ops_boi"),
     ("GET", f"{R}/application"): user("customer", "rider", "other_partner", "ops_boi"),
+    ("GET", f"{R}/week-so-far"): user("customer", "rider", "other_partner", "ops_boi"),  # R49: the owner's week so far
     ("PUT", f"{R}/business"): user("customer", "rider", "other_partner", "ops_boi", body=lambda c: {
         "street": "Road 1", "area": "Madhapur", "zip": "500081", "cuisines": ["Thali"]}),
     ("PUT", f"{R}/gst"): user("customer", "rider", "other_partner", "ops_boi", body=lambda c: {"gstin": "36AABCU9603R1ZM"}),
@@ -436,6 +437,8 @@ POLICY: dict[tuple[str, str], Policy] = {
     # ── finance ──────────────────────────────────────────────────────────────
     ("GET", "/api/v1/finance/payout-runs"): admin(params=lambda c: {"country": "IN"}),
     ("GET", "/api/v1/finance/payout-weeks"): admin("finance_us", "ops_boi", params=lambda c: {"country": "IN"}),
+    # R49: this week's running amounts (finance.view for the country)
+    ("GET", "/api/v1/finance/week-so-far"): admin("finance_us", "ops_boi", params=lambda c: {"country": "IN"}),
     # R23: kitchens below zero for 4 weeks (finance.view for the country)
     ("GET", "/api/v1/finance/to-collect"): admin("finance_us", "ops_boi", params=lambda c: {"country": "IN"}),
     # R39: chargebacks (finance.view to read, finance.edit to add and send evidence; the dispute's country)

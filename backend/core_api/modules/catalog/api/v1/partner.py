@@ -389,6 +389,22 @@ async def _application(db: AsyncSession, r: Restaurant) -> ApplicationOut:
                           city=r.city, country=r.country, cuisines=list(r.cuisine_types or []))
 
 
+@router.get("/{restaurant_id}/week-so-far")
+async def week_so_far(restaurant_id: uuid.UUID, user: User, db: DB) -> dict:
+    """R49: the restaurant's payout for this week so far, as the run will work it out ("Week so far · not final")."""
+    from core_api.modules.finance.service import payouts
+    from core_api.modules.finance.service.payouts import FinanceError
+
+    r = await access.manage(db, user, restaurant_id)
+    try:
+        out = await payouts.week_so_far(db, r.country, r.id)
+    except FinanceError as e:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
+    mine = out["restaurants"][0] if out["restaurants"] else {"restaurant_id": str(r.id), "name": r.name, "orders": 0,
+                                                             "earned": "0.00", "carried_in": "0", "to_pay": "0", "summary": {}}
+    return {"currency": out["currency"], "week": out["week"], "final": False, **mine}
+
+
 @router.get("/{restaurant_id}/application", response_model=ApplicationOut)
 async def application(restaurant_id: uuid.UUID, user: User, db: DB) -> ApplicationOut:
     """Where the partner application is: the five steps and what's left."""

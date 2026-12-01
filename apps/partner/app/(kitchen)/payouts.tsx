@@ -65,6 +65,10 @@ export default function Payouts() {
       setup: unwrap(setup) as unknown as PayoutSetup,
     };
   }, kitchen.id);
+  // R49 (the R48 rehearsal's S15): this week so far, as the payout run will work it out (not final until then)
+  const soFar = useLoad(async () => unwrap(await api.core.GET("/api/v1/restaurants/{restaurant_id}/week-so-far", {
+    params: { path: { restaurant_id: kitchen.id } } })) as unknown as { currency: string; orders: number; earned: string; to_pay: string;
+    carried_in: string; week: { start: string; end: string } }, kitchen.id, 60_000);
   const { reload } = data;
 
   async function check() {
@@ -141,6 +145,16 @@ export default function Payouts() {
           {msg ? <Text accessibilityRole="alert" style={[type.small, { color: tone.reject }]}>{msg}</Text> : null}
         </View>
         <View testID="payout-statements" style={[s.panel, { flex: stack ? undefined : 2 }, narrow && { padding: 16 }]}>
+          {soFar.data ? (
+            <View testID="week-so-far" style={{ gap: 4, padding: 14, borderRadius: 14, backgroundColor: color.porcelain }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <Text style={type.label}>{tr("partner.payouts.week_so_far")}</Text>
+                <View style={[s.badge, { backgroundColor: tone.kesarSoft }]}><Text style={[type.caption, { color: tone.kesarInk }]}>{tr("partner.payouts.not_final")}</Text></View>
+              </View>
+              <Text testID="week-so-far-amount" style={[type.h3, num]}>{cash(soFar.data.to_pay, soFar.data.currency)}</Text>
+              <Text style={t.muted}>{tr("partner.payouts.week_so_far_note", { count: soFar.data.orders, earned: cash(soFar.data.earned, soFar.data.currency) })}</Text>
+            </View>
+          ) : null}
           <Text style={type.h3}>{tr("partner.payouts.statements")}</Text>
           {data.data && data.data.statements.length === 0 ? <Text style={t.muted}>{tr("partner.payouts.none_yet")}</Text> : null}
           {data.data?.statements.map((st) => (

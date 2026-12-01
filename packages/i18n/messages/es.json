@@ -1859,7 +1859,10 @@
       "show_orders": "Pedido por pedido",
       "hide_orders": "Ocultar pedidos",
       "order_line": "{code} · comida {food} − comisión {commission} − comisión de tarjeta {card} = {net}",
-      "carried_collect": "Por debajo de cero durante {weeks} semanas: nuestro equipo de finanzas se pondrá en contacto contigo para saldarlo."
+      "carried_collect": "Por debajo de cero durante {weeks} semanas: nuestro equipo de finanzas se pondrá en contacto contigo para saldarlo.",
+      "week_so_far": "Semana hasta ahora",
+      "not_final": "No es definitivo",
+      "week_so_far_note": "{count} pedidos · {earned} ganados. Los pedidos que faltan, los reembolsos y las disputas pueden cambiarlo hasta el pago del lunes."
     },
     "help": {
       "title": "Ayuda y ajustes",
