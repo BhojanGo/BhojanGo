@@ -412,7 +412,9 @@
     "spice_2": "ಮಧ್ಯಮ ಖಾರ",
     "spice_3": "ಹೆಚ್ಚು ಖಾರ",
     "later": "ನಂತರ",
-    "served_between": "{from} – {until} ನಡುವೆ ಲಭ್ಯ"
+    "served_between": "{from} – {until} ನಡುವೆ ಲಭ್ಯ",
+    "temporarily_unavailable": "ರೆಸ್ಟೋರೆಂಟ್ ತಾತ್ಕಾಲಿಕವಾಗಿ ಲಭ್ಯವಿಲ್ಲ",
+    "temporarily_unavailable_note": "ಈ ರೆಸ್ಟೋರೆಂಟ್ ಸ್ವಲ್ಪ ಹೊತ್ತು ಆರ್ಡರ್ ತೆಗೆದುಕೊಳ್ಳಲು ಸಾಧ್ಯವಿಲ್ಲ. ನೀವು ಮೆನು ನೋಡಬಹುದು; ಅದು ಮರಳಿದ ತಕ್ಷಣ ಆರ್ಡರ್ ಮತ್ತೆ ತೆರೆಯುತ್ತದೆ."
   },
   "checkout": {
     "title": "ಚೆಕ್‌ಔಟ್",

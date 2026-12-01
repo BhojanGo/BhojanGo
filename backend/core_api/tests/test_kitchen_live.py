@@ -70,3 +70,47 @@ def test_only_the_present_needs_a_tablet() -> None:
     assert is_present(None) and is_present(now) and is_present(now - timedelta(seconds=2))
     assert not is_present(now - timedelta(days=30)), "the demo seed's history is priced in the past"
     assert not is_present(now + timedelta(hours=1))
+
+
+# ── R49: a stuck tablet (socket answers, order fetches fail) ─────────────────────────────────────
+
+async def test_a_tablet_that_answers_but_cannot_fetch_is_stuck_after_60_seconds_and_resumes_after_2_fetches(r) -> None:  # type: ignore[no-untyped-def]
+    t0 = time.time()
+    await K.beat(RID, "poll", r, t0)
+    assert not (await K.fetched(RID, r, t0)), "a good fetch while not stuck ends nothing"
+    for s in range(10, 130, 10):  # the socket keeps answering every 10 s; every fetch fails from t0 on
+        await K.beat(RID, "socket", r, t0 + s)
+        st = await K.status(RID, r, t0 + s)
+        if s <= K.STUCK_SECONDS:
+            assert st.live and not st.stuck, s
+        else:
+            assert not st.live and st.stuck, f"{s} s without a good fetch: stuck (paused within 90 s)"
+    since = await K.stuck_since(RID, r)
+    assert since is not None and abs(since.timestamp() - (t0 + K.STUCK_SECONDS)) < 1
+    # the tablet fetches again: one good fetch isn't enough, the second resumes it
+    assert not await K.fetched(RID, r, t0 + 130)
+    await K.beat(RID, "poll", r, t0 + 130)
+    assert (await K.status(RID, r, t0 + 131)).stuck, "1 good fetch: still paused"
+    assert await K.fetched(RID, r, t0 + 142), "the 2nd good fetch ends the stuck spell"
+    await K.beat(RID, "poll", r, t0 + 142)
+    st = await K.status(RID, r, t0 + 143)
+    assert st.live and not st.stuck
+    assert await K.stuck_since(RID, r) is None
+
+
+async def test_a_new_session_gets_60_seconds_before_its_first_fetch_counts(r) -> None:  # type: ignore[no-untyped-def]
+    t0 = time.time()
+    await K.fetched(RID, r, t0 - 3600)  # yesterday's session fetched; this one hasn't yet
+    await K.beat(RID, "socket", r, t0)  # a new session (no beat for an hour)
+    await K.beat(RID, "socket", r, t0 + 50)
+    assert (await K.status(RID, r, t0 + 50)).live, "the session's own first minute"
+    await K.beat(RID, "socket", r, t0 + 61)
+    assert (await K.status(RID, r, t0 + 61)).stuck
+
+
+async def test_a_silent_tablet_is_paused_as_before_not_stuck(r) -> None:  # type: ignore[no-untyped-def]
+    t0 = time.time()
+    await K.beat(RID, "socket", r, t0)
+    st = await K.status(RID, r, t0 + 200)
+    assert not st.live and not st.stuck, "no heartbeat at all: the R27 pause (Not taking orders right now)"
+    assert await K.tablets(r) == [RID]

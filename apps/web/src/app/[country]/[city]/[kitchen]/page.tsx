@@ -109,12 +109,14 @@ export default async function KitchenPage({ params }: { params: Params }) {
   // R27: open by its hours, but the kitchen's tablet isn't connected: not taking orders right now
   // (the API only says so for a kitchen open by its hours: closed by its hours comes first).
   const notTaking = Boolean(avail?.not_taking_orders) && !forNow;
+  // R49: its tablet answers but can't fetch orders: "Restaurant temporarily unavailable"
+  const stuck = notTaking && Boolean(avail?.temporarily_unavailable);
   // The same words on the bag and its button as in the app: "Closed · opens 6:30 am".
   const closedLabel = !closedNow || forNow || notTaking ? null : (outside ? nextOpen : opensLabel(t, avail?.next_open_at, zoneOpts)) ?? t("kitchen.bag_closed");
   const hours = forNow
     ? { label: t("kitchen.closed_for_now"), value: backAt ? t("kitchen.back_at", { time: backAt }) : t("kitchen.back_soon") }
     : notTaking
-    ? { label: t("kitchen.not_taking_orders"), value: t("kitchen.back_soon") }
+    ? { label: t(stuck ? "kitchen.temporarily_unavailable" : "kitchen.not_taking_orders"), value: t("kitchen.back_soon") }
     : closedNow
     ? { label: t("kitchen.closed_now"), value: nextOpen ?? (opens ? t("kitchen.opens_at", { time: opens }) : t("kitchen.closed_now")) }
     : opens && closes
@@ -237,6 +239,7 @@ export default async function KitchenPage({ params }: { params: Params }) {
         closedNote={avail?.closed_note ?? null}
         forNow={forNow}
         notTaking={notTaking}
+        stuck={stuck}
         orderingPaused={orderingPaused}
       />
     </div>

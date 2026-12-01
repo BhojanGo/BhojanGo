@@ -412,7 +412,9 @@
     "spice_2": "Medio",
     "spice_3": "Picante",
     "later": "Más tarde",
-    "served_between": "Se sirve de {from} a {until}"
+    "served_between": "Se sirve de {from} a {until}",
+    "temporarily_unavailable": "Restaurante no disponible por el momento",
+    "temporarily_unavailable_note": "Este restaurante no puede recibir pedidos por un momento. Puedes ver el menú; podrás pedir en cuanto vuelva."
   },
   "checkout": {
     "title": "Pagar",

@@ -163,6 +163,8 @@ async def list_restaurant_orders(
         from shared import kitchen_live
 
         await kitchen_live.beat(restaurant_id, "poll")
+        # R49: and a good orders fetch (a tablet whose socket answers but whose fetches fail is "stuck")
+        await kitchen_live.fetched(restaurant_id)
     # R22: every kitchen tablet asks for this every 4 s, and it is up to 100 whole orders. The JSON
     # is kept in each process until the kitchen's orders change, or a name on them, or a market
     # (database cache versions: shared/cache_versions.py). Who may see it is checked above, each time.

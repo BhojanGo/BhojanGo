@@ -412,7 +412,9 @@
     "spice_2": "मध्यम तीखा",
     "spice_3": "तेज़ तीखा",
     "later": "बाद में",
-    "served_between": "{from} – {until} तक मिलता है"
+    "served_between": "{from} – {until} तक मिलता है",
+    "temporarily_unavailable": "रेस्टोरेंट अभी कुछ समय के लिए उपलब्ध नहीं है",
+    "temporarily_unavailable_note": "यह रेस्टोरेंट कुछ देर के लिए ऑर्डर नहीं ले सकता। आप मेन्यू देख सकते हैं; इसके लौटते ही ऑर्डर फिर शुरू होंगे।"
   },
   "checkout": {
     "title": "चेकआउट",

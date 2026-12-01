@@ -18,6 +18,7 @@ import { offerBadge, ratingOf } from "../../lib/contract";
 import { Icon } from "../../lib/icons";
 import { kitchenPhoto, KitchenCover, photo, Photo } from "../../lib/plate";
 import { useAvailability, useDiscoverStore, useKitchenCard, useMenu, type MenuItem } from "../../lib/restaurants";
+import { notTakingKey } from "../../lib/ordering";
 
 export default function RestaurantScreen() {
   const { t, money, number } = useI18n();
@@ -34,7 +35,9 @@ export default function RestaurantScreen() {
   // R27: and a kitchen closed by its own hours or the city's delivery hours ("Closed · opens 6:30 am").
   const avail = useAvailability(id);
   // R27: the kitchen's tablet isn't connected: its availability says so (its discover card until that's known).
-  const notTaking = avail ? avail.reason_code === "not_taking_orders" || !!avail.not_taking_orders : Boolean(card?.not_taking_orders);
+  const notTaking = avail ? Boolean(notTakingKey(avail)) : Boolean(card?.not_taking_orders);
+  // R49: its tablet answers but can't fetch orders: "Restaurant temporarily unavailable"
+  const stuck = notTakingKey(avail) === "kitchen.temporarily_unavailable" || Boolean(card?.temporarily_unavailable);
   const closedBlock = useKitchenBlock(menu?.restaurant as { is_open?: boolean; closed_for_now?: boolean } | undefined, avail, notTaking);
   // R36: delivery or pickup. Too far to deliver: pickup only when the kitchen takes it (the switch is locked).
   const pickupOn = Boolean(card?.pickup_enabled ?? (menu?.restaurant as { pickup_enabled?: boolean } | undefined)?.pickup_enabled);
@@ -104,7 +107,7 @@ export default function RestaurantScreen() {
                 <Text testID="kitchen-delivery-fee" style={[type.small, { color: color.muted }]}>{tooFar ? t("common.too_far") : deliveryLabel}</Text>
               )}
               {!open && avail?.closed_note ? <Txt testID="kitchen-closed-note" variant="small" style={{ color: color.muted }}>{avail.closed_note}</Txt> : null}
-              {!open ? <Txt testID={forNow ? "kitchen-closed-for-now" : undefined} variant="small" style={{ color: color.chili }}>{t(forNow ? "kitchen.closed_for_now_note" : notTaking ? "kitchen.not_taking_orders_note" : "kitchen.closed_note")}</Txt> : null}
+              {!open ? <Txt testID={forNow ? "kitchen-closed-for-now" : undefined} variant="small" style={{ color: color.chili }}>{t(forNow ? "kitchen.closed_for_now_note" : notTaking ? (stuck ? "kitchen.temporarily_unavailable_note" : "kitchen.not_taking_orders_note") : "kitchen.closed_note")}</Txt> : null}
               {r.description ? <Txt variant="small" style={{ color: color.muted }}>{r.description}</Txt> : null}
             </View>
           </View>

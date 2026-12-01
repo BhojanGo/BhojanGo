@@ -412,7 +412,9 @@
     "spice_2": "মাঝারি ঝাল",
     "spice_3": "বেশি ঝাল",
     "later": "পরে",
-    "served_between": "{from} – {until} পর্যন্ত পাওয়া যায়"
+    "served_between": "{from} – {until} পর্যন্ত পাওয়া যায়",
+    "temporarily_unavailable": "রেস্টুরেন্ট সাময়িকভাবে উপলব্ধ নয়",
+    "temporarily_unavailable_note": "এই রেস্টুরেন্ট কিছুক্ষণের জন্য অর্ডার নিতে পারছে না। আপনি মেনু দেখতে পারেন; ফিরলেই আবার অর্ডার করা যাবে।"
   },
   "checkout": {
     "title": "চেকআউট",

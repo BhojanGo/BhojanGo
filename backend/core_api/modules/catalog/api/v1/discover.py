@@ -69,6 +69,8 @@ class Card(BaseModel):
     closed_for_now: bool = False  # R17: an admin paused it (opens_at = its "back at", if set)
     # R27: open by its hours, but its tablet isn't connected: "Not taking orders right now".
     not_taking_orders: bool = False
+    # R49: of those, a tablet that answers but can't fetch its orders: "Restaurant temporarily unavailable".
+    temporarily_unavailable: bool = False
     eta_min: int
     eta_max: int
     distance: float | None  # in the country's unit, by road from the restaurant to the address (R31: 2 decimals)
@@ -335,7 +337,7 @@ async def _discover(db: AsyncSession, lat: float | None, lng: float | None, city
             is_new=bool(created and created > now - timedelta(days=NEW_FOR_DAYS)), open_now=a.open_now,
             opens_at=(a.back_at.isoformat() if a.back_at else None) if a.closed_for_now
             else a.next_open_at.isoformat() if a.next_open_at and not a.open_now and not a.no_tablet else None,
-            closed_for_now=a.closed_for_now, not_taking_orders=a.no_tablet,
+            closed_for_now=a.closed_for_now, not_taking_orders=a.no_tablet, temporarily_unavailable=a.reason_code == "tablet_not_fetching",
             eta_min=k.delivery_time_min, eta_max=k.delivery_time_max,
             distance=float(distance) if distance is not None else None, delivery_fee=fee, deliverable=deliverable,
             free_delivery=any(o.template == "free_delivery" for o in running), offer=running[0] if running else None,

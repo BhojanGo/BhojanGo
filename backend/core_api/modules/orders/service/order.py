@@ -211,7 +211,7 @@ class OrderService:
 
             avail = await availability(self.db, rest.id, now)
             # Closed by its hours first; a kitchen open by its hours but with no live tablet: KITCHEN_OFFLINE below.
-            if not avail.open_now and avail.reason_code != "not_taking_orders":
+            if not avail.open_now and avail.reason_code not in ("not_taking_orders", "tablet_not_fetching"):
                 raise _err(status.HTTP_409_CONFLICT, "KITCHEN_CLOSED", f"{rest.name}: {avail.reason}")
         # R27: no order for a kitchen whose tablet isn't connected (nobody would see it).
         from core_api.modules.catalog.service.menu import tablet_offline

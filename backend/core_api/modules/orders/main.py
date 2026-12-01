@@ -32,6 +32,21 @@ async def _sweep_forever() -> None:
         await asyncio.sleep(SWEEP_SECONDS)
 
 
+async def _tablets_forever() -> None:
+    """R49: stuck kitchen tablets (catalog/service/tablet_sweep.py): ops alerts while they're stuck."""
+    from core_api.modules.catalog.service import tablet_sweep
+    from shared.db import AsyncSessionLocal
+
+    while True:
+        try:
+            async with AsyncSessionLocal() as db:
+                await tablet_sweep.sweep(db)
+                await db.commit()
+        except Exception as e:  # noqa: BLE001 - keep sweeping
+            logger.warning("tablet_sweep_failed", error=str(e))
+        await asyncio.sleep(tablet_sweep.SWEEP_SECONDS)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     from shared.config import get_settings
@@ -40,6 +55,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     tasks = [] if get_settings().APP_ENV == "test" else [
         asyncio.create_task(_sweep_forever()),
+        asyncio.create_task(_tablets_forever()),
         asyncio.create_task(kpi.refresh_forever()),  # P23: pilot KPIs on /metrics
     ]
     yield

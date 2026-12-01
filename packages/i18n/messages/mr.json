@@ -412,7 +412,9 @@
     "spice_2": "मध्यम तिखट",
     "spice_3": "जास्त तिखट",
     "later": "नंतर",
-    "served_between": "{from} – {until} दरम्यान मिळते"
+    "served_between": "{from} – {until} दरम्यान मिळते",
+    "temporarily_unavailable": "रेस्टॉरंट तात्पुरते उपलब्ध नाही",
+    "temporarily_unavailable_note": "हे रेस्टॉरंट काही वेळ ऑर्डर घेऊ शकत नाही. तुम्ही मेनू पाहू शकता; ते परत येताच ऑर्डर पुन्हा सुरू होतील."
   },
   "checkout": {
     "title": "चेकआउट",

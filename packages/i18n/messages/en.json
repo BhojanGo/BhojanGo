@@ -412,7 +412,9 @@
     "spice_2": "Medium",
     "spice_3": "Hot",
     "later": "Later",
-    "served_between": "Served {from} – {until}"
+    "served_between": "Served {from} – {until}",
+    "temporarily_unavailable": "Restaurant temporarily unavailable",
+    "temporarily_unavailable_note": "This restaurant can't take orders for a moment. You can look at the menu; ordering opens again as soon as it's back."
   },
   "checkout": {
     "title": "Checkout",

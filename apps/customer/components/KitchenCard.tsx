@@ -100,7 +100,7 @@ export function KitchenCard({ k, currency, unit, compact = false }: { k: Kitchen
             ) : k.closed_for_now ? (
               <Text testID="closed-for-now" style={{ color: color.muted }}>{t("kitchen.closed_for_now")}</Text>
             ) : k.not_taking_orders ? (
-              <Text testID="not-taking-orders" style={{ color: color.muted }}>{t("kitchen.not_taking_orders")}</Text>
+              <Text testID="not-taking-orders" style={{ color: color.muted }}>{t(k.temporarily_unavailable ? "kitchen.temporarily_unavailable" : "kitchen.not_taking_orders")}</Text>
             ) : (
               <Text testID="closed" style={{ color: color.muted }}>{k.opens_at ? opens(k.opens_at, zone) : t("common.closed")}</Text>
             )}
