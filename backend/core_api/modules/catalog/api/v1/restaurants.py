@@ -632,7 +632,7 @@ async def approve_restaurant(
     problem = permits.problem(restaurant, datetime.now(UTC).date(), await permits.required(db, restaurant.country))
     if problem:
         raise HTTPException(status.HTTP_409_CONFLICT, detail={"code": "FOOD_PERMIT", "message": f"{problem}: review it first"})
-    updated = await repo.update(restaurant_id, status="active")
+    updated = await repo.update(restaurant_id, status="active", live_since=datetime.now(UTC))  # R49
     logger.info("restaurant_approved", restaurant_id=str(restaurant_id))
     return RestaurantResponse.model_validate(updated)
 

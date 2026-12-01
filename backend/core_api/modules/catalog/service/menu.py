@@ -5,7 +5,7 @@ they never read these tables.
 """
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -197,6 +197,30 @@ async def availability(db: AsyncSession, restaurant_id: uuid.UUID, now: datetime
         reason_code=code_, closed_note=note.note if note and note.closed and code_ == "closed_today" else None,
         delivery_hours=service_hours, open_until=until.replace(tzinfo=tz) if until else None,
     )
+
+
+async def orderable_span(db: AsyncSession, r: Restaurant, start: datetime, end: datetime) -> tuple[datetime, datetime] | None:
+    """R49 (the R48 rehearsal's S7): the part of [start, end] when customers could have ordered from this kitchen
+    had its tablet been there: live (approved: after live_since; not switched off) and inside its opening hours and
+    the city's delivery hours. None when there was no such minute (a gap before go-live, overnight, while closed)."""
+    if r.status != "active" or not r.is_active:
+        return None
+    _code, tz, service_hours, _fssai = await restaurant_market(db, r)
+    weekly, overrides = await _hours(db, r.id)
+    hours_known = bool(weekly or overrides)
+    step = timedelta(minutes=1)
+    first = last = None
+    t = start
+    while t <= end:  # a gap is at most 12 h: 720 looks
+        local = t.astimezone(tz)
+        if ((r.live_since is None or t >= r.live_since) and (not hours_known or H.is_open(local, weekly, overrides))
+                and H.within_service_hours(local, service_hours)):
+            first = first or t
+            last = t
+        t += step
+    if first is None or last is None:
+        return None
+    return first, min(last + step, end)
 
 
 NO_TABLET = "Not taking orders right now"

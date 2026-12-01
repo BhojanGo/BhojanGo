@@ -80,6 +80,9 @@ class Restaurant(Base):
     admin_pause_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     admin_paused_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     gstin: Mapped[str | None] = mapped_column(String(15), nullable=True)  # India: GST registration
+    pan: Mapped[str | None] = mapped_column(String(10), nullable=True)  # R49: India: PAN (TDS under 194-O)
+    # R49: when an admin approved it (None: approved before R49, live all along)
+    live_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     fssai_document_key: Mapped[str | None] = mapped_column(String(300), nullable=True)  # uploaded licence (P19)
     # R39: US food permit (in Idaho the health district's food establishment permit), where the country's
     # Markets setting food_permit_required is on: number, expiry, the uploaded permit and an admin's review.

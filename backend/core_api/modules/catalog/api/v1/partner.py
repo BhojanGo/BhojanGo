@@ -98,6 +98,12 @@ async def _state(db: AsyncSession, r: Restaurant) -> StateOut:
 
     tablet = await kitchen_live.status(r.id)
     gap = tablet.gap_to is not None and tablet.gap_to > now - OFFLINE_NOTE_FOR
+    span = None
+    if gap and tablet.gap_from is not None and tablet.gap_to is not None:
+        # R49 (the R48 rehearsal's S7): only the time customers could have ordered (live, open, delivering)
+        from core_api.modules.catalog.service.menu import orderable_span
+
+        span = await orderable_span(db, r, tablet.gap_from, tablet.gap_to)
     return StateOut(
         restaurant_id=str(r.id), name=r.name, area=(r.address or {}).get("landmark") or r.city, currency=r.currency,
         status=r.status, open_now=a.open_now, reason=a.reason, paused=paused_by_kitchen(r, now),
@@ -108,7 +114,7 @@ async def _state(db: AsyncSession, r: Restaurant) -> StateOut:
         today_refunds=refunded,
         # r.closes_at is the legacy "HH:MM" string, used when the hours give no end (open all day, or closed now).
         closes_at=closes.strftime("%H:%M") if closes else (r.closes_at or None), time_zone=a.timezone,
-        not_taking_orders=a.no_tablet, offline_from=tablet.gap_from if gap else None, offline_to=tablet.gap_to if gap else None,
+        not_taking_orders=a.no_tablet, offline_from=span[0] if span else None, offline_to=span[1] if span else None,
         reason_code=a.reason_code, opens_at=a.next_open_at if not a.open_now else None, delivery_hours=a.delivery_hours,
     )
 
