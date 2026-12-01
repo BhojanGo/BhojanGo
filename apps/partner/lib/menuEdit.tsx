@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useFormat } from "./data";
-import { useLayout } from "./layout";
+import { useKeyboardHeight, useLayout } from "./layout";
 import { Btn, color, Segmented, t } from "./ui";
 
 export type ManageCategory = { id: string; name: string; description: string | null; sort_order: number; is_active: boolean;
@@ -74,10 +74,15 @@ function Sheet({ testID, title, onClose, children, footer, msg }: {
 }) {
   const { tr } = useTr();
   const { width, height, narrow } = useLayout();
+  // R49 (the R48 rehearsal's S6/S19): the keyboard covered the Categories sheet and the hours sheet's Save on a
+  // landscape tablet. With the keyboard up the sheet sits at the top, as tall as the space above it; the form
+  // scrolls and the footer (Save) stays in sight.
+  const kb = useKeyboardHeight();
   return (
     <Modal visible transparent animationType="fade" supportedOrientations={["landscape", "portrait"]} onRequestClose={onClose}>
-      <View style={s.scrim}>
-        <View testID={testID} style={[s.sheet, { width: Math.min(900, width - (narrow ? 16 : 32)), maxHeight: height - 32 }, narrow && { padding: 18 }]}>
+      <View style={[s.scrim, kb > 0 && { justifyContent: "flex-start", paddingTop: 8 }]}>
+        <View testID={testID} style={[s.sheet, { width: Math.min(900, width - (narrow ? 16 : 32)), maxHeight: kb > 0 ? height - kb - 16 : height - 32 },
+          (narrow || kb > 0) && { padding: 18 }]}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 12 }}>
             <Text accessibilityRole="header" style={[t.h1, { flex: 1 }]} numberOfLines={2}>{title}</Text>
             <Btn testID={`${testID}-close`} title={tr("common.cancel")} onPress={onClose} />
