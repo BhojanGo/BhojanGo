@@ -4312,6 +4312,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/pan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Pan
+         * @description R49: India's PAN (TDS under section 194-O: a kitchen without one pays a higher rate once TDS is on).
+         */
+        put: operations["set_pan_api_v1_restaurants__restaurant_id__pan_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/pause": {
         parameters: {
             query?: never;
@@ -5537,6 +5557,8 @@ export interface components {
             gstin: string | null;
             /** Name */
             name: string;
+            /** Pan */
+            pan?: string | null;
             /** Payout Account */
             payout_account: string | null;
             /** Restaurant Id */
@@ -9166,6 +9188,14 @@ export interface components {
             total_orders: number;
             /** Total Platform Revenue */
             total_platform_revenue: number;
+        };
+        /** PanIn */
+        PanIn: {
+            /**
+             * Pan
+             * @description India's 10-character PAN, e.g. AABCU9603R
+             */
+            pan: string;
         };
         /** PasswordResetRequest */
         PasswordResetRequest: {
@@ -19392,6 +19422,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_pan_api_v1_restaurants__restaurant_id__pan_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
+                };
             };
             /** @description Validation Error */
             422: {

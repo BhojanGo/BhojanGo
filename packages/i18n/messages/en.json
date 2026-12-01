@@ -1630,7 +1630,10 @@
       "open_menu": "Set up your menu",
       "back_to_application": "Back to your application",
       "menu_before_live": "Not live yet: set up your menu now. Customers see it once we switch you on.",
-      "gstin_hint": "15 characters, e.g. 36AABCU9603R1ZM"
+      "gstin_hint": "15 characters, e.g. 36AABCU9603R1ZM",
+      "pan": "PAN",
+      "save_pan": "Save PAN",
+      "pan_hint": "10 characters, e.g. AABCU9603R. Used for tax deducted from your payouts (section 194-O)."
     },
     "orders": {
       "failed": "That didn't go through",

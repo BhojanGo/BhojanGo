@@ -305,6 +305,7 @@ class ApplicationOut(BaseModel):
     fssai_document_key: str | None = None  # for the admins who check it (GET /uploads/view)
     food_permit: dict | None = None  # R39: the US food permit (catalog/service/permits.py out()); None where not required
     gstin: str | None
+    pan: str | None = None  # R49: India (TDS under 194-O)
     payout_account: str | None  # its status: pending | active | restricted
     name: str
     area: str | None
@@ -335,6 +336,10 @@ class BusinessIn(BaseModel):
 
 class GstIn(BaseModel):
     gstin: str = Field(pattern=r"^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$", description="15-character GSTIN")
+
+
+class PanIn(BaseModel):
+    pan: str = Field(pattern=r"^[A-Z]{5}\d{4}[A-Z]$", description="India's 10-character PAN, e.g. AABCU9603R")
 
 
 async def _application(db: AsyncSession, r: Restaurant) -> ApplicationOut:
@@ -382,7 +387,7 @@ async def _application(db: AsyncSession, r: Restaurant) -> ApplicationOut:
     return ApplicationOut(restaurant_id=str(r.id), fssai_number=r.fssai_number,
                           fssai_expires_on=r.fssai_expires_on.isoformat() if r.fssai_expires_on else None,
                           fssai_document=bool(r.fssai_document_key), fssai_document_key=r.fssai_document_key,
-                          food_permit=permits.out(r, True) if permit_required else None, gstin=r.gstin, payout_account=bank.status if bank else None, name=r.name, area=(r.address or {}).get("landmark") or r.city, status=r.status,
+                          food_permit=permits.out(r, True) if permit_required else None, gstin=r.gstin, pan=r.pan, payout_account=bank.status if bank else None, name=r.name, area=(r.address or {}).get("landmark") or r.city, status=r.status,
                           done=done, total=len(steps), current=current,
                           commission_percent=commission_percent,
                           steps=steps, street=(r.address or {}).get("street"), zip=(r.address or {}).get("zip"),
@@ -425,6 +430,17 @@ async def set_business(restaurant_id: uuid.UUID, data: BusinessIn, user: User, d
                  "lat": lat, "lng": lng}
     r.lat, r.lng = lat, lng
     r.cuisine_types = [c.strip() for c in data.cuisines if c.strip()][:5]
+    await db.flush()
+    return await _application(db, r)
+
+
+@router.put("/{restaurant_id}/pan", response_model=ApplicationOut)
+async def set_pan(restaurant_id: uuid.UUID, data: PanIn, user: User, db: DB) -> ApplicationOut:
+    """R49: India's PAN (TDS under section 194-O: a kitchen without one pays a higher rate once TDS is on)."""
+    r = await access.manage(db, user, restaurant_id)
+    if r.country != "IN":
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="A PAN is for restaurants in India")
+    r.pan = data.pan
     await db.flush()
     return await _application(db, r)
 

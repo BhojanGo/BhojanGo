@@ -807,6 +807,17 @@
             "title": "Name",
             "type": "string"
           },
+          "pan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pan"
+          },
           "payout_account": {
             "anyOf": [
               {
@@ -10858,6 +10869,21 @@
           "orders_by_status"
         ],
         "title": "PainPointMetrics",
+        "type": "object"
+      },
+      "PanIn": {
+        "properties": {
+          "pan": {
+            "description": "India's 10-character PAN, e.g. AABCU9603R",
+            "pattern": "^[A-Z]{5}\\d{4}[A-Z]$",
+            "title": "Pan",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pan"
+        ],
+        "title": "PanIn",
         "type": "object"
       },
       "PasswordResetRequest": {
@@ -30316,6 +30342,65 @@
         "summary": "Update Group",
         "tags": [
           "Menu and hours"
+        ]
+      }
+    },
+    "/api/v1/restaurants/{restaurant_id}/pan": {
+      "put": {
+        "description": "R49: India's PAN (TDS under section 194-O: a kitchen without one pays a higher rate once TDS is on).",
+        "operationId": "set_pan_api_v1_restaurants__restaurant_id__pan_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "restaurant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Restaurant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Set Pan",
+        "tags": [
+          "Partner tablet"
         ]
       }
     },

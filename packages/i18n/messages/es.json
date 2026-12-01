@@ -1630,7 +1630,10 @@
       "open_menu": "Configura tu menú",
       "back_to_application": "Volver a tu solicitud",
       "menu_before_live": "Aún no estás activo: configura tu menú ahora. Los clientes lo verán cuando te activemos.",
-      "gstin_hint": "15 caracteres, p. ej. 36AABCU9603R1ZM"
+      "gstin_hint": "15 caracteres, p. ej. 36AABCU9603R1ZM",
+      "pan": "PAN",
+      "save_pan": "Guardar PAN",
+      "pan_hint": "10 caracteres, p. ej. AABCU9603R. Se usa para la retención de impuestos de tus pagos (sección 194-O)."
     },
     "orders": {
       "failed": "No se pudo completar",

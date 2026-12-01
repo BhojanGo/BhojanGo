@@ -230,11 +230,20 @@ class WeekStatements:
         return out
 
 
-async def kitchen_tax_rates(db: AsyncSession, scope: str) -> tuple[Decimal, Decimal]:
-    """(commission tax %, TDS %) for a kitchen's city or country (R16 business rules; none set: 0)."""
+async def kitchen_tax_rates(db: AsyncSession, scope: str, restaurant_id: str | uuid.UUID | None = None) -> tuple[Decimal, Decimal]:
+    """(commission tax %, TDS %) for a kitchen's city or country (R16 business rules; none set: 0).
+    R49: TDS under section 194-O stays off (0%) until the accountant confirms; when it's on, a kitchen with no
+    PAN on file pays the rule's no_pan_rate_percent instead (section 206AA), if one is set."""
     ct = await _rule(db, scope, "business:commission_tax")
-    tds = await _rule(db, scope, "business:payout_tds")
-    return Decimal(str((ct or {}).get("rate_percent", 0))), Decimal(str((tds or {}).get("rate_percent", 0)))
+    tds = await _rule(db, scope, "business:payout_tds") or {}
+    rate = Decimal(str(tds.get("rate_percent", 0)))
+    if rate > 0 and tds.get("no_pan_rate_percent") is not None and restaurant_id is not None:
+        from core_api.modules.catalog.models.restaurant import Restaurant
+
+        r = await db.get(Restaurant, uuid.UUID(str(restaurant_id)))
+        if r is not None and not r.pan:
+            rate = Decimal(str(tds["no_pan_rate_percent"]))
+    return Decimal(str((ct or {}).get("rate_percent", 0))), rate
 
 
 async def week_statements(db: AsyncSession, country: str, start: date, end: date) -> WeekStatements:
@@ -247,7 +256,7 @@ async def week_statements(db: AsyncSession, country: str, start: date, end: date
             by_rider[o.rider_id].append(o)
     restaurants = []
     for rid, items in by_restaurant.items():
-        pct = await kitchen_tax_rates(db, await _city_of(db, items[0].order_id) or country)
+        pct = await kitchen_tax_rates(db, await _city_of(db, items[0].order_id) or country, rid)
         restaurants.append((rid, *S.restaurant_statement(items, *pct)))
     riders = []
     for rider_id, items in by_rider.items():
@@ -393,7 +402,7 @@ async def preview_restaurant(db: AsyncSession, country: str, start: date, end: d
     if end <= start:
         raise FinanceError("The period must end after it starts")
     orders = [o for o in await _orders_for_period(db, country, start, end) if o.restaurant_id == str(restaurant_id)]
-    pct = await kitchen_tax_rates(db, (await _city_of(db, orders[0].order_id) if orders else None) or country)
+    pct = await kitchen_tax_rates(db, (await _city_of(db, orders[0].order_id) if orders else None) or country, restaurant_id)
     total, summary, lines = S.restaurant_statement(orders, *pct)
     bal = S.balance(_minor(total), (await open_carries(db, country, start)).get(str(restaurant_id)), start)
     return {"restaurant_id": str(restaurant_id), "period": {"start": start.isoformat(), "end": end.isoformat()},
