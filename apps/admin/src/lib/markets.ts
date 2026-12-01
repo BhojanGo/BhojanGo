@@ -265,7 +265,7 @@ export const marketsApi = {
   createCountry: (body: CountryCreate) => adminApi.post<Country>("/user/markets/countries", body),
   createRegion: (country: string, body: { code: string; name: string; short_code: string; timezone?: string | null }) =>
     adminApi.post<Region>(`/user/markets/countries/${country}/regions`, body),
-  updateRegion: (code: string, body: { name?: string; status?: MarketStatus; short_code?: string }) =>
+  updateRegion: (code: string, body: { name?: string; status?: MarketStatus; short_code?: string; settings?: Record<string, unknown> }) =>
     adminApi.patch<Region>(`/user/markets/regions/${code}`, body),
   createCity: (region: string, body: { code: string; name: string; center_lat: number; center_lng: number; timezone?: string | null }) =>
     adminApi.post<City>(`/user/markets/regions/${region}/cities`, body),

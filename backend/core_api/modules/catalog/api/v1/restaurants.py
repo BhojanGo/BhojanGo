@@ -629,7 +629,7 @@ async def approve_restaurant(
     from core_api.modules.catalog.service import permits
 
     # R39: where a food permit is required (the US), only with an approved, unexpired one
-    problem = permits.problem(restaurant, datetime.now(UTC).date(), await permits.required(db, restaurant.country))
+    problem = permits.problem(restaurant, datetime.now(UTC).date(), await permits.required(db, restaurant.country, restaurant.id))
     if problem:
         raise HTTPException(status.HTTP_409_CONFLICT, detail={"code": "FOOD_PERMIT", "message": f"{problem}: review it first"})
     updated = await repo.update(restaurant_id, status="active", live_since=datetime.now(UTC))  # R49

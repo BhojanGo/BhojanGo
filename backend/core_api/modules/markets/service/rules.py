@@ -162,6 +162,10 @@ def check_overrides(patch: dict) -> None:
     locked = sorted(set(patch) & LOCKED_BELOW_COUNTRY)
     if locked:
         raise MarketRuleError(f"Only the country sets {', '.join(locked)}")
+    # R49: the "Food permit" switch (a country, or a state overriding it): true, false, or None (inherit)
+    fp = patch.get("food_permit_required")
+    if fp is not None and not isinstance(fp, bool):
+        raise MarketRuleError("food_permit_required must be true or false")
     # R49: minutes without a location before a delivery partner is set offline (realtime dispatch.offline_silent)
     v = patch.get(RIDER_OFFLINE_AFTER)
     if v is not None and (isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= 60):

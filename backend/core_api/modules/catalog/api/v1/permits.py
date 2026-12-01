@@ -63,13 +63,13 @@ async def submit_permit(restaurant_id: uuid.UUID, data: PermitIn, user: User, db
         r = await svc.submit(db, r, data.number, data.expires_on, data.document_key, datetime.now(UTC).date())
     except svc.PermitError as e:
         raise _bad(e)
-    return svc.out(r, await svc.required(db, r.country))
+    return svc.out(r, await svc.required(db, r.country, r.id))
 
 
 @router.get("/{restaurant_id}/food-permit")
 async def get_permit(restaurant_id: uuid.UUID, user: User, db: DB) -> dict:
     r = await access.manage(db, user, restaurant_id, "partners.view")
-    return svc.out(r, await svc.required(db, r.country))
+    return svc.out(r, await svc.required(db, r.country, r.id))
 
 
 @router.post("/{restaurant_id}/food-permit/review")
@@ -85,4 +85,4 @@ async def review_permit(restaurant_id: uuid.UUID, data: ReviewIn, user: User, db
     await audit.record(db, actor_id=user.id, action="food_permit.approved" if data.decision == "approve" else "food_permit.rejected", entity_type="restaurant", entity_id=r.id,
                        scope=await access.scope_of(db, r), after={"number": r.food_permit_number,
                                                                     "expires_on": str(r.food_permit_expires_on), "note": data.note})
-    return svc.out(r, await svc.required(db, r.country))
+    return svc.out(r, await svc.required(db, r.country, r.id))

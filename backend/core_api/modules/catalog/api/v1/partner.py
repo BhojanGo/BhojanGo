@@ -348,7 +348,7 @@ async def _application(db: AsyncSession, r: Restaurant) -> ApplicationOut:
 
     from core_api.modules.catalog.service import permits
 
-    permit_required = not india and await permits.required(db, r.country)
+    permit_required = not india and await permits.required(db, r.country, r.id)
     if india:
         licence = StepOut(key="fssai", title="FSSAI licence", done=bool(r.fssai_number), detail="14-digit licence and expiry date")
     elif permit_required:  # R39: the health district's food permit, reviewed by an admin
