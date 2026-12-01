@@ -353,8 +353,12 @@ def _(t: T) -> str:
     # "Not in this payout yet": restaurants + riders of the reconciliation's not_in_run, both shown next to it
     sums = [(Decimal(str(x["not_in_run"].get("restaurants") or 0)) + Decimal(str(x["not_in_run"].get("riders") or 0))) / 100
             for x in [rec, *t.seen()] if isinstance(x, dict) and isinstance(x.get("not_in_run"), dict)]
+    # R49: "Week so far · Not final": each row's amount, and the two totals over them
+    wk = api("GET", f"/finance/week-so-far?country={cc}", token(fin))
+    sums += [sum((Decimal(r["to_pay"]) for r in wk[k]), Decimal(0)) for k in ("restaurants", "riders")]
+    extra |= {date.fromisoformat(wk["week"]["start"]), date.fromisoformat(wk["week"]["end"]) - timedelta(days=1)}
     a = amounts_backed(t.text(), runs, rec, con, *[api("GET", f"/finance/payout-runs/{r['id']}", token(fin)) for r in runs[:3]],
-                       api("GET", f"/finance/disputes?country={cc}", token(fin)), *t.seen(), also=tuple(sums))
+                       api("GET", f"/finance/disputes?country={cc}", token(fin)), wk, *t.seen(), also=tuple(sums))
     d = dates_backed(t.text(), tz, w, runs, extra=extra)
     deliv = int(re.sub(r"\D", "", p.get_by_test_id("recon-delivered").inner_text()) or 0)
     ok(deliv == rec["orders"]["delivered"], f"{deliv} delivered shown, the API {rec['orders']['delivered']}")
