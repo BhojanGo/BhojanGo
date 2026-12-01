@@ -102,20 +102,20 @@ Every role played through the real screens on QA (Railway), with real accounts m
 | # | Who | What | Status |
 |---|---|---|---|
 | S1 | Owner | Leaving the page to read the email lost the code screen. | **Fixed:** the tab remembers the email; Send a new code goes back to the form when the details are gone. |
-| S2 | Customer | "Enter your delivery address" refused a street ("No area by that name"): it takes areas and cities, and the street comes at checkout. | **Reworded:** "Your area or city", and the error says the street comes at checkout. Real street search: round 49. |
-| S3 | Owner | The "real Boise bill" on Add your restaurant came from an order with a restaurant's own 15% commission, beside "Commission: 0%". | **Fixed:** restaurant-only commission deals are skipped. It's still an older order: its delivery fee ($1.99) and service fee ($1.00) aren't today's ($3.50, 10%), though it says "priced with today's Boise rules". Round 49: price it with today's rules, or reword the caption. |
+| S2 | Customer | "Enter your delivery address" refused a street ("No area by that name"): it takes areas and cities, and the street comes at checkout. | **Fixed (R49):** street search (OpenStreetMap's, within its policy; no paid API): the street, in its delivery area, fills the street and ZIP. |
+| S3 | Owner | The "real Boise bill" on Add your restaurant came from an order with a restaurant's own 15% commission, beside "Commission: 0%". | **Fixed (R49):** a recent order's cart priced now with today's rules ("A real Boise order at today's prices"). |
 | S4 | Admin | The application's documents said "food permit: not collected" above the submitted permit. | **Fixed.** |
-| S5 | Owner (US) | Every US dish is saved as non-veg (no switch outside India). The tablet list, the photo preview and the website showed the red non-veg mark (Paneer Tikka, Chana Masala). | Tablet list **fixed**. The website, app and preview read `is_veg` from the API: round 49, so marks are never sent or shown where the market doesn't use them. |
-| S6 | Owner | Landscape tablet: the keyboard covers the whole Categories sheet. | Round 49: lift the sheet above the keyboard. |
-| S7 | Owner | Red "Customers couldn't order from 10:42 to 10:59: this tablet wasn't connected" for a time before the restaurant was live or open. | Round 49: count gaps only while live and inside opening hours. |
-| S8 | Owner | The order card names the customer "BhojanGo" (phone sign-ups have no name). | Round 49: "Customer" or the phone's last 4 digits. |
-| S9 | Partner | Checklist: "Phone and identity: Verified" (only the phone is checked); "we'll let you know by SMS" (production sends none). | Round 49: wording. |
-| S10 | Partner | Offer: "Near Apt 4" (the flat number, not the area); "$195.00/hr" on a 2-minute trip. | Round 49. |
-| S11 | Admin | City ops sees the partner's documents but no Approve button, and no reason (country managers approve). | Round 49: say who approves. |
+| S5 | Owner (US) | Every US dish is saved as non-veg (no switch outside India). The tablet list, the photo preview and the website showed the red non-veg mark (Paneer Tikka, Chana Masala). | **Fixed (R49):** no veg / non-veg value is sent where the market doesn't use the marks (API, website, app, tablet preview). |
+| S6 | Owner | Landscape tablet: the keyboard covers the whole Categories sheet. | **Fixed (R49):** with the keyboard up the sheet sits above it; Save stays in sight. |
+| S7 | Owner | Red "Customers couldn't order from 10:42 to 10:59: this tablet wasn't connected" for a time before the restaurant was live or open. | **Fixed (R49):** the note counts only time after go-live (`restaurants.live_since`) and inside opening and delivery hours. |
+| S8 | Owner | The order card names the customer "BhojanGo" (phone sign-ups have no name). | **Fixed (R49):** the name, or "Customer ···1234". |
+| S9 | Partner | Checklist: "Phone and identity: Verified" (only the phone is checked); "we'll let you know by SMS" (production sends none). | **Fixed (R49):** "Phone number: Verified"; "the result shows here" (no SMS is sent). |
+| S10 | Partner | Offer: "Near Apt 4" (the flat number, not the area); "$195.00/hr" on a 2-minute trip. | **Fixed (R49):** the area or the street's name, never the flat; no hourly rate on trips under 10 minutes. |
+| S11 | Admin | City ops sees the partner's documents but no Approve button, and no reason (country managers approve). | **Fixed (R49):** where an admin can't approve, the page says who can. |
 | S12 | Admin | Approved with "Bank account: pending"; no tax ID (EIN) is collected anywhere. | Decision for Srini (Stripe collects it at onboarding in live mode). |
-| S13 | Admin | No screen turns on "food permit required" for a country. QA's US market lacked it. | Turned on for QA. Round 49: a switch on Markets. |
-| S14 | Customer | After pickup: "Delivered. Enjoy your meal." and "How were the food and the delivery?". | Round 49: pickup words. |
-| S15 | Finance | The weekly run can't be prepared before the week ends, and admin Finance has no week-so-far preview. | Run on Monday 7 December; preview screen in round 49. |
+| S13 | Admin | No screen turns on "food permit required" for a country. QA's US market lacked it. | **Fixed (R49):** Markets has a Food permit switch for the country and each state. |
+| S14 | Customer | After pickup: "Delivered. Enjoy your meal." and "How were the food and the delivery?". | **Fixed (R49):** "Picked up. Enjoy your meal." and "How was the food?". |
+| S15 | Finance | The weekly run can't be prepared before the week ends, and admin Finance has no week-so-far preview. | **Preview fixed (R49):** "Week so far · Not final" in admin Finance and on the tablet. The run itself: Monday 7 December. |
 
 ## Hyderabad
 
@@ -177,7 +177,7 @@ customers +91 90000 06501 (delivery) and +91 90000 06502 (pickup).
 | # | Who | What happened | Fix |
 |---|---|---|---|
 | B8 | Restaurant | A new order rang while the owner was on Menu & store. The only sign on that screen was a 10-pixel dot on Orders, and the order was cancelled unanswered after 3 minutes. | A red bar across every kitchen screen, "New order waiting: tap here to accept it" (8 languages), opening Orders. Seen working on the tablet: the bar 4 s after payment (`app-shots/in-d3-01-bar-on-menu.png`). #245 |
-| B9 | Restaurant | For about 25 minutes every request from the tablet timed out, while its realtime socket kept answering pings. The tablet counted itself connected, so no "Not receiving orders" banner. The server counted it connected too, so it kept taking orders, and one was cancelled unanswered. A restart fixed it. The cause wasn't proven (it began around QA's redeploy). | The tablet is offline when no board update has succeeded for 45 s, whatever the socket says (`liveness.test.ts`). #245. **Round 49:** the server should also pause a restaurant whose tablet answers pings but stopped fetching orders. |
+| B9 | Restaurant | For about 25 minutes every request from the tablet timed out, while its realtime socket kept answering pings. The tablet counted itself connected, so no "Not receiving orders" banner. The server counted it connected too, so it kept taking orders, and one was cancelled unanswered. A restart fixed it. The cause wasn't proven (it began around QA's redeploy). | The tablet is offline when no board update has succeeded for 45 s, whatever the socket says (`liveness.test.ts`). #245. **Round 49:** the server should also pause a restaurant whose tablet answers pings but stopped fetching orders. **Server side fixed (R49):** such a restaurant is paused ("Restaurant temporarily unavailable"), city ops are alerted, and 2 good fetches resume it. |
 
 **New smaller issues (Hyderabad):**
 
@@ -185,13 +185,13 @@ customers +91 90000 06501 (delivery) and +91 90000 06502 (pickup).
 |---|---|---|---|
 | S16 | Owner | Back from the menu, the application said "0 of at least 5 dishes" with 8 saved. | **Fixed:** it reloads on return. |
 | S17 | Admin | India's city ops saw the US "Food permits to review" box, with Boise's health district. | **Fixed:** only for markets that ask for the permit. |
-| S18 | Owner | A dish served at hours when the restaurant is closed (Masala Dosa 07:00–11:00, opening 11:00) gets no warning. | Round 49: warn on the dish and on Edit hours. |
-| S19 | Owner | On the opening-hours sheet the keyboard covers Save (like S6). | Round 49, with S6. |
-| S20 | Owner | The GST step shows "Check the GSTIN…" in the error style before anything is typed. | Round 49: show it as a hint until the field is left. |
+| S18 | Owner | A dish served at hours when the restaurant is closed (Masala Dosa 07:00–11:00, opening 11:00) gets no warning. | **Fixed (R49):** a warning on the dish, its editor and Edit hours. |
+| S19 | Owner | On the opening-hours sheet the keyboard covers Save (like S6). | **Fixed (R49)**, with S6. |
+| S20 | Owner | The GST step shows "Check the GSTIN…" in the error style before anything is typed. | **Fixed (R49):** a grey hint until the field is left. |
 | S21 | Owner | The pickup card said "Delivery · paid". | **Fixed.** |
 | S22 | Partner (India) | QA's India payouts are READY with no bank or UPI details. | Production India needs a real payout provider and its onboarding (Srini: choose one). |
-| S23 | Admin (India) | PAN is "not collected in the application". | Decision for Srini, with the accountant (TDS / TCS). |
-| S24 | Finance (India) | TDS 0% and no GST TCS on the restaurant's statement. | Confirm with the accountant before India launch; the rates are Markets settings. |
+| S23 | Admin (India) | PAN is "not collected in the application". | **Prepared (R49):** the application asks for the PAN; admin shows it. TDS stays off until the accountant confirms. |
+| S24 | Finance (India) | TDS 0% and no GST TCS on the restaurant's statement. | **Prepared (R49):** the TDS rule (0% now, ready for 0.1%) with a higher rate without a PAN (only when TDS is on). TCS: accountant. |
 
 ## Clean-up
 
@@ -208,4 +208,4 @@ Done on QA on 2026-12-01 with the apps' own features:
 
 | # | Who | What | Status |
 |---|---|---|---|
-| S25 | Delivery partner | The Boise partner stayed "available" for about 9 hours after closing the app, with no location: the server never times out a silent partner, so an order could be offered to someone who isn't there. | Round 49: offline after N minutes without a location. |
+| S25 | Delivery partner | The Boise partner stayed "available" for about 9 hours after closing the app, with no location: the server never times out a silent partner, so an order could be offered to someone who isn't there. | **Fixed (R49):** offline after the city's limit (default 5 minutes) without a location, with a push. |
