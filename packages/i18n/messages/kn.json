@@ -1879,7 +1879,8 @@
         "disputes_released": "ವಿವಾದಗಳಿಂದ ಬಿಡುಗಡೆ",
         "carried_in": "ಕಳೆದ ವಾರದಿಂದ ಮುಂದುವರಿದದ್ದು",
         "total_week": "ಈ ವಾರ ಇಲ್ಲಿಯವರೆಗೆ",
-        "total_statement": "ಈ ವಾರದ ಪಾವತಿ"
+        "total_statement": "ಈ ವಾರದ ಪಾವತಿ",
+        "disputes_lost": "ಸೋತ ವಿವಾದಗಳು"
       }
     },
     "help": {

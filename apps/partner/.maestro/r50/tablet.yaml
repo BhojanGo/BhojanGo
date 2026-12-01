@@ -21,6 +21,17 @@ appId: com.bhojango.partner
 - assertVisible: { id: "breakdown-week-refunds-amount", text: "${output.refunds}" }
 - assertVisible: { id: "breakdown-week-disputes-amount", text: "${output.disputes}" }
 - assertVisible: { id: "breakdown-week-carried_in-amount", text: "${output.carried_in}" }
+# lines that show only when not nought (a lost chargeback, a hold given back, offers, TDS...): each one the API has
+- runFlow:
+    when:
+      true: ${output.disputes_lost != null}
+    commands:
+      - assertVisible: { id: "breakdown-week-disputes_lost-amount", text: "${output.disputes_lost}" }
+- runFlow:
+    when:
+      true: ${output.disputes_released != null}
+    commands:
+      - assertVisible: { id: "breakdown-week-disputes_released-amount", text: "${output.disputes_released}" }
 - assertVisible: { id: "breakdown-week-total-amount", text: "${output.total}" }
 - assertVisible: "Food sales"
 - assertVisible: "Card fees"

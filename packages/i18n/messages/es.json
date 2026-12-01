@@ -1879,7 +1879,8 @@
         "disputes_released": "Liberado de disputas",
         "carried_in": "Arrastrado de la semana pasada",
         "total_week": "Semana hasta ahora",
-        "total_statement": "Pago de esta semana"
+        "total_statement": "Pago de esta semana",
+        "disputes_lost": "Disputas perdidas"
       }
     },
     "help": {

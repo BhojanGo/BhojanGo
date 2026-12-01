@@ -1879,7 +1879,8 @@
         "disputes_released": "वादांतून मोकळे केलेले",
         "carried_in": "मागील आठवड्यातून पुढे आणलेले",
         "total_week": "या आठवड्यात आतापर्यंत",
-        "total_statement": "या आठवड्याचा पेआउट"
+        "total_statement": "या आठवड्याचा पेआउट",
+        "disputes_lost": "हरलेले वाद"
       }
     },
     "help": {

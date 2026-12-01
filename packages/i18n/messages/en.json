@@ -1879,7 +1879,8 @@
         "disputes_released": "Released from disputes",
         "carried_in": "Carried from last week",
         "total_week": "Week so far",
-        "total_statement": "This week's payout"
+        "total_statement": "This week's payout",
+        "disputes_lost": "Disputes lost"
       }
     },
     "help": {

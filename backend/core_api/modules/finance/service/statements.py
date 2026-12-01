@@ -318,17 +318,31 @@ def paid_on(shown: str, transferred_at: datetime | None, tz: object | None = Non
 # lines that are usually nought where we operate (commission, the tax on it, TDS, the restaurant's own offers,
 # sales tax it collects) show only when they aren't. The lines always add up to the amount (tested).
 BREAKDOWN_ALWAYS = ("food_sales", "card_fees", "refunds", "disputes", "carried_in")
+DISPUTE_PART = {"dispute_hold": "disputes", "dispute_loss": "disputes_lost", "dispute_released": "disputes_released",
+                "dispute_settled": "disputes_lost"}
 
 
-def breakdown(summary: dict, disputes_minor: int = 0, carried_in_minor: int = 0) -> list[dict]:
-    """``summary``: restaurant_statement's (major-unit strings); ``disputes_minor``: the chargeback holds (-),
-    releases (+) and losses (-); ``carried_in_minor``: <= 0. Each line: {"code", "amount"} (major-unit string,
-    signed as it counts toward the amount); the last line is "total"."""
+def dispute_parts(dispute_lines: list[dict]) -> dict[str, int]:
+    """Minor units per line: "disputes" (holds of open chargebacks, <= 0), "disputes_lost" (lost ones charged to the
+    restaurant, <= 0), "disputes_released" (a hold given back when a chargeback closes, > 0)."""
+    parts = {"disputes": 0, "disputes_lost": 0, "disputes_released": 0}
+    for d in dispute_lines:
+        parts[DISPUTE_PART.get(d.get("kind", ""), "disputes")] += int(d.get("amount") or 0)
+    return parts
+
+
+def breakdown(summary: dict, disputes: dict[str, int] | None = None, carried_in_minor: int = 0) -> list[dict]:
+    """``summary``: restaurant_statement's (major-unit strings); ``disputes``: dispute_parts (minor units);
+    ``carried_in_minor``: <= 0. Each line: {"code", "amount"} (major-unit string, signed as it counts toward the
+    amount); the last line is "total"."""
     g = lambda k: D(summary.get(k))  # noqa: E731
+    dp = disputes or {}
     rows = [("food_sales", g("food") + g("packaging")), ("commission", -g("commission")),
             ("commission_tax", -g("commission_tax")), ("tds", -g("tds")), ("card_fees", -g("card_fee")),
             ("offers", -g("restaurant_funded_offers")), ("tax_collected", g("restaurant_tax")), ("refunds", -g("refunds")),
-            ("disputes", Decimal(disputes_minor) / 100), ("carried_in", Decimal(carried_in_minor) / 100)]
+            ("disputes", Decimal(dp.get("disputes", 0)) / 100), ("disputes_lost", Decimal(dp.get("disputes_lost", 0)) / 100),
+            ("disputes_released", Decimal(dp.get("disputes_released", 0)) / 100),
+            ("carried_in", Decimal(carried_in_minor) / 100)]
     lines = [{"code": c, "amount": str(m(v) + 0)} for c, v in rows if c in BREAKDOWN_ALWAYS or v != 0]
     lines.append({"code": "total", "amount": str(m(sum((v for _, v in rows), ZERO)) + 0)})
     return lines

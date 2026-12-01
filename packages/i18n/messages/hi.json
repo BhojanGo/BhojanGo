@@ -1879,7 +1879,8 @@
         "disputes_released": "विवादों से छोड़ा गया",
         "carried_in": "पिछले हफ़्ते से आगे लाया गया",
         "total_week": "इस हफ़्ते अब तक",
-        "total_statement": "इस हफ़्ते का भुगतान"
+        "total_statement": "इस हफ़्ते का भुगतान",
+        "disputes_lost": "हारे हुए विवाद"
       }
     },
     "help": {

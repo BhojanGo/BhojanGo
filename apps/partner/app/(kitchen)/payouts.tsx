@@ -233,13 +233,12 @@ export default function Payouts() {
 }
 
 /** R50: Food sales − Card fees − Refunds − Held for disputes ± Carried from last week = the amount, the same lines
- *  as admin Finance (the R49 card showed $53.91 beside "$82.91 earned" and never said the $29.00 was a dispute hold). */
+ *  as admin Finance (the R49 card showed an amount beside a larger "earned" one and never said why). */
 function Breakdown({ id, lines, currency, total }: { id: string; lines: Line[]; currency: string; total: string }) {
   const { t: tr } = useI18n();
   const { cash } = useFormat();
   const signed = (v: string) => (Number(v) < 0 ? `− ${cash(Math.abs(Number(v)), currency)}` : cash(Number(v), currency));
-  const label = (l: Line) => (l.code === "total" ? tr(total)
-    : tr(`partner.payouts.line.${l.code === "disputes" && Number(l.amount) > 0 ? "disputes_released" : l.code}`));
+  const label = (l: Line) => tr(l.code === "total" ? total : `partner.payouts.line.${l.code}`);
   return (
     <View testID={`breakdown-${id}`} style={{ marginTop: 4, gap: 2 }}>
       {lines.map((l) => (

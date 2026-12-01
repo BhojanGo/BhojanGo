@@ -1,7 +1,7 @@
 /**
  * R50: a restaurant's payout line by line, the same lines as the tablet and the API (statements.breakdown):
  * Food sales − Card fees − Refunds − Held for disputes ± Carried from last week = the amount. The R49 "Week so far"
- * showed $53.91 for $82.91 earned and never said the $29.00 was a chargeback hold.
+ * showed an amount under a larger "earned" one and never said why.
  */
 import { money } from "@/lib/ops";
 
@@ -10,13 +10,12 @@ export interface BreakdownLine { code: string; amount: string }
 const LABEL: Record<string, string> = {
   food_sales: "Food sales", commission: "Commission", commission_tax: "Tax on commission", tds: "Tax deducted at source (TDS)",
   card_fees: "Card fees", offers: "Restaurant's offers", tax_collected: "Tax the restaurant collects", refunds: "Refunds",
-  disputes: "Held for disputes", carried_in: "Carried from last week",
+  disputes: "Held for disputes", disputes_lost: "Disputes lost", disputes_released: "Released from disputes",
+  carried_in: "Carried from last week",
 };
 
 export function breakdownLabel(l: BreakdownLine, total: string): string {
-  if (l.code === "total") return total;
-  if (l.code === "disputes" && Number(l.amount) > 0) return "Released from disputes";
-  return LABEL[l.code] ?? l.code;
+  return l.code === "total" ? total : (LABEL[l.code] ?? l.code);
 }
 
 export function Breakdown({ id, lines, currency, total }: { id: string; lines: BreakdownLine[]; currency: string; total: string }) {

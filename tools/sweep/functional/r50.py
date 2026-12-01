@@ -17,7 +17,8 @@ A = "admin"
 CC = {"us": "US", "in": "IN"}
 FIN = {"us": "finance_us", "in": "finance_in"}
 ZONE = {"US": "America/Boise", "IN": "Asia/Kolkata"}
-LABEL = {"food_sales": "Food sales", "card_fees": "Card fees", "refunds": "Refunds", "disputes": "Held for disputes",
+LABEL = {"food_sales": "Food sales", "card_fees": "Card fees", "refunds": "Refunds", "disputes": "Held for disputes", "disputes_lost": "Disputes lost",
+         "disputes_released": "Released from disputes",
          "carried_in": "Carried from last week", "commission": "Commission", "commission_tax": "Tax on commission",
          "tds": "Tax deducted at source (TDS)", "offers": "Restaurant's offers", "tax_collected": "Tax the restaurant collects"}
 CENT = Decimal("0.01")
@@ -36,8 +37,7 @@ def check_lines(box, lines: list[dict], total: str) -> list[str]:  # noqa: ANN00
     ok(rows.count() == len(lines), f"{rows.count()} lines shown, the API has {len(lines)}")
     for ln in lines:
         row = box.get_by_test_id(f"breakdown-line-{ln['code']}")
-        label = total if ln["code"] == "total" else (
-            "Released from disputes" if ln["code"] == "disputes" and Decimal(ln["amount"]) > 0 else LABEL[ln["code"]])
+        label = total if ln["code"] == "total" else LABEL[ln["code"]]
         if label not in row.inner_text():
             bad.append(f"{ln['code']}: label {row.inner_text()!r} lacks {label!r}")
         got = shown_amount(box.get_by_test_id(f"breakdown-amount-{ln['code']}").inner_text())
@@ -63,14 +63,17 @@ def from_db(cc: str, rid: str, start: str, end: str) -> dict[str, Decimal]:
     refunds = sql("SELECT coalesce(sum((ln->>'food')::numeric), 0) FROM refunds r, jsonb_array_elements(r.lines) ln "
                   f"WHERE r.order_id IN ({orders}) AND r.kind = 'items' AND coalesce(r.fault, 'restaurant') = 'restaurant' "
                   "AND ln ? 'menu_item_id'", *args)[0][0]
-    held = sql("SELECT coalesce(sum(held), 0) FROM payment_disputes WHERE restaurant_id = %s::uuid AND outcome IS NULL "
-               "AND hold_statement_id IS NULL AND held > 0", rid)[0][0]
+    # what the next run does with each chargeback (payments.service.disputes.adjustment, in SQL): an open one not yet
+    # held: - held; a closed one not yet settled: the hold back (if it was taken) - the restaurant's loss
+    disputes = sql("SELECT coalesce(sum(CASE WHEN outcome IS NULL THEN (CASE WHEN hold_statement_id IS NULL AND held > 0 THEN -held "
+                   "ELSE 0 END) WHEN settle_statement_id IS NULL THEN (CASE WHEN hold_statement_id IS NOT NULL THEN held ELSE 0 END) "
+                   "- coalesce(restaurant_loss, 0) ELSE 0 END), 0) FROM payment_disputes WHERE restaurant_id = %s::uuid", rid)[0][0]
     carried = sql("SELECT coalesce(sum(st.amount), 0) FROM payout_statements st JOIN payout_runs r ON r.id = st.run_id "
                   "WHERE st.payee_type = 'restaurant' AND st.payee_id = %s::uuid AND st.amount < 0 AND st.carried_to IS NULL "
                   "AND r.period_end <= %s::date", rid, start)[0][0]
     n = sql(f"SELECT count(*) FROM ({orders}) x", *args)[0][0]
     return {"orders": Decimal(n), "food_sales": Decimal(food), "card_fees": -Decimal(card), "refunds": -Decimal(refunds),
-            "disputes": -Decimal(held) / 100, "carried_in": Decimal(carried) / 100}
+            "disputes": Decimal(disputes) / 100, "carried_in": Decimal(carried) / 100}
 
 
 @fn(A, "/finance", "week-so-far-breakdown", kind="number",
@@ -79,7 +82,7 @@ def from_db(cc: str, rid: str, start: str, end: str) -> dict[str, Decimal]:
              "that are nought where we operate, like commission, only when not nought); every amount the API's and the "
              "database's; the lines add up to the amount; to pay is it, or 0 below zero",
     verify="UI: breakdown-{restaurant}; API: GET /finance/week-so-far breakdown; DB: orders + pricing snapshots (food, "
-           "card fee), refunds, payment_disputes (open holds), payout_statements (carried)")
+           "card fee), refunds, payment_disputes (holds, losses, releases), payout_statements (carried)")
 def _(t: T) -> str:
     cc, who = CC[t.user], FIN[t.user]
     p = t.open(f"/finance?scope={cc}", who=who)
@@ -98,6 +101,7 @@ def _(t: T) -> str:
         if Decimal(r["to_pay"]) != max(by["total"], Decimal(0)):
             bad.append(f"{r['name']}: to pay {r['to_pay']} != max(total {by['total']}, 0)")
         db = from_db(cc, rid, w["week"]["start"], w["week"]["end"])
+        by["disputes"] = by["disputes"] + by.get("disputes_lost", 0) + by.get("disputes_released", 0)
         for k in ("food_sales", "card_fees", "refunds", "disputes", "carried_in"):
             if by[k].quantize(CENT) != db[k].quantize(CENT):
                 bad.append(f"{r['name']}: {k} API {by[k]} != DB {db[k]}")

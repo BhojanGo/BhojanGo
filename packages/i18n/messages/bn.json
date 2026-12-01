@@ -1879,7 +1879,8 @@
         "disputes_released": "বিরোধ থেকে ছাড়া হয়েছে",
         "carried_in": "গত সপ্তাহ থেকে আনা",
         "total_week": "এই সপ্তাহে এখন পর্যন্ত",
-        "total_statement": "এই সপ্তাহের পেআউট"
+        "total_statement": "এই সপ্তাহের পেআউট",
+        "disputes_lost": "হেরে যাওয়া বিরোধ"
       }
     },
     "help": {

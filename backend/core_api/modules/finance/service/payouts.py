@@ -442,7 +442,8 @@ async def week_so_far(db: AsyncSession, country: str, restaurant_id: uuid.UUID |
                             "earned": str(S.m(total)), "carried_in": S.major(bal.carried_in), "disputes": S.major(disputes),
                             "dispute_lines": DS.summary_lines(held.get(rid, [])), "amount": S.major(bal.amount),
                             "to_pay": S.major(bal.to_pay), "summary": summary,
-                            "breakdown": S.breakdown(summary, disputes, bal.carried_in)})
+                            "breakdown": S.breakdown(summary, S.dispute_parts(DS.summary_lines(held.get(rid, []))),
+                                                     bal.carried_in)})
     riders = []
     if restaurant_id is None:
         ids = [uuid.UUID(r[0]) for r in week.riders]

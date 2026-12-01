@@ -1879,7 +1879,8 @@
         "disputes_released": "వివాదాల నుంచి విడుదలైంది",
         "carried_in": "గత వారం నుంచి తెచ్చినది",
         "total_week": "ఈ వారం ఇప్పటివరకు",
-        "total_statement": "ఈ వారం చెల్లింపు"
+        "total_statement": "ఈ వారం చెల్లింపు",
+        "disputes_lost": "ఓడిపోయిన వివాదాలు"
       }
     },
     "help": {

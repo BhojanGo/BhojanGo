@@ -55,10 +55,12 @@ async def test_r50_breakdown_adds_up_and_matches_the_db(client: AsyncClient, cou
         assert sum(v for k, v in lines.items() if k != "total") == lines["total"] == Decimal(row["amount"]), row
         assert Decimal(row["to_pay"]) == max(lines["total"], Decimal(0))
         assert lines["total"] - lines["disputes"] - lines["carried_in"] == Decimal(row["earned"]), row
-        held = await scalar("SELECT COALESCE(SUM(held), 0) FROM payment_disputes WHERE restaurant_id = CAST(:r AS uuid) "
-                            "AND outcome IS NULL AND hold_statement_id IS NULL", r=row["restaurant_id"])
-        if all(x["kind"] == "dispute_hold" for x in row["dispute_lines"]):
-            assert lines["disputes"] == -Decimal(held) / 100, (row["name"], held)
+        # what the next run does with each of its chargebacks, from payment_disputes (disputes.adjustment, in SQL)
+        net = await scalar("SELECT coalesce(sum(CASE WHEN outcome IS NULL THEN (CASE WHEN hold_statement_id IS NULL AND held > 0 THEN -held ELSE 0 END) "
+                     "WHEN settle_statement_id IS NULL THEN (CASE WHEN hold_statement_id IS NOT NULL THEN held ELSE 0 END) "
+                     "- coalesce(restaurant_loss, 0) ELSE 0 END), 0) FROM payment_disputes WHERE restaurant_id = CAST(:r AS uuid)", r=row["restaurant_id"])
+        got = lines["disputes"] + lines.get("disputes_lost", 0) + lines.get("disputes_released", 0)
+        assert got == Decimal(net) / 100, (row["name"], got, net)
     run = await scalar("SELECT s.id::text FROM payout_statements s JOIN payout_runs r ON r.id = s.run_id "
                        "WHERE r.country = :c AND s.payee_type = 'restaurant' ORDER BY r.period_start DESC LIMIT 1", c=country)
     if run:

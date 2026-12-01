@@ -44,4 +44,5 @@ if (STEP === "week") {
   must(Number(w.body.to_pay) === Math.max(0, total / 100), "to_pay is the total, or 0 below zero");
   output.to_pay = money(w.body.to_pay);
   output.lines = String(w.body.breakdown.length);
+  output.codes = w.body.breakdown.map(function (l) { return l.code; }).join(" ");
 }
