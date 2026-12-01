@@ -40,6 +40,19 @@
    "maestro": "r49-tablet-{user}"
   },
   {
+   "id": "week-breakdown",
+   "kind": "number",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open Payouts",
+   "expected": "Week so far: Food sales, − Card fees, − Refunds, − Held for disputes, ± Carried from last week, = Week so far; each line the API's, adding up to the amount shown",
+   "verify": "UI vs GET /restaurants/{id}/week-so-far breakdown (scripts/r50_tablet.js)",
+   "run": "maestro: apps/partner/.maestro/r50-tablet-{user}.yaml",
+   "maestro": "r50-tablet-{user}"
+  },
+  {
    "id": "set-up",
    "kind": "button",
    "users": [

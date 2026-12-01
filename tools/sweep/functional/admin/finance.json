@@ -91,6 +91,19 @@
    "verify": "UI: week-so-far, its totals; API: GET /finance/week-so-far (the payout run's own code)",
    "run": "playwright + API: tools/sweep/functional/run_web.py",
    "test": "admin/finance#week-so-far"
+  },
+  {
+   "id": "week-so-far-breakdown",
+   "kind": "number",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "As finance, open Finance; open each restaurant's 'How it adds up' under Week so far",
+   "expected": "Food sales, − Card fees, − Refunds, − Held for disputes, ± Carried from last week, = Week so far (lines that are nought where we operate, like commission, only when not nought); every amount the API's and the database's; the lines add up to the amount; to pay is it, or 0 below zero",
+   "verify": "UI: breakdown-{restaurant}; API: GET /finance/week-so-far breakdown; DB: orders + pricing snapshots (food, card fee), refunds, payment_disputes (open holds), payout_statements (carried)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin/finance#week-so-far-breakdown"
   }
  ]
 }

@@ -1865,7 +1865,22 @@
       "carried_collect": "Por debajo de cero durante {weeks} semanas: nuestro equipo de finanzas se pondrá en contacto contigo para saldarlo.",
       "week_so_far": "Semana hasta ahora",
       "not_final": "No es definitivo",
-      "week_so_far_note": "{count} pedidos · {earned} ganados. Los pedidos que faltan, los reembolsos y las disputas pueden cambiarlo hasta el pago del lunes."
+      "week_so_far_orders": "Pedidos hasta ahora: {count}. Los pedidos que faltan, los reembolsos y las disputas pueden cambiarlo hasta el pago del lunes.",
+      "line": {
+        "food_sales": "Ventas de comida",
+        "commission": "Comisión",
+        "commission_tax": "Impuesto sobre la comisión",
+        "tds": "Retención de impuestos (TDS)",
+        "card_fees": "Comisiones de tarjeta",
+        "offers": "Tus ofertas",
+        "tax_collected": "Impuesto que cobras",
+        "refunds": "Reembolsos",
+        "disputes": "Retenido por disputas",
+        "disputes_released": "Liberado de disputas",
+        "carried_in": "Arrastrado de la semana pasada",
+        "total_week": "Semana hasta ahora",
+        "total_statement": "Pago de esta semana"
+      }
     },
     "help": {
       "title": "Ayuda y ajustes",
@@ -1941,7 +1956,7 @@
       "served_between": "Se sirve de {from} a {until}",
       "from": "Desde (HH:MM)",
       "until": "Hasta (HH:MM)",
-      "schedule_note": "Fuera de este horario los clientes lo ven con su horario, pero no pueden pedirlo.",
+      "schedule_note": "Fuera de este horario los clientes no lo ven.",
       "time_invalid": "Usa la hora de 24 horas, como 07:00 o 23:30, y dos horas distintas",
       "options": "Opciones y extras",
       "options_note": "Marca los grupos que ofrece este plato. Cada grupo tiene sus precios y cuántas opciones se eligen.",
@@ -2024,8 +2039,9 @@
       "field_max_picks": "Máximo",
       "field_is_active": "Visible",
       "field_order": "Orden",
-      "served_never": "Se sirve mientras estás cerrado: los clientes nunca podrán pedirlo.",
-      "served_partly": "En parte fuera de tu horario: los clientes solo pueden pedirlo mientras estés abierto."
+      "served_never": "Se sirve cuando estás cerrado: los clientes nunca lo ven.",
+      "served_partly": "En parte fuera de tu horario: los clientes solo pueden pedirlo mientras estés abierto.",
+      "category_schedule_note": "Fuera de este horario los clientes no ven los platos de esta categoría."
     },
     "bulk": {
       "select": "Seleccionar platos",
@@ -2077,7 +2093,7 @@
       "bad_time": "Usa el formato de 24 horas, como 09:00 o 21:30",
       "same": "La apertura y el cierre no pueden ser a la misma hora",
       "none": "Aún sin horario: hasta que lo pongas, los clientes pueden pedir a cualquier hora con entrega en la ciudad.",
-      "served_never": "{name} ({from}–{until}) se serviría mientras estás cerrado: los clientes nunca podrían pedirlo.",
+      "served_never": "{name} ({from}–{until}) se serviría cuando estás cerrado: los clientes nunca lo verían.",
       "served_partly": "{name} ({from}–{until}) queda en parte fuera de este horario: solo podrán pedirlo mientras estés abierto."
     }
   },

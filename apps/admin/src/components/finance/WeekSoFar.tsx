@@ -7,11 +7,15 @@
  */
 import { useQuery } from "@tanstack/react-query";
 
+import { Breakdown, type BreakdownLine } from "@/components/finance/Breakdown";
+
 import { adminApi } from "@/lib/api";
 import { money } from "@/lib/ops";
 import { weekLabel } from "@/lib/weeks";
 
-interface Row { name: string; orders: number; to_pay: string; earned?: string; carried_in?: string; restaurant_id?: string; rider_id?: string }
+interface Row { name: string; orders: number; to_pay: string; earned?: string; carried_in?: string; restaurant_id?: string; rider_id?: string;
+  /** R50: restaurants only: the payout line by line (adds up to the amount; to_pay is it, or 0 below zero) */
+  breakdown?: BreakdownLine[] }
 interface Week { currency: string; week: { start: string; end: string }; final: boolean; restaurants: Row[]; riders: Row[] }
 
 export function WeekSoFar({ country }: { country: string }) {
@@ -39,7 +43,12 @@ export function WeekSoFar({ country }: { country: string }) {
                       <tr key={r[key] ?? r.name} data-testid="week-so-far-row">
                         <td className="py-1.5">{r.name || "—"} <span className="text-muted">· {r.orders} orders</span></td>
                         <td className="py-1.5 text-right font-semibold">{money(r.to_pay, w.currency, 2)}
-                          {r.carried_in && Number(r.carried_in) !== 0 ? <span className="block text-caption text-muted">carried in {money(r.carried_in, w.currency, 2)}</span> : null}</td>
+                          {r.breakdown ? (
+                            <details className="text-left font-normal" data-testid="week-so-far-details">
+                              <summary className="cursor-pointer text-right text-caption text-peacock">How it adds up</summary>
+                              <Breakdown id={r[key] ?? r.name} lines={r.breakdown} currency={w.currency} total="Week so far" />
+                            </details>
+                          ) : null}</td>
                       </tr>
                     ))}
                   </tbody>

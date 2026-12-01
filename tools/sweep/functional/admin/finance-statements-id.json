@@ -63,6 +63,19 @@
    "verify": "UI: body text",
    "run": "playwright: tools/sweep/functional/run_web.py, phase down (core-api stopped)",
    "test": "admin/finance/statements/[id]#api-down"
+  },
+  {
+   "id": "statement-breakdown",
+   "kind": "number",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open a restaurant's weekly statement",
+   "expected": "'How the payout adds up': the same lines as Week so far (Food sales … Carried from last week = This week's payout), each the API's; the total is the statement's amount",
+   "verify": "UI: breakdown-statement; API: GET /finance/statements/{id} (breakdown, amount, carried_in)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin/finance/statements/[id]#statement-breakdown"
   }
  ]
 }

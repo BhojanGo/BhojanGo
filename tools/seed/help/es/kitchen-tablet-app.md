@@ -32,6 +32,7 @@ Si no lo aceptas a tiempo, el pedido se cancela y el cliente recibe un reembolso
 ## Menú y tienda
 
 - **Agotado hoy**: un platillo no se puede pedir hasta tu siguiente día. Vuelve a estar disponible automáticamente.
+- **Cuándo se sirve**: un plato o una categoría puede tener su propio horario, como el desayuno hasta las 11:00. Fuera de este horario los clientes no lo ven. Si ese horario queda fuera de tu horario de apertura, el plato y Editar horario muestran un aviso.
 - **Horario de la tienda**: define tu horario semanal, con más de un rango por día si quieres, además de días festivos y horarios especiales.
 - **Tiempo de preparación predeterminado**: cuánto tardas normalmente desde que aceptas hasta que está listo.
 - Los cambios de precio se verifican con tu acuerdo de socio antes de que entren en vigor.

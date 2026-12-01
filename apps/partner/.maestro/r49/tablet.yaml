@@ -41,7 +41,7 @@ appId: com.bhojango.partner
       id: "dish-served-warning"
     direction: DOWN
     timeout: 10000
-- assertVisible: "Served while you're closed: customers can never order it.|Partly outside your opening hours: customers can order it only while you're open."
+- assertVisible: "Served while you're closed: customers never see it.|Partly outside your opening hours: customers can order it only while you're open."
 - takeScreenshot: docs/screenshots/partner/r49-served-${MARKET}-after
 - tapOn:
     id: "dish-editor-close"

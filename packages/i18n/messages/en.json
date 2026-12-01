@@ -1865,7 +1865,22 @@
       "carried_collect": "Below zero for {weeks} weeks: our finance team will contact you to settle it.",
       "week_so_far": "Week so far",
       "not_final": "Not final",
-      "week_so_far_note": "Orders: {count} · {earned} earned. Orders still to come, refunds and disputes can change it until Monday's payout."
+      "week_so_far_orders": "Orders so far: {count}. Orders still to come, refunds and disputes can change it until Monday's payout.",
+      "line": {
+        "food_sales": "Food sales",
+        "commission": "Commission",
+        "commission_tax": "Tax on commission",
+        "tds": "Tax deducted at source (TDS)",
+        "card_fees": "Card fees",
+        "offers": "Your offers",
+        "tax_collected": "Tax you collect",
+        "refunds": "Refunds",
+        "disputes": "Held for disputes",
+        "disputes_released": "Released from disputes",
+        "carried_in": "Carried from last week",
+        "total_week": "Week so far",
+        "total_statement": "This week's payout"
+      }
     },
     "help": {
       "title": "Help and settings",
@@ -1941,7 +1956,7 @@
       "served_between": "Served {from} – {until}",
       "from": "From (HH:MM)",
       "until": "Until (HH:MM)",
-      "schedule_note": "Outside these hours customers see it with its hours but can't order it.",
+      "schedule_note": "Outside these hours customers don't see it.",
       "time_invalid": "Use a 24-hour time like 07:00 or 23:30, and two different times",
       "options": "Options and add-ons",
       "options_note": "Tick the groups this dish offers. Each group has its own prices and how many customers pick.",
@@ -2024,8 +2039,9 @@
       "field_max_picks": "At most",
       "field_is_active": "Shown",
       "field_order": "Order",
-      "served_never": "Served while you're closed: customers can never order it.",
-      "served_partly": "Partly outside your opening hours: customers can order it only while you're open."
+      "served_never": "Served while you're closed: customers never see it.",
+      "served_partly": "Partly outside your opening hours: customers can order it only while you're open.",
+      "category_schedule_note": "Outside these hours customers don't see this category's dishes."
     },
     "bulk": {
       "select": "Select dishes",
@@ -2077,7 +2093,7 @@
       "bad_time": "Use a 24-hour time, like 09:00 or 21:30",
       "same": "Opening and closing can't be the same time",
       "none": "Not set yet: until you set them, customers can order at any time the city has delivery.",
-      "served_never": "{name} ({from}–{until}) would be served while you're closed: customers could never order it.",
+      "served_never": "{name} ({from}–{until}) would be served while you're closed: customers would never see it.",
       "served_partly": "{name} ({from}–{until}) is partly outside these hours: customers can order it only while you're open."
     }
   },

@@ -311,3 +311,24 @@ def paid_on(shown: str, transferred_at: datetime | None, tz: object | None = Non
         return None
     at = transferred_at.astimezone(tz) if tz is not None else transferred_at  # type: ignore[arg-type]
     return at.date().isoformat()
+
+
+# R50: a restaurant's payout, line by line, the same on the tablet, admin Finance, "Week so far" and the weekly
+# statement: Food sales − Card fees − Refunds − Held for disputes ± Carried from last week = the amount. The
+# lines that are usually nought where we operate (commission, the tax on it, TDS, the restaurant's own offers,
+# sales tax it collects) show only when they aren't. The lines always add up to the amount (tested).
+BREAKDOWN_ALWAYS = ("food_sales", "card_fees", "refunds", "disputes", "carried_in")
+
+
+def breakdown(summary: dict, disputes_minor: int = 0, carried_in_minor: int = 0) -> list[dict]:
+    """``summary``: restaurant_statement's (major-unit strings); ``disputes_minor``: the chargeback holds (-),
+    releases (+) and losses (-); ``carried_in_minor``: <= 0. Each line: {"code", "amount"} (major-unit string,
+    signed as it counts toward the amount); the last line is "total"."""
+    g = lambda k: D(summary.get(k))  # noqa: E731
+    rows = [("food_sales", g("food") + g("packaging")), ("commission", -g("commission")),
+            ("commission_tax", -g("commission_tax")), ("tds", -g("tds")), ("card_fees", -g("card_fee")),
+            ("offers", -g("restaurant_funded_offers")), ("tax_collected", g("restaurant_tax")), ("refunds", -g("refunds")),
+            ("disputes", Decimal(disputes_minor) / 100), ("carried_in", Decimal(carried_in_minor) / 100)]
+    lines = [{"code": c, "amount": str(m(v) + 0)} for c, v in rows if c in BREAKDOWN_ALWAYS or v != 0]
+    lines.append({"code": "total", "amount": str(m(sum((v for _, v in rows), ZERO)) + 0)})
+    return lines

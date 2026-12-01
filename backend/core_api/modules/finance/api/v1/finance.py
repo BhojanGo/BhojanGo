@@ -85,6 +85,9 @@ def statement_out(s: PayoutStatement, with_lines: bool = True) -> dict:
            # R23: "Carried from last week" (minor units, <= 0; already in amount), and the weeks below zero in a row
            "carried_in": s.carried_in, "carried": s.carried_to is not None, "negative_weeks": s.negative_weeks,
            "negative_since": s.negative_since.isoformat() if s.negative_since else None}
+    if s.payee_type == "restaurant":  # R50: the same lines as "Week so far" (statements.breakdown)
+        out["breakdown"] = S.breakdown(s.summary or {}, round(Decimal(str((s.summary or {}).get("disputes", 0))) * 100),
+                                       s.carried_in or 0)
     if with_lines:
         out["lines"] = s.lines
     return out

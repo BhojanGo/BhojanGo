@@ -32,6 +32,7 @@ If you don't accept in time, the order is cancelled and the customer is refunded
 ## Menu and store
 
 - **Sold out today**: a dish can't be ordered until your next day. It comes back automatically.
+- **When it's served**: a dish or category can have its own hours, like breakfast until 11:00. Outside these hours customers don't see it. If those hours fall outside your opening hours, the dish and Edit hours show a warning.
 - **Store hours**: set your weekly hours, with more than one range a day if you like, plus holidays and special hours.
 - **Default prep time**: how long you usually take from accepting to ready.
 - Price changes are checked against your partner agreement before they go live.

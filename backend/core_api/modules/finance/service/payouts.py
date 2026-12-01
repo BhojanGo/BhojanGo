@@ -435,9 +435,14 @@ async def week_so_far(db: AsyncSession, country: str, restaurant_id: uuid.UUID |
     for rid in rids:
         bal = balances[rid]
         total, summary = own.get(rid, (Decimal(0), {}))
+        disputes = sum(a.amount for a in held.get(rid, []))
+        # R50: "earned" is the orders' own net; the amount adds the dispute holds and the carried balance, and
+        # "breakdown" says so line by line (the R49 card showed $53.91 beside "$82.91 earned" with no reason)
         restaurants.append({"restaurant_id": rid, "name": names.get(rid, ""), "orders": summary.get("orders", 0),
-                            "earned": str(S.m(total)), "carried_in": str(Decimal(bal.carried_in) / 100),
-                            "to_pay": str(Decimal(bal.to_pay) / 100), "summary": summary})
+                            "earned": str(S.m(total)), "carried_in": S.major(bal.carried_in), "disputes": S.major(disputes),
+                            "dispute_lines": DS.summary_lines(held.get(rid, [])), "amount": S.major(bal.amount),
+                            "to_pay": S.major(bal.to_pay), "summary": summary,
+                            "breakdown": S.breakdown(summary, disputes, bal.carried_in)})
     riders = []
     if restaurant_id is None:
         ids = [uuid.UUID(r[0]) for r in week.riders]

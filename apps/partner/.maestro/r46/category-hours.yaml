@@ -53,6 +53,10 @@ appId: com.bhojango.partner
     timeout: 15000
 - assertVisible:
     id: "category-clear-${output.ci}"
+# R50: since R47 a category outside its hours is hidden, and the row says so
+- assertVisible:
+    id: "category-schedule-note-${output.ci}"
+    text: "Outside these hours customers don't see this category's dishes."
 - runScript:
     file: ../scripts/r43_menu.js
     env: { STEP: cathrs, MARKET: "${MARKET}", CAT_ID: "${output.catId}", FROM: "07:00", UNTIL: "11:00" }
@@ -67,6 +71,8 @@ appId: com.bhojango.partner
     timeout: 15000
 - assertNotVisible:
     id: "category-clear-${output.ci}"
+- assertNotVisible:
+    id: "category-schedule-note-${output.ci}"
 - runScript:
     file: ../scripts/r43_menu.js
     env: { STEP: cathrs, MARKET: "${MARKET}", CAT_ID: "${output.catId}", FROM: "", UNTIL: "" }
