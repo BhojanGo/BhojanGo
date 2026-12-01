@@ -1490,8 +1490,7 @@
       "orders": "Pedidos",
       "menu": "Menú",
       "payouts": "Pagos",
-      "help": "Ayuda",
-      "new_order": "Pedido nuevo en espera: toca aquí para aceptarlo"
+      "help": "Ayuda"
     },
     "upload": {
       "failed": "No se pudo subir. Inténtalo de nuevo."
@@ -1697,7 +1696,8 @@
       "waiting_customer": "Esperando al cliente",
       "pickup_on": "Recogida activada",
       "pickup_off": "Recogida desactivada",
-      "pickup_toggle": "Los clientes pueden recoger pedidos en tu mostrador"
+      "pickup_toggle": "Los clientes pueden recoger pedidos en tu mostrador",
+      "new_order_bar": "Pedido nuevo en espera: toca aquí para aceptarlo"
     },
     "offline": {
       "banner": "No se reciben pedidos: reconectando"

@@ -65,9 +65,9 @@ export default function KitchenLayout() {
   // and it was cancelled after 3 minutes unanswered. Away from Orders, a bar across the screen says so.
   const banner = waiting > 0 && !path.startsWith("/orders") ? (
     <SafeAreaView edges={narrow ? ["left", "top", "right"] : ["top", "right"]} style={s.newOrder}>
-      <Pressable testID="new-order-banner" accessibilityRole="button" accessibilityLabel={t("partner.rail.new_order")}
+      <Pressable testID="new-order-banner" accessibilityRole="button" accessibilityLabel={t("partner.orders.new_order_bar")}
         onPress={() => router.replace("/orders" as Href)} style={s.newOrderTap}>
-        <Text style={[type.label, { color: tone.white }]}>{t("partner.rail.new_order")}</Text>
+        <Text style={[type.label, { color: tone.white }]}>{t("partner.orders.new_order_bar")}</Text>
       </Pressable>
     </SafeAreaView>
   ) : null;

@@ -1490,8 +1490,7 @@
       "orders": "Orders",
       "menu": "Menu",
       "payouts": "Payouts",
-      "help": "Help",
-      "new_order": "New order waiting: tap here to accept it"
+      "help": "Help"
     },
     "upload": {
       "failed": "The upload didn't go through. Try again."
@@ -1697,7 +1696,8 @@
       "waiting_customer": "Waiting for the customer",
       "pickup_on": "Pickup on",
       "pickup_off": "Pickup off",
-      "pickup_toggle": "Customers can collect orders at your counter"
+      "pickup_toggle": "Customers can collect orders at your counter",
+      "new_order_bar": "New order waiting: tap here to accept it"
     },
     "offline": {
       "banner": "Not receiving orders: reconnecting"
