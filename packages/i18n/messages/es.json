@@ -2016,7 +2016,9 @@
       "field_min_picks": "Mínimo",
       "field_max_picks": "Máximo",
       "field_is_active": "Visible",
-      "field_order": "Orden"
+      "field_order": "Orden",
+      "served_never": "Se sirve mientras estás cerrado: los clientes nunca podrán pedirlo.",
+      "served_partly": "En parte fuera de tu horario: los clientes solo pueden pedirlo mientras estés abierto."
     },
     "bulk": {
       "select": "Seleccionar platos",
@@ -2067,7 +2069,9 @@
       "save": "Guardar horario",
       "bad_time": "Usa el formato de 24 horas, como 09:00 o 21:30",
       "same": "La apertura y el cierre no pueden ser a la misma hora",
-      "none": "Aún sin horario: hasta que lo pongas, los clientes pueden pedir a cualquier hora con entrega en la ciudad."
+      "none": "Aún sin horario: hasta que lo pongas, los clientes pueden pedir a cualquier hora con entrega en la ciudad.",
+      "served_never": "{name} ({from}–{until}) se serviría mientras estás cerrado: los clientes nunca podrían pedirlo.",
+      "served_partly": "{name} ({from}–{until}) queda en parte fuera de este horario: solo podrán pedirlo mientras estés abierto."
     }
   },
   "location": {

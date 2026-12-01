@@ -2016,7 +2016,9 @@
       "field_min_picks": "At least",
       "field_max_picks": "At most",
       "field_is_active": "Shown",
-      "field_order": "Order"
+      "field_order": "Order",
+      "served_never": "Served while you're closed: customers can never order it.",
+      "served_partly": "Partly outside your opening hours: customers can order it only while you're open."
     },
     "bulk": {
       "select": "Select dishes",
@@ -2067,7 +2069,9 @@
       "save": "Save hours",
       "bad_time": "Use a 24-hour time, like 09:00 or 21:30",
       "same": "Opening and closing can't be the same time",
-      "none": "Not set yet: until you set them, customers can order at any time the city has delivery."
+      "none": "Not set yet: until you set them, customers can order at any time the city has delivery.",
+      "served_never": "{name} ({from}–{until}) would be served while you're closed: customers could never order it.",
+      "served_partly": "{name} ({from}–{until}) is partly outside these hours: customers can order it only while you're open."
     }
   },
   "location": {
