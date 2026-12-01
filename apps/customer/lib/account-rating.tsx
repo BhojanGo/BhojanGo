@@ -68,7 +68,7 @@ export function RateOrder({ order }: { order: Order }) {
   }
 
   return (
-    <Section title={t("rating.title")} note={t("rating.sub")} testID="rate-order">
+    <Section title={t("rating.title")} note={t(order.fulfillment === "pickup" ? "rating.sub_pickup" : "rating.sub")} testID="rate-order">
       <View accessibilityRole="radiogroup" accessibilityLabel={t("rating.stars_label")} style={{ flexDirection: "row", gap: 4 }}>
         {[1, 2, 3, 4, 5].map((n) => (
           <Pressable key={n} testID={`star-${n}`} accessibilityRole="radio" accessibilityState={{ checked: stars === n }}

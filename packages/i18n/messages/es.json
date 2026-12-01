@@ -590,7 +590,8 @@
     "pickup_waiting": "Tu código de recogida aparece aquí cuando el pedido esté listo",
     "pickup_locked": "Demasiados códigos incorrectos. El restaurante está llamando al soporte de BhojanGo para entregarlo.",
     "collected": "Recogido",
-    "s_pickup_ready": "Listos para recoger"
+    "s_pickup_ready": "Listos para recoger",
+    "s_collected": "Recogido. Buen provecho."
   },
   "signin": {
     "title": "Iniciar sesión",
@@ -997,7 +998,8 @@
     "saving": "Enviando…",
     "failed": "No pudimos guardar tu calificación. Inténtalo de nuevo.",
     "your_rating": "Tu calificación",
-    "thanks": "Gracias por calificar este pedido."
+    "thanks": "Gracias por calificar este pedido.",
+    "sub_pickup": "¿Qué tal la comida?"
   },
   "app": {
     "account": {

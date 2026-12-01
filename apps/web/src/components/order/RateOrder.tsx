@@ -84,7 +84,8 @@ export function RateOrder({ orderId, order, compact }: { orderId: string; order:
   return (
     <section className={box} aria-labelledby={titleId}>
       <h2 id={titleId} className={compact ? "m-0 text-label" : "m-0 text-h3"}>{t("rating.title")}</h2>
-      <p className="m-0 mt-1 text-small text-muted">{t("rating.sub")}</p>
+      {/* R49 (the R48 rehearsal's S14): a pickup had no delivery to rate */}
+      <p className="m-0 mt-1 text-small text-muted">{t((order as { fulfillment?: string } | null)?.fulfillment === "pickup" ? "rating.sub_pickup" : "rating.sub")}</p>
       <form onSubmit={submit} className="mt-3">
         <div role="radiogroup" aria-label={t("rating.stars_label")} className="flex gap-1" onMouseLeave={() => setHover(0)}>
           {[1, 2, 3, 4, 5].map((n) => (

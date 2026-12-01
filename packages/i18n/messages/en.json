@@ -590,7 +590,8 @@
     "pickup_waiting": "Your pickup code shows here when your order is ready",
     "pickup_locked": "Too many wrong codes. The restaurant is calling BhojanGo support to hand it over.",
     "collected": "Picked up",
-    "s_pickup_ready": "Ready for pickup"
+    "s_pickup_ready": "Ready for pickup",
+    "s_collected": "Picked up. Enjoy your meal."
   },
   "signin": {
     "title": "Sign in",
@@ -997,7 +998,8 @@
     "saving": "Sending…",
     "failed": "Couldn't save your rating. Please try again.",
     "your_rating": "Your rating",
-    "thanks": "Thanks for rating this order."
+    "thanks": "Thanks for rating this order.",
+    "sub_pickup": "How was the food?"
   },
   "app": {
     "account": {

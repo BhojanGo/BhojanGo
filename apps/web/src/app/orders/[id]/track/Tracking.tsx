@@ -192,7 +192,7 @@ export function Tracking({ id }: { id: string }) {
   const sub = cancelled
     ? t("track.s_cancelled")
     : delivered
-      ? t("track.s_delivered")
+      ? t(isPickup ? "track.s_collected" : "track.s_delivered") // R49: a pickup is "Picked up. Enjoy your meal."
       : status === "pending_payment"
         ? t("track.s_payment")
         : status === "picked_up"
