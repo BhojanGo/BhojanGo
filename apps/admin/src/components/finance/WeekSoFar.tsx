@@ -41,7 +41,7 @@ export function WeekSoFar({ country }: { country: string }) {
                   <tbody className="divide-y divide-line">
                     {rows.map((r) => (
                       <tr key={r[key] ?? r.name} data-testid="week-so-far-row">
-                        <td className="py-1.5">{r.name || "—"} <span className="text-muted">· {r.orders} orders</span></td>
+                        <td className="py-1.5">{r.name || "—"} <span className="text-muted">· {r.orders} {r.orders === 1 ? "order" : "orders"}</span></td>
                         <td className="py-1.5 text-right font-semibold">{money(r.to_pay, w.currency, 2)}
                           {r.breakdown ? (
                             <details className="text-left font-normal" data-testid="week-so-far-details">

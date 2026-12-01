@@ -58,6 +58,7 @@ appId: com.bhojango.partner
     element: "Outside these hours customers don't see it."
     direction: DOWN
     timeout: 10000
+    centerElement: true
 - assertNotVisible: ".*see it with its hours.*"
 - takeScreenshot: docs/screenshots/partner/r50-dish-hours-${MARKET}
 - tapOn:
