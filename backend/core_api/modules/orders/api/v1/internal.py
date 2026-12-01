@@ -1,5 +1,6 @@
 """Internal order endpoints for realtime (P14) and the worker's review simulator (R20).
 Not for apps: every request must be signed with INTERNAL_SERVICE_SECRET (shared/internal_auth.py)."""
+import re
 import uuid
 from datetime import datetime
 from typing import Annotated
@@ -82,13 +83,25 @@ def batch_rate(rider_pay: str | None, base_rule, bonus_rule) -> dict:  # type: i
     return {"rider_pay_batched": str(max(Decimal(0), Decimal(rider_pay) - base) + bonus)}
 
 
+_UNIT = re.compile(r"^(apt|apartment|flat|unit|suite|ste|floor|fl|room|rm|bldg|building)(?![a-z])|^#", re.I)
+_HOUSE_NUMBER = re.compile(r"^\d+[a-z]?(-\d+)?\s+", re.I)
+
+
 def drop_area(address: dict | None) -> str | None:
-    """Roughly where the drop-off is, for the offer (the address comes after pickup)."""
+    """Roughly where the drop-off is, for the offer (the address comes after pickup): the area, else the street's
+    name without its house number. R49 (the R48 rehearsal's S10): never the flat or unit ("Near Apt 4")."""
     a = address or {}
     if a.get("landmark"):
         return str(a["landmark"])
+    if a.get("area"):
+        return str(a["area"])
     parts = [p.strip() for p in str(a.get("street") or "").split(",") if p.strip()]
-    return parts[-1] if len(parts) > 1 else a.get("city")
+    for part in parts:
+        if not _UNIT.match(part):
+            name = _HOUSE_NUMBER.sub("", part).strip()
+            if name and not name.isdigit():
+                return name
+    return a.get("city")
 
 
 async def offer_details(db: AsyncSession, order: Order) -> dict:

@@ -1231,7 +1231,7 @@
       "continue": "Continuar",
       "checking_refresh": "Estamos revisando tus documentos · actualizar",
       "steps": {
-        "identity": "Teléfono e identidad",
+        "identity": "Número de teléfono",
         "licence": "Licencia de conducir",
         "payout": "Cuenta de pagos",
         "insurance": "Seguro del vehículo",
@@ -1243,13 +1243,13 @@
         "set_up": "Configurada",
         "cleared": "Aprobada",
         "payout_finish": "Termina la configuración con nuestro socio de pagos",
-        "background_progress": "En curso · te avisaremos por SMS y correo electrónico",
-        "background_waiting": "Empieza después del seguro · te avisaremos por SMS y correo electrónico",
+        "background_progress": "En curso · el resultado aparecerá aquí",
+        "background_waiting": "Empieza después del seguro · el resultado aparecerá aquí",
         "needed_identity": "Verifica tu número de teléfono",
         "needed_licence": "Foto del frente de tu licencia",
         "needed_payout": "Adónde enviamos tu pago semanal",
         "needed_insurance": "Se necesita ahora · foto de tu seguro",
-        "needed_background_check": "Empieza después del seguro · te avisaremos por SMS y correo electrónico"
+        "needed_background_check": "Empieza después del seguro · el resultado aparecerá aquí"
       }
     },
     "document": {

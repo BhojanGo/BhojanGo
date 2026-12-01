@@ -38,6 +38,9 @@ function useLocationLost(active: boolean): boolean {
   return lost;
 }
 
+/** R49: the offer shows a per-hour rate only for trips this long or longer. */
+const RATE_MIN_MINUTES = 10;
+
 export default function Drive() {
   const { cash, cityName, cityCentre } = useFormat();
   const { t } = useI18n();
@@ -272,7 +275,8 @@ function OfferSheet({ offer, onDone, onAccepted }: { offer: Offer; onDone: () =>
   const batch = offer.batch && offer.batch.length > 1 ? offer.batch : null;
   const minutes = batch ? (offer.batch_minutes != null ? Math.round(offer.batch_minutes) : null) : offer.eta?.to_customer_minutes ?? null;
   const pay = Number(offer.rider_pay ?? 0);
-  const rate = minutes ? pay / (minutes / 60) : null;
+  // R49 (the R48 rehearsal's S10): no per-hour rate on a short trip ("$195.00/hr" for 2 minutes misleads)
+  const rate = minutes && minutes >= RATE_MIN_MINUTES ? pay / (minutes / 60) : null;
   const bags = offer.bags ?? 1;
   const ready = offer.ready_in_minutes;
   const seen = useRef(offer.order_id);
@@ -321,10 +325,12 @@ function OfferSheet({ offer, onDone, onAccepted }: { offer: Offer; onDone: () =>
           <Text style={ui.statValue}>{minutes ? t("rider.offer.minutes", { min: minutes }) : "–"}</Text>
           <Text style={ui.statLabel}>{t("rider.offer.time")}</Text>
         </View>
-        <View style={ui.stat}>
-          <Text style={ui.statValue}>{rate ? t("rider.offer.per_hour", { amount: cash(rate, cur) }) : "–"}</Text>
-          <Text style={ui.statLabel}>{t("rider.offer.rate")}</Text>
-        </View>
+        {rate ? (
+          <View style={ui.stat} testID="offer-rate">
+            <Text style={ui.statValue}>{t("rider.offer.per_hour", { amount: cash(rate, cur) })}</Text>
+            <Text style={ui.statLabel}>{t("rider.offer.rate")}</Text>
+          </View>
+        ) : null}
       </View>
       <View style={{ gap: 14 }}>
         <View style={styles.stop}>

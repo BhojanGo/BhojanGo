@@ -1231,7 +1231,7 @@
       "continue": "Continue",
       "checking_refresh": "We're checking your documents · refresh",
       "steps": {
-        "identity": "Phone and identity",
+        "identity": "Phone number",
         "licence": "Driving licence",
         "payout": "Payout account",
         "insurance": "Vehicle insurance",
@@ -1243,13 +1243,13 @@
         "set_up": "Set up",
         "cleared": "Cleared",
         "payout_finish": "Finish setting up with our payments partner",
-        "background_progress": "In progress · we'll let you know by SMS and email",
-        "background_waiting": "Starts after insurance · we'll let you know by SMS and email",
+        "background_progress": "In progress · the result shows here",
+        "background_waiting": "Starts after insurance · the result shows here",
         "needed_identity": "Verify your phone number",
         "needed_licence": "Photo of the front of your licence",
         "needed_payout": "Where we send your weekly pay",
         "needed_insurance": "Needed now · photo of your insurance",
-        "needed_background_check": "Starts after insurance · we'll let you know by SMS and email"
+        "needed_background_check": "Starts after insurance · the result shows here"
       }
     },
     "document": {
