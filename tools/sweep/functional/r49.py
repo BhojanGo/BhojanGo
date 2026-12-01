@@ -175,10 +175,17 @@ def _(t: T) -> str:
     o = api("GET", f"/orders/{oid}", token(t.user))
     ok(o["fulfillment"] == "pickup" and o["status"] == "delivered", f"order {o['fulfillment']} {o['status']}")
     p = t.open(f"/orders/{oid}/track")
-    p.get_by_text("Picked up. Enjoy your meal.").first.wait_for(timeout=20000)
-    ok(p.get_by_text("Delivered. Enjoy your meal.").count() == 0, "still says Delivered")
-    ok(p.get_by_text("How was the food?").count() >= 1 and p.get_by_text("How were the food and the delivery?").count() == 0,
-       "the rating still asks about a delivery")
+
+    def shown(text: str) -> bool:  # the page has a hidden copy of each line (two layouts)
+        return any(x.is_visible() for x in p.get_by_text(text).all())
+
+    for _ in range(40):
+        if shown("Picked up. Enjoy your meal."):
+            break
+        p.wait_for_timeout(500)
+    ok(shown("Picked up. Enjoy your meal."), "no 'Picked up. Enjoy your meal.'")
+    ok(not shown("Delivered. Enjoy your meal."), "still says Delivered")
+    ok(shown("How was the food?") and not shown("How were the food and the delivery?"), "the rating still asks about a delivery")
     t.shot("after")
     return f"pickup {oid[:8]}: 'Picked up. Enjoy your meal.'; rating 'How was the food?'"
 

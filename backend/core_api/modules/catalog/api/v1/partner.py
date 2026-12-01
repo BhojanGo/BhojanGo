@@ -412,8 +412,9 @@ async def week_so_far(restaurant_id: uuid.UUID, user: User, db: DB) -> dict:
 
 @router.get("/{restaurant_id}/application", response_model=ApplicationOut)
 async def application(restaurant_id: uuid.UUID, user: User, db: DB) -> ApplicationOut:
-    """Where the partner application is: the five steps and what's left."""
-    return await _application(db, await access.manage(db, user, restaurant_id))
+    """Where the partner application is: the five steps and what's left. R49: admins who may view partners read
+    it too (approving still needs partners.edit), so a view-only admin is told who approves."""
+    return await _application(db, await access.manage(db, user, restaurant_id, "partners.view"))
 
 
 @router.put("/{restaurant_id}/business", response_model=ApplicationOut)
