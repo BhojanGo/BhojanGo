@@ -1,5 +1,5 @@
-// R49 (the R48 rehearsal's S18): a dish or category served at hours when the restaurant is closed. The Hyderabad
-// rehearsal served Masala Dosa 07:00-11:00 with the restaurant opening at 11:00: customers could never order it,
+// R49 (the R48 rehearsal's S18): a dish or category served at hours when the restaurant is closed. The second
+// rehearsal city served Masala Dosa 07:00-11:00 with the restaurant opening at 11:00: customers could never order it,
 // and nothing said so. Pure (no React Native): test/servedHours.test.ts.
 
 export type Weekly = { weekday: number; opens: string; closes: string }[];

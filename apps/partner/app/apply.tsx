@@ -370,7 +370,7 @@ function GstBank({ app: a, onSaved }: { app: Application; onSaved: () => Promise
   // R49 (the R48 rehearsal's S20): a hint until the field is left; the error only for a GSTIN that's wrong then
   const [gstLeft, setGstLeft] = useState(false);
   const gstOk = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin);
-  // R49: India's PAN (TDS under section 194-O, off until the accountant confirms)
+  // R49: the PAN (TDS under section 194-O, off until the accountant confirms)
   const [pan, setPan] = useState(a.pan ?? "");
   const panOk = /^[A-Z]{5}\d{4}[A-Z]$/.test(pan);
   async function savePan() {

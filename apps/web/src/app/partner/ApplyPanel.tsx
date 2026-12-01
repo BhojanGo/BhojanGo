@@ -858,7 +858,7 @@ function TaxBank({ app, gst, onSaved }: { app: Application; gst: boolean; onSave
   // R49 (the R48 rehearsal's S20): a hint until the field is left; the error only for a GSTIN that's wrong then
   const [left, setLeft] = useState(false);
   const tax = useSave(onSaved);
-  // R49: India's PAN (TDS under section 194-O, off until the accountant confirms)
+  // R49: the PAN (TDS under section 194-O, off until the accountant confirms)
   const [pan, setPan] = useState(app.pan ?? "");
   const panOk = /^[A-Z]{5}\d{4}[A-Z]$/.test(pan);
   const panSave = useSave(onSaved);

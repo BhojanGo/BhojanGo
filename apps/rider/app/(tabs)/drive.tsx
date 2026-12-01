@@ -275,7 +275,7 @@ function OfferSheet({ offer, onDone, onAccepted }: { offer: Offer; onDone: () =>
   const batch = offer.batch && offer.batch.length > 1 ? offer.batch : null;
   const minutes = batch ? (offer.batch_minutes != null ? Math.round(offer.batch_minutes) : null) : offer.eta?.to_customer_minutes ?? null;
   const pay = Number(offer.rider_pay ?? 0);
-  // R49 (the R48 rehearsal's S10): no per-hour rate on a short trip ("$195.00/hr" for 2 minutes misleads)
+  // R49 (the R48 rehearsal's S10): no per-hour rate on a short trip (195.00 an hour for a 2-minute trip misleads)
   const rate = minutes && minutes >= RATE_MIN_MINUTES ? pay / (minutes / 60) : null;
   const bags = offer.bags ?? 1;
   const ready = offer.ready_in_minutes;

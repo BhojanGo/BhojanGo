@@ -110,10 +110,14 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
   // R48 (launch rehearsal): a US order to an area (not a saved address) had no ZIP, so tax couldn't be
   // calculated and Pay never enabled: a new US customer couldn't order. The ZIP is asked next to the street.
   const [zip, setZip] = useState(place?.postal_code ?? "");
-  useEffect(() => {
+  // a new street picked while here (checkout's own address picker) fills them again (state adjusted while rendering)
+  const pickedStreet = `${place?.street ?? ""}|${place?.postal_code ?? ""}`;
+  const [seenStreet, setSeenStreet] = useState(pickedStreet);
+  if (pickedStreet !== seenStreet) {
+    setSeenStreet(pickedStreet);
     if (place?.street) setStreet(place.street);
     if (place?.postal_code) setZip(place.postal_code);
-  }, [place?.street, place?.postal_code]);
+  }
   const [note, setNote] = useState<string | null>(null);
   const [promoInput, setPromoInput] = useState("");
   const [promo, setPromo] = useState<string | null>(null);

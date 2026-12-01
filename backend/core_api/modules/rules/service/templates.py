@@ -356,7 +356,7 @@ class PayoutTds(_P):
     ca_confirmed: bool = Field(default=False, description="Checked with a chartered accountant (admin warns until it is)")
     # R49: a kitchen with no PAN on file pays this higher rate instead (section 206AA); only while TDS is on
     # (rate_percent above 0). None: the same rate.
-    no_pan_rate_percent: Decimal | None = Field(default=None, ge=0, le=100, description="TDS % for a kitchen without a PAN")
+    no_pan_rate_percent: Decimal | None = Field(default=None, ge=0, le=100, description="TDS % for a restaurant without a PAN")
 
 
 class PaymentFees(_P):
