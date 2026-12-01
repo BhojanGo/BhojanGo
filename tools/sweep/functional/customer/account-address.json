@@ -28,6 +28,19 @@
    "maestro": "r41-sweep-in"
   },
   {
+   "id": "street-search",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Add an address: search a street with its number (US '800 W Main St', India 'Road No 36'), pick it",
+   "expected": "The street is offered with '© OpenStreetMap contributors'; picking it fills Street and the postcode (83702 / 500033); nothing saved",
+   "verify": "UI vs GET /markets/areas (kind street, postal_code)",
+   "run": "maestro: apps/customer/.maestro/r49-street-{user}.yaml",
+   "maestro": "r49-street-{user}"
+  },
+  {
    "id": "na-permission",
    "kind": "permission",
    "na": "the customer's own addresses"

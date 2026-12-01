@@ -180,6 +180,19 @@
    "verify": "UI: tracking URL, no alert; API: GET /orders/{id} fulfillment pickup, paid",
    "run": "playwright + API: tools/sweep/functional/run_web.py",
    "test": "web/checkout#new-customer-pickup"
+  },
+  {
+   "id": "street-fills-checkout",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "A new customer opens checkout; 'Set your delivery address' -> the street search -> pick the street",
+   "expected": "The street (and in the US the ZIP) are filled from the pick; Pay is enabled without typing them",
+   "verify": "UI: the street and ZIP fields, Pay; API: the quote the page receives (postal_code in the US)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/checkout#street-fills-checkout"
   }
  ]
 }

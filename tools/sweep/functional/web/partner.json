@@ -55,6 +55,18 @@
    "test": "web/partner#code-after-reload"
   },
   {
+   "id": "gstin-hint-and-pan",
+   "kind": "form",
+   "users": [
+    "in"
+   ],
+   "action": "A new restaurant signs up (Hyderabad); GST and bank: look at the GSTIN field, type a short GSTIN and leave the field; then a PAN, Save PAN",
+   "expected": "Before typing: a grey hint ('15 characters, e.g. …'), no error; after leaving with a wrong one: the error; the PAN is saved",
+   "verify": "UI: gstin-hint, gstin-error; API: GET /restaurants/{id}/application pan (account deleted afterwards)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/partner#gstin-hint-and-pan"
+  },
+  {
    "id": "na-permission",
    "kind": "permission",
    "na": "public page"

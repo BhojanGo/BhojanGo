@@ -68,6 +68,19 @@
    "test": "web/orders/[id]/track#api-down"
   },
   {
+   "id": "pickup-collected-wording",
+   "kind": "display",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "A pickup order collected at the counter with its code; open its tracking page",
+   "expected": "'Picked up. Enjoy your meal.' (not 'Delivered'), and the rating asks 'How was the food?' (nothing about a delivery)",
+   "verify": "UI: the status line, the rating's question; API: GET /orders/{id} fulfillment pickup, status delivered",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/orders/{id}/track#pickup-collected-wording"
+  },
+  {
    "id": "na-empty",
    "kind": "empty",
    "na": "an order always has a status (an unknown order: /orders/[id] unknown-order)"

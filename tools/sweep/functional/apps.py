@@ -54,6 +54,10 @@ screen(C, "(tabs)/account", ("account", "navigation", "Open each account row", "
        (*DOWN, "r42-api-down"), nas=(("permission", "the customer's own account"), ("empty", "always shows the account")))
 screen(C, "account/address", ("form", "form", "Add an address, US and India formats", "Saved; the right fields per country", "UI vs /me/addresses",
                               "r41-sweep-us"), ("form-in", "form", "India address form", "PIN code, state", "UI", "r41-sweep-in", ("in",)),
+       # R49 (the R48 rehearsal's S2): the address search finds streets
+       ("street-search", "form", "Add an address: search a street with its number (US '800 W Main St', India 'Road No 36'), pick it",
+        "The street is offered with '© OpenStreetMap contributors'; picking it fills Street and the postcode (83702 / 500033); "
+        "nothing saved", "UI vs GET /markets/areas (kind street, postal_code)", "r49-street-{user}"),
        nas=(("permission", "the customer's own addresses"), ("empty", "a form"), ("error", "the form's own checks (r41-sweep); API down: the account tab's (r42-api-down)")))
 screen(C, "account/addresses", ("list", "button", "Make default, delete", "List follows", "UI", "account-pages"),
        ("none", "empty", "A new customer", "'No saved addresses yet.' + Add", "UI; API: GET /me/addresses is empty", "r43-new-account-{user}"),
@@ -184,6 +188,11 @@ screen(P, "(kitchen)/menu", ("stock-to-web", "toggle", "Mark a dish sold out, th
         "No hours: '✓ All day', empty time fields (no example times), no Clear; with hours: '07:00 – 11:00' and 'Clear (all "
         "day)'; cleared: All day again", "UI; API /menu/manage hours, /menu lists it only inside them (scripts/r43_menu.js)",
         "r46-category-hours-{user}"),
+       # R49 (the R48 rehearsal's S18, S6/S19): a dish served while closed; the hours sheet with the keyboard up
+       ("served-while-closed", "form", "Open a dish, When it's served: 03:00-04:00 (the restaurant opens later); cancel",
+        "'Served while you're closed: customers can never order it.'; nothing saved", "UI", "r49-tablet-{user}"),
+       ("hours-keyboard", "form", "Edit hours: tap Monday's opening time (the keyboard opens)", "The sheet sits above the keyboard; Save in sight",
+        "UI", "r49-tablet-{user}"),
        # R48 (launch rehearsal): no screen set opening hours
        ("opening-hours", "form", "Store hours > Edit hours: Monday 06:00-23:30, Same as Monday every day, Sunday closed, Save",
         "The panel and GET /hours: Monday-Saturday 06:00-23:30, Sunday closed (then put back)", "UI; API /hours (scripts/r43_menu.js)",
@@ -205,6 +214,9 @@ screen(P, "(kitchen)/menu", ("stock-to-web", "toggle", "Mark a dish sold out, th
 screen(P, "(kitchen)/payouts", ("statements", "number", "Open Payouts", "Each weekly statement's amount = the restaurant's statement in the API",
                                 "UI vs GET /finance/statements/me (scripts/r42_partner.js)", "r42-payouts", ("in",)),
        ("none-yet", "empty", "Before the first payout", "'Your first statement shows here…'", "UI", "r42-payouts", ("in",)),
+       # R49 (the R48 rehearsal's S15)
+       ("week-so-far", "number", "Open Payouts", "'Week so far' marked 'Not final', the amount GET /restaurants/{id}/week-so-far gives",
+        "UI vs GET /restaurants/{id}/week-so-far (scripts/r49_tablet.js)", "r49-tablet-{user}"),
        ("set-up", "button", "A restaurant without a payout account: Set up payouts", "A payout account with the market's provider (a real one opens its set-up page; the local test provider is ready at once)", "UI; API: GET /finance/payout-accounts/me/setup", "r43-payouts-setup-{user}"),
        (*DOWN, "r42-api-down"), nas=(("permission", "own statements only (API refuses others)"),))
 screen(P, "(kitchen)/help", ("help", "link", "Open help topics", "Articles", "UI", "help"),

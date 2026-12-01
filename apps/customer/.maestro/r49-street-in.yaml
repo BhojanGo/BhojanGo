@@ -1,0 +1,11 @@
+# R49: street search in the address form (in). See r49/street.yaml.
+appId: com.bhojango.app
+env:
+  MARKET: "in"
+  PHONE: "9000000101"
+  COUNTRY: "IN"
+  QUERY: "Road No 36"
+  STREET: "Road Number 36"
+  POSTAL: "500033"
+---
+- runFlow: r49/street.yaml

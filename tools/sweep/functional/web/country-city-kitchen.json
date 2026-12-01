@@ -157,6 +157,19 @@
    "test": "web/[country]/[city]/[kitchen]#menu-search-hidden"
   },
   {
+   "id": "veg-marks-by-market",
+   "kind": "display",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open the market's restaurant page",
+   "expected": "India: every dish has its veg / non-veg mark; US: no mark at all (the API sends no is_veg)",
+   "verify": "UI: the marks (role img 'Veg' / 'Non-veg'); API: GET /restaurants/{id}/menu (is_veg present only in India)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/{country}/{city}/{kitchen}#veg-marks-by-market"
+  },
+  {
    "id": "na-permission",
    "kind": "permission",
    "na": "public page (paying needs sign-in: see /checkout signed-out)"

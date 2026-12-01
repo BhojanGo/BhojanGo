@@ -68,6 +68,19 @@
    "test": "web/#api-down"
   },
   {
+   "id": "street-search",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Type a street with its number in the address box (US '800 W Main St', India 'Road No 36'); pick the street",
+   "expected": "The street is offered in its delivery area ('800 West Main Street, Boise'), with '© OpenStreetMap contributors'; the address cookie keeps the street and postcode",
+   "verify": "UI: the option, address-osm; API: GET /markets/areas?q= (kind street, postal_code); the bg_addr cookie",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/#street-search"
+  },
+  {
    "id": "na-permission",
    "kind": "permission",
    "na": "the public home page: anyone may open it"
