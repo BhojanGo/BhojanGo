@@ -230,11 +230,20 @@ class WeekStatements:
         return out
 
 
-async def kitchen_tax_rates(db: AsyncSession, scope: str) -> tuple[Decimal, Decimal]:
-    """(commission tax %, TDS %) for a kitchen's city or country (R16 business rules; none set: 0)."""
+async def kitchen_tax_rates(db: AsyncSession, scope: str, restaurant_id: str | uuid.UUID | None = None) -> tuple[Decimal, Decimal]:
+    """(commission tax %, TDS %) for a kitchen's city or country (R16 business rules; none set: 0).
+    R49: TDS under section 194-O stays off (0%) until the accountant confirms; when it's on, a kitchen with no
+    PAN on file pays the rule's no_pan_rate_percent instead (section 206AA), if one is set."""
     ct = await _rule(db, scope, "business:commission_tax")
-    tds = await _rule(db, scope, "business:payout_tds")
-    return Decimal(str((ct or {}).get("rate_percent", 0))), Decimal(str((tds or {}).get("rate_percent", 0)))
+    tds = await _rule(db, scope, "business:payout_tds") or {}
+    rate = Decimal(str(tds.get("rate_percent", 0)))
+    if rate > 0 and tds.get("no_pan_rate_percent") is not None and restaurant_id is not None:
+        from core_api.modules.catalog.models.restaurant import Restaurant
+
+        r = await db.get(Restaurant, uuid.UUID(str(restaurant_id)))
+        if r is not None and not r.pan:
+            rate = Decimal(str(tds["no_pan_rate_percent"]))
+    return Decimal(str((ct or {}).get("rate_percent", 0))), rate
 
 
 async def week_statements(db: AsyncSession, country: str, start: date, end: date) -> WeekStatements:
@@ -247,7 +256,7 @@ async def week_statements(db: AsyncSession, country: str, start: date, end: date
             by_rider[o.rider_id].append(o)
     restaurants = []
     for rid, items in by_restaurant.items():
-        pct = await kitchen_tax_rates(db, await _city_of(db, items[0].order_id) or country)
+        pct = await kitchen_tax_rates(db, await _city_of(db, items[0].order_id) or country, rid)
         restaurants.append((rid, *S.restaurant_statement(items, *pct)))
     riders = []
     for rider_id, items in by_rider.items():
@@ -393,13 +402,50 @@ async def preview_restaurant(db: AsyncSession, country: str, start: date, end: d
     if end <= start:
         raise FinanceError("The period must end after it starts")
     orders = [o for o in await _orders_for_period(db, country, start, end) if o.restaurant_id == str(restaurant_id)]
-    pct = await kitchen_tax_rates(db, (await _city_of(db, orders[0].order_id) if orders else None) or country)
+    pct = await kitchen_tax_rates(db, (await _city_of(db, orders[0].order_id) if orders else None) or country, restaurant_id)
     total, summary, lines = S.restaurant_statement(orders, *pct)
     bal = S.balance(_minor(total), (await open_carries(db, country, start)).get(str(restaurant_id)), start)
     return {"restaurant_id": str(restaurant_id), "period": {"start": start.isoformat(), "end": end.isoformat()},
             "total": str(total), "summary": summary, "lines": lines,
             # R23: what earlier weeks left below zero, and what a run would pay after it (minor units)
             "carried_in": bal.carried_in, "amount": bal.amount}
+
+
+async def week_so_far(db: AsyncSession, country: str, restaurant_id: uuid.UUID | None = None,
+                      now: datetime | None = None) -> dict:
+    """R49 (the R48 rehearsal's S15): this week's running amounts, Monday to now, worked out exactly as the payout
+    run will (week_statements, the carried balances, chargeback holds): "Week so far · not final". Orders still
+    to come, refunds and disputes can change it until the run. ``restaurant_id``: only that restaurant (its tablet)."""
+    c = await _country(db, country)
+    start, end = week_of(now or datetime.now(UTC), payout_tz(c))
+    week = await week_statements(db, country, start, end)
+    carries = await open_carries(db, country, start)
+    from core_api.modules.payments.service import disputes as DS
+
+    held = await DS.payout_adjustments(db, country)
+    balances = kitchen_balances(week, carries, start, {rid: sum(a.amount for a in adj) for rid, adj in held.items()})
+    own = {rid: (total, summary) for rid, total, summary, _ in week.restaurants}
+    from core_api.modules.catalog.models.restaurant import Restaurant
+    from core_api.modules.identity.models.user import User
+
+    rids = [rid for rid in balances if restaurant_id is None or rid == str(restaurant_id)]
+    names = {str(r.id): r.name for r in (await db.execute(select(Restaurant).where(
+        Restaurant.id.in_([uuid.UUID(x) for x in rids])))).scalars()} if rids else {}
+    restaurants = []
+    for rid in rids:
+        bal = balances[rid]
+        total, summary = own.get(rid, (Decimal(0), {}))
+        restaurants.append({"restaurant_id": rid, "name": names.get(rid, ""), "orders": summary.get("orders", 0),
+                            "earned": str(S.m(total)), "carried_in": str(Decimal(bal.carried_in) / 100),
+                            "to_pay": str(Decimal(bal.to_pay) / 100), "summary": summary})
+    riders = []
+    if restaurant_id is None:
+        ids = [uuid.UUID(r[0]) for r in week.riders]
+        people = {str(u.id): u.full_name or "" for u in (await db.execute(select(User).where(User.id.in_(ids)))).scalars()} if ids else {}
+        riders = [{"rider_id": rider_id, "name": people.get(rider_id, ""), "orders": len(order_ids), "to_pay": str(S.m(total)),
+                   "summary": summary} for rider_id, total, summary, _lines, order_ids in week.riders]
+    return {"country": country, "currency": c.currency, "week": {"start": start.isoformat(), "end": end.isoformat()},
+            "final": False, "restaurants": sorted(restaurants, key=lambda x: x["name"]), "riders": sorted(riders, key=lambda x: x["name"])}
 
 
 async def _city_of(db: AsyncSession, order_id: str) -> str | None:

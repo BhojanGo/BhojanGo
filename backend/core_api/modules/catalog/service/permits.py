@@ -30,19 +30,35 @@ class PermitError(ValueError):
     pass
 
 
-async def required(db: AsyncSession, country: str | None) -> bool:
-    from core_api.modules.markets.models import Country
+async def required(db: AsyncSession, country: str | None, restaurant_id: uuid.UUID | None = None) -> bool:
+    """Does this country (R49: and the restaurant's state, which overrides it either way; admin Markets'
+    "Food permit" switch) ask for a food permit?"""
+    from core_api.modules.markets.models import City, Country, Region
 
     if not country:
         return False
     c = (await db.execute(select(Country).where(Country.code == country))).scalars().first()
-    return bool(c and (c.settings or {}).get(SETTING))
+    value = (c.settings or {}).get(SETTING) if c else None
+    if restaurant_id is not None:
+        from core_api.modules.catalog.service.lookup import restaurant_city_code
+
+        code = await restaurant_city_code(db, restaurant_id)
+        city = (await db.execute(select(City).where(City.code == code))).scalars().first() if code else None
+        region = await db.get(Region, city.region_id) if city else None
+        if region is not None and (region.settings or {}).get(SETTING) is not None:
+            value = region.settings[SETTING]
+    return bool(value)
 
 
 async def _countries(db: AsyncSession) -> list[str]:
-    from core_api.modules.markets.models import Country
+    """Countries where the permit is asked anywhere (the country, or one of its states: R49)."""
+    from core_api.modules.markets.models import Country, Region
 
-    return [c.code for c in (await db.execute(select(Country))).scalars() if (c.settings or {}).get(SETTING)]
+    out = {c.code for c in (await db.execute(select(Country))).scalars() if (c.settings or {}).get(SETTING)}
+    for r, k in (await db.execute(select(Region, Country).join(Country, Country.id == Region.country_id))).all():
+        if (r.settings or {}).get(SETTING):
+            out.add(k.code)
+    return sorted(out)
 
 
 def expired(r: Restaurant, today: date) -> bool:

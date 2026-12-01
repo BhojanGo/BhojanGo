@@ -78,6 +78,19 @@
    "verify": "UI: body text",
    "run": "playwright: tools/sweep/functional/run_web.py, phase down (core-api stopped)",
    "test": "admin/finance#api-down"
+  },
+  {
+   "id": "week-so-far",
+   "kind": "display",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "As finance, open Finance for the country",
+   "expected": "'Week so far' marked 'Not final', with each restaurant's and delivery partner's running amount; the totals are the API's sums",
+   "verify": "UI: week-so-far, its totals; API: GET /finance/week-so-far (the payout run's own code)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin/finance#week-so-far"
   }
  ]
 }

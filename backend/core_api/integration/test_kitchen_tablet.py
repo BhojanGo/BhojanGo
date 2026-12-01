@@ -38,7 +38,7 @@ async def silent_for(rid: str, seconds: float) -> None:
     from shared.redis import get_redis
 
     r = await get_redis()
-    await r.delete(K.tablet_key(rid), K.sim_key(rid), K.gap_key(rid))
+    await r.delete(K.tablet_key(rid), K.sim_key(rid), K.gap_key(rid), K.fetch_key(rid), K.stuck_key(rid))
     await K.beat(rid, "poll", r, now=time.time() - seconds)
 
 

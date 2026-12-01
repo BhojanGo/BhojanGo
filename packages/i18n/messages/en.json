@@ -102,18 +102,19 @@
     "photo_credits": "Photo credits"
   },
   "address": {
-    "placeholder": "Your area or city, e.g. Downtown",
+    "placeholder": "Your street, area or city",
     "find_food": "Find food",
     "use_my_location": "Use my location",
     "locating": "Finding you…",
     "location_denied": "We couldn't get your location. Type your area instead.",
     "near_hint": "Looks like you're near {place}.",
     "we_deliver_there": "We deliver there.",
-    "no_match": "We find places by area or city, not street: try your area (you add the street at checkout).",
+    "no_match": "Nothing found where we deliver. Try your street with its number, or your area or city.",
     "served": "Delivering",
     "not_served": "Coming soon",
     "label": "Delivery address",
-    "saved": "Saved addresses"
+    "saved": "Saved addresses",
+    "osm_credit": "Street search © OpenStreetMap contributors"
   },
   "bill": {
     "kitchen": "Restaurant",
@@ -288,7 +289,7 @@
     "faq_tip_a": "Your delivery partner, all of it. BhojanGo takes nothing from tips.",
     "faq_tax_q": "Is tax included?",
     "faq_tax_a": "Tax is shown as its own lines on the bill, with the rate, so you can see what goes to the government.",
-    "bill_real": "A real {city} bill",
+    "bill_real": "A real {city} order at today's prices",
     "bill_typical": "A typical {city} bill",
     "you_pay": "You pay",
     "bill_note": "Priced with today's {city} rules.",
@@ -412,7 +413,9 @@
     "spice_2": "Medium",
     "spice_3": "Hot",
     "later": "Later",
-    "served_between": "Served {from} – {until}"
+    "served_between": "Served {from} – {until}",
+    "temporarily_unavailable": "Restaurant temporarily unavailable",
+    "temporarily_unavailable_note": "This restaurant can't take orders for a moment. You can look at the menu; ordering opens again as soon as it's back."
   },
   "checkout": {
     "title": "Checkout",
@@ -587,7 +590,8 @@
     "pickup_waiting": "Your pickup code shows here when your order is ready",
     "pickup_locked": "Too many wrong codes. The restaurant is calling BhojanGo support to hand it over.",
     "collected": "Picked up",
-    "s_pickup_ready": "Ready for pickup"
+    "s_pickup_ready": "Ready for pickup",
+    "s_collected": "Picked up. Enjoy your meal."
   },
   "signin": {
     "title": "Sign in",
@@ -994,7 +998,8 @@
     "saving": "Sending…",
     "failed": "Couldn't save your rating. Please try again.",
     "your_rating": "Your rating",
-    "thanks": "Thanks for rating this order."
+    "thanks": "Thanks for rating this order.",
+    "sub_pickup": "How was the food?"
   },
   "app": {
     "account": {
@@ -1228,7 +1233,7 @@
       "continue": "Continue",
       "checking_refresh": "We're checking your documents · refresh",
       "steps": {
-        "identity": "Phone and identity",
+        "identity": "Phone number",
         "licence": "Driving licence",
         "payout": "Payout account",
         "insurance": "Vehicle insurance",
@@ -1240,13 +1245,13 @@
         "set_up": "Set up",
         "cleared": "Cleared",
         "payout_finish": "Finish setting up with our payments partner",
-        "background_progress": "In progress · we'll let you know by SMS and email",
-        "background_waiting": "Starts after insurance · we'll let you know by SMS and email",
+        "background_progress": "In progress · the result shows here",
+        "background_waiting": "Starts after insurance · the result shows here",
         "needed_identity": "Verify your phone number",
         "needed_licence": "Photo of the front of your licence",
         "needed_payout": "Where we send your weekly pay",
         "needed_insurance": "Needed now · photo of your insurance",
-        "needed_background_check": "Starts after insurance · we'll let you know by SMS and email"
+        "needed_background_check": "Starts after insurance · the result shows here"
       }
     },
     "document": {
@@ -1624,7 +1629,11 @@
       "permit_rejected": "Not approved: {note}. Please send it again.",
       "open_menu": "Set up your menu",
       "back_to_application": "Back to your application",
-      "menu_before_live": "Not live yet: set up your menu now. Customers see it once we switch you on."
+      "menu_before_live": "Not live yet: set up your menu now. Customers see it once we switch you on.",
+      "gstin_hint": "15 characters, e.g. 36AABCU9603R1ZM",
+      "pan": "PAN",
+      "save_pan": "Save PAN",
+      "pan_hint": "10 characters, e.g. AABCU9603R. Used for tax deducted from your payouts (section 194-O)."
     },
     "orders": {
       "failed": "That didn't go through",
@@ -1853,7 +1862,10 @@
       "show_orders": "Order by order",
       "hide_orders": "Hide orders",
       "order_line": "{code} · food {food} − commission {commission} − card fee {card} = {net}",
-      "carried_collect": "Below zero for {weeks} weeks: our finance team will contact you to settle it."
+      "carried_collect": "Below zero for {weeks} weeks: our finance team will contact you to settle it.",
+      "week_so_far": "Week so far",
+      "not_final": "Not final",
+      "week_so_far_note": "Orders: {count} · {earned} earned. Orders still to come, refunds and disputes can change it until Monday's payout."
     },
     "help": {
       "title": "Help and settings",
@@ -2011,7 +2023,9 @@
       "field_min_picks": "At least",
       "field_max_picks": "At most",
       "field_is_active": "Shown",
-      "field_order": "Order"
+      "field_order": "Order",
+      "served_never": "Served while you're closed: customers can never order it.",
+      "served_partly": "Partly outside your opening hours: customers can order it only while you're open."
     },
     "bulk": {
       "select": "Select dishes",
@@ -2062,7 +2076,9 @@
       "save": "Save hours",
       "bad_time": "Use a 24-hour time, like 09:00 or 21:30",
       "same": "Opening and closing can't be the same time",
-      "none": "Not set yet: until you set them, customers can order at any time the city has delivery."
+      "none": "Not set yet: until you set them, customers can order at any time the city has delivery.",
+      "served_never": "{name} ({from}–{until}) would be served while you're closed: customers could never order it.",
+      "served_partly": "{name} ({from}–{until}) is partly outside these hours: customers can order it only while you're open."
     }
   },
   "location": {

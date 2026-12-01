@@ -1,0 +1,8 @@
+# R49: the restaurant app's round 49 screens (in). See r49/tablet.yaml.
+appId: com.bhojango.partner
+env:
+  MARKET: "in"
+  EMAIL: "partner.hyd@example.com"
+  REST: "Spice Route Kitchen"
+---
+- runFlow: r49/tablet.yaml

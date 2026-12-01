@@ -118,6 +118,32 @@
    "maestro": "r46-category-hours-{user}"
   },
   {
+   "id": "served-while-closed",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open a dish, When it's served: 03:00-04:00 (the restaurant opens later); cancel",
+   "expected": "'Served while you're closed: customers can never order it.'; nothing saved",
+   "verify": "UI",
+   "run": "maestro: apps/partner/.maestro/r49-tablet-{user}.yaml",
+   "maestro": "r49-tablet-{user}"
+  },
+  {
+   "id": "hours-keyboard",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Edit hours: tap Monday's opening time (the keyboard opens)",
+   "expected": "The sheet sits above the keyboard; Save in sight",
+   "verify": "UI",
+   "run": "maestro: apps/partner/.maestro/r49-tablet-{user}.yaml",
+   "maestro": "r49-tablet-{user}"
+  },
+  {
    "id": "opening-hours",
    "kind": "form",
    "users": [

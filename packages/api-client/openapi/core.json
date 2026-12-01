@@ -807,6 +807,17 @@
             "title": "Name",
             "type": "string"
           },
+          "pan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pan"
+          },
           "payout_account": {
             "anyOf": [
               {
@@ -971,6 +982,15 @@
             "title": "Country",
             "type": "string"
           },
+          "kind": {
+            "default": "area",
+            "enum": [
+              "area",
+              "street"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "label": {
             "title": "Label",
             "type": "string"
@@ -983,9 +1003,31 @@
             "title": "Lng",
             "type": "number"
           },
+          "postal_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postal Code"
+          },
           "served": {
             "title": "Served",
             "type": "boolean"
+          },
+          "street": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Street"
           }
         },
         "required": [
@@ -2054,6 +2096,11 @@
             },
             "title": "Tags",
             "type": "array"
+          },
+          "temporarily_unavailable": {
+            "default": false,
+            "title": "Temporarily Unavailable",
+            "type": "boolean"
           }
         },
         "required": [
@@ -7772,8 +7819,15 @@
             "type": "boolean"
           },
           "is_veg": {
-            "title": "Is Veg",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Veg"
           },
           "is_vegan": {
             "title": "Is Vegan",
@@ -7854,7 +7908,6 @@
           "price",
           "image_url",
           "category",
-          "is_veg",
           "is_vegan",
           "is_available",
           "allergens",
@@ -10818,6 +10871,21 @@
         "title": "PainPointMetrics",
         "type": "object"
       },
+      "PanIn": {
+        "properties": {
+          "pan": {
+            "description": "India's 10-character PAN, e.g. AABCU9603R",
+            "pattern": "^[A-Z]{5}\\d{4}[A-Z]$",
+            "title": "Pan",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pan"
+        ],
+        "title": "PanIn",
+        "type": "object"
+      },
       "PasswordResetRequest": {
         "properties": {
           "new_password": {
@@ -11652,6 +11720,11 @@
           },
           "restaurants": {
             "title": "Restaurants",
+            "type": "integer"
+          },
+          "rider_offline_after_minutes": {
+            "default": 5,
+            "title": "Rider Offline After Minutes",
             "type": "integer"
           },
           "slug": {
@@ -20588,6 +20661,57 @@
         ]
       }
     },
+    "/api/v1/finance/week-so-far": {
+      "get": {
+        "description": "R49: this week's running amounts for every restaurant and delivery partner (the run's own formulas):\n\"Week so far \u00b7 not final\".",
+        "operationId": "week_so_far_api_v1_finance_week_so_far_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "country",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}$",
+              "title": "Country",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Week So Far Api V1 Finance Week So Far Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Week So Far",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
     "/api/v1/help": {
       "get": {
         "operationId": "help_home_api_v1_help_get",
@@ -22297,7 +22421,7 @@
     },
     "/api/v1/markets/areas": {
       "get": {
-        "description": "Find a delivery area or city by name, for the address box. A point inside the\narea stands in for the address until the visitor drops a pin or saves one (no\npaid geocoder: zero spend).",
+        "description": "Find a delivery area or city by name, for the address box. A point inside the\narea stands in for the address until the visitor drops a pin or saves one (no\npaid geocoder: zero spend). R49: a query that looks like a street (\"800 W Main St\") also asks the street\nsearch (OpenStreetMap's, within its policy; shared/providers/geocode.py), and every street inside an open\narea of a live city comes first, as \"800 West Main Street, Boise\".",
         "operationId": "areas_api_v1_markets_areas_get",
         "parameters": [
           {
@@ -26883,7 +27007,7 @@
     },
     "/api/v1/pricing/example": {
       "get": {
-        "description": "An example bill for the website: a real recent order's bill in this zone (or\ncity), as the customer saw it; a new city with no orders yet gets a typical cart\nfrom its own menus priced by the engine with live rules. With it, \"shares\": who\ngets the money, from the engine's split (see _shares). Cached for an hour. Public.",
+        "description": "An example bill for the website: a real recent order's cart in this zone (or city), R49: priced now by\nthe engine with today's live rules (never the old bill: its fees were last month's); a new city with no\norders yet gets a typical cart from its own menus, priced the same way. With it, \"shares\": who gets the\nmoney, from the engine's split (see _shares). Cached for an hour. Public.",
         "operationId": "example_quote_api_v1_pricing_example_get",
         "parameters": [
           {
@@ -28045,7 +28169,7 @@
     },
     "/api/v1/restaurants/{restaurant_id}/application": {
       "get": {
-        "description": "Where the partner application is: the five steps and what's left.",
+        "description": "Where the partner application is: the five steps and what's left. R49: admins who may view partners read\nit too (approving still needs partners.edit), so a view-only admin is told who approves.",
         "operationId": "application_api_v1_restaurants__restaurant_id__application_get",
         "parameters": [
           {
@@ -30221,6 +30345,65 @@
         ]
       }
     },
+    "/api/v1/restaurants/{restaurant_id}/pan": {
+      "put": {
+        "description": "R49: India's PAN (TDS under section 194-O: a kitchen without one pays a higher rate once TDS is on).",
+        "operationId": "set_pan_api_v1_restaurants__restaurant_id__pan_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "restaurant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Restaurant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Set Pan",
+        "tags": [
+          "Partner tablet"
+        ]
+      }
+    },
     "/api/v1/restaurants/{restaurant_id}/pause": {
       "put": {
         "description": "Stop new orders for a while (customers see \"Paused by the restaurant\"); orders\nalready placed carry on. Resumes by itself after ``minutes``.",
@@ -30599,6 +30782,57 @@
           }
         ],
         "summary": "Today",
+        "tags": [
+          "Partner tablet"
+        ]
+      }
+    },
+    "/api/v1/restaurants/{restaurant_id}/week-so-far": {
+      "get": {
+        "description": "R49: the restaurant's payout for this week so far, as the run will work it out (\"Week so far \u00b7 not final\").",
+        "operationId": "week_so_far_api_v1_restaurants__restaurant_id__week_so_far_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "restaurant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Restaurant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Week So Far Api V1 Restaurants  Restaurant Id  Week So Far Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Week So Far",
         "tags": [
           "Partner tablet"
         ]

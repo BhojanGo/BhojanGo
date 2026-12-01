@@ -138,6 +138,18 @@ async def payout_preview(
         raise _bad(e)
 
 
+@router.get("/week-so-far")
+async def week_so_far(admin: Annotated[AdminContext, Depends(require_permission("finance.view"))], db: DB,
+                      country: str = Query(pattern=r"^[A-Z]{2}$")) -> dict:
+    """R49: this week's running amounts for every restaurant and delivery partner (the run's own formulas):
+    "Week so far · not final"."""
+    admin.require("finance.view", country)
+    try:
+        return await payouts.week_so_far(db, country)
+    except FinanceError as e:
+        raise _bad(e)
+
+
 @router.get("/payout-weeks")
 async def payout_weeks(admin: Annotated[AdminContext, Depends(require_permission("finance.view"))], db: DB,
                        country: str = Query(pattern=r"^[A-Z]{2}$")) -> dict:

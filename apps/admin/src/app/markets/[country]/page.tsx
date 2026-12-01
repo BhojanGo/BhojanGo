@@ -7,6 +7,7 @@ import { Suspense, useState } from "react";
 
 import { ConsoleShell } from "@/components/console/ConsoleShell";
 import { DeliveryPartners } from "@/components/markets/DeliveryPartners";
+import { FoodPermit } from "@/components/markets/FoodPermit";
 import { HeroDish } from "@/components/markets/HeroDish";
 import { LegalEntity } from "@/components/markets/LegalEntity";
 import { OfferCeiling } from "@/components/markets/OfferCeiling";
@@ -128,6 +129,7 @@ function CountryView() {
             name={country.name} currency={country.currency} settings={country.settings} parents={[]} />
           <HeroDish country={country} />
           <KitchenDocuments key={JSON.stringify(country.settings.kitchen_documents ?? null)} country={country} />
+          <FoodPermit country={country} />
           <DeliveryPartners key={country.code} country={country} />
         </>
       )}

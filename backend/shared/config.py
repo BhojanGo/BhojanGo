@@ -327,6 +327,12 @@ class ProviderSettings(BaseSettings):
     ROUTING_PROVIDER: str = "straight_line"  # straight_line | osrm
     OSRM_URL: str = "http://osrm:5000"
     OSRM_TIMEOUT_SECONDS: float = 1.5
+    # R49: street search in the address box (shared/providers/geocode.py). nominatim = any Nominatim-compatible
+    # search (OpenStreetMap's free one by default: at most 1 request a second, cached; or a self-hosted one);
+    # fake = a few fixed streets (make dev, CI); off = areas and cities only. "auto": fake in dev/test, else nominatim.
+    GEOCODER_PROVIDER: str = "auto"  # auto | nominatim | fake | off
+    NOMINATIM_URL: str = "https://nominatim.openstreetmap.org"
+    GEOCODER_TIMEOUT_SECONDS: float = 3.0
     # Uploaded files (P18: delivery photos, rider documents): local disk, or S3
     # (LocalStack in `make dev`).
     STORAGE_PROVIDER: str = "local"  # local | s3

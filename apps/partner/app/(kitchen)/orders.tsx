@@ -341,8 +341,10 @@ function cookingLabel(o: Order, now: number, tr: Translate) {
   return left < 0 ? tr("partner.orders.late", { min: -left }) : tr("partner.orders.left", { min: left });
 }
 
+/** R49 (the R48 rehearsal's S8): the customer's first name, or "Customer ···1234" (a phone sign-up has no name). */
 function name(o: Order, customer: string) {
-  return (o.customer as { name?: string } | null)?.name ?? customer;
+  const c = o.customer as { name?: string | null; phone_last4?: string | null } | null;
+  return c?.name || (c?.phone_last4 ? `${customer} ···${c.phone_last4}` : customer);
 }
 
 /** R32: "Customer pickup" on a pickup order's card (no delivery partner comes for it). */

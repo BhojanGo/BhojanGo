@@ -102,18 +102,19 @@
     "photo_credits": "Créditos de fotos"
   },
   "address": {
-    "placeholder": "Tu zona o ciudad, p. ej. Centro",
+    "placeholder": "Tu calle, zona o ciudad",
     "find_food": "Buscar comida",
     "use_my_location": "Usar mi ubicación",
     "locating": "Buscando tu ubicación…",
     "location_denied": "No pudimos obtener tu ubicación. Escribe tu zona.",
     "near_hint": "Parece que estás cerca de {place}.",
     "we_deliver_there": "Entregamos ahí.",
-    "no_match": "Buscamos por zona o ciudad, no por calle: prueba con tu zona (la calle la agregas al pagar).",
+    "no_match": "No encontramos nada donde entregamos. Prueba tu calle con su número, o tu zona o ciudad.",
     "served": "Con entregas",
     "not_served": "Próximamente",
     "label": "Dirección de entrega",
-    "saved": "Direcciones guardadas"
+    "saved": "Direcciones guardadas",
+    "osm_credit": "Búsqueda de calles © colaboradores de OpenStreetMap"
   },
   "bill": {
     "kitchen": "Restaurante",
@@ -288,7 +289,7 @@
     "faq_tip_a": "Toda para tu repartidor. BhojanGo no se queda con nada de las propinas.",
     "faq_tax_q": "¿Los impuestos están incluidos?",
     "faq_tax_a": "Los impuestos aparecen en sus propias líneas de la cuenta, con la tasa, para que veas lo que va al gobierno.",
-    "bill_real": "Una cuenta real de {city}",
+    "bill_real": "Un pedido real de {city} a los precios de hoy",
     "bill_typical": "Una cuenta típica de {city}",
     "you_pay": "Tú pagas",
     "bill_note": "Calculada con las reglas de hoy en {city}.",
@@ -412,7 +413,9 @@
     "spice_2": "Medio",
     "spice_3": "Picante",
     "later": "Más tarde",
-    "served_between": "Se sirve de {from} a {until}"
+    "served_between": "Se sirve de {from} a {until}",
+    "temporarily_unavailable": "Restaurante no disponible por el momento",
+    "temporarily_unavailable_note": "Este restaurante no puede recibir pedidos por un momento. Puedes ver el menú; podrás pedir en cuanto vuelva."
   },
   "checkout": {
     "title": "Pagar",
@@ -587,7 +590,8 @@
     "pickup_waiting": "Tu código de recogida aparece aquí cuando el pedido esté listo",
     "pickup_locked": "Demasiados códigos incorrectos. El restaurante está llamando al soporte de BhojanGo para entregarlo.",
     "collected": "Recogido",
-    "s_pickup_ready": "Listos para recoger"
+    "s_pickup_ready": "Listos para recoger",
+    "s_collected": "Recogido. Buen provecho."
   },
   "signin": {
     "title": "Iniciar sesión",
@@ -994,7 +998,8 @@
     "saving": "Enviando…",
     "failed": "No pudimos guardar tu calificación. Inténtalo de nuevo.",
     "your_rating": "Tu calificación",
-    "thanks": "Gracias por calificar este pedido."
+    "thanks": "Gracias por calificar este pedido.",
+    "sub_pickup": "¿Qué tal la comida?"
   },
   "app": {
     "account": {
@@ -1228,7 +1233,7 @@
       "continue": "Continuar",
       "checking_refresh": "Estamos revisando tus documentos · actualizar",
       "steps": {
-        "identity": "Teléfono e identidad",
+        "identity": "Número de teléfono",
         "licence": "Licencia de conducir",
         "payout": "Cuenta de pagos",
         "insurance": "Seguro del vehículo",
@@ -1240,13 +1245,13 @@
         "set_up": "Configurada",
         "cleared": "Aprobada",
         "payout_finish": "Termina la configuración con nuestro socio de pagos",
-        "background_progress": "En curso · te avisaremos por SMS y correo electrónico",
-        "background_waiting": "Empieza después del seguro · te avisaremos por SMS y correo electrónico",
+        "background_progress": "En curso · el resultado aparecerá aquí",
+        "background_waiting": "Empieza después del seguro · el resultado aparecerá aquí",
         "needed_identity": "Verifica tu número de teléfono",
         "needed_licence": "Foto del frente de tu licencia",
         "needed_payout": "Adónde enviamos tu pago semanal",
         "needed_insurance": "Se necesita ahora · foto de tu seguro",
-        "needed_background_check": "Empieza después del seguro · te avisaremos por SMS y correo electrónico"
+        "needed_background_check": "Empieza después del seguro · el resultado aparecerá aquí"
       }
     },
     "document": {
@@ -1624,7 +1629,11 @@
       "permit_rejected": "No aprobado: {note}. Envíalo de nuevo.",
       "open_menu": "Configura tu menú",
       "back_to_application": "Volver a tu solicitud",
-      "menu_before_live": "Aún no estás activo: configura tu menú ahora. Los clientes lo verán cuando te activemos."
+      "menu_before_live": "Aún no estás activo: configura tu menú ahora. Los clientes lo verán cuando te activemos.",
+      "gstin_hint": "15 caracteres, p. ej. 36AABCU9603R1ZM",
+      "pan": "PAN",
+      "save_pan": "Guardar PAN",
+      "pan_hint": "10 caracteres, p. ej. AABCU9603R. Se usa para la retención de impuestos de tus pagos (sección 194-O)."
     },
     "orders": {
       "failed": "No se pudo completar",
@@ -1853,7 +1862,10 @@
       "show_orders": "Pedido por pedido",
       "hide_orders": "Ocultar pedidos",
       "order_line": "{code} · comida {food} − comisión {commission} − comisión de tarjeta {card} = {net}",
-      "carried_collect": "Por debajo de cero durante {weeks} semanas: nuestro equipo de finanzas se pondrá en contacto contigo para saldarlo."
+      "carried_collect": "Por debajo de cero durante {weeks} semanas: nuestro equipo de finanzas se pondrá en contacto contigo para saldarlo.",
+      "week_so_far": "Semana hasta ahora",
+      "not_final": "No es definitivo",
+      "week_so_far_note": "{count} pedidos · {earned} ganados. Los pedidos que faltan, los reembolsos y las disputas pueden cambiarlo hasta el pago del lunes."
     },
     "help": {
       "title": "Ayuda y ajustes",
@@ -2011,7 +2023,9 @@
       "field_min_picks": "Mínimo",
       "field_max_picks": "Máximo",
       "field_is_active": "Visible",
-      "field_order": "Orden"
+      "field_order": "Orden",
+      "served_never": "Se sirve mientras estás cerrado: los clientes nunca podrán pedirlo.",
+      "served_partly": "En parte fuera de tu horario: los clientes solo pueden pedirlo mientras estés abierto."
     },
     "bulk": {
       "select": "Seleccionar platos",
@@ -2062,7 +2076,9 @@
       "save": "Guardar horario",
       "bad_time": "Usa el formato de 24 horas, como 09:00 o 21:30",
       "same": "La apertura y el cierre no pueden ser a la misma hora",
-      "none": "Aún sin horario: hasta que lo pongas, los clientes pueden pedir a cualquier hora con entrega en la ciudad."
+      "none": "Aún sin horario: hasta que lo pongas, los clientes pueden pedir a cualquier hora con entrega en la ciudad.",
+      "served_never": "{name} ({from}–{until}) se serviría mientras estás cerrado: los clientes nunca podrían pedirlo.",
+      "served_partly": "{name} ({from}–{until}) queda en parte fuera de este horario: solo podrán pedirlo mientras estés abierto."
     }
   },
   "location": {

@@ -4,7 +4,7 @@ city is an admin action in Markets (docs/design/web/WebDataRules.html).
 
   /markets/directory              countries -> states -> cities (live and coming soon), counts
   /markets/cities/{country}/{slug} one public city (its page)
-  /markets/areas?q=               find an area by name (the address box; no paid geocoder)
+  /markets/areas?q=               find an area by name, or (R49) a street (the address box; no paid geocoder)
   /markets/hint                   "Looks like you're near ..." from the visitor's IP (a hint only)
   /markets/waitlist               "Notify me" for coming-soon cities and unserved addresses
 """
@@ -224,6 +224,11 @@ class Area(BaseModel):
     lat: float
     lng: float
     served: bool
+    # R49: "area" (a delivery area or a city), or "street": a street the geocoder found inside an open area
+    # (shared/providers/geocode.py), with its house number when typed, and its postcode (the US ZIP tax needs)
+    kind: Literal["area", "street"] = "area"
+    street: str | None = None
+    postal_code: str | None = None
 
 
 @router.get("/areas", response_model=list[Area])
@@ -231,8 +236,11 @@ async def areas(db: DB, q: str = Query(min_length=2, max_length=60), country: st
                 limit: int = Query(default=8, ge=1, le=20)) -> list[Area]:
     """Find a delivery area or city by name, for the address box. A point inside the
     area stands in for the address until the visitor drops a pin or saves one (no
-    paid geocoder: zero spend)."""
+    paid geocoder: zero spend). R49: a query that looks like a street ("800 W Main St") also asks the street
+    search (OpenStreetMap's, within its policy; shared/providers/geocode.py), and every street inside an open
+    area of a live city comes first, as "800 West Main Street, Boise"."""
     like = f"%{q.strip()}%"
+    streets = await _streets(db, q, country)
     point = func.ST_PointOnSurface(Zone.polygon)
     stmt = (select(Zone, City, Region, Country, func.ST_Y(point), func.ST_X(point))
             .join(City, City.id == Zone.city_id).join(Region, Region.id == City.region_id)
@@ -258,7 +266,37 @@ async def areas(db: DB, q: str = Query(min_length=2, max_length=60), country: st
             out.append(Area(label=f"{city.name}, {region.name}", area=city.name, city_code=city.code, city_name=city.name,
                             city_path=f"/{k.code.lower()}/{slugify(city.name)}", country=k.code,
                             lat=city.center_lat, lng=city.center_lng, served=False))
-    return out[:limit]
+    return (streets + out)[:limit]
+
+
+async def _streets(db: AsyncSession, q: str, country: str | None) -> list[Area]:
+    """R49: streets for the address box, each placed in the open delivery area that contains it."""
+    from core_api.modules.markets.repository import MarketRepository
+    from shared.providers.geocode import get_geocoder, looks_like_street
+
+    if not looks_like_street(q):
+        return []
+    live = [k for k in (await db.execute(select(Country))).scalars().all()
+            if (not country or k.code == country.upper()) and k.status not in ("draft", "closed")]
+    if not live:
+        return []
+    hits = await get_geocoder().search(q.strip(), [k.code for k in live])
+    now = datetime.now(UTC)
+    out: list[Area] = []
+    seen: set[tuple[str, str]] = set()
+    repo = MarketRepository(db)
+    for h in hits:
+        for zone, city, region, k in await repo.zones_containing(h.lat, h.lng):
+            if public_status(k, region, city) != "live" or not rules.ZoneState(zone.status, zone.paused_until).is_open(now):
+                continue
+            if (h.street, city.code) in seen:
+                break
+            seen.add((h.street, city.code))
+            out.append(Area(label=f"{h.street}, {city.name}", area=zone.name, city_code=city.code, city_name=city.name,
+                            city_path=f"/{k.code.lower()}/{slugify(city.name)}", country=k.code, lat=h.lat, lng=h.lng,
+                            served=True, kind="street", street=h.street, postal_code=h.postal_code))
+            break
+    return out
 
 
 class Hint(BaseModel):

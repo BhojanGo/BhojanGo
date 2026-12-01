@@ -8,7 +8,7 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, Vi
 
 import { useOrderingPauses } from "../components/PauseBanner";
 import { Icon } from "../lib/icons";
-import { closedWords, isFreeOrder, payMode, PROVIDER_RETRY_MS, type ProviderAnswer } from "../lib/ordering";
+import { closedWords, isFreeOrder, notTakingKey, payMode, PROVIDER_RETRY_MS, type ProviderAnswer } from "../lib/ordering";
 import { useAvailability } from "../lib/restaurants";
 import { paymentProvider, payWithStripe, startPayment, waitForPayment, type PayOutcome } from "../lib/pay";
 import { useWhere } from "../lib/where";
@@ -48,8 +48,8 @@ export default function Bag() {
       ?? (closedRefusal ? closedWords({ open_now: false, reason_code: closedRefusal.reason_code, next_open_at: closedRefusal.opens_at,
         timezone: closedRefusal.time_zone }, opens, t) : null)
       // then open by its hours but its tablet isn't connected (KITCHEN_OFFLINE)
-      ?? (avail?.reason_code === "not_taking_orders" || avail?.not_taking_orders || refusal?.code === "KITCHEN_OFFLINE"
-        ? t("kitchen.not_taking_orders") : null);
+      ?? ((k) => (k ? t(k) : null))(notTakingKey(avail ?? (refusal?.code === "KITCHEN_OFFLINE"
+        ? { reason_code: refusal.reason_code } : null), refusal?.code === "KITCHEN_OFFLINE"));
   // R19: the admin's note on the pause, as written (e.g. when ordering comes back).
   const notes = pauses.length ? [...new Set(pauses.map((p) => p.note?.trim()).filter((n): n is string => !!n))] : [];
   const { country } = useCountry(); // the delivery address's country (Markets): currency, payment methods

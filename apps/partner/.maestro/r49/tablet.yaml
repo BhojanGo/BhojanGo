@@ -1,0 +1,97 @@
+# R49: the restaurant app's round 49 screens (MARKET, EMAIL, REST from the market's flow):
+#  1. a dish served while the restaurant is closed: the editor warns (the R48 rehearsal's Masala Dosa); nothing is saved
+#  2. the opening-hours sheet with the keyboard up: Save stays in sight (S6/S19)
+#  3. Payouts: "Week so far · Not final", the amount the API's week-so-far gives (S15)
+appId: com.bhojango.partner
+---
+- runScript:
+    file: ../scripts/r49_tablet.js
+    env: { STEP: hours, MARKET: "${MARKET}" }
+- runFlow: ../r43/open-menu.yaml
+- tapOn:
+    id: "menu-item-0"
+- extendedWaitUntil:
+    visible:
+      id: "dish-editor"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "When it's served Set hours"
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: docs/screenshots/partner/r49-served-${MARKET}-before
+- tapOn: "When it's served Set hours"
+- scrollUntilVisible:
+    element:
+      id: "dish-from"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "dish-from"
+- eraseText: 6
+- inputText: "03:00"
+- tapOn:
+    id: "dish-until"
+- eraseText: 6
+- inputText: "04:00"
+- pressKey: Enter  # the keyboard closes; the sheet can scroll again
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: "dish-served-warning"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Served while you're closed: customers can never order it.|Partly outside your opening hours: customers can order it only while you're open."
+- takeScreenshot: docs/screenshots/partner/r49-served-${MARKET}-after
+- tapOn:
+    id: "dish-editor-close"
+- extendedWaitUntil:
+    notVisible:
+      id: "dish-editor"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "hours-edit"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "hours-edit"
+- extendedWaitUntil:
+    visible:
+      id: "hours-sheet"
+    timeout: 10000
+- runFlow:
+    when:
+      notVisible:
+        id: "hours-from-0-0"
+    commands:
+      - tapOn:
+          id: "hours-open-0"
+- tapOn:
+    id: "hours-from-0-0"
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: "hours-save"
+- takeScreenshot: docs/screenshots/partner/r49-hours-keyboard-${MARKET}
+- tapOn:
+    id: "hours-sheet-close"
+- extendedWaitUntil:
+    notVisible:
+      id: "hours-sheet"
+    timeout: 10000
+- runScript:
+    file: ../scripts/r49_tablet.js
+    env: { STEP: week, MARKET: "${MARKET}" }
+- tapOn:
+    id: "rail-payouts"
+- extendedWaitUntil:
+    visible:
+      id: "week-so-far"
+    timeout: 30000
+- assertVisible: "Not final"
+- assertVisible: ${output.week}
+- takeScreenshot: docs/screenshots/partner/r49-week-so-far-${MARKET}
+- runScript:
+    file: ../scripts/r49_tablet.js
+    env: { STEP: restore, MARKET: "${MARKET}", ORIG: "${output.r49orig}" }

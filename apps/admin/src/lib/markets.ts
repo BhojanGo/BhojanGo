@@ -141,6 +141,15 @@ export const ROLE_LABELS: Record<string, string> = {
   viewer: "Viewer",
 };
 
+/** R49 (the R48 rehearsal's S11): who can do what an admin here can't, said where the button would be
+ *  (shared/authz.py PERMISSIONS). */
+export const WHO_CAN: Record<string, string> = {
+  "riders.edit": "A country manager approves delivery partners' documents (they're reviewed for the whole country).",
+  "partners.edit": "City ops for this city or the country manager approve this.",
+  "rules.approve": "A country manager or finance admin approves this (never the admin who asked for it).",
+  "payouts.approve": "Another finance admin approves the run (never the one who prepared it).",
+};
+
 export const CHECKLIST_LABELS: Record<string, string> = {
   country_open: "Country open",
   state_open: "State open",
@@ -256,7 +265,7 @@ export const marketsApi = {
   createCountry: (body: CountryCreate) => adminApi.post<Country>("/user/markets/countries", body),
   createRegion: (country: string, body: { code: string; name: string; short_code: string; timezone?: string | null }) =>
     adminApi.post<Region>(`/user/markets/countries/${country}/regions`, body),
-  updateRegion: (code: string, body: { name?: string; status?: MarketStatus; short_code?: string }) =>
+  updateRegion: (code: string, body: { name?: string; status?: MarketStatus; short_code?: string; settings?: Record<string, unknown> }) =>
     adminApi.patch<Region>(`/user/markets/regions/${code}`, body),
   createCity: (region: string, body: { code: string; name: string; center_lat: number; center_lng: number; timezone?: string | null }) =>
     adminApi.post<City>(`/user/markets/regions/${region}/cities`, body),

@@ -15,7 +15,7 @@ export function orderingBlock(k: { paused: boolean; closedForNow?: boolean | nul
 /** What GET /restaurants/{id}/availability says (R27): open now, and if not, why and when orders can next come in. */
 export interface Availability {
   open_now: boolean;
-  /** inactive | closed_for_now | unavailable | paused | closed | closed_today | outside_delivery_hours | not_taking_orders */
+  /** inactive | closed_for_now | unavailable | paused | closed | closed_today | outside_delivery_hours | not_taking_orders | tablet_not_fetching */
   reason_code?: string | null;
   /** The next moment an order can be placed (inside the kitchen's hours and the city's delivery hours). */
   next_open_at?: string | null;
@@ -25,7 +25,17 @@ export interface Availability {
   back_at?: string | null;
   /** Open by its hours, but its tablet isn't connected ("Not taking orders right now"). */
   not_taking_orders?: boolean;
+  /** R49: of those, its tablet answers but can't fetch orders ("Restaurant temporarily unavailable"). */
+  temporarily_unavailable?: boolean;
   closed_note?: string | null;
+}
+
+/** R27/R49: open by its hours but not taking orders: the tablet isn't connected, or it can't fetch its orders. */
+export function notTakingKey(a: Pick<Availability, "reason_code" | "not_taking_orders" | "temporarily_unavailable"> | null | undefined,
+  fallback = false): "kitchen.not_taking_orders" | "kitchen.temporarily_unavailable" | null {
+  if (a?.temporarily_unavailable || a?.reason_code === "tablet_not_fetching") return "kitchen.temporarily_unavailable";
+  if (a?.not_taking_orders || a?.reason_code === "not_taking_orders" || fallback) return "kitchen.not_taking_orders";
+  return null;
 }
 
 /** The kitchen's closing words ("Closed · opens 6:30 am", "Deliveries start 8:00 am", "This kitchen is closed now"),
@@ -35,7 +45,8 @@ export function closedWords(
   opens: (iso: string | null | undefined, zone?: string | null, keys?: { today: string; day: string }) => string | null,
   t: (key: string) => string,
 ): string | null {
-  if (!a || a.open_now || a.reason_code === "not_taking_orders") return null; // no tablet: "Not taking orders right now"
+  // no tablet, or one that can't fetch orders (R49): "Not taking orders right now" / "Restaurant temporarily unavailable"
+  if (!a || a.open_now || a.reason_code === "not_taking_orders" || a.reason_code === "tablet_not_fetching") return null;
   const keys = a.reason_code === "outside_delivery_hours"
     ? { today: "kitchen.deliveries_start", day: "kitchen.deliveries_start_day" } : undefined;
   return opens(a.next_open_at, a.timezone, keys) ?? t("kitchen.bag_closed");

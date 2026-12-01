@@ -76,6 +76,18 @@
    "verify": "UI: the Menu history table; API: GET /restaurants/{id}/menu/history",
    "run": "playwright + API: tools/sweep/functional/run_web.py",
    "test": "admin/partners#menu-history"
+  },
+  {
+   "id": "who-approves",
+   "kind": "display",
+   "users": [
+    "in"
+   ],
+   "action": "As a viewer (no partners.edit), open Partners › Applications and the seeded applicant",
+   "expected": "Where Approve would be: 'City ops for this city or the country manager approve this.'",
+   "verify": "UI: who-approves; API: GET /user/admin/me (no partners.edit for the city)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin/partners#who-approves"
   }
  ]
 }

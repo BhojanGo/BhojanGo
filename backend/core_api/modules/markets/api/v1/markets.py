@@ -89,6 +89,8 @@ class PublicCity(BaseModel):
     lat: float
     lng: float
     restaurants: int
+    # R49: minutes without a location before a delivery partner here is set offline (city, else country, else 5)
+    rider_offline_after_minutes: int = 5
 
 
 @router.get("/cities", response_model=list[PublicCity])
@@ -106,8 +108,18 @@ async def public_cities(db: DB) -> list[PublicCity]:
         Restaurant.status == "active", Restaurant.is_active.is_(True), Restaurant.deleted_at.is_(None)).group_by(Restaurant.city))).all())
     from core_api.modules.markets.service.review import is_review_only
 
+    from core_api.modules.markets.service.rules import RIDER_OFFLINE_AFTER, RIDER_OFFLINE_DEFAULT
+
+    def silent(*levels: dict | None) -> int:
+        for s in levels:
+            v = (s or {}).get(RIDER_OFFLINE_AFTER)
+            if isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 60:
+                return v
+        return RIDER_OFFLINE_DEFAULT
+
     return [PublicCity(code=c.code, name=c.name, slug=c.name.lower().replace(" ", "-"), region=r.name, country=k.code,
-                       currency=k.currency, lat=c.center_lat, lng=c.center_lng, restaurants=counts.get(c.name, 0))
+                       currency=k.currency, lat=c.center_lat, lng=c.center_lng, restaurants=counts.get(c.name, 0),
+                       rider_offline_after_minutes=silent(c.settings, r.settings, k.settings))
             for c, r, k in rows if not is_review_only(c.settings)]  # R19: never the store reviewers' city
 
 

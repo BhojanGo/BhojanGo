@@ -107,7 +107,7 @@ export function HowSwitch({ restaurantId, deliveryLabel, pickupLabel, lockPickup
   );
 }
 
-export function KitchenMenu({ restaurant, categories, deliverTo, closed, closedLabel = null, closedNote = null, forNow = false, notTaking = false, orderingPaused = false, tooFar = false, pickupOnly = false }: {
+export function KitchenMenu({ restaurant, categories, deliverTo, closed, closedLabel = null, closedNote = null, forNow = false, notTaking = false, stuck = false, orderingPaused = false, tooFar = false, pickupOnly = false }: {
   restaurant: Kitchen; categories: Category[]; deliverTo: DeliverTo | null; closed: boolean;
   /** R27: "Closed · opens 6:30 am" (the kitchen's hours or the city's delivery hours), worded on the server. */
   closedLabel?: string | null;
@@ -116,6 +116,8 @@ export function KitchenMenu({ restaurant, categories, deliverTo, closed, closedL
   forNow?: boolean;
   /** R27: open by its hours, but the kitchen's tablet isn't connected: "Not taking orders right now". */
   notTaking?: boolean;
+  /** R49: not taking orders because its tablet can't fetch them: "Restaurant temporarily unavailable". */
+  stuck?: boolean;
   tooFar?: boolean; // R31: past the max delivery distance from this address
   orderingPaused?: boolean;
   /** R36: too far to deliver, but the kitchen takes pickup: "Too far to deliver · Pickup available", adds stay on. */
@@ -125,7 +127,7 @@ export function KitchenMenu({ restaurant, categories, deliverTo, closed, closedL
   // R18: why this bag can't be ordered from now (an incident pause), shown in the bag and on its button;
   // R27: and a kitchen closed by its hours, with when it opens; then one whose tablet isn't connected.
   const blocked = orderingPaused ? t("kitchen.bag_paused") : forNow ? t("kitchen.bag_closed_for_now")
-    : notTaking ? t("kitchen.not_taking_orders") : closed ? (closedLabel ?? t("kitchen.bag_closed")) : null;
+    : notTaking ? t(stuck ? "kitchen.temporarily_unavailable" : "kitchen.not_taking_orders") : closed ? (closedLabel ?? t("kitchen.bag_closed")) : null;
   const f = useFormat();
   const hydrated = useHydrated();
   const bag = useBag();
@@ -223,7 +225,7 @@ export function KitchenMenu({ restaurant, categories, deliverTo, closed, closedL
           <p className="mt-5 rounded-2xl bg-[#F1E3E1] px-4 py-3 text-label text-[#8C1D18]" data-testid={tooFar && !pickupOnly ? "kitchen-banner-too-far" : "kitchen-closed"}>
             {!forNow && closedLabel ? <b className="block" data-testid="kitchen-status">{closedLabel}</b> : null}
             {closedNote ? <span className="block">{closedNote}</span> : null}
-            {t(tooFar ? "kitchen.too_far_note" : forNow ? "kitchen.closed_for_now_note" : notTaking ? "kitchen.not_taking_orders_note" : "kitchen.closed_note")}
+            {t(tooFar ? "kitchen.too_far_note" : forNow ? "kitchen.closed_for_now_note" : notTaking ? (stuck ? "kitchen.temporarily_unavailable_note" : "kitchen.not_taking_orders_note") : "kitchen.closed_note")}
           </p>
         )}
         {categories.length === 0 && <p className="mt-8 text-muted">{t("kitchen.menu_unavailable")}</p>}

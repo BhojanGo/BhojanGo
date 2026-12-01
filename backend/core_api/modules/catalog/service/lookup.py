@@ -147,4 +147,7 @@ async def close_for_departed_owner(db: AsyncSession, owner_id: uuid.UUID) -> int
 
     r = await db.execute(update(Restaurant).where(Restaurant.owner_id == owner_id, Restaurant.deleted_at.is_(None))
                          .values(is_open=False, is_active=False, paused_reason=OWNER_DELETED, paused_until=None))
+    # R49: an application nobody will finish leaves the admins' queue (as one turned down: "suspended")
+    await db.execute(update(Restaurant).where(Restaurant.owner_id == owner_id, Restaurant.status == "pending_approval")
+                     .values(status="suspended"))
     return int(r.rowcount or 0)  # type: ignore[attr-defined]

@@ -74,7 +74,8 @@ export function useQuote(opts: {
           : opensLabel(t, closed.opens_at, { timeZone: closed.time_zone, formatLocale: f.formatLocale, language },
             closed.reason_code === "outside_delivery_hours" ? { today: "kitchen.deliveries_start", day: "kitchen.deliveries_start_day" } : undefined)
             ?? t("kitchen.bag_closed")
-        : refusal?.code === "KITCHEN_OFFLINE" ? t("kitchen.not_taking_orders") // open by its hours, no live tablet
+        : refusal?.code === "KITCHEN_OFFLINE" // open by its hours, no live tablet (R49: or one that can't fetch orders)
+          ? t(refusal.reason_code === "tablet_not_fetching" ? "kitchen.temporarily_unavailable" : "kitchen.not_taking_orders")
         : fresh?.error ?? null;
   return { quote: fresh?.quote ?? null, error, refusal, closed: !!closed, loading: !!key && !fresh };
 }

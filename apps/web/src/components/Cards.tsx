@@ -135,7 +135,7 @@ export function KitchenCard({ k, t, currency, formatLocale, distanceUnit, feeFro
           ) : k.closed_for_now ? (
             <span className="text-muted" data-testid="closed-for-now">{t("kitchen.closed_for_now")}</span>
           ) : k.not_taking_orders ? (
-            <span className="text-muted" data-testid="not-taking-orders">{t("kitchen.not_taking_orders")}</span>
+            <span className="text-muted" data-testid="not-taking-orders">{t(k.temporarily_unavailable ? "kitchen.temporarily_unavailable" : "kitchen.not_taking_orders")}</span>
           ) : (
             <span className="text-muted" data-testid="closed">{k.opens_at ? closedOpens(t, k.opens_at, formatLocale, timeZone, language) : t("common.closed")}</span>
           )}

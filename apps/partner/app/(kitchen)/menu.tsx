@@ -12,6 +12,7 @@ import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleShe
 import { imageUri, useFormat, useKitchen, useLoad, type Offer } from "../../lib/data";
 import { DishPreview } from "../../lib/dish";
 import { useLayout } from "../../lib/layout";
+import { servedCheck } from "../../lib/servedHours";
 import { bulkDishes, CategoriesEditor, DishEditor, HistorySheet, HoursSheet, loadManage, MoveSheet, type BulkAction, type BulkResult, type ManageCategory, type ManageItem } from "../../lib/menuEdit";
 import { Btn, color, Icon, radius, Segmented, t, tone } from "../../lib/ui";
 import { menuPhotoUrl, uploadFile } from "../../lib/upload";
@@ -218,8 +219,18 @@ export default function MenuScreen() {
                 {menu.data?.veg_marks ? <View style={[s.veg, { borderColor: i.is_veg ? "#2E7D32" : "#8C1D18" }]}><View style={[s.vegDot, { backgroundColor: i.is_veg ? "#2E7D32" : "#8C1D18" }]} /></View> : null}
                 <View style={{ flex: 1 }}>
                   <Text style={type.label}>{i.name}{tags.length ? <Text style={[type.caption, { color: tone.kesarInk }]}>{`  ${tags.join(" · ")}`}</Text> : null}</Text>
+                  {(() => {
+                    // R49 (the R48 rehearsal's S18): served while the restaurant is closed (its own hours, else its category's)
+                    const c = menu.data?.categories.find((x) => x.id === i.category_id);
+                    const check = servedCheck(i.available_from ?? c?.available_from, i.available_from ? i.available_until : c?.available_until, hours.data?.weekly ?? []);
+                    return check !== "ok" ? (
+                      <Text testID={`served-warning-${i.name}`} style={[type.caption, { color: tone.kesarInk }]} numberOfLines={2}>
+                        {tr(check === "never" ? "partner.edit.served_never" : "partner.edit.served_partly")}
+                      </Text>
+                    ) : null;
+                  })()}
                   <Text style={t.muted} numberOfLines={1}>
-                    {i.sold_out_today ? tr("partner.menu.back_tomorrow") : groups.length ? groups.join(", ") : i.description || (i.is_veg ? tr("common.veg") : "")}
+                    {i.sold_out_today ? tr("partner.menu.back_tomorrow") : groups.length ? groups.join(", ") : i.description || (menu.data?.veg_marks && i.is_veg ? tr("common.veg") : "")}
                   </Text>
                 </View>
                 <View style={[s.photoTag, i.image_url ? s.photoTagOn : null]}>
@@ -318,7 +329,7 @@ export default function MenuScreen() {
         setCreating(false);
       }} />
       {dish && menu.data ? (
-        <DishEditor key={dish === "new" ? "editor-new" : `editor-${dish.id}`} data={menu.data} dish={dish === "new" ? null : dish} onClose={() => setDish(null)}
+        <DishEditor key={dish === "new" ? "editor-new" : `editor-${dish.id}`} data={menu.data} dish={dish === "new" ? null : dish} weekly={hours.data?.weekly ?? []} onClose={() => setDish(null)}
           onSaved={async () => { setDish(null); await menu.reload(); }}
           onPhoto={(d) => setEditing({ ...d, price: d.price })}
           onHistory={(d) => setSheet({ history: { id: d.id, name: d.name } })} />
@@ -332,13 +343,15 @@ export default function MenuScreen() {
       ) : null}
       {sheet === "hours" && hours.data ? (
         <HoursSheet rid={id} weekly={hours.data.weekly} day={day} onClose={() => setSheet(null)}
+          served={[...(menu.data?.categories ?? []).filter((c) => c.available_from).map((c) => ({ name: c.name, from: c.available_from, until: c.available_until })),
+            ...(menu.data?.items ?? []).filter((x) => x.available_from).map((x) => ({ name: x.name, from: x.available_from, until: x.available_until }))]}
           onSaved={async () => { setSheet(null); await hours.reload(); }} />
       ) : null}
       {sheet && sheet !== "categories" && sheet !== "move" && sheet !== "hours" ? (
         <HistorySheet rid={id} currency={cur} item={sheet.history} onClose={() => setSheet(null)} />
       ) : null}
       {editing ? (
-        <DishPhoto key={`photo-${editing.id}`} item={editing} currency={cur} kitchenId={id} onClose={() => setEditing(null)}
+        <DishPhoto key={`photo-${editing.id}`} item={editing} currency={cur} kitchenId={id} vegMarks={Boolean(menu.data?.veg_marks)} onClose={() => setEditing(null)}
           onSaved={async () => { setEditing(null); setDish(null); await menu.reload(); }} />
       ) : null}
     </SafeAreaView>
@@ -350,8 +363,8 @@ export default function MenuScreen() {
  * one, see the dish row exactly as customers will, then save. Picking uploads the
  * photo (menu_photo: a public file); nothing changes on the menu until "Save photo".
  */
-function DishPhoto({ item, currency, kitchenId, onClose, onSaved }: {
-  item: MenuItem; currency: string; kitchenId: string; onClose: () => void; onSaved: () => Promise<void>;
+function DishPhoto({ item, currency, kitchenId, vegMarks, onClose, onSaved }: {
+  item: MenuItem; currency: string; kitchenId: string; vegMarks: boolean; onClose: () => void; onSaved: () => Promise<void>;
 }) {
   const { cash } = useFormat();
   const { t: tr } = useI18n();
@@ -439,7 +452,7 @@ function DishPhoto({ item, currency, kitchenId, onClose, onSaved }: {
                 <Text style={t.label}>{tr("partner.photo.preview")}</Text>
                 <View testID="photo-preview" style={[s.previewCard, narrow && { paddingHorizontal: 14 }]}>
                   <DishPreview testID={shown || elsewhere ? "preview-with-photo" : "preview-text-only"} dish={{
-                    name: item.name, price: cash(item.price, currency), description: item.description, is_veg: item.is_veg,
+                    name: item.name, price: cash(item.price, currency), description: item.description, is_veg: vegMarks ? item.is_veg : undefined, // R49: no mark where unused
                     photo: shown, photoElsewhere: elsewhere, soldOut: !item.is_available || !!item.sold_out_today,
                   }} />
                 </View>

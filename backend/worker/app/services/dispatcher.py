@@ -54,6 +54,7 @@ POLICY: dict[str, tuple[str, ...]] = {
     "payout_paid": ("push", "email"),
     "payout_setup": ("push", "email"),
     "permit_expiring": ("push", "email"),  # R39: the food permit, 30 days before it expires
+    "rider_set_offline": ("push",),  # R49: realtime set a delivery partner with no location offline
     "order_message": ("push",),
     # R17: admin's bulk incident messages (shared.texts.INCIDENT_MESSAGES), by push and email
     **{f"incident_{k}": ("push", "email") for k in m.INCIDENT_MESSAGES},
@@ -109,6 +110,11 @@ async def plan(event: dict, d: Directory) -> list[Outgoing]:
             on = str(p.get("expires_on", ""))
         return [Outgoing(str(p["owner_id"]), "permit_expiring", {"restaurant": p.get("restaurant", ""), "date": on},
                          data={"screen": "permit", "restaurant_id": str(p.get("restaurant_id", ""))})]
+    if kind == "rider.set_offline":  # R49 (realtime dispatch.offline_silent): no location for the city's limit
+        if not p.get("rider_id"):
+            return []
+        return [Outgoing(str(p["rider_id"]), "rider_set_offline", {"minutes": str(p.get("minutes") or 5)},
+                         data={"screen": "drive"})]
     if kind == "incident.message":  # R17: one customer of an admin's bulk message, in their own language
         params = dict(p.get("params") or {})
         if order_id:

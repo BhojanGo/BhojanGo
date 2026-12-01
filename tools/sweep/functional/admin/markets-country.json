@@ -54,6 +54,19 @@
    "test": "admin/markets/[country]#api-down"
   },
   {
+   "id": "food-permit-switch",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "As the country manager: US: Idaho's Food permit -> 'Not required', then back to 'Same as'; India: the country switch on, then off again",
+   "expected": "Each change says it's saved; the API's settings change, and are put back",
+   "verify": "UI: food-permit-switch; API: GET /user/markets (region / country settings.food_permit_required)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin/markets/{country}#food-permit-switch"
+  },
+  {
    "id": "na-empty",
    "kind": "empty",
    "na": "a country page always has its settings"

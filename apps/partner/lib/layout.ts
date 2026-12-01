@@ -1,11 +1,26 @@
 // Phones upright, tablets either way (lib/formFactor.ts): the orientation lock the
 // app sets at start, and the one breakpoint hook every screen reads.
-import { useEffect } from "react";
-import { Dimensions, Platform, useWindowDimensions } from "react-native";
+import { useEffect, useState } from "react";
+import { Dimensions, Keyboard, Platform, useWindowDimensions } from "react-native";
 
 import { isNarrow, isPortrait, lockFor } from "./formFactor";
 
 type ScreenOrientationModule = typeof import("expo-screen-orientation");
+
+/** R49 (the R48 rehearsal's S6/S19): how tall the on-screen keyboard is now (0 when hidden). A Modal on Android
+ *  doesn't resize for the keyboard, so a sheet subtracts this to keep its Save above it in landscape. */
+export function useKeyboardHeight(): number {
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow", (e) => setH(e.endCoordinates.height));
+    const hide = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide", () => setH(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return h;
+}
 
 /** The native module, or null on an APK built before it was added (that build's manifest still says landscape). */
 function screenOrientation(): ScreenOrientationModule | null {

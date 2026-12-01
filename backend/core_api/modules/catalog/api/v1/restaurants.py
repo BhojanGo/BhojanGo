@@ -246,8 +246,10 @@ async def _menu_out(db: AsyncSession, restaurant, local=None) -> RestaurantMenuR
 
     from core_api.modules.catalog.schemas.restaurant import MenuCategoryResponse
 
+    market = await menu_svc.restaurant_market(db, restaurant)
+    marks = market[3]  # R49: veg / non-veg marks only where the market uses them (FSSAI)
     if local is None:
-        local = datetime.now(UTC).astimezone((await menu_svc.restaurant_market(db, restaurant))[1])
+        local = datetime.now(UTC).astimezone(market[1])
     live = [i for i in restaurant.menu_items if i.deleted_at is None]
     now_t = local.time().replace(tzinfo=None)
     groups = await menu_svc.groups_for_items(db, [i.id for i in live])
@@ -263,7 +265,7 @@ async def _menu_out(db: AsyncSession, restaurant, local=None) -> RestaurantMenuR
             is_active=cat.is_active,
             available_from=cat.available_from,
             available_until=cat.available_until,
-            items=[item_out(item, groups.get(item.id, []), cat, local)
+            items=[item_out(item, groups.get(item.id, []), cat, local, marks)
                    for item in sorted(cat.items, key=order) if edit.listed_now(item, cat, now_t)],
         )
         for cat in sorted(restaurant.categories, key=lambda c: (c.sort_order, c.name))
@@ -271,7 +273,7 @@ async def _menu_out(db: AsyncSession, restaurant, local=None) -> RestaurantMenuR
     ]
 
     uncategorized = [
-        item_out(item, groups.get(item.id, []), None, local)
+        item_out(item, groups.get(item.id, []), None, local, marks)
         for item in sorted(live, key=order)
         if (item.category_id is None or item.category_id not in by_id) and edit.listed_now(item, None, now_t)
     ]
@@ -283,9 +285,11 @@ async def _menu_out(db: AsyncSession, restaurant, local=None) -> RestaurantMenuR
     )
 
 
-def item_out(item, groups, category=None, local=None) -> MenuItemResponse:  # type: ignore[no-untyped-def]
+def item_out(item, groups, category=None, local=None, veg_marks: bool = True) -> MenuItemResponse:  # type: ignore[no-untyped-def]
+    """``veg_marks``: does the restaurant's market use veg / non-veg marks (FSSAI)? R49: else no is_veg."""
     base = MenuItemResponse.model_validate(item)
     return base.model_copy(update={
+        "is_veg": item.is_veg if veg_marks else None,
         "option_groups": [menu_svc.group_out(g) for g in groups],
         "customizations": menu_svc.legacy_customizations(groups),
         "sold_out_today": menu_svc.is_sold_out(item),
@@ -625,10 +629,10 @@ async def approve_restaurant(
     from core_api.modules.catalog.service import permits
 
     # R39: where a food permit is required (the US), only with an approved, unexpired one
-    problem = permits.problem(restaurant, datetime.now(UTC).date(), await permits.required(db, restaurant.country))
+    problem = permits.problem(restaurant, datetime.now(UTC).date(), await permits.required(db, restaurant.country, restaurant.id))
     if problem:
         raise HTTPException(status.HTTP_409_CONFLICT, detail={"code": "FOOD_PERMIT", "message": f"{problem}: review it first"})
-    updated = await repo.update(restaurant_id, status="active")
+    updated = await repo.update(restaurant_id, status="active", live_since=datetime.now(UTC))  # R49
     logger.info("restaurant_approved", restaurant_id=str(restaurant_id))
     return RestaurantResponse.model_validate(updated)
 

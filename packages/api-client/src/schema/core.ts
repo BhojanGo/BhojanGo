@@ -1299,6 +1299,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/week-so-far": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Week So Far
+         * @description R49: this week's running amounts for every restaurant and delivery partner (the run's own formulas):
+         *     "Week so far · not final".
+         */
+        get: operations["week_so_far_api_v1_finance_week_so_far_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/help": {
         parameters: {
             query?: never;
@@ -1841,7 +1862,9 @@ export interface paths {
          * Areas
          * @description Find a delivery area or city by name, for the address box. A point inside the
          *     area stands in for the address until the visitor drops a pin or saves one (no
-         *     paid geocoder: zero spend).
+         *     paid geocoder: zero spend). R49: a query that looks like a street ("800 W Main St") also asks the street
+         *     search (OpenStreetMap's, within its policy; shared/providers/geocode.py), and every street inside an open
+         *     area of a live city comes first, as "800 West Main Street, Boise".
          */
         get: operations["areas_api_v1_markets_areas_get"];
         put?: never;
@@ -3390,10 +3413,10 @@ export interface paths {
         };
         /**
          * Example Quote
-         * @description An example bill for the website: a real recent order's bill in this zone (or
-         *     city), as the customer saw it; a new city with no orders yet gets a typical cart
-         *     from its own menus priced by the engine with live rules. With it, "shares": who
-         *     gets the money, from the engine's split (see _shares). Cached for an hour. Public.
+         * @description An example bill for the website: a real recent order's cart in this zone (or city), R49: priced now by
+         *     the engine with today's live rules (never the old bill: its fees were last month's); a new city with no
+         *     orders yet gets a typical cart from its own menus, priced the same way. With it, "shares": who gets the
+         *     money, from the engine's split (see _shares). Cached for an hour. Public.
          */
         get: operations["example_quote_api_v1_pricing_example_get"];
         put?: never;
@@ -3719,7 +3742,8 @@ export interface paths {
         };
         /**
          * Application
-         * @description Where the partner application is: the five steps and what's left.
+         * @description Where the partner application is: the five steps and what's left. R49: admins who may view partners read
+         *     it too (approving still needs partners.edit), so a view-only admin is told who approves.
          */
         get: operations["application_api_v1_restaurants__restaurant_id__application_get"];
         put?: never;
@@ -4289,6 +4313,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/pan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Pan
+         * @description R49: India's PAN (TDS under section 194-O: a kitchen without one pays a higher rate once TDS is on).
+         */
+        put: operations["set_pan_api_v1_restaurants__restaurant_id__pan_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/pause": {
         parameters: {
             query?: never;
@@ -4418,6 +4462,26 @@ export interface paths {
          *     tablet asking is a heartbeat (R27, shared/kitchen_live.py); an admin asking is not.
          */
         get: operations["today_api_v1_restaurants__restaurant_id__today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/week-so-far": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Week So Far
+         * @description R49: the restaurant's payout for this week so far, as the run will work it out ("Week so far · not final").
+         */
+        get: operations["week_so_far_api_v1_restaurants__restaurant_id__week_so_far_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5494,6 +5558,8 @@ export interface components {
             gstin: string | null;
             /** Name */
             name: string;
+            /** Pan */
+            pan?: string | null;
             /** Payout Account */
             payout_account: string | null;
             /** Restaurant Id */
@@ -5542,14 +5608,24 @@ export interface components {
             city_path: string;
             /** Country */
             country: string;
+            /**
+             * Kind
+             * @default area
+             * @enum {string}
+             */
+            kind?: "area" | "street";
             /** Label */
             label: string;
             /** Lat */
             lat: number;
             /** Lng */
             lng: number;
+            /** Postal Code */
+            postal_code?: string | null;
             /** Served */
             served: boolean;
+            /** Street */
+            street?: string | null;
         };
         /** Article */
         Article: {
@@ -5947,6 +6023,11 @@ export interface components {
             slug: string;
             /** Tags */
             tags: string[];
+            /**
+             * Temporarily Unavailable
+             * @default false
+             */
+            temporarily_unavailable?: boolean;
         };
         /** CartItem */
         CartItem: {
@@ -8038,7 +8119,7 @@ export interface components {
             /** Is Available */
             is_available: boolean;
             /** Is Veg */
-            is_veg: boolean;
+            is_veg?: boolean | null;
             /** Is Vegan */
             is_vegan: boolean;
             /** Name */
@@ -9109,6 +9190,14 @@ export interface components {
             /** Total Platform Revenue */
             total_platform_revenue: number;
         };
+        /** PanIn */
+        PanIn: {
+            /**
+             * Pan
+             * @description India's 10-character PAN, e.g. AABCU9603R
+             */
+            pan: string;
+        };
         /** PasswordResetRequest */
         PasswordResetRequest: {
             /** New Password */
@@ -9467,6 +9556,11 @@ export interface components {
             region: string;
             /** Restaurants */
             restaurants: number;
+            /**
+             * Rider Offline After Minutes
+             * @default 5
+             */
+            rider_offline_after_minutes?: number;
             /** Slug */
             slug: string;
         };
@@ -13650,6 +13744,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    week_so_far_api_v1_finance_week_so_far_get: {
+        parameters: {
+            query: {
+                country: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -19308,6 +19435,41 @@ export interface operations {
             };
         };
     };
+    set_pan_api_v1_restaurants__restaurant_id__pan_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     pause_api_v1_restaurants__restaurant_id__pause_put: {
         parameters: {
             query?: never;
@@ -19530,6 +19692,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    week_so_far_api_v1_restaurants__restaurant_id__week_so_far_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

@@ -9,6 +9,7 @@ export interface ApplicationFields {
   fssai_expires_on: string | null;
   fssai_document_key: string | null;
   gstin: string | null;
+  pan?: string | null; // R49
   payout_account: string | null;
 }
 
@@ -39,6 +40,7 @@ export function marketDocs(settings: Record<string, unknown> | null | undefined)
 const LICENCE = "fssai";
 const TAX = "gstin";
 const BANK = "bank";
+const PAN = "pan"; // R49: India's PAN (TDS under section 194-O), asked with the GSTIN
 
 function licence(a: ApplicationFields): string | null {
   if (!a.fssai_number) return null;
@@ -62,17 +64,19 @@ export function applicationDocs(a: ApplicationFields, settings: Record<string, u
     if (d.key === LICENCE) return { ...d, value: licence(a), fileKey: a.fssai_document_key };
     if (d.key === TAX) return { ...d, value: a.gstin, fileKey: null };
     if (d.key === BANK) return { ...d, value: payout(a), fileKey: null };
+    if (d.key === PAN) return { ...d, value: a.pan ?? null, fileKey: null };
     return { ...d, value: null, fileKey: null };
   });
   if (!keys.has(LICENCE) && (a.fssai_number || a.fssai_document_key)) {
     rows.push({ key: LICENCE, label: "Food licence", value: licence(a), fileKey: a.fssai_document_key });
   }
   if (!keys.has(TAX) && a.gstin) rows.push({ key: TAX, label: "Tax registration", value: a.gstin, fileKey: null });
+  if (!keys.has(PAN) && a.pan) rows.push({ key: PAN, label: "PAN", value: a.pan, fileKey: null });
   if (!keys.has(BANK)) rows.push({ key: BANK, label: "Payout account", value: payout(a), fileKey: null });
   return rows;
 }
 
 /** Whether the application collects this document (so "not given" is the kitchen's gap, not ours). */
 export function collected(key: string): boolean {
-  return key === LICENCE || key === TAX || key === BANK;
+  return key === LICENCE || key === TAX || key === BANK || key === PAN;
 }

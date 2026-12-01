@@ -272,6 +272,8 @@ async def update_location(rider: str, lat: float, lng: float, extra: dict | None
     r = await get_redis()
     fix = {"driver_id": rider, "lat": lat, "lng": lng, "timestamp": datetime.now(UTC).isoformat(), **(extra or {})}
     await r.set(loc_key(rider), json.dumps(fix), ex=_s().DRIVER_LOCATION_TTL)
+    # R49: when (and where) the last fix came, kept longer than the fix itself (silent riders go offline)
+    await r.set(fix_at_key(rider), json.dumps({"at": _now(), "lat": lat, "lng": lng}), ex=DAY)
     if await r.sismember(ONLINE, rider):
         await r.geoadd(GEO, (lng, lat, rider))
     state = await r.hgetall(state_key(rider))
@@ -321,6 +323,79 @@ async def almost_there(order: str, info: dict | None, at: tuple[float, float], e
 
     await notify.publish_event(ALMOST_THERE_EVENT, payload)
     return True
+
+
+# ── R49 (the R48 rehearsal's S25): a rider with no location for a while goes offline ─────────────────
+
+SILENT_DEFAULT_MINUTES = 5
+SILENT_SWEEP_SECONDS = 30
+SET_OFFLINE_EVENT = "rider.set_offline"
+_silent_cities: tuple[float, list[tuple[float, float, int]]] = (0.0, [])
+_last_silent_sweep = 0.0
+
+
+def fix_at_key(rider: str) -> str:
+    return f"rider:{rider}:fix_at"
+
+
+async def silent_limits(now: float | None = None) -> list[tuple[float, float, int]]:
+    """Each city's centre and its rider_offline_after_minutes (core_api public GET /markets/cities), kept 5 minutes."""
+    global _silent_cities
+    now = now or _now()
+    if _silent_cities[1] and now - _silent_cities[0] < 300:
+        return _silent_cities[1]
+    try:
+        cities = await core_api.cities()
+    except Exception as e:  # noqa: BLE001 - the default holds until core_api answers
+        logger.warning("silent_limits_unavailable", error=str(e))
+        return _silent_cities[1]
+    _silent_cities = (now, [(float(c["lat"]), float(c["lng"]), int(c.get("rider_offline_after_minutes") or SILENT_DEFAULT_MINUTES))
+                            for c in cities if c.get("lat") is not None and c.get("lng") is not None])
+    return _silent_cities[1]
+
+
+def silent_minutes(at: tuple[float, float] | None, limits: list[tuple[float, float, int]]) -> int:
+    """The limit of the city nearest the rider's last fix (within 150 km), else the default."""
+    if not at or not limits:
+        return SILENT_DEFAULT_MINUTES
+    dist, minutes = min((haversine_km(at, (lat, lng)), m) for lat, lng, m in limits)
+    return minutes if dist <= 150 else SILENT_DEFAULT_MINUTES
+
+
+async def offline_silent(now: float | None = None) -> int:
+    """Online riders with no location fix for longer than their city's limit go offline (their open offer
+    goes to the next rider), and the worker pushes "You've been set offline". A rider on a delivery is left
+    alone. Returns how many were set offline."""
+    from shared import notify
+
+    now = now or _now()
+    r = await get_redis()
+    limits = await silent_limits(now)
+    done = 0
+    for rider in await r.smembers(ONLINE):
+        raw = await r.get(fix_at_key(rider))
+        try:
+            fix = json.loads(raw) if raw else {}
+            at, where = float(fix.get("at", 0)), (float(fix["lat"]), float(fix["lng"])) if "lat" in fix else None
+        except (ValueError, TypeError, KeyError):
+            at, where = 0.0, None
+        if not raw and await r.exists(loc_key(rider)):
+            continue  # a fix within the last minute from before fix_at existed (just deployed)
+        minutes = silent_minutes(where, limits)
+        if now - at <= minutes * 60:
+            continue
+        if await r.hget(state_key(rider), "status") == "busy":
+            continue  # mid-delivery: never dropped here
+        if not await r.set(f"rider:{rider}:silent_lock", "1", nx=True, ex=SILENT_SWEEP_SECONDS * 2):
+            continue  # another instance has it
+        try:
+            await go_offline(rider)
+        except ValueError:
+            continue
+        await notify.publish_event(SET_OFFLINE_EVENT, {"rider_id": rider, "minutes": minutes})
+        logger.info("rider_set_offline_silent", rider_id=rider, minutes=minutes, silent_seconds=round(now - at))
+        done += 1
+    return done
 
 
 async def last_fix(rider: str) -> dict | None:
@@ -800,6 +875,12 @@ async def tick(now: float | None = None) -> dict[str, int]:
             await offer_next(order)
             counts["retried"] += 1
     counts["late"] = await alert_late(now)
+    global _last_silent_sweep
+    if now - _last_silent_sweep >= SILENT_SWEEP_SECONDS:  # R49
+        _last_silent_sweep = now
+        silent = await offline_silent(now)
+        if silent:
+            counts["set_offline"] = silent
     return counts
 
 
@@ -827,7 +908,7 @@ KITCHEN_EVENTS = frozenset({"order.placed", "order.status_changed", "order.cance
 
 async def on_order_event(event: dict) -> None:
     kind = event.get("event_type", "")
-    if kind == ALMOST_THERE_EVENT:  # our own, for the worker (it reaches us on the shared stream)
+    if kind in (ALMOST_THERE_EVENT, SET_OFFLINE_EVENT):  # our own, for the worker (it reaches us on the shared stream)
         return
     p = event.get("payload", {})
     order = p.get("order_id")

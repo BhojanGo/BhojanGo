@@ -204,3 +204,17 @@ async def test_food_permit_reminder_goes_to_the_owner_in_their_language() -> Non
     assert en.title == "Renew your food permit" and "expires on 24 Dec 2026" in en.body and "BhojanGo Restaurant app" in en.body
     assert "24 Dec 2026" in m.render("permit_expiring", "es", restaurant="X", date="24 Dec 2026").body
     assert await plan({"event_type": "restaurant.permit_expiring", "payload": {"restaurant_id": REST}}, FakeDirectory()) == []  # type: ignore[arg-type]
+
+
+async def test_a_partner_set_offline_for_no_location_gets_a_push_in_their_language() -> None:  # R49 (S25)
+    from app.services import messages as m
+
+    rider = str(uuid.uuid4())
+    out = await plan({"event_type": "rider.set_offline", "payload": {"rider_id": rider, "minutes": 3}}, FakeDirectory())  # type: ignore[arg-type]
+    assert [(o.user_id, o.key, o.params, o.data) for o in out] == [(rider, "rider_set_offline", {"minutes": "3"}, {"screen": "drive"})]
+    assert POLICY["rider_set_offline"] == ("push",)
+    en = m.render("rider_set_offline", "en", minutes="5")
+    assert en.title == "You've been set offline" and "5 minutes" in en.body
+    for lang in ("hi", "te", "ta", "kn", "mr", "bn", "es"):
+        assert "3" in m.render("rider_set_offline", lang, minutes="3").body, lang
+    assert await plan({"event_type": "rider.set_offline", "payload": {}}, FakeDirectory()) == []  # type: ignore[arg-type]

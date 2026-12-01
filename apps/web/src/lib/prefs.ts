@@ -40,6 +40,9 @@ export interface Place {
   zone?: string | null;
   address_id?: string | null;
   served?: boolean;
+  // R49: a street picked in the address box (its house number when typed) and its postcode
+  street?: string | null;
+  postal_code?: string | null;
 }
 
 export function parsePlace(raw: string | undefined): Place | null {

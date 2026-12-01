@@ -21,7 +21,7 @@ type T = ReturnType<typeof useT>;
 type Step = { key: string; title: string; done: boolean; detail: string };
 type Application = {
   restaurant_id: string; name: string; done: number; total: number; current: string | null; status: string;
-  fssai_number: string | null; fssai_expires_on: string | null; fssai_document: boolean; gstin: string | null;
+  fssai_number: string | null; fssai_expires_on: string | null; fssai_document: boolean; gstin: string | null; pan?: string | null;
   /** R39: the US food permit (null where the country doesn't ask for one). */
   food_permit?: FoodPermit | null;
   payout_account: string | null; area: string | null; street?: string | null; zip?: string | null; country?: string | null;
@@ -855,7 +855,13 @@ const GSTIN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 function TaxBank({ app, gst, onSaved }: { app: Application; gst: boolean; onSaved: () => Promise<void> }) {
   const t = useT();
   const [gstin, setGstin] = useState(app.gstin ?? "");
+  // R49 (the R48 rehearsal's S20): a hint until the field is left; the error only for a GSTIN that's wrong then
+  const [left, setLeft] = useState(false);
   const tax = useSave(onSaved);
+  // R49: the PAN (TDS under section 194-O, off until the accountant confirms)
+  const [pan, setPan] = useState(app.pan ?? "");
+  const panOk = /^[A-Z]{5}\d{4}[A-Z]$/.test(pan);
+  const panSave = useSave(onSaved);
   const bank = useSave(onSaved);
   const id = useId();
   const ok = GSTIN.test(gstin);
@@ -877,12 +883,30 @@ function TaxBank({ app, gst, onSaved }: { app: Application; gst: boolean; onSave
         }}>
           <label htmlFor={`${id}-gstin`} className="text-label">{t("partner.apply.gstin")}</label>
           <div className="mt-1 flex flex-col gap-3 sm:flex-row">
-            <input id={`${id}-gstin`} value={gstin} maxLength={15} autoComplete="off" aria-invalid={gstin.length === 15 && !ok} aria-describedby={`${id}-gstin-hint`}
-              onChange={(e) => setGstin(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, ""))} className={`${bare} uppercase tabular-nums sm:max-w-[320px]`} />
+            <input id={`${id}-gstin`} value={gstin} maxLength={15} autoComplete="off" aria-invalid={left && gstin.length > 0 && !ok} aria-describedby={`${id}-gstin-hint`}
+              onBlur={() => setLeft(true)}
+              onChange={(e) => { setGstin(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, "")); setLeft(false); }} className={`${bare} uppercase tabular-nums sm:max-w-[320px]`} />
             <Button type="submit" loading={tax.busy} disabled={!ok}>{app.gstin ? t("partner.apply.update") : t("partner.apply.save_gstin")}</Button>
           </div>
-          <p id={`${id}-gstin-hint`} className="m-0 mt-1 text-small text-muted">{t("partner.apply.gstin_check")}</p>
+          {left && gstin.length > 0 && !ok
+            ? <p id={`${id}-gstin-hint`} role="alert" data-testid="gstin-error" className="m-0 mt-1 text-small text-chili">{t("partner.apply.gstin_check")}</p>
+            : <p id={`${id}-gstin-hint`} data-testid="gstin-hint" className="m-0 mt-1 text-small text-muted">{t("partner.apply.gstin_hint")}</p>}
           {tax.msg && <p role="alert" className="m-0 mt-2 text-label text-chili">{tax.msg}</p>}
+        </form>
+      )}
+      {gst && (
+        <form noValidate className="mt-4" data-testid="pan-form" onSubmit={(e) => {
+          e.preventDefault();
+          if (panOk) void panSave.run(async () => unwrap(await api.core.PUT("/api/v1/restaurants/{restaurant_id}/pan", { params: { path: { restaurant_id: app.restaurant_id } }, body: { pan } })));
+        }}>
+          <label htmlFor={`${id}-pan`} className="text-label">{t("partner.apply.pan")}</label>
+          <div className="mt-1 flex flex-col gap-3 sm:flex-row">
+            <input id={`${id}-pan`} value={pan} maxLength={10} autoComplete="off" aria-describedby={`${id}-pan-hint`}
+              onChange={(e) => setPan(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, ""))} className={`${bare} uppercase tabular-nums sm:max-w-[320px]`} />
+            <Button type="submit" loading={panSave.busy} disabled={!panOk}>{app.pan ? t("partner.apply.update") : t("partner.apply.save_pan")}</Button>
+          </div>
+          <p id={`${id}-pan-hint`} className="m-0 mt-1 text-small text-muted">{t("partner.apply.pan_hint")}</p>
+          {panSave.msg && <p role="alert" className="m-0 mt-2 text-label text-chili">{panSave.msg}</p>}
         </form>
       )}
       <div className="mt-6 rounded-card bg-white p-4">

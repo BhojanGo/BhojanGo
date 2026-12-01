@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { adminApi } from "@/lib/api";
+import { WHO_CAN } from "@/lib/markets";
 import { apiMessage } from "@/lib/ops";
 
 export interface Permit {
@@ -55,7 +56,7 @@ export function FoodPermits({ mayReview, openFile }: { mayReview: (p: Permit) =>
                     <button type="button" disabled={(why[p.restaurant_id] ?? "").trim().length < 3} onClick={() => void review(p, "reject")}
                       className="h-9 rounded-full border border-line-strong px-3 font-bold text-chili disabled:opacity-40">Turn down</button>
                   </div>
-                ) : null}</td>
+                ) : <span data-testid="who-approves" className="text-small text-muted">{WHO_CAN["partners.edit"]}</span>}</td>
               </tr>
             ))}
           </tbody>

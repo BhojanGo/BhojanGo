@@ -8,8 +8,9 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useFormat } from "./data";
-import { useLayout } from "./layout";
-import { Btn, color, Segmented, t } from "./ui";
+import { useKeyboardHeight, useLayout } from "./layout";
+import { servedCheck, type Weekly } from "./servedHours";
+import { Btn, color, Segmented, t, tone } from "./ui";
 
 export type ManageCategory = { id: string; name: string; description: string | null; sort_order: number; is_active: boolean;
   available_from: string | null; available_until: string | null };
@@ -74,10 +75,15 @@ function Sheet({ testID, title, onClose, children, footer, msg }: {
 }) {
   const { tr } = useTr();
   const { width, height, narrow } = useLayout();
+  // R49 (the R48 rehearsal's S6/S19): the keyboard covered the Categories sheet and the hours sheet's Save on a
+  // landscape tablet. With the keyboard up the sheet sits at the top, as tall as the space above it; the form
+  // scrolls and the footer (Save) stays in sight.
+  const kb = useKeyboardHeight();
   return (
     <Modal visible transparent animationType="fade" supportedOrientations={["landscape", "portrait"]} onRequestClose={onClose}>
-      <View style={s.scrim}>
-        <View testID={testID} style={[s.sheet, { width: Math.min(900, width - (narrow ? 16 : 32)), maxHeight: height - 32 }, narrow && { padding: 18 }]}>
+      <View style={[s.scrim, kb > 0 && { justifyContent: "flex-start", paddingTop: 8 }]}>
+        <View testID={testID} style={[s.sheet, { width: Math.min(900, width - (narrow ? 16 : 32)), maxHeight: kb > 0 ? height - kb - 16 : height - 32 },
+          (narrow || kb > 0) && { padding: 18 }]}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 12 }}>
             <Text accessibilityRole="header" style={[t.h1, { flex: 1 }]} numberOfLines={2}>{title}</Text>
             <Btn testID={`${testID}-close`} title={tr("common.cancel")} onPress={onClose} />
@@ -134,8 +140,10 @@ export type WeeklyHours = { weekday: number; opens: string; closes: string }[];
 
 /** The week's opening hours: each day closed or open, one time range or two (lunch and dinner); "Same as Monday"
  * copies Monday to every day. Saved with PUT /hours (the whole week at once). */
-export function HoursSheet({ rid, weekly, day, onClose, onSaved }: {
+export function HoursSheet({ rid, weekly, day, onClose, onSaved, served = [] }: {
   rid: string; weekly: WeeklyHours; day: (d: number) => string; onClose: () => void; onSaved: () => Promise<void>;
+  /** R49: the dishes and categories with their own serving hours, checked against the hours being edited. */
+  served?: { name: string; from: string | null; until: string | null }[];
 }) {
   const { tr } = useTr();
   const { narrow } = useLayout();
@@ -176,6 +184,21 @@ export function HoursSheet({ rid, weekly, day, onClose, onSaved }: {
     <Sheet testID="hours-sheet" title={tr("partner.hours.title")} onClose={onClose} msg={msg}
       footer={<Btn testID="hours-save" title={tr("partner.hours.save")} kind="primary" height={56} busy={busy} onPress={() => void save()} />}>
       <Text style={t.muted}>{tr("partner.hours.note")}</Text>
+      {(() => {
+        // R49 (the R48 rehearsal's S18): dishes served while the restaurant would be closed, with these hours
+        const draft: Weekly = days.flatMap((ranges, d) => ranges.filter((x) => /^\d{2}:\d{2}$/.test(x.from) && /^\d{2}:\d{2}$/.test(x.until))
+          .map((x) => ({ weekday: d, opens: x.from, closes: x.until })));
+        const off = served.map((x) => ({ ...x, check: servedCheck(x.from, x.until, draft) })).filter((x) => x.check !== "ok");
+        return off.length ? (
+          <View testID="hours-served-warning" accessibilityRole="alert" style={{ gap: 4, padding: 12, borderRadius: 12, backgroundColor: tone.kesarSoft }}>
+            {off.map((x) => (
+              <Text key={x.name} style={[type.label, { color: tone.kesarInk }]}>
+                {tr(x.check === "never" ? "partner.hours.served_never" : "partner.hours.served_partly", { name: x.name, from: x.from ?? "", until: x.until ?? "" })}
+              </Text>
+            ))}
+          </View>
+        ) : null;
+      })()}
       <Btn testID="hours-copy" title={tr("partner.hours.copy")} disabled={!days[0]!.length} onPress={() => setDays(days.map(() => days[0]!.map((x) => ({ ...x }))))} />
       {days.map((ranges, d) => (
         <View key={d} testID={`hours-day-${d}`} style={{ flexDirection: narrow ? "column" : "row", alignItems: narrow ? "stretch" : "center", gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: color.line }}>
@@ -204,9 +227,11 @@ export function HoursSheet({ rid, weekly, day, onClose, onSaved }: {
 
 // ── the dish editor ──────────────────────────────────────────────────────────
 
-export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory }: {
+export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory, weekly = [] }: {
   data: Manage; dish: ManageItem | null; onClose: () => void; onSaved: () => Promise<void>;
   onPhoto: (d: ManageItem) => void; onHistory: (d: ManageItem) => void;
+  /** R49: the restaurant's opening hours (a warning when the dish is served while it's closed). */
+  weekly?: Weekly;
 }) {
   const { tr } = useTr();
   const { cash } = useFormat();
@@ -240,7 +265,7 @@ export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory }:
     const cat = data.categories.find((c) => c.id === categoryId);
     const body = {
       name: name.trim(), description: description.trim(), price: price.trim().replace(",", "."), category_id: categoryId ?? undefined,
-      is_veg: veg, spice_level: spice || null, is_available: onMenu,
+      ...(vegMarks ? { is_veg: veg } : {}), spice_level: spice || null, is_available: onMenu, // R49: no mark where unused
       available_from: timed === "set" ? from.trim() : null, available_until: timed === "set" ? until.trim() : null,
     };
     try {
@@ -354,6 +379,11 @@ export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory }:
             <Text style={t.body}>–</Text>
             <TextInput testID="dish-until" disableFullscreenUI accessibilityLabel={tr("partner.edit.until")} value={until} onChangeText={setUntil} maxLength={5} style={[s.input, num, { width: 110 }]} />
           </View>
+        ) : null}
+        {timed === "set" && /^\d{2}:\d{2}$/.test(from.trim()) && /^\d{2}:\d{2}$/.test(until.trim()) && servedCheck(from.trim(), until.trim(), weekly) !== "ok" ? (
+          <Text testID="dish-served-warning" accessibilityRole="alert" style={[type.label, { color: tone.kesarInk }]}>
+            {tr(servedCheck(from.trim(), until.trim(), weekly) === "never" ? "partner.edit.served_never" : "partner.edit.served_partly")}
+          </Text>
         ) : null}
         <Text style={t.muted}>{tr("partner.edit.schedule_note")}</Text>
       </Field>

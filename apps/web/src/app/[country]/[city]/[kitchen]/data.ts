@@ -18,6 +18,7 @@ export interface Availability {
   closes_at?: string | null;
   closed_for_now?: boolean; // R17: paused by an admin
   not_taking_orders?: boolean; // R27: open by its hours, but its tablet isn't connected
+  temporarily_unavailable?: boolean; // R49: of those, a tablet that answers but can't fetch its orders
   back_at?: string | null;
   /** R27: why it's closed (closed, closed_today, outside_delivery_hours, paused, ...); next_open_at is then
    *  when orders can next come in (the kitchen's hours and the city's delivery hours both). */

@@ -163,6 +163,8 @@ async def list_restaurant_orders(
         from shared import kitchen_live
 
         await kitchen_live.beat(restaurant_id, "poll")
+        # R49: and a good orders fetch (a tablet whose socket answers but whose fetches fail is "stuck")
+        await kitchen_live.fetched(restaurant_id)
     # R22: every kitchen tablet asks for this every 4 s, and it is up to 100 whole orders. The JSON
     # is kept in each process until the kitchen's orders change, or a name on them, or a market
     # (database cache versions: shared/cache_versions.py). Who may see it is checked above, each time.
@@ -235,13 +237,27 @@ async def _load_people(db: AsyncSession, orders) -> list:  # type: ignore[no-unt
     return list((await db.execute(select(User).where(User.id.in_(ids)))).scalars()) if ids else []
 
 
+PLACEHOLDER_NAMES = frozenset({"bhojango customer", "customer"})  # sign-ups without a name get the first
+
+
+def customer_for_people(cust) -> dict:  # type: ignore[no-untyped-def]
+    """R49 (the R48 rehearsal's S8): the customer as a kitchen or partner sees them: their real name's parts, or
+    none and the phone's last 4 digits ("Customer ···1234"; a phone sign-up has no name: the card said
+    "BhojanGo")."""
+    full = ((cust.full_name if cust else "") or "").strip()
+    parts = [] if full.lower() in PLACEHOLDER_NAMES else full.split()
+    digits = "".join(c for c in ((cust.phone if cust else "") or "") if c.isdigit())
+    return {"parts": parts, "phone_last4": digits[-4:] if len(digits) >= 4 else None}
+
+
 async def _as_kitchen_sees_it(db: AsyncSession, order) -> OrderResponse:  # type: ignore[no-untyped-def]
     """The customer's first name ("#A9F3 · Priya") and the rider's, for the tablet (P19)."""
     from core_api.modules.identity.models.user import User
 
     out = OrderResponse.model_validate(order)
     cust = await db.get(User, order.customer_id)
-    out.customer = {"name": (cust.full_name or "").split(" ")[0] if cust else "Customer"}
+    c = customer_for_people(cust)
+    out.customer = {"name": c["parts"][0] if c["parts"] else None, "phone_last4": c["phone_last4"]}
     if order.driver_id:
         rider = await db.get(User, order.driver_id)
         if rider is not None:
@@ -257,8 +273,10 @@ async def _as_rider_sees_it(db: AsyncSession, order, out: OrderResponse) -> Orde
     from core_api.modules.orders.api.v1.internal import drop_area
 
     cust = await db.get(User, order.customer_id)
-    parts = (cust.full_name if cust else "").split()
-    out.customer = {"name": f"{parts[0]} {parts[-1][0]}." if len(parts) > 1 else (parts[0] if parts else "Customer")}
+    c = customer_for_people(cust)
+    parts = c["parts"]
+    out.customer = {"name": f"{parts[0]} {parts[-1][0]}." if len(parts) > 1 else (parts[0] if parts else None),
+                    "phone_last4": c["phone_last4"]}
     if order.status not in ("picked_up", "delivered"):
         out.delivery_address = {"area": drop_area(order.delivery_address), "city": order.delivery_address.get("city")}
     return out

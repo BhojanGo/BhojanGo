@@ -5,7 +5,7 @@ they never read these tables.
 """
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -47,7 +47,8 @@ class Availability:
     no_tablet: bool = False
     # R27: why it's closed, for apps to word in their language: inactive, closed_for_now, unavailable,
     # paused (by the kitchen), closed (its own hours), closed_today (a day closed, with its note),
-    # outside_delivery_hours (open, but the city isn't delivering), not_taking_orders (no live tablet). None while open.
+    # outside_delivery_hours (open, but the city isn't delivering), not_taking_orders (no live tablet), tablet_not_fetching (R49: a
+    # tablet that answers but can't fetch its orders). None while open.
     reason_code: str | None = None
     closed_note: str | None = None  # the kitchen's note on a day it's closed ("Staff holiday")
     delivery_hours: dict | None = None  # the city's delivery window {"open": "08:00", "close": "23:00"}, local
@@ -174,8 +175,12 @@ async def availability(db: AsyncSession, restaurant_id: uuid.UUID, now: datetime
         reason = None
     # A tablet heartbeat says whether the kitchen is there now; a question about another time (the demo
     # seed pricing months of past orders at the time they happened) has no tablet to ask.
-    no_tablet = reason is None and is_present(now) and not await tablet_live(db, r, code)
-    if no_tablet:
+    tablet = await tablet_state(db, r, code) if reason is None and is_present(now) else "live"
+    no_tablet = tablet != "live"
+    if tablet == "stuck":
+        # R49: its tablet answers but can't fetch orders: paused until 2 good fetches (shared/kitchen_live.py)
+        reason, code_, nxt = TABLET_STUCK, "tablet_not_fetching", None
+    elif no_tablet:
         # R27: open by its hours, but its tablet isn't live: after the hours (a closed kitchen says when it
         # opens), before "open". No time known for when the tablet comes back.
         reason, code_, nxt = NO_TABLET, "not_taking_orders", None
@@ -194,7 +199,32 @@ async def availability(db: AsyncSession, restaurant_id: uuid.UUID, now: datetime
     )
 
 
+async def orderable_span(db: AsyncSession, r: Restaurant, start: datetime, end: datetime) -> tuple[datetime, datetime] | None:
+    """R49 (the R48 rehearsal's S7): the part of [start, end] when customers could have ordered from this kitchen
+    had its tablet been there: live (approved: after live_since; not switched off) and inside its opening hours and
+    the city's delivery hours. None when there was no such minute (a gap before go-live, overnight, while closed)."""
+    if r.status != "active" or not r.is_active:
+        return None
+    _code, tz, service_hours, _fssai = await restaurant_market(db, r)
+    weekly, overrides = await _hours(db, r.id)
+    hours_known = bool(weekly or overrides)
+    step = timedelta(minutes=1)
+    first = last = None
+    t = start
+    while t <= end:  # a gap is at most 12 h: 720 looks
+        local = t.astimezone(tz)
+        if ((r.live_since is None or t >= r.live_since) and (not hours_known or H.is_open(local, weekly, overrides))
+                and H.within_service_hours(local, service_hours)):
+            first = first or t
+            last = t
+        t += step
+    if first is None or last is None:
+        return None
+    return first, min(last + step, end)
+
+
 NO_TABLET = "Not taking orders right now"
+TABLET_STUCK = "Restaurant temporarily unavailable"
 PRESENT_SECONDS = 30  # "now" for the tablet check: a quote's own clock is a few ms behind the wall clock
 
 
@@ -204,19 +234,27 @@ def is_present(now: datetime | None) -> bool:
     return now is None or abs((now - datetime.now(UTC)).total_seconds()) <= PRESENT_SECONDS
 
 
-async def tablet_live(db: AsyncSession, r: Restaurant, city_code: str | None) -> bool:
-    """R27: may this kitchen take orders as far as its tablet goes? Yes where no tablet is required
+async def tablet_state(db: AsyncSession, r: Restaurant, city_code: str | None) -> str:
+    """R27: may this kitchen take orders as far as its tablet goes? "live" where no tablet is required
     (make dev, CI: shared/kitchen_live.required), in a review-only city (the app store reviewers'
-    kitchens, played by the review simulator), or while its tablet is live."""
+    kitchens, played by the review simulator), or while its tablet is live; "stuck" (R49) when its tablet
+    answers but can't fetch its orders; else "silent"."""
     from shared import kitchen_live
 
     if not kitchen_live.required():
-        return True
-    if await kitchen_live.is_live(r.id):
-        return True
+        return "live"
+    t = await kitchen_live.status(r.id)
+    if t.live:
+        return "live"
     from core_api.modules.markets.service import review
 
-    return review.is_review_only(await review.city_settings(db, city_code))
+    if review.is_review_only(await review.city_settings(db, city_code)):
+        return "live"
+    return "stuck" if t.stuck else "silent"
+
+
+async def tablet_live(db: AsyncSession, r: Restaurant, city_code: str | None) -> bool:
+    return await tablet_state(db, r, city_code) == "live"
 
 
 async def tablet_offline(db: AsyncSession, restaurant_id: uuid.UUID) -> str | None:
@@ -226,7 +264,10 @@ async def tablet_offline(db: AsyncSession, restaurant_id: uuid.UUID) -> str | No
     if r is None:
         return None
     code = (await restaurant_market(db, r))[0]
-    return None if await tablet_live(db, r, code) else f"{r.name} isn't taking orders right now"
+    state = await tablet_state(db, r, code)
+    if state == "stuck":
+        return f"{r.name} is temporarily unavailable"  # R49
+    return None if state == "live" else f"{r.name} isn't taking orders right now"
 
 
 # ── option groups ─────────────────────────────────────────────────────────────

@@ -18,9 +18,10 @@ import { Suspense, useState } from "react";
 
 import { ConsoleShell, parseScope } from "@/components/console/ConsoleShell";
 import { Disputes } from "@/components/finance/Disputes";
+import { WeekSoFar } from "@/components/finance/WeekSoFar";
 import { type PayeeKind, SetupLinkButton, SetupPill, type SetupState } from "@/components/finance/PayoutSetup";
 import { adminApi } from "@/lib/api";
-import { can, useAdminMe, useMarkets } from "@/lib/markets";
+import { can, useAdminMe, useMarkets, WHO_CAN } from "@/lib/markets";
 import { apiMessage, money, useScope } from "@/lib/ops";
 import { count } from "@/lib/count";
 import { weekLabel } from "@/lib/weeks";
@@ -173,6 +174,7 @@ function FinancePage() {
           <p className="mt-2 rounded-xl bg-kesar-tint px-3 py-2 text-small text-kesar-ink">Money stays in each country&apos;s currency, so Finance shows one country at a time. Pick a country above to see another.</p>
         ) : null}
       </div>
+      {target && can(me, "finance.view", target) ? <WeekSoFar country={target} /> : null}
       <section className="space-y-3 rounded-2xl bg-white p-6" aria-label="Payout runs">
         <div className="flex flex-wrap items-end gap-3">
           <h2 className="m-0 flex-1 text-h3">Payout runs</h2>
@@ -210,7 +212,7 @@ function FinancePage() {
                   <button type="button" aria-pressed={selected === r.id} onClick={() => setOpen(r.id)} className="h-8 rounded-full border border-line-strong px-3 text-label">{selected === r.id ? "Selected" : "Select"}</button>
                   {r.status === "draft" && can(me, "payouts.approve", r.country) && r.created_by !== me?.user_id ? (
                     <button type="button" onClick={() => void act(() => adminApi.post(`/user/finance/payout-runs/${r.id}/approve`), "Approved and paid.")} className="h-8 rounded-full bg-peacock px-3 text-label text-white">Approve and pay</button>
-                  ) : null}
+                  ) : r.status === "draft" ? <span data-testid="who-approves" className="block text-small text-muted">{WHO_CAN["payouts.approve"]}</span> : null}
                   {r.status === "partially_paid" && can(me, "payouts.approve", r.country) ? (
                     <button type="button" onClick={() => void act(() => adminApi.post(`/user/finance/payout-runs/${r.id}/retry`), "Retried.")} className="h-8 rounded-full border border-line-strong px-3 text-label">Retry unpaid</button>
                   ) : null}

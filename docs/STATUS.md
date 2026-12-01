@@ -899,6 +899,27 @@ No migration.
 - **Full fresh run:** 584 rows (98 pages and screens, 343 functions, US and India). 580 PASS. 4 FAIL rows, all one flow (the delivery app's offline sign-in): Maestro lost the emulator connection when core-api was stopped; it passed on a rerun. 7 flaky rows (the same error on the first try). One leftover dish from the new before-live flow (clean-up fixed, rerun clean). 3 h 46 min. Stripe 13/13 ($39.31 charged, $15.37 refunded, matching Stripe). Notes:
   `qa-artifacts/r48/notes.md`.
 
+## Safety gaps and the rehearsal's fixes (round 49, 2026-12-01)
+
+Migration `0056_r49_live_since_pan` (two nullable columns on `restaurants`).
+
+- **A tablet that answers but can't fetch orders** (the R48 rehearsal's B9, server side): no good orders fetch for
+  60 s while the restaurant is live and open: paused for customers ("Restaurant temporarily unavailable"), an
+  Operations alert for city ops, resumed after 2 good fetches (`shared/kitchen_live.py`, `catalog/service/tablet_sweep.py`).
+- **Silent delivery partners** (S25): no location for the city's `rider_offline_after_minutes` (default 5, Markets):
+  offline, the open offer moves on, a push "You've been set offline"; never mid-delivery.
+- **The rehearsal's smaller fixes** (S2-S20): street search in the address box (OpenStreetMap's free search within its
+  policy; fake in dev and CI), veg marks only in India (no `is_veg` in the US), the example bill at today's prices,
+  tablet sheets above the keyboard, offline gaps only while live and open, "Customer ···1234", partner wording (no SMS
+  promise, no flat number, no hourly rate under 10 minutes), who approves in admin, a Food permit switch per country
+  and state, pickup wording, a warning for dishes served while closed, the GSTIN hint.
+- **Week so far · not final** in admin Finance and on the tablet, from the payout run's own code.
+- **India, prepared and off**: the PAN in the application; the TDS 194-O rule (0% until the accountant confirms) with a
+  higher rate for a restaurant without a PAN.
+- Found by the functional run and fixed: a view-only admin couldn't open an application; a deleted owner's
+  unfinished application stayed in the admins' queue.
+- Report: `qa-artifacts/r49/notes.md`.
+
 ## What's left before the pilot
 
 In order. Items 1–4 are Srini's; the rest follow from them.

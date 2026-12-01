@@ -256,7 +256,7 @@ class QuoteService:
         if not avail.open_now:
             # R27: closed by its hours, the city's delivery hours, or paused: the bag says why and when it opens.
             # Open by its hours but its tablet isn't live: KITCHEN_OFFLINE ("Not taking orders right now").
-            offline = avail.reason_code == "not_taking_orders"
+            offline = avail.reason_code in ("not_taking_orders", "tablet_not_fetching")  # R49: a stuck tablet too
             raise QuoteError(f"{rest.name}: {avail.reason}", code="KITCHEN_OFFLINE" if offline else "KITCHEN_CLOSED", details={
                 "reason_code": avail.reason_code, "closed_note": avail.closed_note,
                 "opens_at": avail.next_open_at.isoformat() if avail.next_open_at else None,

@@ -6,7 +6,7 @@ import { api, space, type, useI18n } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
-import { closedWords, orderingBlock, type Availability } from "../lib/ordering";
+import { closedWords, notTakingKey, orderingBlock, type Availability } from "../lib/ordering";
 import { useWhere } from "../lib/where";
 
 export interface Pause { id: string; scope: string; area: string; note?: string | null }
@@ -41,8 +41,8 @@ export function useKitchenBlock(r: { is_open?: boolean | null; closed_for_now?: 
   // Closed by its hours first ("Closed · opens 6:30 am"), then open by its hours but no live tablet.
   const closed = closedWords(avail, opens, t);
   if (closed) return closed;
-  const offline = avail ? avail.reason_code === "not_taking_orders" || !!avail.not_taking_orders : notTaking;
-  return offline ? t("kitchen.not_taking_orders") : null;
+  const offline = avail ? notTakingKey(avail) : notTaking ? "kitchen.not_taking_orders" : null;
+  return offline ? t(offline) : null;
 }
 
 export function PauseBanner() {

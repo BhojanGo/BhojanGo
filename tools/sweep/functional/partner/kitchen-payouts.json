@@ -27,6 +27,19 @@
    "maestro": "r42-payouts"
   },
   {
+   "id": "week-so-far",
+   "kind": "number",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open Payouts",
+   "expected": "'Week so far' marked 'Not final', the amount GET /restaurants/{id}/week-so-far gives",
+   "verify": "UI vs GET /restaurants/{id}/week-so-far (scripts/r49_tablet.js)",
+   "run": "maestro: apps/partner/.maestro/r49-tablet-{user}.yaml",
+   "maestro": "r49-tablet-{user}"
+  },
+  {
    "id": "set-up",
    "kind": "button",
    "users": [

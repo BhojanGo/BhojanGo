@@ -104,7 +104,9 @@ export default function Delivery() {
   const picked = order.status === "picked_up";
   const items = (order.items ?? []) as { name?: string; quantity?: number }[];
   const addr = (order.delivery_address ?? {}) as Record<string, string | undefined>;
-  const name = (order.customer as { name?: string } | null)?.name ?? t("rider.delivery.customer");
+  // R49: the customer's name, or "Customer ···1234" (a phone sign-up has no name)
+  const who = order.customer as { name?: string | null; phone_last4?: string | null } | null;
+  const name = who?.name || (who?.phone_last4 ? `${t("rider.delivery.customer")} ···${who.phone_last4}` : t("rider.delivery.customer"));
   const position = batch.length > 1 && batch.includes(order.id) ? t("rider.delivery.order_n", { n: batch.indexOf(order.id) + 1, total: batch.length }) : null;
 
   if (order.status === "delivered" || order.status === "cancelled") {

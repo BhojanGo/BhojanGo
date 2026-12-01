@@ -367,6 +367,24 @@ function GstBank({ app: a, onSaved }: { app: Application; onSaved: () => Promise
   const kitchen = useKitchen((s) => s.kitchen)!;
   const { t: tr } = useI18n();
   const [gstin, setGstin] = useState(a.gstin ?? "");
+  // R49 (the R48 rehearsal's S20): a hint until the field is left; the error only for a GSTIN that's wrong then
+  const [gstLeft, setGstLeft] = useState(false);
+  const gstOk = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin);
+  // R49: the PAN (TDS under section 194-O, off until the accountant confirms)
+  const [pan, setPan] = useState(a.pan ?? "");
+  const panOk = /^[A-Z]{5}\d{4}[A-Z]$/.test(pan);
+  async function savePan() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      unwrap(await api.core.PUT("/api/v1/restaurants/{restaurant_id}/pan", { params: { path: { restaurant_id: kitchen.id } }, body: { pan } }));
+      await onSaved();
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : loadErrorText(e, tr).reason);
+    } finally {
+      setBusy(false);
+    }
+  }
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   async function saveGst() {
@@ -397,10 +415,20 @@ function GstBank({ app: a, onSaved }: { app: Application; onSaved: () => Promise
       <Text style={t.body}>{tr("partner.apply.gst_sub")}</Text>
       <Text style={t.label}>{tr("partner.apply.gstin")}</Text>
       <View style={{ flexDirection: "row", gap: 12 }}>
-        <TextInput disableFullscreenUI testID="gstin" accessibilityLabel={tr("partner.apply.gstin")} value={gstin} onChangeText={(v) => setGstin(v.toUpperCase())} autoCapitalize="characters" maxLength={15}
+        <TextInput disableFullscreenUI testID="gstin" accessibilityLabel={tr("partner.apply.gstin")} value={gstin} onChangeText={(v) => { setGstin(v.toUpperCase()); setGstLeft(false); }} onBlur={() => setGstLeft(true)} autoCapitalize="characters" maxLength={15}
           placeholder="36AABCU9603R1ZM" placeholderTextColor={color.muted} style={[field.bodyLg, s.input, { flex: 1 }]} />
         <Btn title={a.gstin ? tr("partner.apply.update") : tr("partner.apply.save_gstin")} height={56} busy={busy} disabled={gstin.length !== 15} onPress={saveGst} />
       </View>
+      {gstLeft && gstin.length > 0 && !gstOk
+        ? <Text testID="gstin-error" accessibilityRole="alert" style={[type.label, { color: color.chili }]}>{tr("partner.apply.gstin_check")}</Text>
+        : <Text testID="gstin-hint" style={t.muted}>{tr("partner.apply.gstin_hint")}</Text>}
+      <Text style={t.label}>{tr("partner.apply.pan")}</Text>
+      <View style={{ flexDirection: "row", gap: 12 }}>
+        <TextInput disableFullscreenUI testID="pan" accessibilityLabel={tr("partner.apply.pan")} value={pan} onChangeText={(v) => setPan(v.toUpperCase())} autoCapitalize="characters" maxLength={10}
+          placeholder="AABCU9603R" placeholderTextColor={color.muted} style={[field.bodyLg, s.input, { flex: 1 }]} />
+        <Btn testID="pan-save" title={a.pan ? tr("partner.apply.update") : tr("partner.apply.save_pan")} height={56} busy={busy} disabled={!panOk} onPress={savePan} />
+      </View>
+      <Text style={t.muted}>{tr("partner.apply.pan_hint")}</Text>
       <Text style={t.label}>{tr("partner.apply.bank")}</Text>
       <View style={s.file}>
         <View style={{ flex: 1 }}>
