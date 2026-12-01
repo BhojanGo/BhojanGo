@@ -31,6 +31,7 @@ type Application = {
 const bare = "block h-12 w-full rounded-card border-[1.5px] border-line-strong bg-white px-3 text-body font-normal text-kohl outline-none focus:border-peacock aria-[invalid=true]:border-chili";
 const field = `mt-1 ${bare}`;
 const card = "rounded-[24px] border border-line bg-white p-5 shadow-[0_1px_2px_rgba(17,20,24,0.04)] md:p-8";
+const SENT_KEY = "bhojango.partner.code_sent_to"; // R48: sessionStorage, the email a sign-up code went to
 
 /** The hero's action: start (or, for a kitchen partner, continue) the application, lower on this page. */
 export function HeroAction() {
@@ -120,7 +121,21 @@ function SignUpForm({ terms, visitorCity, onCreated }: { terms: Terms; visitorCi
   const [problem, setProblem] = useState<string | null>(null);
   const [show, setShow] = useState(false);
   // Round 8 (D5): the account is made once the emailed code is entered (sentTo: that email).
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  // R48 (launch rehearsal): the email is remembered for this browser tab, so leaving to read the email (or a
+  // reload) comes back to the code, not to an empty form. The code alone finishes it: the API holds the rest.
+  const [sentTo, setSentToState] = useState<string | null>(null);
+  const setSentTo = (email: string | null) => {
+    setSentToState(email);
+    try {
+      if (email) sessionStorage.setItem(SENT_KEY, email); else sessionStorage.removeItem(SENT_KEY);
+    } catch { /* storage off: the form still works, it just isn't remembered */ }
+  };
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(SENT_KEY);
+      if (saved) setSentToState(saved); // eslint-disable-line react-hooks/set-state-in-effect -- read once from this tab after hydration
+    } catch { /* storage off */ }
+  }, []);
   const [code, setCode] = useState("");
   const summary = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -188,6 +203,7 @@ function SignUpForm({ terms, visitorCity, onCreated }: { terms: Terms; visitorCi
       const r = unwrap(await api.core.POST("/api/v1/auth/email/verify", { body: { email: sentTo, code } })) as {
         access_token: string; refresh_token: string;
       };
+      setSentTo(null);
       onCreated(sentTo);
       await adopt(r);
     } catch (err) {
@@ -232,7 +248,7 @@ function SignUpForm({ terms, visitorCity, onCreated }: { terms: Terms; visitorCi
           </div>
           <div className="mt-6 flex flex-wrap items-center gap-4">
             <Button type="submit" size="lg" loading={busy} disabled={code.length !== 6} data-testid="partner-verify">{t("kitchen_join.code_submit")}</Button>
-            <button type="button" onClick={() => void resend()} disabled={busy} className="min-h-[44px] font-semibold text-peacock">{t("kitchen_join.code_resend")}</button>
+            <button type="button" onClick={() => (f.email.trim() ? void resend() : setSentTo(null))} disabled={busy} className="min-h-[44px] font-semibold text-peacock">{t("kitchen_join.code_resend")}</button>
             <button type="button" onClick={() => { setSentTo(null); setProblem(null); }} className="min-h-[44px] font-semibold text-peacock">{t("kitchen_join.code_back")}</button>
           </div>
         </form>

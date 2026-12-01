@@ -1,6 +1,6 @@
 // CustomerCheckout.html: your bag, the tip, the fair bill (from a quote), pay.
 import {
-  api, ApiError, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, LoadError, num, quoteRefusal, type QuoteRefusal, radius, SafeAreaView, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n,
+  api, ApiError, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, SafeAreaView, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -99,6 +99,16 @@ export default function Bag() {
     };
   }, [bag.restaurantId]);
   const pickup = how === "pickup" && !!rest?.pickup && rest.id === bag.restaurantId;
+  // R48 (launch rehearsal): a place picked from the list (not GPS, not a saved address) has no street, and a US one
+  // no ZIP: the order went out with an empty street, and a US quote couldn't calculate tax (no Pay). Asked here.
+  const [street2, setStreet2] = useState("");
+  const [zip2, setZip2] = useState("");
+  const loose = !pickup && !!point && !point.addressId && !point.browse; // a browsing city sends them to set an address
+  const needStreet = loose && !point!.street;
+  // a US sales tax market (Markets: tax_regime) prices tax by ZIP (Stripe Tax)
+  const needZip = loose && country?.tax_regime === "us_sales_tax" && !point!.zip;
+  const zip = point?.zip || (/^\d{5}(-\d{4})?$/.test(zip2.trim()) ? zip2.trim() : "");
+  const addrMissing = (needStreet && !street2.trim()) || (needZip && !zip);
 
   // Re-price whenever the bag or the tip changes; the quote is what gets charged.
   const lines = bag.lines;
@@ -112,7 +122,7 @@ export default function Bag() {
           ? { restaurant_id: bag.restaurantId, items: cartItems(lines), tip: 0, fulfillment: "pickup" }
           : {
             restaurant_id: bag.restaurantId, items: cartItems(lines), tip: bag.tip,
-            deliver_to: point!.addressId ? { address_id: point!.addressId } : { lat: point!.lat, lng: point!.lng },
+            deliver_to: point!.addressId ? { address_id: point!.addressId } : { lat: point!.lat, lng: point!.lng, ...(zip ? { postal_code: zip } : {}) },
           },
       })
       .then((r) => {
@@ -150,7 +160,7 @@ export default function Bag() {
     return () => {
       live = false;
     };
-  }, [bag.restaurantId, lines, bag.tip, point, attempt, avail?.open_now, pickup]); // re-priced when the kitchen opens (R27)
+  }, [bag.restaurantId, lines, bag.tip, point, attempt, avail?.open_now, pickup, zip]); // re-priced when the kitchen opens (R27)
 
   // R28: when the price hold runs out (the bag sat idle, or the app was in the background), price it
   // again, silently; Pay waits for the new quote. It said nothing and Pay stayed off.
@@ -205,7 +215,7 @@ export default function Bag() {
       params: { header: { "X-Idempotency-Key": quote!.quote_id } },
       body: {
         restaurant_id: bag.restaurantId!, items: cartItems(lines), payment_method: method, quote_token: quote!.token,
-        ...(pickup ? {} : { delivery_address: { street: point!.street, city: point!.city, state: point!.state, zip: point!.zip || "000000", country: point!.country || country?.code || "" } }),
+        ...(pickup ? {} : { delivery_address: { street: point!.street || street2.trim(), city: point!.city, state: point!.state, zip: zip || "000000", country: point!.country || country?.code || "" } }),
       },
     })) as { id: string };
     return order.id;
@@ -315,6 +325,11 @@ export default function Bag() {
             <Text style={[type.label, { flex: 1 }]} numberOfLines={1}>{point ? (point.label || t("app.home.current_location")) : ""}</Text>
           </View>
           )}
+          {needStreet ? <Input testID="bag-street" label={t("checkout.street")} value={street2} onChangeText={setStreet2} autoComplete="street-address" maxLength={200} /> : null}
+          {needZip ? (
+            <Input testID="bag-zip" label={t("checkout.zip")} value={zip2} keyboardType="number-pad" autoComplete="postal-code" maxLength={10}
+              onChangeText={(v) => setZip2(v.replace(/[^\d-]/g, ""))} error={zip2 && !zip ? t("checkout.zip_invalid") : undefined} />
+          ) : null}
           <View style={styles.rule} />
           {lines.map((l) => (
             <View key={l.key} style={styles.line}>
@@ -386,7 +401,7 @@ export default function Bag() {
             size="lg"
             block
             loading={paying}
-            disabled={!!blocked || !quote || short > 0 || held === 0 || (!free && mode !== "stripe" && mode !== "test" && mode !== "retry")}
+            disabled={!!blocked || !quote || addrMissing || short > 0 || held === 0 || (!free && mode !== "stripe" && mode !== "test" && mode !== "retry")}
             onPress={() => (free ? void placeFree() : mode === "stripe" ? void payStripe() : mode === "test" ? setSheet(true)
               : mode === "retry" ? (setProvider(null), setProviderAsk((n) => n + 1)) : undefined)}
           />

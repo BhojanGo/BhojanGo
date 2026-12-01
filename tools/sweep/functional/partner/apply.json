@@ -40,6 +40,18 @@
    "maestro": "r39-permit-in"
   },
   {
+   "id": "menu-before-live",
+   "kind": "form",
+   "users": [
+    "us"
+   ],
+   "action": "A new Boise restaurant: Menu and photos > Set up your menu; add a dish; Back to your application",
+   "expected": "The menu editor opens (Menu only, no Orders); the dish saves; the step says '1 of at least 5 dishes'",
+   "verify": "UI; API counts",
+   "run": "maestro: apps/partner/.maestro/r48-menu-before-live-us.yaml",
+   "maestro": "r48-menu-before-live-us"
+  },
+  {
    "id": "na-permission",
    "kind": "permission",
    "na": "a signed-up owner's own application"

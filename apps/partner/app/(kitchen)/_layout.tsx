@@ -28,7 +28,25 @@ export default function KitchenLayout() {
 
   if (status !== "signed-in") return <Redirect href="/sign-in" />;
   if (!kitchen) return <Redirect href="/" />;
-  if (kitchen.status !== "active") return <Redirect href="/apply" />;
+  // R48 (launch rehearsal): before it's live, a restaurant sets up its own menu here (Menu only; the
+  // application's menu step opens it). Everything else waits for approval.
+  if (kitchen.status !== "active" && !path.startsWith("/menu")) return <Redirect href="/apply" />;
+  if (kitchen.status !== "active") {
+    return (
+      <View style={[s.screen, { flexDirection: "column" }]}>
+        <SafeAreaView edges={["left", "top", "right"]} style={s.applying}>
+          <Pressable testID="menu-back-to-application" accessibilityRole="button" accessibilityLabel={t("partner.apply.back_to_application")}
+            onPress={() => router.replace("/apply")} style={s.back}>
+            <Text style={[type.label, { color: tone.white }]}>‹ {t("partner.apply.back_to_application")}</Text>
+          </Pressable>
+          <Text style={[type.caption, { color: tone.railText, flexShrink: 1 }]} numberOfLines={2}>{t("partner.apply.menu_before_live")}</Text>
+        </SafeAreaView>
+        <View style={{ flex: 1 }}>
+          <Slot />
+        </View>
+      </View>
+    );
+  }
 
   const item = (r: RailItem, extra?: object) => {
     const on = path.startsWith(r.href);
@@ -78,5 +96,7 @@ const s = StyleSheet.create({
   item: { width: 72, height: 64, borderRadius: 16, alignItems: "center", justifyContent: "center", gap: 4 },
   bar: { flexDirection: "row", backgroundColor: tone.rail, paddingHorizontal: 8, paddingTop: 6, paddingBottom: 6, gap: 4 },
   tab: { flex: 1, width: undefined, height: 56 },
+  applying: { flexDirection: "row", alignItems: "center", gap: 16, backgroundColor: tone.rail, paddingHorizontal: 16, paddingVertical: 8 },
+  back: { minHeight: 44, justifyContent: "center", paddingRight: 8 },
   dot: { position: "absolute", top: 8, right: 14, width: 10, height: 10, borderRadius: 5, backgroundColor: tone.chili },
 });

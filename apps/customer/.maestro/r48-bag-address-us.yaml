@@ -1,0 +1,78 @@
+# R48 (launch rehearsal): a new US customer at their current location (GPS, no saved address). The app knew the ZIP
+# (the phone's address lookup) but priced the cart with the point alone, so Stripe Tax had no ZIP and Pay never came.
+# Now the ZIP goes with the quote; where the lookup gave no street or ZIP the cart asks for them. With them the bill
+# has Idaho sales tax (Pay then waits only for the restaurant's own minimum). Nothing is ordered.
+appId: com.bhojango.app
+onFlowComplete:
+  - runScript:
+      file: ../../../tools/mobile/maestro/forget.js
+      env: { PHONE: "${output.phone}", COUNTRY: "US" }
+---
+- setLocation:
+    latitude: 43.6150
+    longitude: -116.2023
+- runScript:
+    file: scripts/r43_customer.js
+    env: { STEP: phone, MARKET: "us" }
+- runFlow:
+    file: sign-in.yaml
+    env:
+      PHONE: ${output.phone}
+      COUNTRY: "US"
+- extendedWaitUntil:
+    visible:
+      id: "home"
+    timeout: 60000
+- runScript:
+    file: scripts/r43_customer.js
+    env: { STEP: rid, MARKET: "us" }
+- openLink: bhojango://restaurant/${output.rid}
+- scrollUntilVisible:
+    element:
+      text: "Teriyaki Chicken Bowl"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Teriyaki Chicken Bowl"
+- runFlow:
+    when:
+      visible:
+        id: "add-to-bag"
+    commands:
+      - tapOn:
+          id: "add-to-bag"
+- tapOn:
+    text: "View cart.*"
+- extendedWaitUntil:
+    visible: "Your cart"
+    timeout: 30000
+- takeScreenshot: docs/screenshots/customer/r48-bag-address-us-cart
+- runFlow:
+    when:
+      visible:
+        id: "bag-street"
+    commands:
+      - tapOn:
+          id: "bag-street"
+      - inputText: "800 W Main St"
+      - pressKey: Enter
+- runFlow:
+    when:
+      visible:
+        id: "bag-zip"
+    commands:
+      - assertVisible:
+          id: "pay"
+          enabled: false
+      - tapOn:
+          id: "bag-zip"
+      - inputText: "83702"
+      - pressKey: Enter
+- scrollUntilVisible:
+    element:
+      text: "Idaho sales tax"
+    direction: DOWN
+    timeout: 30000
+- assertNotVisible: ".*needs a ZIP code.*"
+- assertVisible:
+    id: "pay"
+- takeScreenshot: docs/screenshots/customer/r48-bag-address-us-ready

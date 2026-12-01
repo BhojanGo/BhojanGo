@@ -159,7 +159,7 @@ async def example_quote(db: DB, city: str = Query(pattern=r"^[A-Z]{2}-[A-Z0-9]{1
     from shared.redis import get_redis
 
     r = await get_redis()
-    key = f"pricing:example:v2:{city}:{zone or ''}"  # v2: with the shares
+    key = f"pricing:example:v3:{city}:{zone or ''}"  # v2: with the shares; v3: no private deals (R48)
     cached = await r.get(key)
     if cached:
         return json.loads(cached)
@@ -181,6 +181,12 @@ def _shares(split: dict, total: Decimal | str) -> dict[str, str]:
     return {"kitchen": str(kitchen), "rider": str(rider), "tax": str(total - kitchen - rider - us), "us": str(us)}
 
 
+def _private_deal(refs: list | None) -> bool:
+    """The bill used a commission rule set for one restaurant (not the city's or country's terms)."""
+    return any(str(r.get("slot") or r.get("rule_key") or "").startswith("commission:") and r.get("scope_level") == "restaurant"
+               for r in refs or [])
+
+
 async def _real_bill(db: AsyncSession, city: str, zone: uuid.UUID | None) -> dict | None:
     """The newest bill of a paid order from the last 30 days (zone first, then city).
     Only the bill lines: nothing about the customer or the kitchen."""
@@ -198,12 +204,15 @@ async def _real_bill(db: AsyncSession, city: str, zone: uuid.UUID | None) -> dic
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="City not found")
     since = datetime.now(UTC) - timedelta(days=30)
     for where in ([Order.zone_id == zone] if zone else []) + [Order.market_city == city]:
-        snap = (await db.execute(
+        snaps = (await db.execute(
             select(OrderPricingSnapshot).join(Order, Order.id == OrderPricingSnapshot.order_id)
             .where(where, OrderPricingSnapshot.created_at >= since,
                    Order.status.notin_(("pending_payment", "cancelled", "payment_failed")),
                    Order.fulfillment == "delivery")  # R32: the example is a delivered order
-            .order_by(OrderPricingSnapshot.created_at.desc()).limit(1))).scalar_one_or_none()
+            .order_by(OrderPricingSnapshot.created_at.desc()).limit(20))).scalars()
+        # R48 (launch rehearsal): never a restaurant's own commission deal: the page beside it promises the
+        # city's terms ("Commission: 0%"), so a 15% deal's payout contradicted it.
+        snap = next((x for x in snaps if not _private_deal(x.rule_versions)), None)
         if snap is not None:
             lines = relabel([{**ln, "label": "Food" if ln.get("code") == "food" else ln.get("label")} for ln in snap.lines])
             ctx = snap.context or {}

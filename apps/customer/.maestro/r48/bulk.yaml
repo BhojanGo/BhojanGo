@@ -1,0 +1,77 @@
+# R48: the restaurant moves two dishes to another category in one go, then hides them in one go (the tablet's
+# "Select dishes" bar, POST /menu-items/bulk); the customer app follows each within 60 s (MARKET). Before: only
+# "R48 Snacks …" shows (the empty "R48 Specials …" never does). Moved: Specials shows with the dish, measured from
+# the move (R43_SECONDS). Hidden: Specials is empty to customers, so its heading goes, measured from the hide.
+appId: com.bhojango.app
+---
+- runScript:
+    file: ../scripts/r43_customer.js
+    env: { STEP: bksetup, MARKET: "${MARKET}" }
+- runFlow:
+    file: ../sign-in.yaml
+    env:
+      PHONE: ${PHONE}
+      COUNTRY: ${COUNTRY}
+- openLink: bhojango://restaurant/${output.rid}
+- scrollUntilVisible:
+    element: ${output.from}
+    direction: DOWN
+    timeout: 40000
+- assertNotVisible: ${output.to}
+- takeScreenshot: docs/screenshots/customer/r48-bulk-${MARKET}-before
+# moved together: Specials appears (with the dish)
+- runScript:
+    file: ../scripts/r43_customer.js
+    env: { STEP: bkmove, MARKET: "${MARKET}", IDS: "${output.ids}", TO_ID: "${output.toId}" }
+- repeat:
+    while:
+      notVisible: ${output.to}
+    times: 30
+    commands:
+      - openLink: bhojango://search
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - openLink: bhojango://restaurant/${output.rid}
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - scrollUntilVisible:
+          element: ${output.to}
+          direction: DOWN
+          timeout: 15000
+          optional: true
+- assertVisible: ${output.to}
+- runScript:
+    file: ../scripts/r43_customer.js
+    env: { STEP: elapsed, MARKET: "${MARKET}", T0: "${output.t0}" }
+- scrollUntilVisible:
+    element: ${output.dish}
+    direction: DOWN
+    timeout: 15000
+- assertNotVisible: ${output.from}
+- takeScreenshot: docs/screenshots/customer/r48-bulk-${MARKET}-moved
+# hidden together: Specials has nothing customers can see, so its heading goes
+- runScript:
+    file: ../scripts/r43_customer.js
+    env: { STEP: bkhide, MARKET: "${MARKET}", IDS: "${output.ids}" }
+- repeat:
+    while:
+      visible: ${output.to}
+    times: 30
+    commands:
+      - openLink: bhojango://search
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - openLink: bhojango://restaurant/${output.rid}
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - scrollUntilVisible:
+          element: ${output.to}
+          direction: DOWN
+          timeout: 15000
+          optional: true
+- assertNotVisible: ${output.to}
+- assertNotVisible: ${output.dish}
+- runScript:
+    file: ../scripts/r43_customer.js
+    env: { STEP: elapsed, MARKET: "${MARKET}", T0: "${output.t0}" }
+- takeScreenshot: docs/screenshots/customer/r48-bulk-${MARKET}-hidden

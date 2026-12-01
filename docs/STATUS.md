@@ -854,6 +854,39 @@ No migration, no data change.
   13.5 s (US) and 12.8 s (India), on the website at once. Stripe 13/13. Report: qa-artifacts/r47/functional/index.md,
   notes in qa-artifacts/r47/notes.md.
 
+## Spend warning, bulk dishes, a launch rehearsal on QA (round 48, 2026-11-30)
+
+No migration.
+
+- **Railway spend warning.**
+  - The daily QA health check reads the workspace's spend against its hard limit (read-only).
+  - From 80% it opens a `railway-spend` issue, which GitHub emails. The issue gives the spend, the limit, the
+    projected end of the period, the top 5 services and BhojanGo QA per service.
+  - From 95% it is urgent; under 80% again it closes.
+  - The simulated test runs opened, escalated and closed issue #243.
+  - It needs the `RAILWAY_SPEND_TOKEN` secret.
+- **Several dishes at once on the tablet.** "Select dishes", then Move to…, Hide or Show
+  (`POST /restaurants/{id}/menu-items/bulk`): all or nothing, with one history row per dish. The website and app
+  follow within 60 s.
+- **Launch rehearsal on QA (Boise).** Every role was played through the real screens: a restaurant's sign-up, permit,
+  menu, photos and hours; approval; a delivery partner's sign-up, documents and approval; a customer's delivery
+  order with a tip and card; a pickup order with its code; a missing-item refund. It found **7 blockers**, all fixed
+  here:
+  - a new restaurant couldn't add its menu before approval;
+  - no screen set opening hours;
+  - every upload from the Delivery app failed (and the customer app's problem photos);
+  - Stripe payout set-up failed for a partner who signed up by phone (no email);
+  - a new US customer couldn't pay (no ZIP, so no tax);
+  - pickup payment crashed for a customer with no location;
+  - a phone checkout had no way to set an address.
+
+  It also found 15 smaller issues; 5 are fixed here and the rest are proposed for round 49. Report:
+  `docs/launch/rehearsal-r48.md`. Boise readiness re-marked: the same 12 BLOCKERs, all Srini's.
+- **Test harness:** a long functional run signed its users out after 15 minutes (the shared session kept a rotated
+  refresh token); fixed.
+- **Full fresh run:** 584 rows (98 pages and screens, 343 functions, US and India). 580 PASS. 4 FAIL rows, all one flow (the delivery app's offline sign-in): Maestro lost the emulator connection when core-api was stopped; it passed on a rerun. 7 flaky rows (the same error on the first try). One leftover dish from the new before-live flow (clean-up fixed, rerun clean). 3 h 46 min. Stripe 13/13 ($39.31 charged, $15.37 refunded, matching Stripe). Notes:
+  `qa-artifacts/r48/notes.md`.
+
 ## What's left before the pilot
 
 In order. Items 1–4 are Srini's; the rest follow from them.

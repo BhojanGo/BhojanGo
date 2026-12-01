@@ -7,7 +7,7 @@ import { useT } from "@/lib/i18n";
 import { AddressBox } from "./AddressBox";
 import { Close } from "./Icons";
 
-export function AddressDialog({ title, country, onClose }: { title: string; country: string | null; onClose: () => void }) {
+export function AddressDialog({ title, country, onClose, stay }: { title: string; country: string | null; onClose: () => void; stay?: boolean }) {
   const t = useT();
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -23,7 +23,7 @@ export function AddressDialog({ title, country, onClose }: { title: string; coun
             <Close color="#3D4A4E" />
           </button>
         </div>
-        <AddressBox size="sheet" country={country} autoFocus onPicked={onClose} />
+        <AddressBox size="sheet" country={country} autoFocus onPicked={onClose} stay={stay} />
       </div>
     </div>
   );

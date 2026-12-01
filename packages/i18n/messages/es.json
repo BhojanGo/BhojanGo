@@ -102,14 +102,14 @@
     "photo_credits": "Créditos de fotos"
   },
   "address": {
-    "placeholder": "Ingresa tu dirección de entrega",
+    "placeholder": "Tu zona o ciudad, p. ej. Centro",
     "find_food": "Buscar comida",
     "use_my_location": "Usar mi ubicación",
     "locating": "Buscando tu ubicación…",
     "location_denied": "No pudimos obtener tu ubicación. Escribe tu zona.",
     "near_hint": "Parece que estás cerca de {place}.",
     "we_deliver_there": "Entregamos ahí.",
-    "no_match": "No hay ninguna zona con ese nombre. Prueba con la zona o la ciudad.",
+    "no_match": "Buscamos por zona o ciudad, no por calle: prueba con tu zona (la calle la agregas al pagar).",
     "served": "Con entregas",
     "not_served": "Próximamente",
     "label": "Dirección de entrega",
@@ -426,7 +426,7 @@
     "change": "Cambiar",
     "done": "Listo",
     "the_area_you_chose": "La zona que elegiste",
-    "no_address": "Elige a dónde va: indica tu dirección en la parte de arriba de la página.",
+    "no_address": "¿A dónde lo llevamos?",
     "street": "Departamento, casa y calle",
     "rider_note": "Instrucciones para el repartidor (opcional)",
     "from_kitchen": "A {distance} del restaurante",
@@ -505,7 +505,10 @@
     "pickup_note": "Sin tarifa de entrega. Cuando esté listo recibirás un código para mostrar en el mostrador.",
     "add_more": "Añade {amount} más para pedir en {restaurant}",
     "minimum_is": "Pedido mínimo {amount}",
-    "price_changed": "Cambió el precio: {name} {was} → {now}"
+    "price_changed": "Cambió el precio: {name} {was} → {now}",
+    "set_address": "Elige tu dirección de entrega",
+    "zip": "Código postal (ZIP)",
+    "zip_invalid": "El código ZIP tiene 5 dígitos, como 83702."
   },
   "track": {
     "title": "Tu pedido",
@@ -1414,7 +1417,10 @@
         "one": "{count} entrega",
         "other": "{count} entregas"
       },
-      "top_up": "complemento al mínimo {amount}"
+      "top_up": "complemento al mínimo {amount}",
+      "email_label": "Tu correo",
+      "email_needed": "Agrega tu correo: Stripe te envía ahí los avisos de pago. Luego toca el botón otra vez.",
+      "email_invalid": "Revisa el correo, como nombre@ejemplo.com."
     },
     "account": {
       "title": "Cuenta",
@@ -1549,7 +1555,7 @@
       "terms": "Tus condiciones",
       "terms_body": "Comisión solo sobre la comida. Pagos semanales. Tú pones tus precios y ofertas.",
       "step_of": "Paso {n} de {total}",
-      "menu_note": "Agrega platillos, precios y fotos con tu gerente de cuenta de BhojanGo; esta tableta los muestra cuando estés activo.",
+      "menu_note": "Agrega aquí en la tableta tus platos, precios y fotos, al menos 5 platos. Los clientes los ven cuando estés activo.",
       "go_live_note": "Cuando todos los pasos estén hechos revisamos tus datos y activamos tu restaurante. Entonces esta tableta suena con los pedidos nuevos.",
       "done": "Hecho",
       "not_done": "Pendiente",
@@ -1615,7 +1621,10 @@
       "permit_check": "Revisamos tu permiso antes de que tu restaurante esté activo. Te avisamos 30 días antes de que venza; si vence, tu restaurante se pausa hasta que aprobemos el renovado.",
       "permit_pending": "Enviado: lo estamos revisando",
       "permit_approved": "Aprobado, válido hasta el {date}",
-      "permit_rejected": "No aprobado: {note}. Envíalo de nuevo."
+      "permit_rejected": "No aprobado: {note}. Envíalo de nuevo.",
+      "open_menu": "Configura tu menú",
+      "back_to_application": "Volver a tu solicitud",
+      "menu_before_live": "Aún no estás activo: configura tu menú ahora. Los clientes lo verán cuando te activemos."
     },
     "orders": {
       "failed": "No se pudo completar",
@@ -2001,6 +2010,57 @@
       "field_max_picks": "Máximo",
       "field_is_active": "Visible",
       "field_order": "Orden"
+    },
+    "bulk": {
+      "select": "Seleccionar platos",
+      "selected": {
+        "one": "{count} seleccionado",
+        "other": "{count} seleccionados"
+      },
+      "move": "Mover a…",
+      "hide": "Ocultar",
+      "show": "Mostrar",
+      "all": "Seleccionar todo",
+      "done": "Listo",
+      "hint": "Toca los platos para seleccionarlos. Puedes cambiar de categoría sin perder la selección.",
+      "pick": "Seleccionar {name}",
+      "move_title": {
+        "one": "Mover {count} plato a…",
+        "other": "Mover {count} platos a…"
+      },
+      "no_categories": "Aún no hay categorías. Primero agrega una en Categorías.",
+      "moved": {
+        "one": "{count} plato movido a {name}.",
+        "other": "{count} platos movidos a {name}."
+      },
+      "hidden": {
+        "one": "{count} plato oculto: los clientes no lo ven.",
+        "other": "{count} platos ocultos: los clientes no los ven."
+      },
+      "shown": {
+        "one": "{count} plato volvió al menú.",
+        "other": "{count} platos volvieron al menú."
+      },
+      "already": {
+        "one": "{count} ya estaba así.",
+        "other": "{count} ya estaban así."
+      }
+    },
+    "hours": {
+      "edit": "Editar horario",
+      "title": "Horario",
+      "note": "Cuándo pueden pedir los clientes, en la hora de tu restaurante. Si el cierre es antes que la apertura, pasa de medianoche.",
+      "open": "Abierto",
+      "closed": "Cerrado",
+      "opens": "abre",
+      "closes": "cierra",
+      "second": "Agregar otro horario",
+      "remove": "Quitar",
+      "copy": "Igual que el lunes, todos los días",
+      "save": "Guardar horario",
+      "bad_time": "Usa el formato de 24 horas, como 09:00 o 21:30",
+      "same": "La apertura y el cierre no pueden ser a la misma hora",
+      "none": "Aún sin horario: hasta que lo pongas, los clientes pueden pedir a cualquier hora con entrega en la ciudad."
     }
   },
   "location": {
@@ -2213,7 +2273,7 @@
     "how_2_title": "Documentos",
     "how_2_body": "Agrega aquí tu dirección, licencia, datos fiscales y cuenta bancaria, a tu ritmo. Cada paso se guarda.",
     "how_3_title": "Menú y fotos",
-    "how_3_body": "Prepara tus platos y precios con tu gerente de cuenta de BhojanGo y luego mantenlos al día, fotos incluidas, en la app BhojanGo Restaurant de tu tableta.",
+    "how_3_body": "Agrega tú mismo tus platos, precios y fotos en la app BhojanGo Restaurant de tu tableta y mantenlos al día allí. Con gusto te ayudamos.",
     "how_4_title": "Empieza a vender",
     "how_4_body": "Revisamos todo y activamos tu restaurante. Los pedidos nuevos suenan en la app BhojanGo Restaurant.",
     "docs_title": "Documentos que necesitarás",
@@ -2314,7 +2374,7 @@
     "fssai_date_hint": "La fecha de vencimiento de tu certificado",
     "permit_done": "En tu país no pedimos el permiso sanitario en línea. Podemos pedirlo durante la revisión.",
     "bank_note": "Abre la página segura de nuestro socio de pagos. Vuelve aquí cuando termines.",
-    "menu_body": "Agrega tus platos, precios y fotos con tu gerente de cuenta de BhojanGo. La app BhojanGo Restaurant los muestra cuando tu restaurante esté activo.",
+    "menu_body": "Agrega tus platos, precios y fotos en la app BhojanGo Restaurant de tu tableta: inicia sesión con esta cuenta y toca Configura tu menú. Al menos 5 platos. Los clientes los ven cuando estés activo.",
     "go_live_body": "Cuando completes todos los pasos, revisamos tus datos y activamos tu restaurante. Entonces los pedidos suenan en la app BhojanGo Restaurant.",
     "step_done": "Listo",
     "step_todo": "Pendiente",

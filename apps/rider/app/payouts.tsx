@@ -1,15 +1,15 @@
 // Payouts: where the money goes (payout set-up with the country's provider, e.g.
 // Stripe Connect: R10) and past weekly statements. Set-up happens on the provider's
 // own pages; when the delivery partner comes back to the app we ask again.
-import { api, LoadError, num, payoutCopy, type PayoutCopy, type PayoutSetup, providerName, repayDay, SafeAreaView, STATEMENT_NOTES,
+import { api, ApiError, errorMessage, field, LoadError, num, payoutCopy, type PayoutCopy, type PayoutSetup, providerName, repayDay, SafeAreaView, STATEMENT_NOTES,
   type, unwrap, useI18n, weekLabel } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Icon } from "../lib/icons";
 import { useFormat } from "../lib/rider";
-import { night, space, ui } from "../lib/theme";
+import { night, radius, space, ui } from "../lib/theme";
 
 interface Statement {
   id: string; amount: number; currency: string; status: string; period_start: string; period_end: string;
@@ -67,21 +67,35 @@ export default function Payouts() {
   const provider = providerName(t, data?.setup.account?.provider ?? data?.setup.provider);
 
   async function setUp() {
+    // R48 (launch rehearsal): Stripe needs an email; a partner who signed up by phone has none: ask for it here.
+    if (email !== null && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) {
+      setMsg(t("rider.payouts.email_invalid"));
+      return;
+    }
     setBusy(true);
     setMsg(null);
     try {
-      const r = unwrap(await api.core.POST("/api/v1/finance/payout-accounts", { body: { payee_type: "rider" } })) as { onboarding_url?: string | null };
+      const body = { payee_type: "rider" as const, ...(email ? { contact_email: email.trim() } : {}) };
+      const r = unwrap(await api.core.POST("/api/v1/finance/payout-accounts", { body })) as { onboarding_url?: string | null };
       if (r.onboarding_url) {
         away.current = true;
         await Linking.openURL(r.onboarding_url);
       }
       await load();
-    } catch {
-      setMsg(t("payout_setup.open_failed", { provider }));
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "EMAIL_NEEDED") {
+        setEmail(email ?? "");
+        setMsg(t("rider.payouts.email_needed"));
+      } else {
+        // the API's reason when there is one (R48: a provider refusal used to say "check your connection")
+        setMsg(e instanceof ApiError ? errorMessage(e.body, t("payout_setup.open_failed", { provider })) : t("payout_setup.open_failed", { provider }));
+      }
     } finally {
       setBusy(false);
     }
   }
+
+  const [email, setEmail] = useState<string | null>(null); // null: not asked (the account has one)
 
   async function check() {
     setChecking(true);
@@ -119,6 +133,14 @@ export default function Payouts() {
               <Text style={ui.body}>{copy.body}</Text>
             </View>
           </View>
+          {email !== null && copy.action ? (
+            <View style={{ gap: 6 }}>
+              <Text style={ui.bold}>{t("rider.payouts.email_label")}</Text>
+              <TextInput testID="payout-email" accessibilityLabel={t("rider.payouts.email_label")} value={email} onChangeText={setEmail}
+                keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder="name@example.com" placeholderTextColor={night.muted}
+                style={[field.bodyLg, styles.input]} />
+            </View>
+          ) : null}
           {copy.action ? (
             <Pressable testID="payout-set-up" accessibilityRole="button"
               // An explicit label: without one Android kept a stale "busy" description after the press (R11).
@@ -164,6 +186,8 @@ export default function Payouts() {
 }
 
 const styles = StyleSheet.create({
+  input: { height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, paddingHorizontal: space[4],
+    color: night.text, backgroundColor: night.surface },
   head: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space[2], paddingTop: space[2] },
   back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },

@@ -11,7 +11,8 @@ import { api, cartItems, type BagLine } from "@/lib/client";
 import { useFormat, useLanguage, useT } from "@/lib/i18n";
 
 export type Quote = CoreSchemas["QuoteOut"];
-export type DeliverTo = { address_id: string } | { lat: number; lng: number };
+// R48: postal_code with a point (a US area address: Stripe Tax needs the ZIP)
+export type DeliverTo = { address_id: string } | { lat: number; lng: number; postal_code?: string };
 
 export function useQuote(opts: {
   enabled: boolean;

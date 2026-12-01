@@ -1,0 +1,3369 @@
+{
+"_note": "Recorded from Railway 2026-11-30 17:00 UTC (read-only), rows under half a cent dropped. Replayed by test_spend_check.py and the simulated runs.",
+"now": "2026-11-30T17:00:00Z",
+"limit": {
+"workspace": {
+"name": "Srinivas's Projects",
+"customer": {
+"currentUsage": 52.09317154119124,
+"billingPeriod": {
+"start": "2026-11-03T05:21:27.000Z",
+"end": "2026-12-03T05:21:27.000Z"
+},
+"usageLimit": {
+"softLimit": 30,
+"hardLimit": 60,
+"isOverLimit": false
+}
+}
+}
+},
+"names": {
+"projects": {
+"edges": [
+{
+"node": {
+"id": "a478c3bb-05df-4b12-935a-905544c64362",
+"name": "BhojanGo",
+"environments": {
+"edges": [
+{
+"node": {
+"id": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"name": "QA"
+}
+}
+]
+},
+"services": {
+"edges": [
+{
+"node": {
+"id": "1865092a-1b82-439e-a68c-d27fc8730d8b",
+"name": "redis"
+}
+},
+{
+"node": {
+"id": "af1f28ed-8e2e-44fd-a9f3-b7a3914a5da8",
+"name": "realtime"
+}
+},
+{
+"node": {
+"id": "b05ba8f1-e315-4761-844d-35b6c409d0e2",
+"name": "db-backup"
+}
+},
+{
+"node": {
+"id": "d15a20c0-23b5-445d-9c02-f03a3e793985",
+"name": "admin"
+}
+},
+{
+"node": {
+"id": "d455af7c-cb3b-4171-9f10-764e6c160f63",
+"name": "postgres"
+}
+},
+{
+"node": {
+"id": "d55a035f-a0cd-4748-960c-80231e618df1",
+"name": "core-api"
+}
+},
+{
+"node": {
+"id": "d939bc93-e33e-46ea-97ff-49a0b9433bd8",
+"name": "web"
+}
+},
+{
+"node": {
+"id": "e9289803-5e06-446f-bea3-4316961699ae",
+"name": "worker"
+}
+},
+{
+"node": {
+"id": "f7be8545-207d-47e0-9e32-96804359df10",
+"name": "osrm"
+}
+}
+]
+}
+}
+},
+{
+"node": {
+"id": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"name": "SaaradhiGo",
+"environments": {
+"edges": [
+{
+"node": {
+"id": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"name": "QA"
+}
+},
+{
+"node": {
+"id": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"name": "PROD"
+}
+}
+]
+},
+"services": {
+"edges": [
+{
+"node": {
+"id": "3388a36e-f311-4a80-9dc0-83752c3266ab",
+"name": "web"
+}
+},
+{
+"node": {
+"id": "77efcf7a-b19b-4949-aea2-a34e350388cd",
+"name": "celery"
+}
+},
+{
+"node": {
+"id": "91df0207-fd8c-4957-ab9c-08f1cc181d3e",
+"name": "backend"
+}
+},
+{
+"node": {
+"id": "9c237998-c75c-4bae-bd52-101ba129e0e0",
+"name": "Postgres"
+}
+},
+{
+"node": {
+"id": "cb6b9a93-9255-478f-b5e8-4da184a93086",
+"name": "Redis"
+}
+},
+{
+"node": {
+"id": "f53478f4-9d55-4fa5-ad21-573eaddc4a99",
+"name": "celery-beat"
+}
+}
+]
+}
+}
+},
+{
+"node": {
+"id": "8165150f-9c77-487c-8ef6-1d1970dce5d0",
+"name": "Dataverse_Migration",
+"environments": {
+"edges": [
+{
+"node": {
+"id": "48c68cb4-a4b6-40f6-ad9b-58a4c242dcdc",
+"name": "production"
+}
+},
+{
+"node": {
+"id": "cb36c91a-d0e7-441d-937a-c77008f7428f",
+"name": "QA"
+}
+}
+]
+},
+"services": {
+"edges": [
+{
+"node": {
+"id": "1fe03a18-2908-4e61-be76-82401b34c1c1",
+"name": "dataverse-migration-app"
+}
+},
+{
+"node": {
+"id": "87324264-9d43-4b09-be78-d126604814d6",
+"name": "Dataverse_Migration"
+}
+},
+{
+"node": {
+"id": "94d9c3db-7fcc-48b4-96d1-b071ffedc47a",
+"name": "Postgres"
+}
+}
+]
+}
+}
+},
+{
+"node": {
+"id": "d8ff7e78-3dc6-460c-9ce0-00a1b7160d53",
+"name": "DeepTricsInternships",
+"environments": {
+"edges": [
+{
+"node": {
+"id": "32fce75c-64c6-4988-92d2-a71839fec934",
+"name": "PROD"
+}
+}
+]
+},
+"services": {
+"edges": [
+{
+"node": {
+"id": "134fd883-1f9c-4879-930a-c7c7d09d9d3a",
+"name": "Postgres"
+}
+},
+{
+"node": {
+"id": "1420c952-77cb-4f21-bcad-0d184d509d62",
+"name": "internships"
+}
+}
+]
+}
+}
+},
+{
+"node": {
+"id": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"name": "ETicketsGo",
+"environments": {
+"edges": [
+{
+"node": {
+"id": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"name": "QA"
+}
+},
+{
+"node": {
+"id": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"name": "PROD"
+}
+},
+{
+"node": {
+"id": "bd73b646-cd94-4750-abcc-a02d75374535",
+"name": "UAT"
+}
+}
+]
+},
+"services": {
+"edges": [
+{
+"node": {
+"id": "002636aa-9d31-4f2b-acb4-664d90336ee5",
+"name": "admin-web"
+}
+},
+{
+"node": {
+"id": "26419b92-9d27-4811-928b-15649f005865",
+"name": "worker"
+}
+},
+{
+"node": {
+"id": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee",
+"name": "api"
+}
+},
+{
+"node": {
+"id": "69eac3ea-7fec-4116-ad50-544b37a5e63c",
+"name": "db-seed"
+}
+},
+{
+"node": {
+"id": "b3692364-1a5e-4c3a-b27a-04266b31f8b1",
+"name": "organizer-web"
+}
+},
+{
+"node": {
+"id": "c772fc9e-2908-44b8-8a46-e3e337fd8966",
+"name": "Postgres"
+}
+},
+{
+"node": {
+"id": "e8f744a7-4ce6-4bb4-8e6d-9e98bcbbf1f6",
+"name": "customer-web"
+}
+},
+{
+"node": {
+"id": "f9406277-f12a-4dfc-8627-41c7dfd2845f",
+"name": "Redis"
+}
+}
+]
+}
+}
+}
+]
+}
+},
+"period_usage": {
+"usage": [
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 502.294,
+"tags": {
+"projectId": "8165150f-9c77-487c-8ef6-1d1970dce5d0",
+"environmentId": "cb36c91a-d0e7-441d-937a-c77008f7428f",
+"serviceId": "94d9c3db-7fcc-48b4-96d1-b071ffedc47a"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 3737.116,
+"tags": {
+"projectId": "8165150f-9c77-487c-8ef6-1d1970dce5d0",
+"environmentId": "cb36c91a-d0e7-441d-937a-c77008f7428f",
+"serviceId": "94d9c3db-7fcc-48b4-96d1-b071ffedc47a"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 498.349,
+"tags": {
+"projectId": "8165150f-9c77-487c-8ef6-1d1970dce5d0",
+"environmentId": "cb36c91a-d0e7-441d-937a-c77008f7428f",
+"serviceId": "94d9c3db-7fcc-48b4-96d1-b071ffedc47a"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 3735.261,
+"tags": {
+"projectId": "8165150f-9c77-487c-8ef6-1d1970dce5d0",
+"environmentId": "cb36c91a-d0e7-441d-937a-c77008f7428f",
+"serviceId": "94d9c3db-7fcc-48b4-96d1-b071ffedc47a"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 496.528,
+"tags": {
+"projectId": "8165150f-9c77-487c-8ef6-1d1970dce5d0",
+"environmentId": "cb36c91a-d0e7-441d-937a-c77008f7428f",
+"serviceId": "94d9c3db-7fcc-48b4-96d1-b071ffedc47a"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 3725.618,
+"tags": {
+"projectId": "8165150f-9c77-487c-8ef6-1d1970dce5d0",
+"environmentId": "cb36c91a-d0e7-441d-937a-c77008f7428f",
+"serviceId": "94d9c3db-7fcc-48b4-96d1-b071ffedc47a"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 466.471,
+"tags": {
+"projectId": "8165150f-9c77-487c-8ef6-1d1970dce5d0",
+"environmentId": "cb36c91a-d0e7-441d-937a-c77008f7428f",
+"serviceId": "94d9c3db-7fcc-48b4-96d1-b071ffedc47a"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 3449.667,
+"tags": {
+"projectId": "8165150f-9c77-487c-8ef6-1d1970dce5d0",
+"environmentId": "cb36c91a-d0e7-441d-937a-c77008f7428f",
+"serviceId": "94d9c3db-7fcc-48b4-96d1-b071ffedc47a"
+}
+},
+{
+"measurement": "NETWORK_TX_GB",
+"value": 0.686,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d939bc93-e33e-46ea-97ff-49a0b9433bd8"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 28.925,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "1865092a-1b82-439e-a68c-d27fc8730d8b"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 75.728,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "e9289803-5e06-446f-bea3-4316961699ae"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 39.356,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "af1f28ed-8e2e-44fd-a9f3-b7a3914a5da8"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 42.031,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d55a035f-a0cd-4748-960c-80231e618df1"
+}
+},
+{
+"measurement": "NETWORK_TX_GB",
+"value": 0.112,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d55a035f-a0cd-4748-960c-80231e618df1"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 25.807,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d455af7c-cb3b-4171-9f10-764e6c160f63"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 170.711,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d939bc93-e33e-46ea-97ff-49a0b9433bd8"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 154.311,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "1865092a-1b82-439e-a68c-d27fc8730d8b"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1054.176,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "e9289803-5e06-446f-bea3-4316961699ae"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 795.146,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "af1f28ed-8e2e-44fd-a9f3-b7a3914a5da8"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 81.813,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d15a20c0-23b5-445d-9c02-f03a3e793985"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1798.438,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d55a035f-a0cd-4748-960c-80231e618df1"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 2213.126,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d455af7c-cb3b-4171-9f10-764e6c160f63"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 26.44,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "011919ea-761f-428f-9c76-09eee639d031"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 9777.448,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "1865092a-1b82-439e-a68c-d27fc8730d8b"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1772.657,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "00000000-0000-0000-0000-000000000000"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1772.657,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d455af7c-cb3b-4171-9f10-764e6c160f63"
+}
+},
+{
+"measurement": "NETWORK_TX_GB",
+"value": 0.227,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d939bc93-e33e-46ea-97ff-49a0b9433bd8"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 31.135,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "1865092a-1b82-439e-a68c-d27fc8730d8b"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 85.875,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "e9289803-5e06-446f-bea3-4316961699ae"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 48.237,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "af1f28ed-8e2e-44fd-a9f3-b7a3914a5da8"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 43.242,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d55a035f-a0cd-4748-960c-80231e618df1"
+}
+},
+{
+"measurement": "NETWORK_TX_GB",
+"value": 1.665,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d55a035f-a0cd-4748-960c-80231e618df1"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 35.083,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d455af7c-cb3b-4171-9f10-764e6c160f63"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 2198.241,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "f7be8545-207d-47e0-9e32-96804359df10"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 120.875,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d939bc93-e33e-46ea-97ff-49a0b9433bd8"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 143.233,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "1865092a-1b82-439e-a68c-d27fc8730d8b"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1091.388,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "e9289803-5e06-446f-bea3-4316961699ae"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 887.9,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "af1f28ed-8e2e-44fd-a9f3-b7a3914a5da8"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 83.628,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d15a20c0-23b5-445d-9c02-f03a3e793985"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 2030.765,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d55a035f-a0cd-4748-960c-80231e618df1"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 2602.012,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d455af7c-cb3b-4171-9f10-764e6c160f63"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 10570.744,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "1865092a-1b82-439e-a68c-d27fc8730d8b"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2048.815,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d455af7c-cb3b-4171-9f10-764e6c160f63"
+}
+},
+{
+"measurement": "BACKUP_USAGE_GB",
+"value": 5871.802,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d455af7c-cb3b-4171-9f10-764e6c160f63"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 24.405,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "e9289803-5e06-446f-bea3-4316961699ae"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 14.452,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "af1f28ed-8e2e-44fd-a9f3-b7a3914a5da8"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 927.358,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "f7be8545-207d-47e0-9e32-96804359df10"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 62.001,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "1865092a-1b82-439e-a68c-d27fc8730d8b"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 341.789,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "e9289803-5e06-446f-bea3-4316961699ae"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 287.23,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "af1f28ed-8e2e-44fd-a9f3-b7a3914a5da8"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 620.05,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d55a035f-a0cd-4748-960c-80231e618df1"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 684.337,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d455af7c-cb3b-4171-9f10-764e6c160f63"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 3618.11,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "1865092a-1b82-439e-a68c-d27fc8730d8b"
+}
+},
+{
+"measurement": "BACKUP_USAGE_GB",
+"value": 2740.593,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d455af7c-cb3b-4171-9f10-764e6c160f63"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 51.61,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 52.043,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 91.285,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 12.286,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "e8f744a7-4ce6-4bb4-8e6d-9e98bcbbf1f6"
+}
+},
+{
+"measurement": "NETWORK_TX_GB",
+"value": 0.785,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "e8f744a7-4ce6-4bb4-8e6d-9e98bcbbf1f6"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 84.995,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 84.205,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 55.533,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 11.93,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "NETWORK_TX_GB",
+"value": 0.379,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "e8f744a7-4ce6-4bb4-8e6d-9e98bcbbf1f6"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 82.337,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "NETWORK_TX_GB",
+"value": 0.195,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 50.405,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 143.515,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 138.408,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1430.041,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1598.105,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 204.127,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "e8f744a7-4ce6-4bb4-8e6d-9e98bcbbf1f6"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1500.635,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1218.972,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 146.701,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1723.278,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 741.167,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1402.709,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "e8f744a7-4ce6-4bb4-8e6d-9e98bcbbf1f6"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 946.218,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "002636aa-9d31-4f2b-acb4-664d90336ee5"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 43.703,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 2517.204,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1497.689,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "b3692364-1a5e-4c3a-b27a-04266b31f8b1"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 79.049,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "b3692364-1a5e-4c3a-b27a-04266b31f8b1"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1522.142,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 78.332,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "002636aa-9d31-4f2b-acb4-664d90336ee5"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2005.754,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1958.689,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2511.1,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1919.958,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1815.486,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2341.35,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 49.118,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 52.455,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 67.554,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 104.522,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 70.707,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 53.166,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "NETWORK_TX_GB",
+"value": 0.102,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "e8f744a7-4ce6-4bb4-8e6d-9e98bcbbf1f6"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 103.391,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 44.294,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 145.253,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 149.342,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1697.2,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1566.205,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 124.76,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "e8f744a7-4ce6-4bb4-8e6d-9e98bcbbf1f6"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1602.246,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1536.44,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 141.935,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1598.01,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 849.161,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1573.71,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "e8f744a7-4ce6-4bb4-8e6d-9e98bcbbf1f6"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1202.031,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "002636aa-9d31-4f2b-acb4-664d90336ee5"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 22.558,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 3619.677,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1131.743,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "b3692364-1a5e-4c3a-b27a-04266b31f8b1"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 91.125,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "b3692364-1a5e-4c3a-b27a-04266b31f8b1"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1888.392,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 64.512,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "002636aa-9d31-4f2b-acb4-664d90336ee5"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1985.085,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1981.734,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2597.866,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1933.29,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1863.075,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2344.592,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 47.866,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 49.737,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 78.742,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 81.185,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 69.069,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 50.62,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 12.026,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 91.233,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "NETWORK_TX_GB",
+"value": 0.111,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 40.298,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 147.527,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 153.178,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 2032.357,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1630.834,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 171.49,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "e8f744a7-4ce6-4bb4-8e6d-9e98bcbbf1f6"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1775.734,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1570.087,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 134.372,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 2303.045,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 856.329,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1625.283,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "e8f744a7-4ce6-4bb4-8e6d-9e98bcbbf1f6"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1225.078,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "002636aa-9d31-4f2b-acb4-664d90336ee5"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 3817.665,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1103.786,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "b3692364-1a5e-4c3a-b27a-04266b31f8b1"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 96.128,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "b3692364-1a5e-4c3a-b27a-04266b31f8b1"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 2051.71,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 71.269,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "002636aa-9d31-4f2b-acb4-664d90336ee5"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2007.874,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1989.71,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2692.932,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1942.45,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2266.185,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2374.049,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1445.255,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "69eac3ea-7fec-4116-ad50-544b37a5e63c"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 42.712,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 45.309,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 53.925,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 71.993,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 62.186,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 45.5,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 11.157,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "NETWORK_TX_GB",
+"value": 0.334,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "e8f744a7-4ce6-4bb4-8e6d-9e98bcbbf1f6"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 81.085,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 37.01,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 131.621,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 163.087,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1587.953,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1730.909,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 122.906,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "e8f744a7-4ce6-4bb4-8e6d-9e98bcbbf1f6"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1628.581,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1398.64,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 149.1,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1980.038,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 719.926,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1593.032,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "e8f744a7-4ce6-4bb4-8e6d-9e98bcbbf1f6"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 983.197,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "002636aa-9d31-4f2b-acb4-664d90336ee5"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 3175.996,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1073.648,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "b3692364-1a5e-4c3a-b27a-04266b31f8b1"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 90.814,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "b3692364-1a5e-4c3a-b27a-04266b31f8b1"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 2061.317,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 66.308,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "002636aa-9d31-4f2b-acb4-664d90336ee5"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1860.348,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1848.121,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2530.473,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1779.615,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2129.539,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2135.283,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "NETWORK_TX_GB",
+"value": 0.941,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "3388a36e-f311-4a80-9dc0-83752c3266ab"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 73.005,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "91df0207-fd8c-4957-ab9c-08f1cc181d3e"
+}
+},
+{
+"measurement": "NETWORK_TX_GB",
+"value": 0.147,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "91df0207-fd8c-4957-ab9c-08f1cc181d3e"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 71.053,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "77efcf7a-b19b-4949-aea2-a34e350388cd"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 34.821,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 62.463,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1792.982,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "3388a36e-f311-4a80-9dc0-83752c3266ab"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1629.492,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "91df0207-fd8c-4957-ab9c-08f1cc181d3e"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 4054.538,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "77efcf7a-b19b-4949-aea2-a34e350388cd"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 136.154,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 902.645,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2303.408,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "00000000-0000-0000-0000-000000000000"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 5731.807,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2530.369,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 19.26,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "3388a36e-f311-4a80-9dc0-83752c3266ab"
+}
+},
+{
+"measurement": "NETWORK_TX_GB",
+"value": 1.89,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "3388a36e-f311-4a80-9dc0-83752c3266ab"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 203.376,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "91df0207-fd8c-4957-ab9c-08f1cc181d3e"
+}
+},
+{
+"measurement": "NETWORK_TX_GB",
+"value": 0.224,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "91df0207-fd8c-4957-ab9c-08f1cc181d3e"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 82.139,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "77efcf7a-b19b-4949-aea2-a34e350388cd"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 33.277,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 61.959,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 23.995,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 2022.149,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "3388a36e-f311-4a80-9dc0-83752c3266ab"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 240.435,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "77efcf7a-b19b-4949-aea2-a34e350388cd"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 5475.887,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "91df0207-fd8c-4957-ab9c-08f1cc181d3e"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 4176.492,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "77efcf7a-b19b-4949-aea2-a34e350388cd"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 143.256,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 173.132,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "91df0207-fd8c-4957-ab9c-08f1cc181d3e"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 2769.357,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 44.847,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "f53478f4-9d55-4fa5-ad21-573eaddc4a99"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2304.78,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "00000000-0000-0000-0000-000000000000"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 5784.638,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2606.585,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 44.392,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 20.37,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "3388a36e-f311-4a80-9dc0-83752c3266ab"
+}
+},
+{
+"measurement": "NETWORK_TX_GB",
+"value": 0.982,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "3388a36e-f311-4a80-9dc0-83752c3266ab"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 67.318,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "77efcf7a-b19b-4949-aea2-a34e350388cd"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 25.251,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 126.367,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "91df0207-fd8c-4957-ab9c-08f1cc181d3e"
+}
+},
+{
+"measurement": "NETWORK_TX_GB",
+"value": 0.15,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "91df0207-fd8c-4957-ab9c-08f1cc181d3e"
+}
+},
+{
+"measurement": "NETWORK_TX_GB",
+"value": 0.347,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "3388a36e-f311-4a80-9dc0-83752c3266ab"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 69.664,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "77efcf7a-b19b-4949-aea2-a34e350388cd"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 34.236,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 115.526,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "91df0207-fd8c-4957-ab9c-08f1cc181d3e"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 56.15,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 18.784,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "f53478f4-9d55-4fa5-ad21-573eaddc4a99"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 2613.923,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 2276.845,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "3388a36e-f311-4a80-9dc0-83752c3266ab"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 11490.634,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "77efcf7a-b19b-4949-aea2-a34e350388cd"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 121.945,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 6065.653,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "91df0207-fd8c-4957-ab9c-08f1cc181d3e"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 3141.087,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "3388a36e-f311-4a80-9dc0-83752c3266ab"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 9642.802,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "77efcf7a-b19b-4949-aea2-a34e350388cd"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 191.692,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 7981.553,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "91df0207-fd8c-4957-ab9c-08f1cc181d3e"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 4549.083,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1973.163,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "f53478f4-9d55-4fa5-ad21-573eaddc4a99"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 12745.449,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "BACKUP_USAGE_GB",
+"value": 1904.874,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2304.551,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "00000000-0000-0000-0000-000000000000"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 11857.514,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 5888.851,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 6315.649,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "00000000-0000-0000-0000-000000000000"
+}
+},
+{
+"measurement": "BACKUP_USAGE_GB",
+"value": 1583.24,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "00000000-0000-0000-0000-000000000000"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2737.578,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 26.711,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 16.673,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "3388a36e-f311-4a80-9dc0-83752c3266ab"
+}
+},
+{
+"measurement": "NETWORK_TX_GB",
+"value": 0.56,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "3388a36e-f311-4a80-9dc0-83752c3266ab"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 49.631,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "77efcf7a-b19b-4949-aea2-a34e350388cd"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 19.732,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 106.535,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "91df0207-fd8c-4957-ab9c-08f1cc181d3e"
+}
+},
+{
+"measurement": "NETWORK_TX_GB",
+"value": 0.121,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "91df0207-fd8c-4957-ab9c-08f1cc181d3e"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 65.015,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "77efcf7a-b19b-4949-aea2-a34e350388cd"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 29.221,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 66.447,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "91df0207-fd8c-4957-ab9c-08f1cc181d3e"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 48.647,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 11.489,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "f53478f4-9d55-4fa5-ad21-573eaddc4a99"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1975.038,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1613.198,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "3388a36e-f311-4a80-9dc0-83752c3266ab"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 7178.925,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "77efcf7a-b19b-4949-aea2-a34e350388cd"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 124.429,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 4613.382,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "91df0207-fd8c-4957-ab9c-08f1cc181d3e"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1629.501,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "3388a36e-f311-4a80-9dc0-83752c3266ab"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 7373.489,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "77efcf7a-b19b-4949-aea2-a34e350388cd"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 188.222,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 4753.45,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "91df0207-fd8c-4957-ab9c-08f1cc181d3e"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 3291.836,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1203.542,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "f53478f4-9d55-4fa5-ad21-573eaddc4a99"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 10774.131,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "BACKUP_USAGE_GB",
+"value": 7294.781,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2132.362,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "00000000-0000-0000-0000-000000000000"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 10292.153,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 5399.827,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 2637.468,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 572.854,
+"tags": {
+"projectId": "d8ff7e78-3dc6-460c-9ce0-00a1b7160d53",
+"environmentId": "32fce75c-64c6-4988-92d2-a71839fec934",
+"serviceId": "134fd883-1f9c-4879-930a-c7c7d09d9d3a"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1621.017,
+"tags": {
+"projectId": "d8ff7e78-3dc6-460c-9ce0-00a1b7160d53",
+"environmentId": "32fce75c-64c6-4988-92d2-a71839fec934",
+"serviceId": "1420c952-77cb-4f21-bcad-0d184d509d62"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1683.331,
+"tags": {
+"projectId": "d8ff7e78-3dc6-460c-9ce0-00a1b7160d53",
+"environmentId": "32fce75c-64c6-4988-92d2-a71839fec934",
+"serviceId": "134fd883-1f9c-4879-930a-c7c7d09d9d3a"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 603.572,
+"tags": {
+"projectId": "d8ff7e78-3dc6-460c-9ce0-00a1b7160d53",
+"environmentId": "32fce75c-64c6-4988-92d2-a71839fec934",
+"serviceId": "134fd883-1f9c-4879-930a-c7c7d09d9d3a"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1856.951,
+"tags": {
+"projectId": "d8ff7e78-3dc6-460c-9ce0-00a1b7160d53",
+"environmentId": "32fce75c-64c6-4988-92d2-a71839fec934",
+"serviceId": "1420c952-77cb-4f21-bcad-0d184d509d62"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1708.808,
+"tags": {
+"projectId": "d8ff7e78-3dc6-460c-9ce0-00a1b7160d53",
+"environmentId": "32fce75c-64c6-4988-92d2-a71839fec934",
+"serviceId": "134fd883-1f9c-4879-930a-c7c7d09d9d3a"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 644.754,
+"tags": {
+"projectId": "d8ff7e78-3dc6-460c-9ce0-00a1b7160d53",
+"environmentId": "32fce75c-64c6-4988-92d2-a71839fec934",
+"serviceId": "134fd883-1f9c-4879-930a-c7c7d09d9d3a"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1978.556,
+"tags": {
+"projectId": "d8ff7e78-3dc6-460c-9ce0-00a1b7160d53",
+"environmentId": "32fce75c-64c6-4988-92d2-a71839fec934",
+"serviceId": "1420c952-77cb-4f21-bcad-0d184d509d62"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1717.339,
+"tags": {
+"projectId": "d8ff7e78-3dc6-460c-9ce0-00a1b7160d53",
+"environmentId": "32fce75c-64c6-4988-92d2-a71839fec934",
+"serviceId": "134fd883-1f9c-4879-930a-c7c7d09d9d3a"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 572.484,
+"tags": {
+"projectId": "d8ff7e78-3dc6-460c-9ce0-00a1b7160d53",
+"environmentId": "32fce75c-64c6-4988-92d2-a71839fec934",
+"serviceId": "134fd883-1f9c-4879-930a-c7c7d09d9d3a"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 1541.446,
+"tags": {
+"projectId": "d8ff7e78-3dc6-460c-9ce0-00a1b7160d53",
+"environmentId": "32fce75c-64c6-4988-92d2-a71839fec934",
+"serviceId": "1420c952-77cb-4f21-bcad-0d184d509d62"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1597.826,
+"tags": {
+"projectId": "d8ff7e78-3dc6-460c-9ce0-00a1b7160d53",
+"environmentId": "32fce75c-64c6-4988-92d2-a71839fec934",
+"serviceId": "134fd883-1f9c-4879-930a-c7c7d09d9d3a"
+}
+}
+]
+},
+"day_usage": {
+"usage": [
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 98.389,
+"tags": {
+"projectId": "8165150f-9c77-487c-8ef6-1d1970dce5d0",
+"environmentId": "cb36c91a-d0e7-441d-937a-c77008f7428f",
+"serviceId": "94d9c3db-7fcc-48b4-96d1-b071ffedc47a"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 431.243,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "f7be8545-207d-47e0-9e32-96804359df10"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 37.123,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "1865092a-1b82-439e-a68c-d27fc8730d8b"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 159.467,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "e9289803-5e06-446f-bea3-4316961699ae"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 141.558,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "af1f28ed-8e2e-44fd-a9f3-b7a3914a5da8"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 273.735,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d55a035f-a0cd-4748-960c-80231e618df1"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 280.124,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "d455af7c-cb3b-4171-9f10-764e6c160f63"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1519.168,
+"tags": {
+"projectId": "a478c3bb-05df-4b12-935a-905544c64362",
+"environmentId": "865f9c64-9286-4100-a3e7-e38a8f4e7007",
+"serviceId": "1865092a-1b82-439e-a68c-d27fc8730d8b"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 17.913,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 19.214,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 31.84,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 35.482,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 252.729,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 203.909,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 257.555,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 244.48,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "26419b92-9d27-4811-928b-15649f005865"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 36.806,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "f9406277-f12a-4dfc-8627-41c7dfd2845f"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 260.939,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 105.467,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "bd73b646-cd94-4750-abcc-a02d75374535",
+"serviceId": "c772fc9e-2908-44b8-8a46-e3e337fd8966"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 177.443,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "e8f744a7-4ce6-4bb4-8e6d-9e98bcbbf1f6"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 225.813,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "002636aa-9d31-4f2b-acb4-664d90336ee5"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 395.503,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "01f20c11-224d-4748-962c-cdc35502ed6c",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 239.605,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "b3692364-1a5e-4c3a-b27a-04266b31f8b1"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 358.473,
+"tags": {
+"projectId": "bfd00d12-ff27-4d2c-bc1e-65386cb61937",
+"environmentId": "af6f5e92-e35d-4072-a76c-3e4045cf66c9",
+"serviceId": "5881d45b-dcbb-4304-b1d5-23d214b9b2ee"
+}
+},
+{
+"measurement": "CPU_USAGE",
+"value": 11.123,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "77efcf7a-b19b-4949-aea2-a34e350388cd"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 136.932,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 106.565,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "3388a36e-f311-4a80-9dc0-83752c3266ab"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 886.218,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "77efcf7a-b19b-4949-aea2-a34e350388cd"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 34.16,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 225.347,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "91df0207-fd8c-4957-ab9c-08f1cc181d3e"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 194.849,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "3388a36e-f311-4a80-9dc0-83752c3266ab"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 382.215,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "77efcf7a-b19b-4949-aea2-a34e350388cd"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 48.571,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 639.195,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "91df0207-fd8c-4957-ab9c-08f1cc181d3e"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 220.079,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "a2863403-9813-47c0-a1e5-ab44ef896100",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 192.504,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "f53478f4-9d55-4fa5-ad21-573eaddc4a99"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1651.385,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "BACKUP_USAGE_GB",
+"value": 1455.326,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "9c237998-c75c-4bae-bd52-101ba129e0e0"
+}
+},
+{
+"measurement": "DISK_USAGE_GB",
+"value": 1592.723,
+"tags": {
+"projectId": "ce6d83ea-92d8-4be3-b59c-72c69179c7a9",
+"environmentId": "cb9272bc-442c-4ebe-9292-15b48086144f",
+"serviceId": "cb6b9a93-9255-478f-b5e8-4da184a93086"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 92.411,
+"tags": {
+"projectId": "d8ff7e78-3dc6-460c-9ce0-00a1b7160d53",
+"environmentId": "32fce75c-64c6-4988-92d2-a71839fec934",
+"serviceId": "134fd883-1f9c-4879-930a-c7c7d09d9d3a"
+}
+},
+{
+"measurement": "MEMORY_USAGE_GB",
+"value": 213.544,
+"tags": {
+"projectId": "d8ff7e78-3dc6-460c-9ce0-00a1b7160d53",
+"environmentId": "32fce75c-64c6-4988-92d2-a71839fec934",
+"serviceId": "1420c952-77cb-4f21-bcad-0d184d509d62"
+}
+}
+]
+}
+}

@@ -49,6 +49,9 @@ class RunCreate(BaseModel):
 class AccountCreate(BaseModel):
     payee_type: Literal["restaurant", "rider"]
     restaurant_id: uuid.UUID | None = None
+    # R48 (launch rehearsal): Stripe needs a contact email for the account; a delivery partner who signed up with a
+    # phone number has none, so the app asks for one (Stripe checks it during its own onboarding).
+    contact_email: str | None = Field(default=None, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 class AdminLink(BaseModel):
@@ -373,6 +376,16 @@ async def _payee(db: AsyncSession, kind: str, payee_id: uuid.UUID) -> tuple[uuid
     return u.id, u.country, None, await user_profile(db, u.id) or {}
 
 
+async def _hosted(db: AsyncSession, country: str) -> bool:
+    """The country's payout provider has its own hosted onboarding (Stripe), which needs a contact email."""
+    from core_api.modules.finance.service.providers import NoPayoutProvider, country_payout_provider
+
+    try:
+        return bool((await country_payout_provider(db, country)).hosted_onboarding)
+    except (NoPayoutProvider, ProviderConfigError):
+        return False
+
+
 async def _account_for(db: AsyncSession, kind: str, payee_id: uuid.UUID, country: str) -> PayoutAccount | None:
     rows = (await db.execute(select(PayoutAccount).where(PayoutAccount.payee_type == kind, PayoutAccount.payee_id == payee_id,
                                                          PayoutAccount.country == country)
@@ -416,6 +429,12 @@ async def open_account(data: AccountCreate, user: User, db: DB) -> dict:
             raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Delivery partners only")
         payee_id = user.id
     payee_id, country, _, profile = await _payee(db, data.payee_type, payee_id)
+    if not profile.get("email"):
+        if data.contact_email:
+            profile = {**profile, "email": data.contact_email.strip()}
+        elif await _hosted(db, country) and await _account_for(db, data.payee_type, payee_id, country) is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail={
+                "code": "EMAIL_NEEDED", "message": "Add an email address: Stripe sends your payout notices there"})
     try:
         acct, url = await payouts.open_account(db, data.payee_type, payee_id, country, profile)
     except FinanceError as e:  # the country has no payout provider in Markets

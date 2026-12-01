@@ -209,7 +209,9 @@ function Applications({ scope }: { scope: string }) {
   const permit = app.data?.food_permit ?? null;
   return (
     <div className="space-y-4">
-    <FoodPermits openFile={openFile} mayReview={(p) => can(me, "partners.edit", cities.find((c) => c.name === p.city)?.code ?? "")} />
+    {/* R48 rehearsal: India's city ops saw this US box (with Boise's health district); only markets that ask for the permit */}
+    {(markets ?? []).some((c) => c.settings?.food_permit_required && (parseScope(scope).country === "ALL" || c.code === parseScope(scope).country)) ? (
+    <FoodPermits openFile={openFile} mayReview={(p) => can(me, "partners.edit", cities.find((c) => c.name === p.city)?.code ?? "")} />) : null}
     <div className="grid gap-4 xl:grid-cols-[360px_1fr]">
       <section className="rounded-2xl bg-white p-2" aria-label="Restaurants applying">
         <div className="px-3 py-2 text-label">Applying · {mine.length}</div>
@@ -238,7 +240,8 @@ function Applications({ scope }: { scope: string }) {
             {country && marketDocs(country.settings).length === 0
               ? <p className="text-muted">No documents are set for {country.name}. Add them in Markets ▸ {country.name} ▸ Documents restaurants need.</p> : null}
             <dl className="grid gap-2 sm:grid-cols-2" data-testid="application-docs">
-              {docs.map((d) => (
+              {/* R48: the permit has its own line below; listing it here as "not collected" contradicted it */}
+              {docs.filter((d) => !(permit && d.key === "health_permit")).map((d) => (
                 <div key={d.key}><dt className="font-bold">{d.label}</dt>
                   <dd>{d.value ?? (collected(d.key) ? "not given" : <span className="text-muted">not collected in the application</span>)}
                     {d.fileKey ? <> · <button type="button" className="font-bold text-peacock" onClick={() => void openFile(d.fileKey!)}>View certificate</button></> : null}</dd></div>

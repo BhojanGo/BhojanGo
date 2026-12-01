@@ -1,0 +1,99 @@
+# R48 (launch rehearsal): a new Boise restaurant, not yet approved, sets up its own menu on the tablet: the application's
+# "Menu and photos" step has "Set up your menu", which opens the menu editor (Menu only; "Back to your application").
+# A dish added there counts on the application ("1 of at least 5 dishes"). Before R48 nothing let it add a dish.
+appId: com.bhojango.partner
+onFlowComplete:  # pass or fail, the restaurant account this flow made is deleted (it leaves every listing)
+  - runScript:
+      file: ../../../tools/mobile/maestro/forget.js
+      env: { PHONE: "${output.phone}", COUNTRY: "US", DISHES: "1" }
+---
+- runScript: scripts/new_us_phone.js
+- runFlow:
+    file: sign-in.yaml
+    env:
+      PHONE: ${output.phone}
+      COUNTRY: "US"
+- extendedWaitUntil:
+    visible: "Apply with your restaurant"
+    timeout: 30000
+- tapOn:
+    id: "full_name"
+- inputText: "Robin Rehearsal"
+- hideKeyboard
+- tapOn:
+    id: "kitchen_name"
+- inputText: "R48 Before Live Grill"
+- hideKeyboard
+- tapOn: "Boise"
+- tapOn:
+    id: "street"
+- inputText: "1110 W Grove St"
+- hideKeyboard
+- tapOn:
+    id: "area"
+- inputText: "Downtown"
+- hideKeyboard
+- tapOn:
+    id: "zip"
+- inputText: "83702"
+- hideKeyboard
+- tapOn:
+    id: "cuisines"
+- inputText: "American"
+- hideKeyboard
+- tapOn: "Send application"
+- extendedWaitUntil:
+    visible: "Restaurant partner application"
+    timeout: 30000
+- tapOn: "Menu and photos"
+- extendedWaitUntil:
+    visible:
+      id: "apply-open-menu"
+    timeout: 15000
+- assertVisible: "0 of at least 5 dishes"
+- takeScreenshot: docs/screenshots/partner/r48-before-live-us-step
+- tapOn:
+    id: "apply-open-menu"
+- extendedWaitUntil:
+    visible:
+      id: "add-dish"
+    timeout: 30000
+- assertVisible:
+    id: "menu-back-to-application"
+- assertNotVisible:
+    id: "rail-orders"
+- tapOn:
+    id: "add-dish"
+- extendedWaitUntil:
+    visible:
+      id: "dish-editor"
+    timeout: 15000
+- tapOn:
+    id: "dish-name"
+- inputText: "R48 Smash Burger"
+- tapOn:
+    id: "dish-price"
+- inputText: "12.50"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "dish-save"
+    direction: DOWN
+- tapOn:
+    id: "dish-save"
+- extendedWaitUntil:
+    notVisible:
+      id: "dish-editor"
+    timeout: 20000
+- assertVisible: "R48 Smash Burger"
+- takeScreenshot: docs/screenshots/partner/r48-before-live-us-menu
+- tapOn:
+    id: "menu-back-to-application"
+- extendedWaitUntil:
+    visible: "Restaurant partner application"
+    timeout: 20000
+- tapOn: "Menu and photos"
+- extendedWaitUntil:
+    visible: "1 of at least 5 dishes"
+    timeout: 15000
+- takeScreenshot: docs/screenshots/partner/r48-before-live-us-counted

@@ -67,3 +67,5 @@ export { SafeAreaView, type SafeAreaEdge } from "./ui/safe-area";
 // R10: payout set-up (Stripe Connect Express and the rest): the Payouts screens' words and button.
 export { payoutCopy, providerName, repayDay, STATEMENT_NOTES, STATEMENT_STATUSES, weekLabel, weekStatus, type WeekStatus } from "./payouts";
 export type { PayoutAccount, PayoutCopy, PayoutSetup, PayoutState } from "./payouts";
+// R48: file uploads (multipart through XMLHttpRequest: Expo's fetch refuses React Native file parts)
+export { postForm, uploadExt, uploadFile, type Uploaded, type UploadPurpose } from "./upload";

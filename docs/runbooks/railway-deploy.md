@@ -70,6 +70,16 @@ Delivery PINs have no fixed value anywhere (R27): every order gets a random one,
 
 ## Cost control
 
+**Spend warning (R48).** The daily QA health check (`.github/workflows/qa-health.yml`, job "Railway spend";
+`tools/railway/spend_check.py`) reads the workspace's spend this billing period and its hard limit from Railway's API
+(queries only). From 80% of the hard limit it opens an issue labelled `railway-spend`: spend, limit, projected
+end-of-period total (spend so far + last 24 hours x days left), the top 5 services and BhojanGo QA per service. From 95% the
+issue becomes urgent (title, label `urgent`, a comment). Back under 80% it closes. It needs the repository secret
+`RAILWAY_SPEND_TOKEN` (a Railway workspace token); without it the job only warns. To test it: Actions > QA health > Run
+workflow with `simulate_spend` (49 = 82%, 57.5 = 96%, 40 = back under 80%): recorded API answers with a made-up spend,
+and the issue says "simulated".
+
+
 - **Spending limits belong to the workspace, not the project (corrected).**
   - A hard limit takes *every* workload in the workspace offline.
   - The minimum is $10. Changing it needs workspace-admin rights.

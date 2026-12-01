@@ -46,15 +46,16 @@ export async function placeFromPoint(lat: number, lng: number, label?: string): 
 /** Save the place and go home (personal home, or "not in your area"). */
 export function usePickPlace() {
   const router = useRouter();
-  return (p: Place, to = "/") => {
+  // R48: to = null stays on this page (checkout's "Set your delivery address": back to the order, not home)
+  return (p: Place, to: string | null = "/") => {
     setCookie("bg_addr", JSON.stringify(p));
-    router.push(to);
+    if (to !== null) router.push(to);
     router.refresh();
   };
 }
 
 /** "Use my location": the browser's position, only when the visitor asks. */
-export function useMyLocation(onProblem: (m: string | null) => void, onPicked?: () => void) {
+export function useMyLocation(onProblem: (m: string | null) => void, onPicked?: () => void, stay = false) {
   const t = useT();
   const pick = usePickPlace();
   const [busy, setBusy] = useState(false);
@@ -64,7 +65,7 @@ export function useMyLocation(onProblem: (m: string | null) => void, onPicked?: 
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         try {
-          pick(await placeFromPoint(pos.coords.latitude, pos.coords.longitude));
+          pick(await placeFromPoint(pos.coords.latitude, pos.coords.longitude), stay ? null : "/");
           onPicked?.();
         } catch {
           onProblem(t("common.error"));
@@ -87,12 +88,15 @@ export function AddressBox({
   country,
   autoFocus,
   onPicked,
+  stay,
 }: {
   size?: "hero" | "sheet";
   country?: string | null;
   autoFocus?: boolean;
   /** Called once a place is chosen (a sheet or dialog closes itself). */
   onPicked?: () => void;
+  /** R48: stay on this page after a pick (default: go home) */
+  stay?: boolean;
 }) {
   const t = useT();
   const pick = usePickPlace();
@@ -100,7 +104,7 @@ export function AddressBox({
   const [hits, setHits] = useState<Area[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [active, setActive] = useState(0);
-  const locate = useMyLocation(setProblem, onPicked);
+  const locate = useMyLocation(setProblem, onPicked, !!stay);
   const listId = useId();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -122,7 +126,7 @@ export function AddressBox({
   }, [q, country, t]);
 
   const choose = (a: Area) => {
-    pick({ label: a.label, lat: a.lat, lng: a.lng, country: a.country, city_code: a.city_code, city_path: a.city_path, zone: a.served ? a.area : null, served: a.served });
+    pick({ label: a.label, lat: a.lat, lng: a.lng, country: a.country, city_code: a.city_code, city_path: a.city_path, zone: a.served ? a.area : null, served: a.served }, stay ? null : "/");
     setQ("");
     onPicked?.();
   };

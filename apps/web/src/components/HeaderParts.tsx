@@ -120,7 +120,7 @@ export function BagButton() {
   );
 }
 
-export function AddressPill({ label, country, mobile, inline }: { label: string; country: string | null; mobile?: boolean; inline?: boolean }) {
+export function AddressPill({ label, country, mobile, inline, stay }: { label: string; country: string | null; mobile?: boolean; inline?: boolean; stay?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
@@ -146,7 +146,7 @@ export function AddressPill({ label, country, mobile, inline }: { label: string;
           <Chevron size={14} color="#3D4A4E" />
         </button>
       )}
-      {open && <AddressDialog title={t("header.change_address")} country={country} onClose={close} />}
+      {open && <AddressDialog title={t("header.change_address")} country={country} onClose={close} stay={stay} />}
     </>
   );
 }

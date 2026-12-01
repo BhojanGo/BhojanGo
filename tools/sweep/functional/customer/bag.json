@@ -53,6 +53,18 @@
    "maestro": "cart-languages"
   },
   {
+   "id": "address-zip",
+   "kind": "number",
+   "users": [
+    "us"
+   ],
+   "action": "A new customer at their current location in Boise (GPS, no saved address) opens the cart",
+   "expected": "The quote has the ZIP (the phone's address lookup, or asked in the cart with the street): the bill has Idaho sales tax, no 'needs a ZIP code'",
+   "verify": "UI",
+   "run": "maestro: apps/customer/.maestro/r48-bag-address-us.yaml",
+   "maestro": "r48-bag-address-us"
+  },
+  {
    "id": "declined",
    "kind": "error",
    "users": [

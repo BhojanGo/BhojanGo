@@ -1,0 +1,119 @@
+# R48: several dishes at once on the tablet (MARKET). "Select dishes" → tick A and B in "R48 From …" → Move to… →
+# "R48 To …": "Moved 2 dishes to R48 To …"; the API, customers' menu, one history row per dish, and the website
+# (within 60 s) agree. Then A (in To) and C (in From: the selection stays when the category changes) → Hide: off
+# customers' menu and the website; → Show: back. Done closes the bar. Each step checked by scripts/r43_menu.js.
+appId: com.bhojango.partner
+---
+- runScript:
+    file: ../scripts/r43_menu.js
+    env: { STEP: bulk, MARKET: "${MARKET}" }
+- runFlow: ../r43/open-menu.yaml
+- scrollUntilVisible:
+    element:
+      id: "category-${output.fi}"
+    direction: RIGHT
+    timeout: 20000
+- tapOn:
+    id: "category-${output.fi}"
+- tapOn:
+    id: "select-dishes"
+- extendedWaitUntil:
+    visible:
+      id: "bulk-bar"
+    timeout: 10000
+- assertVisible:
+    id: "bulk-count"
+    text: "0 selected"
+- tapOn:
+    id: "pick-${output.a}"
+- tapOn:
+    id: "pick-${output.b}"
+- assertVisible:
+    id: "bulk-count"
+    text: "2 selected"
+- takeScreenshot: docs/screenshots/partner/r48-bulk-${MARKET}-selected
+# Move to… To
+- tapOn:
+    id: "bulk-move"
+- extendedWaitUntil:
+    visible:
+      id: "move-sheet"
+    timeout: 10000
+- assertVisible: "Move 2 dishes to…"
+- takeScreenshot: docs/screenshots/partner/r48-bulk-${MARKET}-move-to
+- tapOn:
+    id: "move-to-${output.to}"
+- extendedWaitUntil:
+    visible:
+      id: "bulk-msg"
+      text: "Moved 2 dishes to ${output.to}\\."
+    timeout: 15000
+- assertVisible:
+    id: "bulk-count"
+    text: "0 selected"
+- assertNotVisible:
+    id: "pick-${output.a}"
+- assertVisible:
+    id: "pick-${output.c}"
+- runScript:
+    file: ../scripts/r43_menu.js
+    env: { STEP: bulkmoved, MARKET: "${MARKET}", A: "${output.a}", B: "${output.b}", C: "${output.c}", A_ID: "${output.aId}",
+           B_ID: "${output.bId}", C_ID: "${output.cId}", FROM: "${output.from}", TO: "${output.to}", FROM_ID: "${output.fromId}", TO_ID: "${output.toId}" }
+- takeScreenshot: docs/screenshots/partner/r48-bulk-${MARKET}-moved
+# Hide C (here, in From) and A (in To): the selection stays across categories
+- tapOn:
+    id: "pick-${output.c}"
+- scrollUntilVisible:
+    element:
+      id: "category-${output.ti}"
+    direction: RIGHT
+    timeout: 20000
+- tapOn:
+    id: "category-${output.ti}"
+- tapOn:
+    id: "pick-${output.a}"
+- assertVisible:
+    id: "bulk-count"
+    text: "2 selected"
+- tapOn:
+    id: "bulk-hide"
+- extendedWaitUntil:
+    visible:
+      id: "bulk-msg"
+      text: "2 dishes hidden: customers don't see them\\."
+    timeout: 15000
+- runScript:
+    file: ../scripts/r43_menu.js
+    env: { STEP: bulkhidden, MARKET: "${MARKET}", A: "${output.a}", B: "${output.b}", C: "${output.c}", A_ID: "${output.aId}",
+           C_ID: "${output.cId}", TO: "${output.to}" }
+- takeScreenshot: docs/screenshots/partner/r48-bulk-${MARKET}-hidden
+# Show them again
+- tapOn:
+    id: "pick-${output.a}"
+- scrollUntilVisible:
+    element:
+      id: "category-${output.fi}"
+    direction: LEFT
+    timeout: 20000
+- tapOn:
+    id: "category-${output.fi}"
+- tapOn:
+    id: "pick-${output.c}"
+- tapOn:
+    id: "bulk-show"
+- extendedWaitUntil:
+    visible:
+      id: "bulk-msg"
+      text: "2 dishes are back on the menu\\."
+    timeout: 15000
+- runScript:
+    file: ../scripts/r43_menu.js
+    env: { STEP: bulkshown, MARKET: "${MARKET}", A: "${output.a}", C: "${output.c}", A_ID: "${output.aId}", C_ID: "${output.cId}",
+           TO: "${output.to}", FROM: "${output.from}" }
+- takeScreenshot: docs/screenshots/partner/r48-bulk-${MARKET}-shown
+- tapOn:
+    id: "bulk-done"
+- assertNotVisible:
+    id: "bulk-bar"
+- assertVisible:
+    id: "select-dishes"

@@ -18,6 +18,13 @@
 //   optdish    a dish of this run's own (over the API) for the options flow
 //   options    the dish has the group "R43 Size" (required, 1..1) with its prices and the hours FROM-UNTIL; the quote refuses it
 //              outside them, and (hours cleared) adds the Full option's price; then the dish and group are deleted
+//   bulk       (R48) "R48 From …" with dishes A, B, C and an empty "R48 To …" (over the API); output.fi = From's chip,
+//              output.ti = To's chip; the website shows From, not To (empty)
+//   bulkmoved  A and B are in To, C stays in From (editor and customers' menu); each has its own newest history row
+//              "category From -> To" by you; the website shows To within 60 s of the move (R48_WEB_SECONDS)
+//   bulkhidden A and C (picked in two categories) are off customers' menu, in the editor with is_available false, a
+//              history row each (is_available true -> false); the website drops A within 60 s
+//   bulkshown  A and C are back on customers' menu; history rows false -> true; the website shows A again within 60 s
 var API = "http://localhost:8001/api/v1";
 var WEB = "http://localhost:3000";
 var M = (typeof MARKET !== "undefined" && MARKET) || "in";
@@ -232,4 +239,90 @@ if (STEP === "cathrs") {
     var inside = FROM < UNTIL ? (lt >= FROM && lt < UNTIL) : (lt >= FROM || lt < UNTIL);
     must(listed === inside, "listed=" + listed + " at " + lt + " for hours " + FROM + "-" + UNTIL);
   }
+}
+
+// R48: several dishes at once ("Select dishes": Move to… / Hide / Show)
+function oneChange(h, field, old, nw) {  // the row changed exactly that field (jsonb reorders keys: compare values)
+  var c = h.changes || [];
+  return c.length === 1 && c[0].field === field && c[0].old === old && c[0]["new"] === nw;
+}
+function newest(itemId) { return call("GET", API + "/restaurants/" + rid + "/menu/history?limit=5&item_id=" + itemId, tok).body.changes[0]; }
+function within60(name, shown, at) {
+  waitWeb(name, shown, 60);
+  var sec = (Date.now() - Date.parse(at)) / 1000;
+  console.log("R48_WEB_SECONDS=" + sec.toFixed(1));
+  must(sec <= 60, "the website followed " + sec.toFixed(1) + " s after the change (limit 60 s)");
+}
+function pubCat(name) {  // the customers' menu category a dish is listed under ("" = not listed)
+  var pm = call("GET", API + "/restaurants/" + rid + "/menu").body, hit = "";
+  pm.categories.forEach(function (c) { c.items.forEach(function (i) { if (i.name === name) hit = c.name; }); });
+  return hit;
+}
+if (STEP === "bulk") {
+  tidy();
+  var t8 = String(Math.floor(1000 + Math.random() * 8999));
+  var f8 = call("POST", API + "/restaurants/" + rid + "/categories", tok, { name: "R48 From " + t8 });
+  var to8 = call("POST", API + "/restaurants/" + rid + "/categories", tok, { name: "R48 To " + t8 });
+  must(f8.status === 201 && to8.status === 201, "categories");
+  ["A", "B", "C"].forEach(function (k) {
+    var d8 = call("POST", API + "/restaurants/" + rid + "/menu-items", tok, { name: "R48 " + k + " " + t8, price: P.base, category: f8.body.name, category_id: f8.body.id });
+    must(d8.status === 201, "dish " + k);
+    output[k.toLowerCase()] = d8.body.name; output[k.toLowerCase() + "Id"] = d8.body.id;
+  });
+  var ids8 = manage().categories.map(function (x) { return x.id; });
+  output.from = f8.body.name; output.to = to8.body.name; output.fromId = f8.body.id; output.toId = to8.body.id;
+  output.fi = String(ids8.indexOf(f8.body.id)); output.ti = String(ids8.indexOf(to8.body.id));
+  waitWeb(output.a, true, 30);
+  must(!webShows(output.to), "the website shows the empty category " + output.to);
+}
+if (STEP === "bulkmoved") {
+  var mm = manage(), by = {};
+  mm.items.forEach(function (i) { by[i.id] = i; });
+  must(by[A_ID].category_id === TO_ID && by[B_ID].category_id === TO_ID && by[C_ID].category_id === FROM_ID,
+       "editor: A " + by[A_ID].category + ", B " + by[B_ID].category + ", C " + by[C_ID].category);
+  must(pubCat(A) === TO && pubCat(B) === TO && pubCat(C) === FROM, "customers' menu: " + pubCat(A) + " / " + pubCat(B) + " / " + pubCat(C));
+  [A_ID, B_ID].forEach(function (x) {
+    var h = newest(x);
+    must(h.action === "changed" && h.who === "you" && oneChange(h, "category", FROM, TO),
+         "history " + JSON.stringify(h.changes));
+  });
+  must(newest(C_ID).action === "added", "C has a history row it shouldn't");
+  within60(TO, true, newest(A_ID).at);
+}
+function avail(ids, on) {
+  var mm = manage(), by = {};
+  mm.items.forEach(function (i) { by[i.id] = i; });
+  ids.forEach(function (x) {
+    must(by[x] && by[x].is_available === on, (by[x] ? by[x].name : x) + " is_available " + (by[x] && by[x].is_available));
+    var h = newest(x);
+    must(h.who === "you" && oneChange(h, "is_available", !on, on), "history " + JSON.stringify(h.changes));
+  });
+}
+if (STEP === "bulkhidden") {
+  avail([A_ID, C_ID], false);
+  must(pubCat(A) === "" && pubCat(C) === "" && pubCat(B) === TO, "customers' menu: " + pubCat(A) + " / " + pubCat(B) + " / " + pubCat(C));
+  within60(A, false, newest(A_ID).at);
+}
+if (STEP === "bulkshown") {
+  avail([A_ID, C_ID], true);
+  must(pubCat(A) === TO && pubCat(C) === FROM, "customers' menu: " + pubCat(A) + " / " + pubCat(C));
+  within60(A, true, newest(A_ID).at);
+}
+
+// R48: opening hours (the tablet's Edit hours)
+//   hourscheck  Monday to Saturday 06:00-23:30, one range each, Sunday closed (no range)
+if (STEP === "hourscheck") {
+  var hw = call("GET", API + "/restaurants/" + rid + "/hours").body.weekly;
+  for (var d = 0; d < 7; d++) {
+    var rs = hw.filter(function (w) { return w.weekday === d; });
+    if (d === 6) must(rs.length === 0, "Sunday has hours " + JSON.stringify(rs));
+    else must(rs.length === 1 && rs[0].opens === "06:00" && rs[0].closes === "23:30", "day " + d + ": " + JSON.stringify(rs));
+  }
+}
+//   hourssave     the weekly hours before the flow: output.orig (JSON)
+//   hoursrestore  ORIG put back (PUT /hours)
+if (STEP === "hourssave") output.orig = JSON.stringify(call("GET", API + "/restaurants/" + rid + "/hours").body.weekly);
+if (STEP === "hoursrestore") {
+  var back = call("PUT", API + "/restaurants/" + rid + "/hours", tok, { weekly: JSON.parse(ORIG) });
+  must(back.status === 200, "restore hours " + back.status);
 }

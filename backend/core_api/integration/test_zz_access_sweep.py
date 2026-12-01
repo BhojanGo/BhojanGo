@@ -344,6 +344,9 @@ POLICY: dict[tuple[str, str], Policy] = {
     ("DELETE", f"{R}/categories/{{category_id}}"): user("customer", "rider", "other_partner", "ops_boi"),
     ("PUT", f"{R}/categories-order"): user("customer", "rider", "other_partner", "ops_boi",
                                          body=lambda c: {"category_ids": [c.category]}),
+    # R48: several dishes at once (the same owner-or-partners.edit rule)
+    ("POST", f"{R}/menu-items/bulk"): user("customer", "rider", "other_partner", "ops_boi",
+                                         body=lambda c: {"item_ids": [c.item], "action": "hide"}),
     ("POST", f"{R}/reviews"): user("other_customer", "partner", "rider",
                                    body=lambda c: {"order_id": c.order, "rating": 5, "comment": "sweep"}),
     # ── admin: rules, markets, audit, admins, users ──────────────────────────
