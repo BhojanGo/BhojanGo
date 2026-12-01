@@ -1660,6 +1660,7 @@
       "resume": "Reanudar pedidos",
       "customer": "Cliente",
       "delivery_paid": "Entrega · pagado · {time}",
+      "pickup_paid": "Recogida · pagado · {time}",
       "left_to_accept": "{min} {sec} para aceptar",
       "to_accept": "para aceptar",
       "accept_now": "Acepta ahora",
@@ -1695,7 +1696,8 @@
       "waiting_customer": "Esperando al cliente",
       "pickup_on": "Recogida activada",
       "pickup_off": "Recogida desactivada",
-      "pickup_toggle": "Los clientes pueden recoger pedidos en tu mostrador"
+      "pickup_toggle": "Los clientes pueden recoger pedidos en tu mostrador",
+      "new_order_bar": "Pedido nuevo en espera: toca aquí para aceptarlo"
     },
     "offline": {
       "banner": "No se reciben pedidos: reconectando"
