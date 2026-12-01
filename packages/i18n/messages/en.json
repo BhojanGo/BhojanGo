@@ -102,18 +102,19 @@
     "photo_credits": "Photo credits"
   },
   "address": {
-    "placeholder": "Your area or city, e.g. Downtown",
+    "placeholder": "Your street, area or city",
     "find_food": "Find food",
     "use_my_location": "Use my location",
     "locating": "Finding you…",
     "location_denied": "We couldn't get your location. Type your area instead.",
     "near_hint": "Looks like you're near {place}.",
     "we_deliver_there": "We deliver there.",
-    "no_match": "We find places by area or city, not street: try your area (you add the street at checkout).",
+    "no_match": "Nothing found where we deliver. Try your street with its number, or your area or city.",
     "served": "Delivering",
     "not_served": "Coming soon",
     "label": "Delivery address",
-    "saved": "Saved addresses"
+    "saved": "Saved addresses",
+    "osm_credit": "Street search © OpenStreetMap contributors"
   },
   "bill": {
     "kitchen": "Restaurant",

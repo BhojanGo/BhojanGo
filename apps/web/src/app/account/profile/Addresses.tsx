@@ -33,6 +33,9 @@ interface Area {
   country: string;
   lat: number;
   lng: number;
+  kind?: "area" | "street"; // R49: a street found inside an open area
+  street?: string | null;
+  postal_code?: string | null;
 }
 
 interface Point {
@@ -41,6 +44,8 @@ interface Point {
   country: string;
   label: string;
   city?: string;
+  street?: string | null;
+  postal_code?: string | null;
 }
 
 function AreaPicker({ point, onPoint }: { point: Point | null; onPoint: (p: Point) => void }) {
@@ -118,7 +123,8 @@ function AreaPicker({ point, onPoint }: { point: Point | null; onPoint: (p: Poin
                 <button
                   type="button"
                   onClick={() => {
-                    onPoint({ lat: a.lat, lng: a.lng, country: a.country, label: a.label, city: a.city_name });
+                    onPoint({ lat: a.lat, lng: a.lng, country: a.country, label: a.label, city: a.city_name,
+                      ...(a.kind === "street" ? { street: a.street, postal_code: a.postal_code } : {}) });
                     setQ("");
                   }}
                   className="flex h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left font-semibold text-[#111418] hover:bg-[#EFF6F6]"
@@ -193,6 +199,9 @@ function AddressForm({ address, onDone, onCancel }: { address: Address | null; o
           onPoint={(p) => {
             setPoint(p);
             if (p.city && !city.trim()) setCity(p.city);
+            // R49: a street from the street search fills the street and postcode when they're still empty
+            if (p.street && !street.trim()) setStreet(p.street);
+            if (p.postal_code && !postal.trim()) setPostal(p.postal_code);
           }}
         />
         <label className="text-label text-muted">

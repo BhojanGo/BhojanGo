@@ -53,12 +53,16 @@ function PinPicker({ pin, onPin }: { pin: Pin | null; onPin: (p: Pin) => void })
       <Input testID="area-search" shape="pill" value={q} onChangeText={setQ} placeholder={t("account.addresses.search_area")} accessibilityLabel={t("account.addresses.search_area")} />
       {shown.map((a, i) => (
         <Pressable key={`${a.label}-${a.lat}-${a.lng}`} testID={`area-${i}`} accessibilityRole="button"
-          onPress={() => { onPin({ lat: a.lat, lng: a.lng, country: a.country, label: a.label, city: a.city_name }); setQ(""); }}
+          onPress={() => { onPin({ lat: a.lat, lng: a.lng, country: a.country, label: a.label, city: a.city_name, // R49: a street fills street and postcode
+            ...(a.kind === "street" ? { street: a.street ?? undefined, postal: a.postal_code ?? undefined } : {}) }); setQ(""); }}
           style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 8, borderRadius: 10 }, pressed && { backgroundColor: color.peacockMist }]}>
           <Icon name="pin" size={18} stroke={color.muted} />
           <Text style={[type.label, { color: color.kohl, flex: 1 }]}>{a.label}</Text>
         </Pressable>
       ))}
+      {shown.some((a) => a.kind === "street") ? (
+        <Text testID="address-osm" style={[type.caption, { color: color.muted, paddingHorizontal: 8 }]}>{t("address.osm_credit")}</Text>
+      ) : null}
       <Pressable testID="use-my-location" accessibilityRole="button" onPress={here} disabled={locating}
         style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, opacity: locating ? 0.6 : 1 }}>
         <Icon name="map" size={18} stroke={color.peacock} />

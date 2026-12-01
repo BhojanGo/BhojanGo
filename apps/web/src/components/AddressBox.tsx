@@ -1,6 +1,7 @@
 "use client";
 // The delivery address box (landing hero, address sheet). Typing searches the
-// areas Markets knows (/markets/areas: no paid geocoder); "Use my location" asks
+// areas Markets knows (/markets/areas: no paid geocoder) and, R49, streets (OpenStreetMap's search, within
+// its policy: the results say "© OpenStreetMap contributors"); "Use my location" asks
 // the browser, only when tapped. Picking a place sets the address cookie: the
 // home page becomes the personal home, or "Not in your area yet".
 
@@ -22,6 +23,9 @@ interface Area {
   lat: number;
   lng: number;
   served: boolean;
+  kind?: "area" | "street"; // R49: a street the street search found inside an open area
+  street?: string | null;
+  postal_code?: string | null;
 }
 
 export async function placeFromPoint(lat: number, lng: number, label?: string): Promise<Place> {
@@ -126,7 +130,8 @@ export function AddressBox({
   }, [q, country, t]);
 
   const choose = (a: Area) => {
-    pick({ label: a.label, lat: a.lat, lng: a.lng, country: a.country, city_code: a.city_code, city_path: a.city_path, zone: a.served ? a.area : null, served: a.served }, stay ? null : "/");
+    pick({ label: a.label, lat: a.lat, lng: a.lng, country: a.country, city_code: a.city_code, city_path: a.city_path, zone: a.served ? a.area : null, served: a.served,
+      ...(a.kind === "street" ? { street: a.street ?? null, postal_code: a.postal_code ?? null } : {}) }, stay ? null : "/");
     setQ("");
     onPicked?.();
   };
@@ -199,6 +204,9 @@ export function AddressBox({
               </button>
             </li>
           ))}
+          {shown.some((a) => a.kind === "street") ? (
+            <li role="presentation" data-testid="address-osm" className="px-3 pb-1 pt-2 text-caption text-muted">{t("address.osm_credit")}</li>
+          ) : null}
         </ul>
       )}
       {(!hero || problem) && (

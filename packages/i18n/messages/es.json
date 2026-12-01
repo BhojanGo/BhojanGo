@@ -102,18 +102,19 @@
     "photo_credits": "Créditos de fotos"
   },
   "address": {
-    "placeholder": "Tu zona o ciudad, p. ej. Centro",
+    "placeholder": "Tu calle, zona o ciudad",
     "find_food": "Buscar comida",
     "use_my_location": "Usar mi ubicación",
     "locating": "Buscando tu ubicación…",
     "location_denied": "No pudimos obtener tu ubicación. Escribe tu zona.",
     "near_hint": "Parece que estás cerca de {place}.",
     "we_deliver_there": "Entregamos ahí.",
-    "no_match": "Buscamos por zona o ciudad, no por calle: prueba con tu zona (la calle la agregas al pagar).",
+    "no_match": "No encontramos nada donde entregamos. Prueba tu calle con su número, o tu zona o ciudad.",
     "served": "Con entregas",
     "not_served": "Próximamente",
     "label": "Dirección de entrega",
-    "saved": "Direcciones guardadas"
+    "saved": "Direcciones guardadas",
+    "osm_credit": "Búsqueda de calles © colaboradores de OpenStreetMap"
   },
   "bill": {
     "kitchen": "Restaurante",
