@@ -240,7 +240,7 @@ export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory }:
     const cat = data.categories.find((c) => c.id === categoryId);
     const body = {
       name: name.trim(), description: description.trim(), price: price.trim().replace(",", "."), category_id: categoryId ?? undefined,
-      is_veg: veg, spice_level: spice || null, is_available: onMenu,
+      ...(vegMarks ? { is_veg: veg } : {}), spice_level: spice || null, is_available: onMenu, // R49: no mark where unused
       available_from: timed === "set" ? from.trim() : null, available_until: timed === "set" ? until.trim() : null,
     };
     try {

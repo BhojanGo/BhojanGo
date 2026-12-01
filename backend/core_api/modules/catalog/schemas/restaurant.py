@@ -4,7 +4,7 @@ from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
-from pydantic import AfterValidator, BaseModel, Field, computed_field, field_validator
+from pydantic import AfterValidator, BaseModel, Field, computed_field, field_validator, model_serializer
 
 from core_api.modules.catalog.service.ratings import RatingDisplay, rating_display
 
@@ -239,7 +239,8 @@ class MenuItemResponse(BaseModel):
     price: float
     image_url: str | None
     category: str
-    is_veg: bool
+    # R49: only where the market uses veg / non-veg marks (FSSAI in India); never sent elsewhere
+    is_veg: bool | None = None
     is_vegan: bool
     is_available: bool
     allergens: list[str]
@@ -258,6 +259,14 @@ class MenuItemResponse(BaseModel):
     calories: int | None
     created_at: datetime
     updated_at: datetime
+
+    @model_serializer(mode="wrap")
+    def _no_marks_no_key(self, handler):  # type: ignore[no-untyped-def]
+        """R49: a market without veg marks gets no is_veg key at all (not even null)."""
+        d = handler(self)
+        if isinstance(d, dict) and d.get("is_veg") is None:
+            d.pop("is_veg", None)
+        return d
 
 
 class MenuCategoryResponse(BaseModel):

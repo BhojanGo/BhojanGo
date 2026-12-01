@@ -96,16 +96,18 @@ async def manage_menu(restaurant_id: uuid.UUID, user: User, db: DB) -> dict:
     all_groups = list((await db.execute(select(OptionGroup).where(OptionGroup.restaurant_id == r.id)
                                         .order_by(OptionGroup.sort_order, OptionGroup.name))).scalars())
     by_cat = {c.id: c for c in cats}
+    marks = bool((await svc.restaurant_market(db, r))[3])
     return {
         "restaurant_id": str(r.id), "currency": r.currency, "country": r.country,
         "whole_units": r.currency.upper() in edit.WHOLE_UNIT_CURRENCIES,
         # veg / non-veg marks where the country's food licence asks for them (Markets: FSSAI in India)
-        "veg_marks": bool((await svc.restaurant_market(db, r))[3]),
+        "veg_marks": marks,
         "categories": [_category_out(c) for c in cats],
         "items": [{
             "id": str(i.id), "name": i.name, "description": i.description, "price": f"{i.price:.2f}",
             "image_url": i.image_url, "category_id": str(i.category_id) if i.category_id in by_cat else None,
-            "category": i.category, "is_veg": i.is_veg, "spice_level": i.spice_level, "is_available": i.is_available,
+            # R49: no veg / non-veg value at all where the market doesn't use the marks
+            "category": i.category, **({"is_veg": i.is_veg} if marks else {}), "spice_level": i.spice_level, "is_available": i.is_available,
             "sold_out_today": svc.is_sold_out(i), "available_from": _hm(i.available_from),
             "available_until": _hm(i.available_until), "sort_order": i.sort_order,
             "option_group_ids": [str(g.id) for g in groups.get(i.id, [])],
