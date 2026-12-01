@@ -375,7 +375,7 @@ function NewCard({ order: o, first, defaultPrep, act }: { order: Order; first: b
       <View style={s.row}>
         <View>
           <Text style={type.h3}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
-          <Text style={[t.muted, { marginTop: 2 }]}>{tr("partner.orders.delivery_paid", { time: clock(o.placed_at ?? o.created_at, o.time_zone) })}</Text>
+          <Text style={[t.muted, { marginTop: 2 }]}>{tr(o.fulfillment === "pickup" ? "partner.orders.pickup_paid" : "partner.orders.delivery_paid", { time: clock(o.placed_at ?? o.created_at, o.time_zone) })}</Text>
           <PickupBadge order={o} />
         </View>
         {left != null ? (

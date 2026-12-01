@@ -1661,6 +1661,7 @@
       "resume": "ऑर्डर पुन्हा सुरू करा",
       "customer": "ग्राहक",
       "delivery_paid": "डिलिव्हरी · पेमेंट झाले · {time}",
+      "pickup_paid": "पिकअप · पेमेंट झाले · {time}",
       "left_to_accept": "स्वीकारण्यासाठी {min} {sec}",
       "to_accept": "स्वीकारण्यासाठी",
       "accept_now": "आत्ताच स्वीकारा",

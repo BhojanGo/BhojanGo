@@ -1661,6 +1661,7 @@
       "resume": "Reanudar pedidos",
       "customer": "Cliente",
       "delivery_paid": "Entrega · pagado · {time}",
+      "pickup_paid": "Recogida · pagado · {time}",
       "left_to_accept": "{min} {sec} para aceptar",
       "to_accept": "para aceptar",
       "accept_now": "Acepta ahora",

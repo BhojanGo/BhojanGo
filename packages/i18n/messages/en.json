@@ -1661,6 +1661,7 @@
       "resume": "Resume orders",
       "customer": "Customer",
       "delivery_paid": "Delivery · paid · {time}",
+      "pickup_paid": "Pickup · paid · {time}",
       "left_to_accept": "{min} {sec} to accept",
       "to_accept": "to accept",
       "accept_now": "Accept now",

@@ -1661,6 +1661,7 @@
       "resume": "ಆರ್ಡರ್‌ಗಳನ್ನು ಮತ್ತೆ ಶುರು ಮಾಡಿ",
       "customer": "ಗ್ರಾಹಕ",
       "delivery_paid": "ಡೆಲಿವರಿ · ಪಾವತಿಸಲಾಗಿದೆ · {time}",
+      "pickup_paid": "ಪಿಕಪ್ · ಪಾವತಿಸಲಾಗಿದೆ · {time}",
       "left_to_accept": "ಒಪ್ಪಲು {min} {sec}",
       "to_accept": "ಒಪ್ಪಲು",
       "accept_now": "ಈಗಲೇ ಸ್ವೀಕರಿಸಿ",
