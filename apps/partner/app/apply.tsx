@@ -3,8 +3,8 @@
 // menu, then we check everything and switch the kitchen on.
 import { api, ApiError, field, LoadError, loadErrorText, SafeAreaView, type Translate, type, unwrap, useCountry, useI18n, useSession } from "@bhojango/mobile-core";
 import * as DocumentPicker from "expo-document-picker";
-import { router } from "expo-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useKitchen, useLoad, type Application } from "../lib/data";
@@ -78,6 +78,13 @@ export default function Apply() {
   const app = useLoad(async () => unwrap(await api.core.GET("/api/v1/restaurants/{restaurant_id}/application", { params: { path: { restaurant_id: id } } })), id);
   const [step, setStep] = useState<string | null>(null);
   const a = app.data;
+  // R48 rehearsal: back from the menu editor, the menu step said "0 of at least 5 dishes" with 8 on the menu: reload on return.
+  const seen = useRef(false);
+  const reload = app.reload;
+  useFocusEffect(useCallback(() => {
+    if (seen.current) void reload();
+    seen.current = true;
+  }, [reload]));
   useEffect(() => {
     if (a?.status === "active") router.replace("/orders");
   }, [a?.status]);
