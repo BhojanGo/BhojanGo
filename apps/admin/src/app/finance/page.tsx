@@ -20,7 +20,7 @@ import { ConsoleShell, parseScope } from "@/components/console/ConsoleShell";
 import { Disputes } from "@/components/finance/Disputes";
 import { type PayeeKind, SetupLinkButton, SetupPill, type SetupState } from "@/components/finance/PayoutSetup";
 import { adminApi } from "@/lib/api";
-import { can, useAdminMe, useMarkets } from "@/lib/markets";
+import { can, useAdminMe, useMarkets, WHO_CAN } from "@/lib/markets";
 import { apiMessage, money, useScope } from "@/lib/ops";
 import { count } from "@/lib/count";
 import { weekLabel } from "@/lib/weeks";
@@ -210,7 +210,7 @@ function FinancePage() {
                   <button type="button" aria-pressed={selected === r.id} onClick={() => setOpen(r.id)} className="h-8 rounded-full border border-line-strong px-3 text-label">{selected === r.id ? "Selected" : "Select"}</button>
                   {r.status === "draft" && can(me, "payouts.approve", r.country) && r.created_by !== me?.user_id ? (
                     <button type="button" onClick={() => void act(() => adminApi.post(`/user/finance/payout-runs/${r.id}/approve`), "Approved and paid.")} className="h-8 rounded-full bg-peacock px-3 text-label text-white">Approve and pay</button>
-                  ) : null}
+                  ) : r.status === "draft" ? <span data-testid="who-approves" className="block text-small text-muted">{WHO_CAN["payouts.approve"]}</span> : null}
                   {r.status === "partially_paid" && can(me, "payouts.approve", r.country) ? (
                     <button type="button" onClick={() => void act(() => adminApi.post(`/user/finance/payout-runs/${r.id}/retry`), "Retried.")} className="h-8 rounded-full border border-line-strong px-3 text-label">Retry unpaid</button>
                   ) : null}

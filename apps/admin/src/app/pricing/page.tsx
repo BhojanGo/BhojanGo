@@ -16,7 +16,7 @@ import { ConsoleShell, parseScope } from "@/components/console/ConsoleShell";
 import { type ParamsSchema, RuleEditor } from "@/components/ops/RuleEditor";
 import { OfferBudgets, OfferEconomics } from "@/components/pricing/PlatformOffers";
 import { adminApi } from "@/lib/api";
-import { can, firstCity, useAdminMe, useCity, useMarkets } from "@/lib/markets";
+import { can, firstCity, useAdminMe, useCity, useMarkets, WHO_CAN } from "@/lib/markets";
 import { ago, apiMessage, FAMILIES, useScope, type Rule } from "@/lib/ops";
 import { versionState } from "@/lib/ruleState";
 import { describe, type Units, unitsFor } from "@/lib/ruleWords";
@@ -356,7 +356,8 @@ function RuleDetail({ rule, label, schema, onChanged }: { rule: Rule; label: str
               className="h-10 rounded-full border border-line-strong px-4 font-bold text-chili disabled:opacity-40">Send back with comment</button>
           </>
         ) : null}
-        {rule.status === "pending_approval" && rule.created_by === me?.user_id ? <span className="text-small text-muted">Waiting for a second admin to approve.</span> : null}
+        {rule.status === "pending_approval" && rule.created_by === me?.user_id ? <span className="text-small text-muted">Waiting for a second admin to approve.</span>
+          : rule.status === "pending_approval" && !mineToApprove ? <span data-testid="who-approves" className="text-small text-muted">{WHO_CAN["rules.approve"]}</span> : null}
         {simCity ? <Link href={`/pricing/simulator?city=${simCity}`} className="ml-auto text-label text-peacock">Try it in the price simulator →</Link> : null}
       </div>
       {kitchenOffer || platformOffer ? (

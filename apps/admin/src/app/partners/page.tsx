@@ -14,7 +14,7 @@ import { adminApi } from "@/lib/api";
 import { FoodPermits } from "@/components/partners/FoodPermits";
 import { MenuHistory } from "@/components/partners/MenuHistory";
 import { applicationDocs, collected, marketDocs } from "@/lib/kitchenDocs";
-import { can, useAdminMe, useMarkets } from "@/lib/markets";
+import { can, useAdminMe, useMarkets, WHO_CAN } from "@/lib/markets";
 import { ago, apiMessage, DOC_LABELS, money, useScope, type Kitchen, type RiderDoc } from "@/lib/ops";
 
 const TABS = [
@@ -98,7 +98,7 @@ function KitchenCommission({ kitchen }: { kitchen: Kitchen }) {
           <button type="button" disabled={busy} onClick={() => void run(() => adminApi.post(`/user/rules/commission/tier-changes/${pending.id}/reject`, {}), "Tier change turned down.")}
             className="h-10 rounded-full border border-line-strong px-4 font-bold text-chili">Turn down</button>
         </div>
-      ) : null}
+      ) : pending ? <p data-testid="who-approves" className="text-small text-muted">{WHO_CAN["rules.approve"]}</p> : null}
       {!pending && can(me, "rules.edit", scope) ? (
         <div className="flex flex-wrap items-end gap-2 text-small">
           <label className="font-bold">Change tier to
@@ -260,7 +260,7 @@ function Applications({ scope }: { scope: string }) {
               <input aria-label="Reason for turning down" placeholder="Reason (kept with the application)" value={reason} onChange={(e) => setReason(e.target.value)} className="h-11 flex-1 rounded-full border border-line px-4 text-small" />
               <button type="button" disabled={reason.trim().length < 3} onClick={() => void decide(open, false)} className="h-11 rounded-full border border-line-strong px-5 font-bold text-chili disabled:opacity-40">Turn down</button>
             </div>
-          ) : <p className="text-small text-muted">You can view this application; approving needs partners.edit for {kitchen?.city}.</p>}
+          ) : <p data-testid="who-approves" className="m-0 text-small text-muted">{WHO_CAN["partners.edit"]}</p>}
           {msg ? <p role="status" className="text-label text-peacock">{msg}</p> : null}
         </section>
       ) : <div className="rounded-2xl bg-white p-6 text-muted">{open && app.isLoading ? "Loading the application…" : open && app.isError ? "The application didn't load. Pick it again to retry." : msg ?? "Pick a restaurant to see its application."}</div>}
@@ -316,7 +316,7 @@ function Riders({ scope }: { scope: string }) {
               <button type="button" onClick={() => void review(d, "reject")} disabled={!notes[d.id]} className="h-10 rounded-full border border-line-strong px-4 font-bold text-chili disabled:opacity-40">Send back</button>
               <button type="button" onClick={() => void review(d, "approve")} className="h-10 rounded-full bg-peacock px-4 font-bold text-white">Approve</button>
             </>
-          ) : null}
+          ) : <span data-testid="who-approves" className="text-muted">{WHO_CAN["riders.edit"]}</span>}
           {payouts === d.id ? <div className="basis-full"><PayoutSetupPanel kind="rider" id={d.rider_id} name={d.rider_name} /></div> : null}
         </div>
       ))}
