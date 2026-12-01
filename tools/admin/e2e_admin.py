@@ -525,9 +525,10 @@ with sync_playwright() as p:
                         expect(permits.get_by_role("status")).to_contain_text(f"{boise_rest['name']}: permit approved", timeout=15000),
                         expect(permits.get_by_test_id("permit-row").filter(has_text=boise_rest["name"])).to_have_count(0)))
             else:
-                check(f"R39 food permits {width} px (India): nothing to review; India keeps the FSSAI licence", lambda permits=permits: (
-                    expect(permits).to_contain_text("Food permits to review", timeout=15000),
-                    _ok(permits.get_by_test_id("permit-row").filter(has_text="Hyderabad").count() == 0)))
+                # R48: India asks for no food permit, so its city ops don't see the US box at all (it named Boise's district)
+                check(f"R39 food permits {width} px (India): no permit box; India keeps the FSSAI licence", lambda permits=permits: (
+                    expect(page.get_by_role("region", name="Restaurants applying")).to_be_visible(timeout=15000),
+                    expect(permits).to_have_count(0)))
                 page.screenshot(path=f"{OUT}/r39-5-admin{width}-in.png", full_page=True)
     after = api.get(f"{CORE}/restaurants/{boise_rest['id']}/food-permit", headers=owner).json()
     check("R39 food permit: the restaurant sees it approved", lambda: _ok(after["status"] == "approved"))
