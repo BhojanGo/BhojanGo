@@ -28,8 +28,10 @@ test("each document shows what the kitchen saved for it", () => {
     ["Bank account", "active"],
   ]);
   assert.equal(rows[0]!.fileKey, "docs/x.pdf");
-  assert.equal(collected("pan"), false);
+  assert.equal(collected("pan"), true, "R49: the application asks for the PAN (India)");
   assert.equal(collected("gstin"), true);
+  const withPan = applicationDocs({ ...FULL_APP, pan: "AABCU9603R" }, INDIA);
+  assert.equal(withPan.find((r) => r.label === "PAN")?.value, "AABCU9603R");
 });
 
 test("a country with other documents shows its own names, nothing from India", () => {
