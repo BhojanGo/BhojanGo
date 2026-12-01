@@ -882,6 +882,18 @@ No migration.
 
   It also found 15 smaller issues; 5 are fixed here and the rest are proposed for round 49. Report:
   `docs/launch/rehearsal-r48.md`. Boise readiness re-marked: the same 12 BLOCKERs, all Srini's.
+- **Launch rehearsal on QA (Hyderabad, 2026-12-01, on the merged code, #245).** The same path with FSSAI, GSTIN, UPI and
+  a motorcycle partner. The Boise fixes worked on QA (uploads, checkout address, pickup without a location). It found
+  **2 more blockers** on the tablet, both fixed:
+  - an order rang while the owner was on Menu & store (only a dot on Orders) and was cancelled unanswered: a red
+    "New order waiting" bar on every kitchen screen;
+  - the tablet's requests all timed out while its socket answered, so it never said "Not receiving orders": no good
+    poll for 45 s is offline. The server-side pause for this case, and timing out a silent delivery partner, are
+    round 49.
+
+  Also fixed: the application's dish count after the menu, India ops seeing the US permit box, the pickup card's
+  "Delivery" label, and the restore drill's clash with QA's real payout runs. The week previews match to the paisa
+  (₹740.00). Clean-up: the rehearsal customers deleted their accounts, both restaurants paused, the partners offline.
 - **Test harness:** a long functional run signed its users out after 15 minutes (the shared session kept a rotated
   refresh token); fixed.
 - **Full fresh run:** 584 rows (98 pages and screens, 343 functions, US and India). 580 PASS. 4 FAIL rows, all one flow (the delivery app's offline sign-in): Maestro lost the emulator connection when core-api was stopped; it passed on a rerun. 7 flaky rows (the same error on the first try). One leftover dish from the new before-live flow (clean-up fixed, rerun clean). 3 h 46 min. Stripe 13/13 ($39.31 charged, $15.37 refunded, matching Stripe). Notes:

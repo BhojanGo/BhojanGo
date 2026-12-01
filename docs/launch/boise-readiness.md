@@ -62,6 +62,9 @@ stop the first order (or has a workaround). **BLOCKER**: no real Boise order can
 | Veg / non-veg marks in the US | GAP | R48: US dishes default to non-veg and the website shows the red mark on every one (Paneer Tikka). Gone from the tablet's list; the website, app and photo preview next (round 49). |
 | Tax ID (EIN) | GAP | Nothing in the application asks for it; Stripe Connect collects it at onboarding in live mode. Decide whether that is enough. |
 | Tablet app | READY | Orders, accept and ready, pause, pickup (Maestro partner `orders`, `pickup`). Tablets aren't bought ($150-250 each). |
+| New-order alert away from Orders | READY | R48 Hyderabad rehearsal (blocker): an order rang while the owner was on Menu & store, with only a dot on Orders, and was cancelled unanswered. Fixed: a red "New order waiting" bar on every kitchen screen (#245; seen on the tablet). |
+| Tablet that can't fetch orders | GAP | R48 Hyderabad rehearsal (blocker): every request timed out while the socket answered, so no "Not receiving orders" banner and the server kept taking orders. Fixed on the tablet (no good poll for 45 s is offline, #245). Left: the server should pause such a restaurant too (round 49). |
+| Silent delivery partner | GAP | R48: a partner stayed "available" for 9 hours after closing the app, with no location; orders could be offered to them. Round 49: offline after N minutes without a location. |
 | Payout statements | READY | Weekly statements; a negative week is carried, never written off (R23; `finance` tests; restaurant app Payouts). |
 | Sign-up terms (restaurant agreement) | BLOCKER | Sign-up accepts the general Terms only (`tools/seed/legal/US-terms.md`); there is no restaurant agreement (commission, payouts, food-safety duties). Needs a lawyer. |
 
@@ -147,7 +150,9 @@ insurance, plus per-order payment fees.
 11. **Tax ID**: decide whether Stripe's onboarding is enough or the application should ask for the EIN.
 
 **Claude Code can do** (proposed round 49):
-1. **The rehearsal's smaller fixes** ([rehearsal-r48.md](rehearsal-r48.md), S2-S15):
+1. **The rehearsal's server-side gaps** (Hyderabad): pause a restaurant whose tablet answers pings but stopped fetching
+   orders (B9), and take a delivery partner offline after N minutes without a location (S25).
+2. **The rehearsal's smaller fixes** ([rehearsal-r48.md](rehearsal-r48.md), S2-S25):
    - veg marks only where the market uses them;
    - street search in the address box;
    - the example bill priced with today's rules;
@@ -158,14 +163,15 @@ insurance, plus per-order payment fees.
    - "who approves" in admin;
    - a Markets switch for the food permit;
    - pickup wording after handover;
-   - a week-so-far payout preview in admin Finance and on the tablet.
-2. **The rehearsal week's payout run** (Monday 7 December): prepare it, approve it with a second admin, and check the
+   - a week-so-far payout preview in admin Finance and on the tablet;
+   - a warning for a dish served while the restaurant is closed; the hours sheet above the keyboard; the GSTIN hint.
+3. **The rehearsal week's payout run** (Monday 7 December): prepare it, approve it with a second admin, and check the
    restaurant's and the partner's statements against the orders to the cent; then close the rehearsal accounts.
-3. **A repeatable rehearsal**: this round's driver (website and admin through Playwright, the apps through Maestro,
+4. **A repeatable rehearsal**: this round's driver (website and admin through Playwright, the apps through Maestro,
    against QA) kept as `tools/rehearsal/`, for a rehearsal before launch and on production with internal orders.
-4. **Go-live switches** once items 1-2 are done: Stripe Tax's Idaho switch, the live webhook subscribed to the dispute
+5. **Go-live switches** once items 1-2 are done: Stripe Tax's Idaho switch, the live webhook subscribed to the dispute
    events, and the live checks.
-5. **Production environment** once item 6 is done: the environment, DNS, TLS, backups and a restore rehearsal
+6. **Production environment** once item 6 is done: the environment, DNS, TLS, backups and a restore rehearsal
    ([go-live.md](go-live.md)).
-6. **Background-check integration** in delivery-partner onboarding, once item 4 is done.
-7. **Store builds and submissions**, once item 8 is done.
+7. **Background-check integration** in delivery-partner onboarding, once item 4 is done.
+8. **Store builds and submissions**, once item 8 is done.
