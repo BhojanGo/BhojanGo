@@ -77,18 +77,23 @@ async def budgets(admin: Viewer, db: DB, country: str = Query(pattern=r"^[A-Z]{2
     regions = (await db.execute(select(Region).where(Region.country_id == c.id).order_by(Region.name))).scalars().all()
     cities = (await db.execute(select(City).where(City.country_id == c.id).order_by(City.name))).scalars().all()
     by_region = {r.id: r for r in regions}
-    places: list[tuple[str, str, str, list]] = [("country", c.code, c.name, [("country", c.code, c.name, c.settings)])]
+    # R48: each row's month in its own place's time zone (spend is booked in the ordering city's month: quotes.py), so a
+    # Boise row on 1 December 06:00 UTC is still November there, though the country's clock says December.
+    places: list[tuple[str, str, str, list, str | None]] = [
+        ("country", c.code, c.name, [("country", c.code, c.name, c.settings)], c.timezone)]
     for r in regions:
-        places.append(("region", r.code, r.name, [("country", c.code, c.name, c.settings), ("region", r.code, r.name, r.settings)]))
+        rtz = r.timezone or c.timezone
+        places.append(("region", r.code, r.name, [("country", c.code, c.name, c.settings), ("region", r.code, r.name, r.settings)], rtz))
         for ci in (x for x in cities if x.region_id == r.id):
             places.append(("city", ci.code, ci.name, [("country", c.code, c.name, c.settings), ("region", r.code, r.name, r.settings),
-                                                      ("city", ci.code, ci.name, ci.settings)]))
+                                                      ("city", ci.code, ci.name, ci.settings)], ci.timezone or rtz))
     for ci in (x for x in cities if x.region_id not in by_region):
-        places.append(("city", ci.code, ci.name, [("country", c.code, c.name, c.settings), ("city", ci.code, ci.name, ci.settings)]))
+        places.append(("city", ci.code, ci.name, [("country", c.code, c.name, c.settings), ("city", ci.code, ci.name, ci.settings)],
+                       ci.timezone or c.timezone))
     rows = []
-    for level, code, name, levels in places:
+    for level, code, name, levels, tz in places:
         pool = offer_budget.pool_for(levels, c.currency)
-        used, orders = await offer_budget.spent(db, pool.key, month)
+        used, orders = await offer_budget.spent(db, pool.key, offer_budget.month_of(_month(tz)))
         rows.append(BudgetRow(
             level=level, code=code, name=name, own=offer_budget.parse((levels[-1][3] or {}).get(offer_budget.SETTING)),  # type: ignore[arg-type]
             pool=pool.key, pool_name=pool.name, monthly=pool.monthly, spent=used, orders=orders,
