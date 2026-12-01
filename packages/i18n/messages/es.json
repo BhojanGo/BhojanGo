@@ -1629,7 +1629,8 @@
       "permit_rejected": "No aprobado: {note}. Envíalo de nuevo.",
       "open_menu": "Configura tu menú",
       "back_to_application": "Volver a tu solicitud",
-      "menu_before_live": "Aún no estás activo: configura tu menú ahora. Los clientes lo verán cuando te activemos."
+      "menu_before_live": "Aún no estás activo: configura tu menú ahora. Los clientes lo verán cuando te activemos.",
+      "gstin_hint": "15 caracteres, p. ej. 36AABCU9603R1ZM"
     },
     "orders": {
       "failed": "No se pudo completar",
