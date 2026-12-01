@@ -5,7 +5,7 @@ appId: com.bhojango.partner
 onFlowComplete:  # pass or fail, the restaurant account this flow made is deleted (it leaves every listing)
   - runScript:
       file: ../../../tools/mobile/maestro/forget.js
-      env: { PHONE: "${output.phone}", COUNTRY: "US" }
+      env: { PHONE: "${output.phone}", COUNTRY: "US", DISHES: "1" }
 ---
 - runScript: scripts/new_us_phone.js
 - runFlow:

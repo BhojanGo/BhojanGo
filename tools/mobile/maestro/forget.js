@@ -19,6 +19,17 @@ if (v.status !== 200) {
   v = call("POST", API + "/auth/phone", null, { phone: full, otp: "123456", country: CC });
 }
 if (v.status !== 200) throw new Error("R44 clean-up: sign-in as " + full + " -> " + v.status);
+// R48: DISHES=1: the owner's dishes go first (deleting the account closes the restaurant but leaves its dishes live)
+if (typeof DISHES !== "undefined" && DISHES) {
+  var mine = call("GET", API + "/restaurants/mine", v.body.access_token).body;
+  (Array.isArray(mine) ? mine : (mine && mine.items) || []).forEach(function (r) {
+    var m = call("GET", API + "/restaurants/" + r.id + "/menu/manage", v.body.access_token).body;
+    ((m && m.items) || []).forEach(function (i) {
+      var x = call("DELETE", API + "/restaurants/" + r.id + "/menu-items/" + i.id, v.body.access_token);
+      if (x.status !== 204) throw new Error("R48 clean-up: delete dish " + i.name + " -> " + x.status);
+    });
+  });
+}
 var d = call("DELETE", API + "/users/me", v.body.access_token);
 if (d.status !== 200) throw new Error("R44 clean-up: delete " + full + " -> " + d.status + " " + JSON.stringify(d.body).slice(0, 120));
 console.log("R44 deleted the test account " + full);
