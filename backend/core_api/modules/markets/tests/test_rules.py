@@ -109,3 +109,16 @@ def test_chain_open_and_parent_rule() -> None:
         rules.check_parent_open("live", "draft", "India")
     rules.check_parent_open("draft", "draft", "India")
     rules.check_parent_open("beta", "paused", "India")  # a paused parent doesn't block setup
+
+
+def test_rider_offline_after_minutes_is_whole_minutes_from_1_to_60() -> None:  # R49 (S25)
+    import pytest as _pytest
+
+    from core_api.modules.markets.service import rules as R
+
+    for ok in (1, 5, 60):
+        R.check_overrides({R.RIDER_OFFLINE_AFTER: ok})
+    R.check_overrides({R.RIDER_OFFLINE_AFTER: None})  # back to inherited
+    for bad in (0, 61, 2.5, "5", True):
+        with _pytest.raises(R.MarketRuleError):
+            R.check_overrides({R.RIDER_OFFLINE_AFTER: bad})

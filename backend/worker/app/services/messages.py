@@ -210,6 +210,16 @@ CATALOGUE: dict[str, dict[str, tuple[str, str]]] = {
         "es": ("Pago enviado", "Enviamos {amount} a tu cuenta bancaria por {period}."),
     },
     # R39: catalog/service/permits.py remind_expiring
+    "rider_set_offline": {  # R49
+        "en": ("You've been set offline", "We haven't had your location for {minutes} minutes, so you won't get offers. Open BhojanGo Delivery and go online when you're ready."),
+        "hi": ("आपको ऑफ़लाइन कर दिया गया है", "{minutes} मिनट से हमें आपकी लोकेशन नहीं मिली, इसलिए आपको ऑफ़र नहीं मिलेंगे। तैयार हों तो BhojanGo Delivery खोलें और ऑनलाइन जाएँ।"),
+        "te": ("మిమ్మల్ని ఆఫ్‌లైన్ చేశాం", "{minutes} నిమిషాలుగా మీ లొకేషన్ రాలేదు, కాబట్టి మీకు ఆఫర్లు రావు. సిద్ధంగా ఉన్నప్పుడు BhojanGo Delivery తెరిచి ఆన్‌లైన్‌కి వెళ్లండి."),
+        "ta": ("உங்களை ஆஃப்லைனாக்கியுள்ளோம்", "{minutes} நிமிடங்களாக உங்கள் இருப்பிடம் வரவில்லை, எனவே உங்களுக்கு ஆஃபர்கள் வராது. தயாரானதும் BhojanGo Delivery-ஐத் திறந்து ஆன்லைனுக்குச் செல்லுங்கள்."),
+        "kn": ("ನಿಮ್ಮನ್ನು ಆಫ್‌ಲೈನ್ ಮಾಡಲಾಗಿದೆ", "{minutes} ನಿಮಿಷಗಳಿಂದ ನಿಮ್ಮ ಸ್ಥಳ ಬಂದಿಲ್ಲ, ಹಾಗಾಗಿ ನಿಮಗೆ ಆಫರ್‌ಗಳು ಬರುವುದಿಲ್ಲ. ಸಿದ್ಧರಾದಾಗ BhojanGo Delivery ತೆರೆದು ಆನ್‌ಲೈನ್‌ಗೆ ಹೋಗಿ."),
+        "mr": ("तुम्हाला ऑफलाइन केले आहे", "{minutes} मिनिटांपासून तुमचे लोकेशन मिळाले नाही, म्हणून तुम्हाला ऑफर मिळणार नाहीत. तयार असाल तेव्हा BhojanGo Delivery उघडा आणि ऑनलाइन जा."),
+        "bn": ("আপনাকে অফলাইন করা হয়েছে", "{minutes} মিনিট ধরে আপনার লোকেশন পাইনি, তাই আপনি অফার পাবেন না। তৈরি হলে BhojanGo Delivery খুলে অনলাইন হন।"),
+        "es": ("Te pusimos fuera de línea", "No recibimos tu ubicación durante {minutes} minutos, así que no te llegarán ofertas. Abre BhojanGo Delivery y conéctate cuando estés listo."),
+    },
     "permit_expiring": {
         "en": ("Renew your food permit", "The food permit for {restaurant} expires on {date}. Add the renewed permit in the BhojanGo Restaurant app before then, or your listing pauses."),
         "hi": ("अपना फ़ूड परमिट रिन्यू करें", "{restaurant} का फ़ूड परमिट {date} को खत्म हो रहा है। उससे पहले BhojanGo Restaurant ऐप में नया परमिट जोड़ें, नहीं तो आपकी लिस्टिंग रुक जाएगी।"),

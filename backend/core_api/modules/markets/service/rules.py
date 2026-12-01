@@ -151,6 +151,8 @@ def merge_settings(current: dict, patch: dict) -> dict:
 # R21 security review (S6): who is an app store review account (their orders cost nothing)
 # is written only by backend/tools/review_accounts.py, never through the console's API.
 REVIEW_KEYS = frozenset({"review_only", "review_accounts"})
+RIDER_OFFLINE_AFTER = "rider_offline_after_minutes"
+RIDER_OFFLINE_DEFAULT = 5
 
 
 def check_overrides(patch: dict) -> None:
@@ -160,3 +162,7 @@ def check_overrides(patch: dict) -> None:
     locked = sorted(set(patch) & LOCKED_BELOW_COUNTRY)
     if locked:
         raise MarketRuleError(f"Only the country sets {', '.join(locked)}")
+    # R49: minutes without a location before a delivery partner is set offline (realtime dispatch.offline_silent)
+    v = patch.get(RIDER_OFFLINE_AFTER)
+    if v is not None and (isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= 60):
+        raise MarketRuleError(f"{RIDER_OFFLINE_AFTER} must be whole minutes from 1 to 60")
