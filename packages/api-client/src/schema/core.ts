@@ -3742,7 +3742,8 @@ export interface paths {
         };
         /**
          * Application
-         * @description Where the partner application is: the five steps and what's left.
+         * @description Where the partner application is: the five steps and what's left. R49: admins who may view partners read
+         *     it too (approving still needs partners.edit), so a view-only admin is told who approves.
          */
         get: operations["application_api_v1_restaurants__restaurant_id__application_get"];
         put?: never;

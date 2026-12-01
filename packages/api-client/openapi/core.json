@@ -28169,7 +28169,7 @@
     },
     "/api/v1/restaurants/{restaurant_id}/application": {
       "get": {
-        "description": "Where the partner application is: the five steps and what's left.",
+        "description": "Where the partner application is: the five steps and what's left. R49: admins who may view partners read\nit too (approving still needs partners.edit), so a view-only admin is told who approves.",
         "operationId": "application_api_v1_restaurants__restaurant_id__application_get",
         "parameters": [
           {
