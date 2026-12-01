@@ -150,16 +150,16 @@ EXAMPLE_CARTS = {"IN": (Decimal("480"), Decimal("3.5"), Decimal("20")), "US": (D
 @router.get("/example")
 async def example_quote(db: DB, city: str = Query(pattern=r"^[A-Z]{2}-[A-Z0-9]{1,3}-[A-Z0-9]{2,5}$"),
                         zone: uuid.UUID | None = Query(default=None)) -> dict:
-    """An example bill for the website: a real recent order's bill in this zone (or
-    city), as the customer saw it; a new city with no orders yet gets a typical cart
-    from its own menus priced by the engine with live rules. With it, "shares": who
-    gets the money, from the engine's split (see _shares). Cached for an hour. Public."""
+    """An example bill for the website: a real recent order's cart in this zone (or city), R49: priced now by
+    the engine with today's live rules (never the old bill: its fees were last month's); a new city with no
+    orders yet gets a typical cart from its own menus, priced the same way. With it, "shares": who gets the
+    money, from the engine's split (see _shares). Cached for an hour. Public."""
     import json
 
     from shared.redis import get_redis
 
     r = await get_redis()
-    key = f"pricing:example:v3:{city}:{zone or ''}"  # v2: with the shares; v3: no private deals (R48)
+    key = f"pricing:example:v4:{city}:{zone or ''}"  # v2: shares; v3: no private deals (R48); v4: today's rules (R49)
     cached = await r.get(key)
     if cached:
         return json.loads(cached)
@@ -214,25 +214,30 @@ async def _real_bill(db: AsyncSession, city: str, zone: uuid.UUID | None) -> dic
         # city's terms ("Commission: 0%"), so a 15% deal's payout contradicted it.
         snap = next((x for x in snaps if not _private_deal(x.rule_versions)), None)
         if snap is not None:
-            lines = relabel([{**ln, "label": "Food" if ln.get("code") == "food" else ln.get("label")} for ln in snap.lines])
+            # R49 (the R48 rehearsal's S3): the order's cart (food, distance, tip), priced now with today's rules
+            def amount(code: str) -> Decimal:
+                return sum((Decimal(str(ln.get("amount") or 0)) for ln in snap.lines if ln.get("code") == code), Decimal(0))
+
             ctx = snap.context or {}
-            return {"city": city, "city_name": c.name, "currency": snap.currency, "lines": lines, "total": str(snap.total),
-                    "shares": _shares(snap.split, snap.total), "source": "order", "assumptions": {"distance": str(ctx.get("distance", "")),
-                                                       "distance_unit": country.distance_unit}}
+            try:
+                distance = Decimal(str(ctx.get("distance") or "3"))
+            except ArithmeticError:
+                distance = Decimal("3")
+            food = amount("food")
+            if food > 0:
+                return await _engine_bill(db, city, food, distance, amount("tip"), "order")
     return None
 
 
 async def _typical_bill(db: AsyncSession, city: str) -> dict:
     """Two typical dishes from the city's own menus, 3 km (or mi) away, 8 pm local,
     the country's default tip: priced by the engine with the city's live rules."""
-    from datetime import UTC, datetime, time
     from statistics import median
 
     from sqlalchemy import select
 
     from core_api.modules.catalog.models.menu import MenuItem
     from core_api.modules.catalog.models.restaurant import Restaurant
-    from core_api.modules.pricing.schemas import SimCart, SimulateRequest
     from core_api.modules.pricing.service.quotes import city_chain
     from core_api.modules.rules.service.resolver import Context
     from core_api.modules.rules.service.rules import RuleService
@@ -244,14 +249,29 @@ async def _typical_bill(db: AsyncSession, city: str) -> dict:
     prices = (await db.execute(select(MenuItem.price).join(Restaurant, Restaurant.id == MenuItem.restaurant_id).where(
         Restaurant.country == country.code, Restaurant.city.ilike(c.name), Restaurant.status == "active"))).scalars().all()
     food = (Decimal(str(median(prices))) * 2).quantize(Decimal("1")) if prices else EXAMPLE_CARTS.get(country.code, EXAMPLE_CARTS["IN"])[0]
-    local = datetime.combine(datetime.now(UTC).astimezone(tz).date(), time(20, 0))
     resolved = await RuleService(db).resolve(Context(country=country.code, region=region.code, city=c.code))
     from core_api.modules.pricing.service.summary import tip_presets
 
     presets = tip_presets(resolved)
     tip = presets.amounts[presets.default_index or 0] if presets else Decimal("0")
+    return await _engine_bill(db, city, food, Decimal("3"), tip, "typical")
+
+
+async def _engine_bill(db: AsyncSession, city: str, food: Decimal, distance: Decimal, tip: Decimal, source: str) -> dict:
+    """A cart priced now by the engine with the city's live rules, at 8 pm local (R49: the real and the typical
+    example alike, so the page's "priced with today's rules" is always true)."""
+    from datetime import UTC, datetime, time
+
+    from core_api.modules.pricing.schemas import SimCart, SimulateRequest
+    from core_api.modules.pricing.service.quotes import city_chain
+
     try:
-        out = await QuoteService(db).simulate(SimulateRequest(city=city, cart=SimCart(food_subtotal=food), distance=Decimal("3"),
+        c, _region, country, tz = await city_chain(db, city)
+    except QuoteError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="City not found")
+    local = datetime.combine(datetime.now(UTC).astimezone(tz).date(), time(20, 0))
+    try:
+        out = await QuoteService(db).simulate(SimulateRequest(city=city, cart=SimCart(food_subtotal=food), distance=distance,
                                                                local_time=local, tip=tip, restaurant_tier="B"))
     except QuoteError as e:
         raise _unprocessable(e)
@@ -262,5 +282,5 @@ async def _typical_bill(db: AsyncSession, city: str) -> dict:
     shares = (_shares({"restaurant": sp.restaurant, "rider": sp.rider, "platform": sp.platform, "card_fee": sp.card_fee},
                       out.live.total) if sp else None)
     return {"city": city, "city_name": c.name, "currency": out.currency, "lines": lines, "total": str(out.live.total),
-            "shares": shares, "source": "typical", "assumptions": {"food": str(food), "distance": "3", "distance_unit": country.distance_unit,
+            "shares": shares, "source": source, "assumptions": {"food": str(food), "distance": str(distance), "distance_unit": country.distance_unit,
                                                  "tip": str(tip), "local_time": local.isoformat()}}

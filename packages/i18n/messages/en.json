@@ -289,7 +289,7 @@
     "faq_tip_a": "Your delivery partner, all of it. BhojanGo takes nothing from tips.",
     "faq_tax_q": "Is tax included?",
     "faq_tax_a": "Tax is shown as its own lines on the bill, with the rate, so you can see what goes to the government.",
-    "bill_real": "A real {city} bill",
+    "bill_real": "A real {city} order at today's prices",
     "bill_typical": "A typical {city} bill",
     "you_pay": "You pay",
     "bill_note": "Priced with today's {city} rules.",

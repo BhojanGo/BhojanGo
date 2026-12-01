@@ -289,7 +289,7 @@
     "faq_tip_a": "Toda para tu repartidor. BhojanGo no se queda con nada de las propinas.",
     "faq_tax_q": "¿Los impuestos están incluidos?",
     "faq_tax_a": "Los impuestos aparecen en sus propias líneas de la cuenta, con la tasa, para que veas lo que va al gobierno.",
-    "bill_real": "Una cuenta real de {city}",
+    "bill_real": "Un pedido real de {city} a los precios de hoy",
     "bill_typical": "Una cuenta típica de {city}",
     "you_pay": "Tú pagas",
     "bill_note": "Calculada con las reglas de hoy en {city}.",
