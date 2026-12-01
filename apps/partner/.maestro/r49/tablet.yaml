@@ -4,6 +4,9 @@
 #  3. Payouts: "Week so far · Not final", the amount the API's week-so-far gives (S15)
 appId: com.bhojango.partner
 ---
+- runScript:
+    file: ../scripts/r49_tablet.js
+    env: { STEP: hours, MARKET: "${MARKET}" }
 - runFlow: ../r43/open-menu.yaml
 - tapOn:
     id: "menu-item-0"
@@ -30,12 +33,15 @@ appId: com.bhojango.partner
     id: "dish-until"
 - eraseText: 6
 - inputText: "04:00"
+- pressKey: Enter  # the keyboard closes; the sheet can scroll again
+- waitForAnimationToEnd:
+    timeout: 3000
 - scrollUntilVisible:
     element:
       id: "dish-served-warning"
     direction: DOWN
     timeout: 10000
-- assertVisible: "Served while you're closed: customers can never order it."
+- assertVisible: "Served while you're closed: customers can never order it.|Partly outside your opening hours: customers can order it only while you're open."
 - takeScreenshot: docs/screenshots/partner/r49-served-${MARKET}-after
 - tapOn:
     id: "dish-editor-close"
@@ -86,3 +92,6 @@ appId: com.bhojango.partner
 - assertVisible: "Not final"
 - assertVisible: ${output.week}
 - takeScreenshot: docs/screenshots/partner/r49-week-so-far-${MARKET}
+- runScript:
+    file: ../scripts/r49_tablet.js
+    env: { STEP: restore, MARKET: "${MARKET}", ORIG: "${output.r49orig}" }

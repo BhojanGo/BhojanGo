@@ -27,7 +27,8 @@ async def test_the_country_switch_and_a_state_override(client: AsyncClient) -> N
     cm = await login(client, "cm.us@example.com", "BhojanGoAdmin1")
     rid = await scalar("SELECT id::text FROM restaurants WHERE country = 'US' AND city = 'Boise' AND deleted_at IS NULL ORDER BY name LIMIT 1")
     region = await scalar("SELECT r.code FROM regions r JOIN cities c ON c.region_id = r.id WHERE c.code = 'US-ID-BOI'")
-    before = await scalar("SELECT settings->'food_permit_required' FROM countries WHERE code = 'US'")
+    raw = await scalar("SELECT settings->>'food_permit_required' FROM countries WHERE code = 'US'")
+    before = None if raw is None else raw == "true"
     try:
         async def country(v: object) -> None:
             r = await client.patch("/api/v1/markets/countries/US", headers=cm, json={"settings": {"food_permit_required": v}})

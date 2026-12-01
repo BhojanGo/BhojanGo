@@ -2,6 +2,9 @@
 // (MARKET=us|in). Local stack only. Each STEP throws on a mismatch.
 //   week    output.week = this week's payout so far as the tablet shows it (GET /restaurants/{id}/week-so-far: to_pay,
 //           in the market's money: "$12.34" / "₹1,234.00"), output.final = "false"
+//   hours   the restaurant's weekly hours before the flow into output.r49orig, then 11:00-22:00 every day (the runner
+//           opens every restaurant all day, and a dish can't be served outside that)
+//   restore ORIG (the hours before) put back
 var API = "http://localhost:8001/api/v1";
 var M = (typeof MARKET !== "undefined" && MARKET) || "in";
 var P = M === "us" ? { email: "partner.boi@example.com", rest: "Boise Bowl Co.", cur: "$", locale: "en-US" }
@@ -32,4 +35,16 @@ if (STEP === "week") {
   }
   output.week = P.cur + digits;
   output.final = "false";
+}
+function put(url, token, body) {
+  var r = http.request(url, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify(body) });
+  return r.status;
+}
+if (STEP === "hours") {
+  output.r49orig = JSON.stringify(call("GET", API + "/restaurants/" + rid + "/hours").body.weekly);
+  var week = [0, 1, 2, 3, 4, 5, 6].map(function (d) { return { weekday: d, opens: "11:00", closes: "22:00" }; });
+  must(put(API + "/restaurants/" + rid + "/hours", tok, { weekly: week }) === 200, "set hours 11:00-22:00");
+}
+if (STEP === "restore") {
+  must(put(API + "/restaurants/" + rid + "/hours", tok, { weekly: JSON.parse(ORIG) }) === 200, "restore hours");
 }
