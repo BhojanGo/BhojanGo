@@ -47,7 +47,7 @@ async def test_the_country_switch_and_a_state_override(client: AsyncClient) -> N
         await state(True)
         assert await needed(rid), "Idaho does, though the US doesn't"
         bad = await client.patch(f"/api/v1/markets/regions/{region}", headers=cm, json={"settings": {"food_permit_required": "yes"}})
-        assert bad.status_code in (400, 422), bad.text
+        assert 400 <= bad.status_code < 500 and bad.json()["detail"]["code"] == "MARKET_RULE", bad.text
     finally:
         await client.patch(f"/api/v1/markets/regions/{region}", headers=cm, json={"settings": {"food_permit_required": None}})
         await client.patch("/api/v1/markets/countries/US", headers=cm, json={"settings": {"food_permit_required": before}})
