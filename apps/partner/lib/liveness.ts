@@ -4,6 +4,9 @@
 // order change, a pong to every heartbeat) and polling GET /orders/restaurant/{id} as the
 // fallback. The tablet is receiving orders while either one has worked within OFFLINE_AFTER_MS;
 // past that, every Kitchen screen shows the red "Not receiving orders" banner and an alarm.
+// R48 (launch rehearsal): the socket kept answering pings while every GET timed out, so the tablet
+// looked connected (to itself and to the server) and two orders went unanswered. The socket only
+// says something changed; the orders come by GET. So no good poll for POLLS_STALE_MS is offline too.
 
 /** No socket message and no good poll for this long: the tablet says it isn't receiving orders. */
 export const OFFLINE_AFTER_MS = 15000;
@@ -11,6 +14,8 @@ export const OFFLINE_AFTER_MS = 15000;
 export const POLL_WITH_SOCKET_MS = 12000;
 /** The kitchen socket's ping (the server answers "pong"; each ping is the tablet's heartbeat). */
 export const SOCKET_HEARTBEAT_MS = 10000;
+/** No good poll for this long (about three polls while the socket is up) is offline, socket or not. */
+export const POLLS_STALE_MS = 45000;
 /** Poll this often while the socket is down. */
 export const POLL_WITHOUT_SOCKET_MS = 4000;
 /**
@@ -34,9 +39,9 @@ export function lastHeard(l: Link): number {
   return Math.max(l.since, l.lastPoll ?? 0, l.lastSocket ?? 0);
 }
 
-/** No socket and no successful poll for more than OFFLINE_AFTER_MS. */
+/** No socket and no successful poll for more than OFFLINE_AFTER_MS, or no successful poll for more than POLLS_STALE_MS. */
 export function isOffline(l: Link, now: number, after = OFFLINE_AFTER_MS): boolean {
-  return now - lastHeard(l) > after;
+  return now - lastHeard(l) > after || now - Math.max(l.since, l.lastPoll ?? 0) > POLLS_STALE_MS;
 }
 
 /** Is the socket alive (a message within OFFLINE_AFTER_MS)? A socket that went quiet is as good as closed. */

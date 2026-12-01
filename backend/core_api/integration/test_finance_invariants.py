@@ -62,6 +62,10 @@ async def test_runs_and_reconciliation_agree_every_week() -> None:
                         kitchen = (await db.execute(select(Restaurant.id).where(Restaurant.country == c.code)
                                                     .order_by(Restaurant.name).limit(1))).scalar()
                         carried_before = 0
+                        if kitchen is not None and (await db.execute(select(PayoutRun.id).where(
+                                PayoutRun.country == c.code, PayoutRun.period_start == start - timedelta(days=7),
+                                PayoutRun.period_end == start))).first():
+                            continue  # R48: a real run covers the week before (QA's data in the restore drill): no made-up one
                         if kitchen is not None:
                             already = (await payouts.open_carries(db, c.code, start)).get(str(kitchen))
                             carried_before = (already.amount if already else 0) - 12345

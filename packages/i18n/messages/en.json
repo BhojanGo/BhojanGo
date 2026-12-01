@@ -1490,7 +1490,8 @@
       "orders": "Orders",
       "menu": "Menu",
       "payouts": "Payouts",
-      "help": "Help"
+      "help": "Help",
+      "new_order": "New order waiting: tap here to accept it"
     },
     "upload": {
       "failed": "The upload didn't go through. Try again."

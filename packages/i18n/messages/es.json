@@ -1490,7 +1490,8 @@
       "orders": "Pedidos",
       "menu": "Menú",
       "payouts": "Pagos",
-      "help": "Ayuda"
+      "help": "Ayuda",
+      "new_order": "Pedido nuevo en espera: toca aquí para aceptarlo"
     },
     "upload": {
       "failed": "No se pudo subir. Inténtalo de nuevo."

@@ -61,10 +61,22 @@ export default function KitchenLayout() {
     );
   };
 
+  // R48 (launch rehearsal): an order rang while the owner was on Menu & store, with only a dot on Orders to show it,
+  // and it was cancelled after 3 minutes unanswered. Away from Orders, a bar across the screen says so.
+  const banner = waiting > 0 && !path.startsWith("/orders") ? (
+    <SafeAreaView edges={narrow ? ["left", "top", "right"] : ["top", "right"]} style={s.newOrder}>
+      <Pressable testID="new-order-banner" accessibilityRole="button" accessibilityLabel={t("partner.rail.new_order")}
+        onPress={() => router.replace("/orders" as Href)} style={s.newOrderTap}>
+        <Text style={[type.label, { color: tone.white }]}>{t("partner.rail.new_order")}</Text>
+      </Pressable>
+    </SafeAreaView>
+  ) : null;
+
   const help: RailItem = { href: "/help", key: "help", icon: "help" };
   if (narrow) {
     return (
       <View style={[s.screen, { flexDirection: "column" }]}>
+        {banner}
         <View style={{ flex: 1 }}>
           <Slot />
         </View>
@@ -84,7 +96,10 @@ export default function KitchenLayout() {
         {item(help)}
       </SafeAreaView>
       <View style={{ flex: 1 }}>
-        <Slot />
+        {banner}
+        <View style={{ flex: 1 }}>
+          <Slot />
+        </View>
       </View>
     </View>
   );
@@ -98,5 +113,7 @@ const s = StyleSheet.create({
   tab: { flex: 1, width: undefined, height: 56 },
   applying: { flexDirection: "row", alignItems: "center", gap: 16, backgroundColor: tone.rail, paddingHorizontal: 16, paddingVertical: 8 },
   back: { minHeight: 44, justifyContent: "center", paddingRight: 8 },
+  newOrder: { backgroundColor: tone.chili },
+  newOrderTap: { minHeight: 56, justifyContent: "center", alignItems: "center", paddingHorizontal: 16 },
   dot: { position: "absolute", top: 8, right: 14, width: 10, height: 10, borderRadius: 5, backgroundColor: tone.chili },
 });

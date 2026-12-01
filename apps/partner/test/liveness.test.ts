@@ -4,7 +4,7 @@ import test from "node:test";
 
 import {
   acceptLeft, clockSkew, isOffline, mayStart, mmss, offlineGapNote, OFFLINE_AFTER_MS, pollDue, pollEvery, POLL_WITH_SOCKET_MS, POLL_WITHOUT_SOCKET_MS,
-  socketAlive, STUCK_AFTER_MS,
+  POLLS_STALE_MS, socketAlive, STUCK_AFTER_MS,
 } from "../lib/liveness.ts";
 
 const T0 = 1_800_000_000_000;
@@ -16,9 +16,18 @@ test("connected while the socket or a poll worked within 15 s; offline after tha
   const polled = { since: T0, lastPoll: T0 + 60_000, lastSocket: null };
   assert.equal(isOffline(polled, T0 + 70_000), false);
   assert.equal(isOffline(polled, T0 + 76_000), true, "no socket and no good poll for 16 s");
-  const socket = { since: T0, lastPoll: T0, lastSocket: T0 + 100_000 };
-  assert.equal(isOffline(socket, T0 + 110_000), false, "the socket alone is enough");
+  const socket = { since: T0, lastPoll: T0 + 90_000, lastSocket: T0 + 100_000 };
+  assert.equal(isOffline(socket, T0 + 110_000), false, "the socket is enough between polls");
   assert.equal(isOffline(socket, T0 + 116_000), true);
+});
+
+test("R48: the socket answers but every poll times out: offline after 45 s, not silence", () => {
+  const lastGood = T0 + 60_000;
+  const at = (s: number) => ({ since: T0, lastPoll: lastGood, lastSocket: lastGood + s * 1000 - 1000 });
+  assert.equal(isOffline(at(40), lastGood + 40_000), false, "a missed poll or two is fine");
+  assert.equal(isOffline(at(45), lastGood + POLLS_STALE_MS), false);
+  assert.equal(isOffline(at(46), lastGood + POLLS_STALE_MS + 1), true, "the socket alone doesn't bring orders");
+  assert.equal(isOffline({ since: T0, lastPoll: null, lastSocket: T0 + 44_000 }, T0 + 46_000), true, "never a good poll since the start");
 });
 
 test("the R26 stall: polls that never come back turn into the banner, not silence", () => {
