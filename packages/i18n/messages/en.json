@@ -1865,7 +1865,7 @@
       "carried_collect": "Below zero for {weeks} weeks: our finance team will contact you to settle it.",
       "week_so_far": "Week so far",
       "not_final": "Not final",
-      "week_so_far_note": "{count} orders · {earned} earned. Orders still to come, refunds and disputes can change it until Monday's payout."
+      "week_so_far_note": "Orders: {count} · {earned} earned. Orders still to come, refunds and disputes can change it until Monday's payout."
     },
     "help": {
       "title": "Help and settings",
