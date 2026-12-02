@@ -463,7 +463,7 @@ with sync_playwright() as p:
         return o["id"]
 
     if not os.environ.get("QA_CORE"):
-        for market, country, args, held_word in (
+        for market, country, args, _currency in (
                 ("us", "US", ("customer2.boi@example.com", "Boise Bowl Co.", "Crispy Tofu Bowl", {"lat": 43.6150, "lng": -116.2023},
                               {"street": "1 Main St", "city": "Boise", "state": "ID", "zip": "83702", "country": "US"}, "card", "fraudulent"), "$"),
                 ("in", "IN", ("customer3.hyd@example.com", "Spice Route Kitchen", "Veg Dum Biryani", {"lat": 17.4483, "lng": 78.3915},
@@ -479,11 +479,11 @@ with sync_playwright() as p:
 
                 def held() -> None:
                     expect(row).to_be_visible(timeout=15000)
-                    # R40: fraud (US) is BhojanGo's, nothing held; food quality (India) holds the restaurant's share
+                    # R51: fraud (US) is BhojanGo's; food quality (India) on an order not yet delivered too: nothing held
+                    # (only food quality on a delivered order holds the restaurant's share: tools/sweep/functional/r51.py)
                     expect(row.get_by_test_id("dispute-state")).to_contain_text(
-                        "Open: BhojanGo bears it (nothing held from the restaurant)" if market == "us"
-                        else re.compile(rf"^Open: {re.escape(held_word)}[\d,.]+ will be held from the next payout"))
-                check(f"R39 chargeback {market} {width} px: listed with the restaurant's share held from the next payout", held)
+                        "Open: BhojanGo bears it (nothing held from the restaurant)")
+                check(f"R39 chargeback {market} {width} px: listed, BhojanGo bears it (not delivered or fraud: nothing held)", held)
                 if width == 1440:
                     row.get_by_role("button", name="Evidence").click()
                     ev = box.get_by_test_id("dispute-evidence")
