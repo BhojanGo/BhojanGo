@@ -27,7 +27,10 @@ export function coreFetch(path: string, init: RequestInit = {}): Promise<Respons
   const headers = new Headers(init.headers);
   const method = (init.method ?? "GET").toUpperCase();
   if (method !== "GET" && method !== "HEAD") headers.set("X-Session", "web");
-  return fetch(`${urls.core}${path}`, { ...init, headers, credentials: "include" });
+  // R54 (the r53 review: with the API down, Profile stayed on its loading blocks): a call that gets no answer gives up,
+  // so the page shows its error and Retry instead of waiting for ever (reads after 12 s, changes after 30 s)
+  const signal = init.signal ?? AbortSignal.timeout(method === "GET" || method === "HEAD" ? 12000 : 30000);
+  return fetch(`${urls.core}${path}`, { ...init, headers, credentials: "include", signal });
 }
 
 interface Session {
@@ -98,6 +101,8 @@ export const api = createApi({
   realtimeUrl: urls.realtime,
   workerUrl: urls.worker,
   session: "web",
+  // R54: a read that gets no answer gives up after 12 s (the page shows its error and Retry, never endless loading)
+  fetch: (req: Request) => fetch(req.method === "GET" ? new Request(req, { signal: AbortSignal.timeout(12000) }) : req),
   getAccessToken: () => null,
   refreshAccessToken: async () => ((await useSession.getState().refresh()) ? "cookie" : null),
   onSignedOut: () => void useSession.getState().signOut(),
@@ -277,7 +282,7 @@ export async function authed<T = unknown>(method: string, path: string, body?: u
   if (!r.ok) {
     const detail = await r.json().catch(() => ({}));
     const d = (detail as { detail?: unknown }).detail;
-    throw new Error(typeof d === "string" ? d : (d as { message?: string })?.message ?? `HTTP ${r.status}`);
+    throw Object.assign(new Error(typeof d === "string" ? d : (d as { message?: string })?.message ?? `HTTP ${r.status}`), { status: r.status });
   }
   // 204 No Content (saving a favourite, a default address...) may still say "json": no body to read.
   if (r.status === 204 || r.headers.get("content-length") === "0") return undefined as T;

@@ -148,6 +148,67 @@ def case_declined_card_keeps_the_order_payable(h: H) -> None:
     assert customer.call("GET", f"/orders/{order['id']}", 200)["status"] == "placed"
 
 
+def case_r54_decline_then_good_card_on_the_same_payment(h: H) -> None:
+    """R54: 4000 0000 0000 0002 declined, then a good card on the SAME PaymentIntent (the customer retries inside the
+    Payment Element without closing it): Stripe charges once; the order goes from payment failed to placed."""
+    customer = h.api(CUSTOMER)
+    rest, address, q, cart = h.boise_quote(customer)
+    order = h.place(customer, rest, address, q, cart)
+    pi_id = h.initiate(customer, order["id"])["checkout"]["payment_intent_client_secret"].split("_secret_")[0]
+    try:
+        h.stripe.PaymentIntent.confirm(pi_id, payment_method="pm_card_chargeDeclined", return_url="https://example.com/return")
+        raise AssertionError("the declined test card was accepted")
+    except h.stripe.CardError:
+        pass
+    s = h.wait_payment(customer, order["id"], "failed")
+    assert s["order_status"] == "pending_payment", s
+    h.stripe.PaymentIntent.confirm(pi_id, payment_method="pm_card_visa", return_url="https://example.com/return")
+    s = h.wait_payment(customer, order["id"], "succeeded")
+    assert s["order_status"] == "placed" and s["attempts"] == 1, s
+    charges = h.stripe.Charge.list(payment_intent=pi_id)["data"]
+    assert sum(1 for c in charges if c["paid"]) == 1, [(c["id"], c["paid"]) for c in charges]
+
+
+def case_r54_double_click_on_pay_starts_one_payment(h: H) -> None:
+    """R54: two "Pay" taps at once: one PaymentIntent for the order (the second initiate returns the first)."""
+    import concurrent.futures
+
+    customer = h.api(CUSTOMER)
+    rest, address, q, cart = h.boise_quote(customer)
+    order = h.place(customer, rest, address, q, cart)
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+        a, b = pool.map(lambda _: h.initiate(customer, order["id"]), range(2))
+    assert a["payment_intent_id"] == b["payment_intent_id"], (a["payment_intent_id"], b["payment_intent_id"])
+    pi = a["checkout"]["payment_intent_client_secret"].split("_secret_")[0]
+    h.stripe.PaymentIntent.confirm(pi, payment_method="pm_card_visa", return_url="https://example.com/return")
+    s = h.wait_payment(customer, order["id"], "succeeded")
+    assert s["order_status"] == "placed" and s["attempts"] == 1, s
+
+
+def case_r54_a_second_success_is_refunded_at_stripe(h: H) -> None:
+    """R54: attempt 1 declined, attempt 2 paid (the order placed), then attempt 1 paid too (a stale Payment Element):
+    that second charge is refunded at Stripe at once; the order stays placed, paid once."""
+    customer = h.api(CUSTOMER)
+    rest, address, q, cart = h.boise_quote(customer)
+    order = h.place(customer, rest, address, q, cart)
+    pi1 = h.initiate(customer, order["id"])["checkout"]["payment_intent_client_secret"].split("_secret_")[0]
+    try:
+        h.stripe.PaymentIntent.confirm(pi1, payment_method="pm_card_chargeDeclined", return_url="https://example.com/return")
+    except h.stripe.CardError:
+        pass
+    h.wait_payment(customer, order["id"], "failed")
+    pi2 = h.initiate(customer, order["id"])["checkout"]["payment_intent_client_secret"].split("_secret_")[0]
+    assert pi2 != pi1
+    h.stripe.PaymentIntent.confirm(pi2, payment_method="pm_card_visa", return_url="https://example.com/return")
+    h.wait_payment(customer, order["id"], "succeeded")
+    h.stripe.PaymentIntent.confirm(pi1, payment_method="pm_card_visa", return_url="https://example.com/return")
+    refunds = h.wait(lambda: h.stripe.Refund.list(payment_intent=pi1)["data"], 90, 3, "the duplicate charge refunded at Stripe")
+    assert refunds[0]["amount"] == h.stripe.PaymentIntent.retrieve(pi1)["amount"], refunds[0]
+    assert not h.stripe.Refund.list(payment_intent=pi2)["data"], "the order's own payment was refunded"
+    s = h.pay_status(customer, order["id"])
+    assert (s["payment_status"], s["order_status"]) == ("succeeded", "placed"), s
+
+
 def case_refund_by_item_through_stripe(h: H) -> None:
     """An admin refunds one item: a Stripe Refund of exactly the item's amount (its food,
     discount share and tax), confirmed by the refund webhook; the tax transaction is reversed."""

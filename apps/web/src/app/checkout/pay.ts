@@ -54,9 +54,20 @@ export function loadScript(src: string): Promise<void> {
   return p;
 }
 
-/** The local fake gateway: finish the payment as approved or declined. */
+/** The local fake gateway: finish the payment as approved or declined. Already finished (a second
+ *  click: 409 PAYMENT_SETTLED) is fine: the caller reads the payment's status next (R54). */
 export async function completeFake(checkout: Record<string, unknown>, outcome: "succeeded" | "failed"): Promise<void> {
-  await authed("POST", String(checkout.complete_path), { outcome });
+  try {
+    await authed("POST", String(checkout.complete_path), { outcome });
+  } catch (e) {
+    if ((e as { status?: number }).status !== 409) throw e;
+  }
+}
+
+/** R54: a reason worth showing a customer ("Your card was declined."), never a code ("payment.failed"). */
+export function customerReason(reason: string | null | undefined): string | null {
+  const r = (reason ?? "").trim();
+  return r && !/^[a-z0-9_.:-]+$/.test(r) ? r : null;
 }
 
 interface RazorpayResponse {

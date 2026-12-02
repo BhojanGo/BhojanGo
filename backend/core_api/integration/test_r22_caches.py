@@ -260,7 +260,7 @@ async def test_kitchen_board_shows_order_and_name_changes_at_once(client: AsyncC
         await sql("UPDATE orders SET special_instructions = 'r22: no onions' WHERE id = :i", i=oid)
         assert (await board())["special_instructions"] == "r22: no onions"
         await sql("UPDATE users SET full_name = 'Rtwotwo ' || full_name WHERE id = :u", u=customer)
-        assert (await board())["customer"]["name"] == "Rtwotwo"
+        assert (await board())["customer"]["name"].startswith("Rtwotwo ")  # R54: first name and last initial
     finally:
         await sql("UPDATE orders SET special_instructions = :n WHERE id = :i", n=note, i=oid)
         await sql("UPDATE users SET full_name = substr(full_name, 10) WHERE id = :u AND full_name LIKE 'Rtwotwo %'",

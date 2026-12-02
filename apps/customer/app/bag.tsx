@@ -3,7 +3,7 @@ import {
   api, ApiError, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, SafeAreaView, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useOrderingPauses } from "../components/PauseBanner";
@@ -33,9 +33,10 @@ export default function Bag() {
   const [presets, setPresets] = useState<CoreSchemas["TipPresetsOut"] | null>(null);
   const [tipTouched, setTipTouched] = useState(false);
   const [paying, setPaying] = useState(false);
+  const payingRef = useRef(false);
   const [sheet, setSheet] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  const { t, money, bill, opens } = useI18n();
+  const { t, money, bill, opens, time } = useI18n();
   // R18: an incident pause (the city's ordering, or the kitchen closed for now): the bag says so and can't be paid.
   // R27: so does a kitchen closed by its hours or the city's delivery hours: "Closed · opens 6:30 am", in the
   // app's words (the availability, or the quote's KITCHEN_CLOSED refusal), never the API's English.
@@ -81,7 +82,8 @@ export default function Bag() {
   }, [payCountry, providerAsk, attempt]);
 
   // R32: Delivery or Pickup, when the restaurant takes pickup orders (no delivery fee, no tip, no address).
-  const [rest, setRest] = useState<{ id: string; pickup: boolean; name: string; street?: string; city?: string; lat?: number | null; lng?: number | null } | null>(null);
+  const [rest, setRest] = useState<{ id: string; pickup: boolean; name: string; street?: string; city?: string; lat?: number | null; lng?: number | null;
+    min?: number; max?: number; tz?: string | null } | null>(null);
   // R36: the choice made on the menu's switch (or here) lives in the bag
   const how = bag.fulfillment;
   const setHow = bag.setFulfillment;
@@ -91,7 +93,8 @@ export default function Bag() {
     api.core.GET("/api/v1/restaurants/{restaurant_id}", { params: { path: { restaurant_id: bag.restaurantId } } })
       .then((r) => {
         const d = r.data;
-        if (live && d) setRest({ id: d.id, pickup: !!d.pickup_enabled, name: d.name, street: (d.address as { street?: string }).street, city: d.city, lat: d.lat, lng: d.lng });
+        if (live && d) setRest({ id: d.id, pickup: !!d.pickup_enabled, name: d.name, street: (d.address as { street?: string }).street, city: d.city, lat: d.lat, lng: d.lng,
+          min: d.delivery_time_min, max: d.delivery_time_max, tz: (d as { time_zone?: string | null }).time_zone });
       })
       .catch(() => undefined);
     return () => {
@@ -195,6 +198,11 @@ export default function Bag() {
     );
   }
 
+  // R54: when it arrives, before Pay (the website's checkout says it; the app's cart didn't)
+  const arrive = !pickup && rest?.min != null && rest.max != null
+    ? t("checkout.arrives", { from: time(now + rest.min * 60000, rest.tz ? { timeZone: rest.tz } : undefined),
+      to: time(now + rest.max * 60000, rest.tz ? { timeZone: rest.tz } : undefined) })
+    : null;
   // Tip choices are the city's (its tip_presets rule), as on the website.
   const tips = [0, ...new Set((presets?.amounts ?? []).map(Number).filter((n) => Number.isFinite(n) && n > 0))];
   // Under the minimum: worded in the app's language, the amount in the country's format (no ".00").
@@ -233,7 +241,9 @@ export default function Bag() {
 
   /** Stripe PaymentSheet (US with Stripe keys): cards, Google Pay; 3-D Secure inside the sheet. */
   async function payStripe() {
-    if (!quote || !point) return;
+    // R54: a pickup needs no delivery point (the r53 US pickup: Approve did nothing without one)
+    if (!quote || (!point && !pickup) || payingRef.current) return;
+    payingRef.current = true;
     setPaying(true);
     setError(null);
     try {
@@ -249,13 +259,14 @@ export default function Bag() {
     } catch (e) {
       setError(errorMessage((e as { body?: unknown }).body));
     } finally {
+      payingRef.current = false;
       setPaying(false);
     }
   }
 
   /** Nothing to pay: place the order, which the server places at once, then open it. */
   async function placeFree() {
-    if (!quote || !point || !free) return;
+    if (!quote || (!point && !pickup) || !free) return;
     setPaying(true);
     setError(null);
     try {
@@ -263,12 +274,16 @@ export default function Bag() {
     } catch (e) {
       setError(errorMessage((e as { body?: unknown }).body));
     } finally {
+      payingRef.current = false;
       setPaying(false);
     }
   }
 
   async function pay(outcome: PayOutcome) {
-    if (!quote || !point || mode !== "test") return; // never outside a test build
+    // R54 (the r53 review): a pickup order has no delivery point; this returned silently, so Approve
+    // "did nothing" for a customer who hadn't chosen a place (pickup straight from a restaurant).
+    if (!quote || (!point && !pickup) || mode !== "test" || payingRef.current) return; // never outside a test build
+    payingRef.current = true; // R54: one payment per tap, however fast the second tap comes
     setSheet(false);
     setPaying(true);
     setError(null);
@@ -279,6 +294,7 @@ export default function Bag() {
     } catch (e) {
       setError(errorMessage((e as { body?: unknown }).body));
     } finally {
+      payingRef.current = false;
       setPaying(false);
     }
   }
@@ -289,7 +305,11 @@ export default function Bag() {
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}>
           <Icon name="back" />
         </Pressable>
-        <Txt variant="h2" accessibilityRole="header" style={{ flex: 1 }}>{t("kitchen.your_bag")}</Txt>
+        {/* R54 (the r53 review: the cart's header said only "Your cart" and its first row the city): whose food it is */}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[type.small, { color: color.muted }]}>{t("kitchen.your_bag")}</Text>
+          <Txt testID="bag-restaurant" variant="h2" accessibilityRole="header" numberOfLines={2}>{bag.restaurantName ?? rest?.name ?? t("kitchen.your_bag")}</Txt>
+        </View>
         {quote ? (
           <View style={styles.held} testID="price-held">
             <Text style={[type.small, num, { color: color.peacock }]}>
@@ -321,8 +341,19 @@ export default function Bag() {
               <Text style={[type.small, { color: color.muted }]}>{t("checkout.pickup_note")}</Text>
             </View>
           ) : (
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <Text style={[type.label, { flex: 1 }]} numberOfLines={1}>{point ? (point.label || t("app.home.current_location")) : ""}</Text>
+          <View testID="deliver-to" style={{ gap: space[1] }}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space[2] }}>
+              <Text style={[type.small, { color: color.muted }]}>{t("checkout.deliver_to")}</Text>
+              <Pressable testID="change-address" accessibilityRole="button" accessibilityLabel={`${t("checkout.change")} · ${t("checkout.deliver_to")}`}
+                hitSlop={12} onPress={() => router.push("/where")}>
+                <Text style={[type.label, { color: color.peacock }]}>{t("checkout.change")}</Text>
+              </Pressable>
+            </View>
+            <Text testID="deliver-to-place" style={type.label} numberOfLines={2}>
+              {point ? [point.label || t("app.home.current_location"), point.street && point.street !== point.label ? point.street : null].filter(Boolean).join(" · ")
+                : t("checkout.no_address")}
+            </Text>
+            {arrive ? <Text testID="arrives" style={[type.small, num, { color: color.muted }]}>{arrive}</Text> : null}
           </View>
           )}
           {needStreet ? <Input testID="bag-street" label={t("checkout.street")} value={street2} onChangeText={setStreet2} autoComplete="street-address" maxLength={200} /> : null}

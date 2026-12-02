@@ -31,6 +31,21 @@ async def get_me(
     return UserResponse.model_validate(current_user)
 
 
+@router.post("/me/skip-name", response_model=UserResponse)
+async def skip_name(
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    db: Annotated[AsyncSession, Depends(get_db, scope="function")],
+) -> UserResponse:
+    """R54: the customer chose Skip on "What should we call you?": it isn't asked again (on any device).
+    Their name can still be added in Profile."""
+    from datetime import UTC, datetime
+
+    if current_user.name_prompt_skipped_at is None:
+        current_user.name_prompt_skipped_at = datetime.now(UTC)
+        await db.flush()
+    return UserResponse.model_validate(current_user)
+
+
 @router.patch("/me", response_model=UserResponse)
 async def patch_me(
     data: UserUpdateRequest,

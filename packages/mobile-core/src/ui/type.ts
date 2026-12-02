@@ -244,6 +244,43 @@ export function textStyles(a: object, b?: Record<string, readonly [TypeRole, Tex
 }
 
 /**
+ * R54 (the r53 review: a kitchen reads its tablet from across the counter): the kitchen's sizes are
+ * the scale's roles with a floor, in dp. The board's text is never under KITCHEN_FLOOR.text, and an
+ * order's number, items and countdown never under KITCHEN_FLOOR.big, whatever the tablet's size.
+ */
+export const KITCHEN_FLOOR = Object.freeze({ text: 18, big: 24, huge: 40 });
+
+/** A role at least `floor` dp (its line height follows the size). */
+export function kitchenStyleFor(role: TypeRole, floor: number, script: Script = "latin", width: number = FLUID.minWidth): TextStyle {
+  const s = typeStyleFor(role, script, width);
+  const size = Math.max(floor, s.fontSize as number);
+  const lh = (TYPE_SCALE[role].lineHeight + (script === "latin" ? 0 : 0.2));
+  return { ...s, fontSize: size, lineHeight: Math.round(size * lh) };
+}
+
+/**
+ * textStyles() for the kitchen tablet: each entry is a role, its floor (KITCHEN_FLOOR) and extra style:
+ *   const k = kitchenStyles({ body: ["bodyLg", KITCHEN_FLOOR.text], code: ["h2", KITCHEN_FLOOR.big] });
+ */
+export function kitchenStyles<K extends string>(defs: Record<K, readonly [TypeRole, number, TextStyle?]>): Readonly<Record<K, TextStyle>> {
+  const built = new Map<string, Record<string, TextStyle>>();
+  const resolve = (): Record<string, TextStyle> => {
+    const key = `${current}|${currentWidth}`;
+    let styles = built.get(key);
+    if (!styles) {
+      styles = Object.fromEntries(Object.entries(defs as Record<string, readonly [TypeRole, number, TextStyle?]>).map(([k, [role, floor, extra]]) =>
+        [k, Object.freeze({ ...kitchenStyleFor(role, floor, current, currentWidth), ...(extra ?? {}) })]));
+      built.set(key, styles);
+    }
+    return styles;
+  };
+  return Object.defineProperties({}, Object.fromEntries(Object.keys(defs).map((k) => [k, {
+    enumerable: true,
+    get: () => resolve()[k] as TextStyle,
+  }]))) as Readonly<Record<K, TextStyle>>;
+}
+
+/**
  * Text styles for a TextInput: the role without its line height (an input centres
  * its one line itself; a line height pushes the text off centre on Android).
  *   <TextInput style={[field.body, s.input]} />

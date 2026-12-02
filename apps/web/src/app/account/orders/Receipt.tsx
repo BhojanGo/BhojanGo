@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { receiptRefunds } from "@bhojango/ui/bill";
 import { reorderToBag, type ReorderResponse } from "@bhojango/ui/reorder";
 
+import { customerStatusKey } from "@bhojango/ui/order-status";
 import { isActive, kitchenBrief, orderCode, saveFile, Thumb, useKitchenBrief, type Order } from "@/components/account/shared";
 import { kitchenPhoto } from "@/components/KitchenPhoto";
 import { FairBill } from "@/components/FairBill";
@@ -148,7 +149,7 @@ export function Receipt({ id }: { id: string }) {
           <span className="text-small">
             {delivered
               ? t("account.receipt.delivered_line", { date: z.date(order.actual_delivery_time as string), time: z.time(order.actual_delivery_time as string), minutes, code })
-              : t("account.receipt.status_line", { status: t(`account.status.${order.status}`), date: z.date(at), time: z.time(at), code })}
+              : t("account.receipt.status_line", { status: t(customerStatusKey(order.status, (order as { fulfillment?: string | null }).fulfillment)), date: z.date(at), time: z.time(at), code })}
           </span>
         </div>
       </div>

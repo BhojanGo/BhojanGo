@@ -142,7 +142,9 @@ async def _first_names(db: AsyncSession, user_ids: set[uuid.UUID]) -> dict[uuid.
     from core_api.modules.identity.models.user import User
 
     rows = (await db.execute(select(User.id, User.full_name).where(User.id.in_(user_ids)))).all()
-    return {uid: ((name or "").split() or [""])[0] for uid, name in rows}
+    from core_api.modules.identity.service.names import real_name
+
+    return {uid: (real_name(name).split() or [""])[0] for uid, name in rows}
 
 
 @router.get("/restaurant/{restaurant_id}", response_model=OrderListResponse)
@@ -237,27 +239,27 @@ async def _load_people(db: AsyncSession, orders) -> list:  # type: ignore[no-unt
     return list((await db.execute(select(User).where(User.id.in_(ids)))).scalars()) if ids else []
 
 
-PLACEHOLDER_NAMES = frozenset({"bhojango customer", "customer"})  # sign-ups without a name get the first
-
-
 def customer_for_people(cust) -> dict:  # type: ignore[no-untyped-def]
     """R49 (the R48 rehearsal's S8): the customer as a kitchen or partner sees them: their real name's parts, or
     none and the phone's last 4 digits ("Customer ···1234"; a phone sign-up has no name: the card said
     "BhojanGo")."""
-    full = ((cust.full_name if cust else "") or "").strip()
-    parts = [] if full.lower() in PLACEHOLDER_NAMES else full.split()
+    from core_api.modules.identity.service.names import real_name
+
+    parts = real_name(cust.full_name if cust else "").split()
     digits = "".join(c for c in ((cust.phone if cust else "") or "") if c.isdigit())
     return {"parts": parts, "phone_last4": digits[-4:] if len(digits) >= 4 else None}
 
 
 async def _as_kitchen_sees_it(db: AsyncSession, order) -> OrderResponse:  # type: ignore[no-untyped-def]
-    """The customer's first name ("#A9F3 · Priya") and the rider's, for the tablet (P19)."""
+    """The customer's first name and last initial ("#A9F3 · Priya S.", R54) and the rider's, for the tablet (P19)."""
     from core_api.modules.identity.models.user import User
 
     out = OrderResponse.model_validate(order)
     cust = await db.get(User, order.customer_id)
     c = customer_for_people(cust)
-    out.customer = {"name": c["parts"][0] if c["parts"] else None, "phone_last4": c["phone_last4"]}
+    parts = c["parts"]
+    out.customer = {"name": f"{parts[0]} {parts[-1][0]}." if len(parts) > 1 else (parts[0] if parts else None),
+                    "phone_last4": c["phone_last4"]}
     if order.driver_id:
         rider = await db.get(User, order.driver_id)
         if rider is not None:
@@ -462,7 +464,9 @@ async def rate_order(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT,
                             detail={"code": "NOT_DELIVERED", "message": "You can rate an order once it's delivered"})
     me = await db.get(User, current_user.id)
-    first = ((me.full_name if me else "") or "").split()
+    from core_api.modules.identity.service.names import real_name
+
+    first = real_name(me.full_name if me else "").split()
     try:
         review, created = await ratings_svc.rate_order(
             db, order_id=order.id, restaurant_id=order.restaurant_id, customer_id=current_user.id,

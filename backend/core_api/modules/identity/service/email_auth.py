@@ -183,7 +183,7 @@ class EmailAuthService:
             raise code_invalid()
         kitchen = pending.get("kitchen")
         user = await self.repo.create(
-            email=email, phone=None, full_name=pending.get("full_name") or "BhojanGo customer",
+            email=email, phone=None, full_name=(pending.get("full_name") or "").strip(),  # R54: no placeholder
             hashed_password=pending["password_hash"], password_changed_at=datetime.now(UTC),
             role="restaurant_owner" if kitchen else "customer", country=pending["country"],
             preferred_currency=pending["currency"], preferred_locale=pending["locale"], is_verified=True,

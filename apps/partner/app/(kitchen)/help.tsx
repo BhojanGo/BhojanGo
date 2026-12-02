@@ -9,7 +9,6 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
-import { useBoard } from "../../lib/board";
 import { useKitchen } from "../../lib/data";
 import { Btn, color, radius, t } from "../../lib/ui";
 
@@ -17,7 +16,6 @@ export default function Help() {
   const { kitchen, kitchens } = useKitchen();
   const user = useSession((s) => s.user);
   const signOut = useSession((s) => s.signOut);
-  const { muted, mute } = useBoard();
   const { t: tr } = useI18n();
   const { width } = useWindowDimensions();
   const stacked = width < 900; // a phone held sideways: one column
@@ -31,7 +29,6 @@ export default function Help() {
             <Text style={type.h3}>{tr("partner.help.tablet")}</Text>
             <Text style={t.body}>{tr("partner.help.signed_in_as", { kitchen: kitchen?.name ?? "", name: user?.full_name ?? "" })}</Text>
             <Text style={t.muted}>{tr("partner.help.rings")}</Text>
-            <Btn testID="mute" title={muted ? tr("partner.help.unmute") : tr("partner.help.mute")} onPress={() => mute(!muted)} />
             {kitchens && kitchens.length > 1 ? <Btn title={tr("partner.help.switch")} onPress={() => router.replace("/kitchens")} /> : null}
             <Btn testID="sign-out" title={tr("partner.help.sign_out")} kind="danger" onPress={async () => { await signOut(); router.replace("/sign-in"); }} />
             <Text style={t.muted}>{tr("partner.help.sign_out_note")}</Text>

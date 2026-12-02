@@ -511,7 +511,9 @@
     "price_changed": "Price changed: {name} {was} → {now}",
     "set_address": "Set your delivery address",
     "zip": "ZIP code",
-    "zip_invalid": "A ZIP code has 5 digits, like 83702."
+    "zip_invalid": "A ZIP code has 5 digits, like 83702.",
+    "cart_failed_title": "Couldn't load your cart",
+    "cart_failed_body": "We can't reach BhojanGo right now. Check your connection, then try again."
   },
   "track": {
     "title": "Your order",
@@ -592,7 +594,9 @@
     "collected": "Picked up",
     "s_pickup_ready": "Ready for pickup",
     "s_collected": "Picked up. Enjoy your meal.",
-    "in_dispute": "This payment is in a dispute with the bank. Your bank decides whether the money comes back to you, so we don't send a refund meanwhile."
+    "in_dispute": "This payment is in a dispute with the bank. Your bank decides whether the money comes back to you, so we don't send a refund meanwhile.",
+    "s_accepted": "{kitchen} accepted your order",
+    "s_waiting_partner": "Waiting for your delivery partner"
   },
   "signin": {
     "title": "Sign in",
@@ -630,7 +634,13 @@
     "never_ask": "We'll never ask for this code on a call. BhojanGo staff don't need it.",
     "or": "or",
     "google_failed": "Google sign-in didn't work. Try again, or use your phone number.",
-    "signing_in": "Signing you in…"
+    "signing_in": "Signing you in…",
+    "name_title": "What should we call you?",
+    "name_sub": "Your first name, so restaurants and delivery partners know whose order it is.",
+    "name_label": "First name",
+    "name_continue": "Continue",
+    "name_skip": "Skip for now",
+    "name_failed": "We couldn't save that. Try again."
   },
   "account": {
     "nav": {
@@ -680,7 +690,10 @@
       "ready": "Ready",
       "picked_up": "On the way",
       "delivered": "Delivered",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "ready_delivery": "Waiting for your delivery partner",
+      "ready_pickup": "Ready for pickup",
+      "collected": "Picked up"
     },
     "receipt": {
       "label": "Receipt for order {code}",
@@ -1707,7 +1720,11 @@
       "pickup_on": "Pickup on",
       "pickup_off": "Pickup off",
       "pickup_toggle": "Customers can collect orders at your counter",
-      "new_order_bar": "New order waiting: tap here to accept it"
+      "takeover_title": "New order",
+      "takeover_more": {
+        "one": "{count} more new order waiting",
+        "other": "{count} more new orders waiting"
+      }
     },
     "offline": {
       "banner": "Not receiving orders: reconnecting"
@@ -1889,8 +1906,6 @@
       "tablet": "This tablet",
       "signed_in_as": "{kitchen} · signed in as {name}",
       "rings": "New orders ring until you accept or reject them.",
-      "mute": "Mute the new-order alert",
-      "unmute": "Turn the new-order alert back on",
       "switch": "Switch restaurant",
       "sign_out": "Sign out",
       "sign_out_note": "Signing out here signs this account out on every device.",

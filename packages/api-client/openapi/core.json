@@ -11004,6 +11004,11 @@
             ],
             "title": "Currency"
           },
+          "interactive": {
+            "default": false,
+            "title": "Interactive",
+            "type": "boolean"
+          },
           "order_id": {
             "format": "uuid",
             "title": "Order Id",
@@ -16338,6 +16343,11 @@
           "loyalty_points": {
             "title": "Loyalty Points",
             "type": "integer"
+          },
+          "needs_name": {
+            "default": false,
+            "title": "Needs Name",
+            "type": "boolean"
           },
           "phone": {
             "anyOf": [
@@ -33042,6 +33052,33 @@
           }
         ],
         "summary": "Update Me",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/api/v1/users/me/skip-name": {
+      "post": {
+        "description": "R54: the customer chose Skip on \"What should we call you?\": it isn't asked again (on any device).\nTheir name can still be added in Profile.",
+        "operationId": "skip_name_api_v1_users_me_skip_name_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Skip Name",
         "tags": [
           "Users"
         ]

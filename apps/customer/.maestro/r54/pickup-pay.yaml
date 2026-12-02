@@ -1,0 +1,76 @@
+# R54 (the r53 review: in the US app, Approve on a pickup did nothing): signed in with no place chosen yet (a fresh
+# session), the customer opens the market's pickup restaurant straight from a link, adds a dish twice, chooses Pickup,
+# Pays and Approves (test provider). The order is placed and tracking opens; the API has it paid, for pickup.
+appId: com.bhojango.app
+---
+- runFlow:
+    file: ../sign-in.yaml
+    env:
+      PHONE: "${PHONE}"
+      COUNTRY: "${MARKET == 'us' ? 'US' : 'IN'}"
+- runScript:
+    file: ../scripts/r54_pickup.js
+    env: { STEP: rid, MARKET: "${MARKET}" }
+- openLink: bhojango://restaurant/${output.rid}
+- extendedWaitUntil:
+    visible:
+      id: "kitchen"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: "${DISH}"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "${DISH}"
+- extendedWaitUntil:
+    visible:
+      id: "add-to-bag"
+    timeout: 20000
+- tapOn:
+    id: "add-to-bag"
+- tapOn: "${DISH}"
+- extendedWaitUntil:
+    visible:
+      id: "add-to-bag"
+    timeout: 20000
+- tapOn:
+    id: "add-to-bag"
+- tapOn:
+    id: "view-bag"
+- extendedWaitUntil:
+    visible:
+      id: "bag"
+    timeout: 20000
+- tapOn: "Pickup"
+- extendedWaitUntil:
+    visible:
+      id: "pickup-at"
+    timeout: 20000
+- assertVisible:
+    id: "bag-restaurant"
+    text: "${REST}"
+- takeScreenshot: docs/screenshots/customer/r54-pickup-cart-${MARKET}
+- extendedWaitUntil:
+    visible: "Pay .*"
+    timeout: 30000
+- tapOn: "Pay .*"
+- extendedWaitUntil:
+    visible:
+      id: "pay-approve"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: "pay-approve"
+- extendedWaitUntil:
+    visible:
+      id: "tracking"
+    timeout: 40000
+- extendedWaitUntil:
+    visible:
+      id: "pickup-card"
+    timeout: 30000
+- takeScreenshot: docs/screenshots/customer/r54-pickup-paid-${MARKET}
+- runScript:
+    file: ../scripts/r54_pickup.js
+    env: { STEP: check, MARKET: "${MARKET}", PHONE: "${PHONE}" }

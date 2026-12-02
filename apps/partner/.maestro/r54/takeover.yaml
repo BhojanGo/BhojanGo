@@ -1,0 +1,62 @@
+# R54 (the r53 review: a kitchen must not miss a new order): signed in as MARKET's partner (EMAIL) on the Menu screen,
+# a paid order takes over the whole tablet (the order, its countdown, "ready in", Reject and Accept), on any screen.
+# Accept: the takeover goes and the Menu screen is back as it was; the API has the order accepted. A second order:
+# Reject (confirmed): the takeover goes; the API has it cancelled. The Orders header shows the full restaurant name.
+appId: com.bhojango.partner
+---
+- runFlow: ../r43/open-menu.yaml
+- runScript:
+    file: ../scripts/r54_tablet.js
+    env: { STEP: order, MARKET: "${MARKET}", REST: "${REST}" }
+- extendedWaitUntil:
+    visible:
+      id: "new-order-takeover"
+    timeout: 45000
+- assertVisible: "New order"
+- assertVisible:
+    id: "accept-timer"
+- assertVisible: "(?i).*to accept.*"
+- assertNotVisible:
+    id: "add-dish"
+- takeScreenshot: docs/screenshots/partner/r54-takeover-${MARKET}
+- tapOn:
+    id: "accept"
+- extendedWaitUntil:
+    notVisible:
+      id: "new-order-takeover"
+    timeout: 30000
+- assertVisible:
+    id: "add-dish"
+- runScript:
+    file: ../scripts/r54_tablet.js
+    env: { STEP: check, MARKET: "${MARKET}", ORDER: "${output.orderId}", STATUS: accepted }
+- runScript:
+    file: ../scripts/r54_tablet.js
+    env: { STEP: order, MARKET: "${MARKET}", REST: "${REST}" }
+- extendedWaitUntil:
+    visible:
+      id: "new-order-takeover"
+    timeout: 45000
+- tapOn:
+    id: "reject"
+- extendedWaitUntil:
+    visible: "Reject this order\?"
+    timeout: 10000
+- tapOn: "REJECT|Reject"
+- extendedWaitUntil:
+    notVisible:
+      id: "new-order-takeover"
+    timeout: 30000
+- runScript:
+    file: ../scripts/r54_tablet.js
+    env: { STEP: check, MARKET: "${MARKET}", ORDER: "${output.orderId}", STATUS: rejected }
+- tapOn:
+    id: "rail-orders"
+- extendedWaitUntil:
+    visible:
+      id: "kitchen-name"
+    timeout: 30000
+- assertVisible:
+    id: "kitchen-name"
+    text: "${REST}"
+- takeScreenshot: docs/screenshots/partner/r54-orders-header-${MARKET}

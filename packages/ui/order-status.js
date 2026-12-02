@@ -31,3 +31,15 @@ export function nextLiveStatus(current, incoming) {
   if (current === "cancelled") return current;
   return statusStep(incoming) >= statusStep(current) ? incoming : current;
 }
+
+/**
+ * R54 (the r53 review): the words a customer sees for an order's state (account.status.*). A delivery order never
+ * shows a restaurant-side status: "ready" (food on the counter) is "Waiting for your delivery partner" for a
+ * delivery and "Ready to collect" for a pickup; a collected pickup is "Collected", not "Delivered".
+ */
+export function customerStatusKey(status, fulfillment) {
+  const pickup = fulfillment === "pickup";
+  if (status === "ready") return pickup ? "account.status.ready_pickup" : "account.status.ready_delivery";
+  if (status === "delivered" && pickup) return "account.status.collected";
+  return `account.status.${status ?? "placed"}`;
+}

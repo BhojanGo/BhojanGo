@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { customerStatusKey } from "@bhojango/ui/order-status";
 import { isActive, orderCode, Thumb, useKitchenBrief, type Order } from "@/components/account/shared";
 import { kitchenPhoto } from "@/components/KitchenPhoto";
 import { Search } from "@/components/Icons";
@@ -48,14 +49,14 @@ function paidCents(o: { total: string | number; refunded?: number | null; status
   return Math.max(0, Math.round(Number(o.total) * 100) - Math.round(Number(o.refunded ?? 0) * 100));
 }
 
-export function StatusPill({ status }: { status: string }) {
+export function StatusPill({ status, fulfillment }: { status: string; fulfillment?: string | null }) {
   const t = useT();
   const cls = isActive(status)
     ? "bg-[#111418] text-white"
     : status === "cancelled"
       ? "bg-[#FCE8E6] text-[#8C1D18]"
       : "bg-[#DDEBEC] text-[#083F46]";
-  return <span className={`inline-flex h-[26px] shrink-0 items-center whitespace-nowrap rounded-full px-[10px] text-caption ${cls}`}>{t(`account.status.${status}`)}</span>;
+  return <span className={`inline-flex h-[26px] shrink-0 items-center whitespace-nowrap rounded-full px-[10px] text-caption ${cls}`}>{t(customerStatusKey(status, fulfillment))}</span>;
 }
 
 function OrderRow({ o, selected, onPick }: { o: Order; selected: boolean; onPick: () => void }) {
@@ -92,7 +93,7 @@ function OrderRow({ o, selected, onPick }: { o: Order; selected: boolean; onPick
           <span className="min-w-0">
             <span className="whitespace-nowrap">{z.date(at)}, {z.time(at)}</span> · <span data-testid="order-code" className="whitespace-nowrap tabular-nums">{orderCode(o.id)}</span>
           </span>
-          <StatusPill status={o.status} />
+          <StatusPill status={o.status} fulfillment={(o as { fulfillment?: string | null }).fulfillment} />
         </span>
       </span>
     </button>

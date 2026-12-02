@@ -121,7 +121,8 @@ test("tracking headline: an accepted partner is heading to the kitchen at once, 
   assert.deepEqual(trackHeadline("almost_ready", "Ravi", "Boise Bowl Co."), ["s_heading", { rider: "Ravi" }]);
   assert.deepEqual(trackHeadline("ready", "Your delivery partner", "K"), ["s_heading", { rider: "Your delivery partner" }]);
   assert.deepEqual(trackHeadline("preparing", "Ravi", "K"), ["s_heading", { rider: "Ravi" }]);
-  assert.deepEqual(trackHeadline("ready", null, "K"), ["s_finding"]);
+  assert.deepEqual(trackHeadline("ready", null, "K"), ["s_waiting_partner"]); // R54
+  assert.deepEqual(trackHeadline("accepted", null, "K"), ["s_accepted", { kitchen: "K" }]); // R54: not "cooking" yet
   assert.deepEqual(trackHeadline("preparing", null, "K"), ["s_cooking", { kitchen: "K" }]);
   assert.deepEqual(trackHeadline("placed", null, "K"), ["s_placed", { kitchen: "K" }]);
   assert.deepEqual(trackHeadline("picked_up", "Ravi", "K"), ["s_picked_up", { rider: "Ravi" }]);

@@ -1,0 +1,63 @@
+// R54 (the r53 review): a new order takes over the whole tablet, on any screen, until it is accepted or
+// rejected (or the server's accept timer cancels it): the order, its countdown, "ready in", Reject and
+// Accept, while the tablet rings (lib/board.ts: loud and looping, no mute). It replaced the R48 bar
+// ("New order waiting: tap here"), which a busy kitchen could miss. Several waiting: the oldest first,
+// and how many more are behind it. The screen underneath stays as it was (a half-edited dish keeps its edits).
+import { ApiError, loadErrorText, SafeAreaView, useI18n } from "@bhojango/mobile-core";
+import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+
+import { NEW, useBoard } from "./board";
+import { useKitchen } from "./data";
+import { k, NewCard } from "./orderCards";
+import { color } from "./ui";
+
+/** The oldest order waiting to be accepted, and how many wait in all. */
+export function useWaiting() {
+  const orders = useBoard((s) => s.orders);
+  const fresh = orders.filter((o) => NEW.includes(o.status)).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  return { first: fresh[0] ?? null, count: fresh.length };
+}
+
+export function NewOrderTakeover() {
+  const kitchen = useKitchen((s) => s.kitchen);
+  const today = useBoard((s) => s.today);
+  const refresh = useBoard((s) => s.refresh);
+  const { first, count } = useWaiting();
+  const { t: tr } = useI18n();
+  if (!first || !kitchen) return null;
+
+  async function act(fn: () => Promise<unknown>) {
+    try {
+      await fn();
+    } catch (e) {
+      Alert.alert(tr("partner.orders.failed"), e instanceof ApiError ? e.message : loadErrorText(e, tr).reason);
+    }
+    await refresh(kitchen!.id);
+  }
+
+  return (
+    <View testID="new-order-takeover" style={StyleSheet.absoluteFill} accessibilityViewIsModal>
+      <SafeAreaView edges={["left", "top", "right", "bottom"]} style={s.screen}>
+        <View style={s.bar} accessibilityRole="alert" accessibilityLiveRegion="assertive">
+          <Text style={[k.code, { color: color.white }]}>{tr("partner.orders.takeover_title")}</Text>
+          {count > 1 ? (
+            <Text testID="takeover-more" style={[k.label, { color: color.white }]}>{tr("partner.orders.takeover_more", { count: count - 1 })}</Text>
+          ) : null}
+        </View>
+        <ScrollView contentContainerStyle={s.body}>
+          {/* keyed by the order: the next one starts with its own "ready in" */}
+          <NewCard key={first.id} order={first} first defaultPrep={today?.prep_minutes ?? 20} act={act} big />
+        </ScrollView>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: color.porcelain },
+  bar: {
+    backgroundColor: color.chili, paddingHorizontal: 24, paddingVertical: 14, flexDirection: "row", alignItems: "center",
+    justifyContent: "space-between", gap: 16, flexWrap: "wrap",
+  },
+  body: { padding: 24, paddingBottom: 40, maxWidth: 980, width: "100%", alignSelf: "center" },
+});

@@ -40,6 +40,19 @@
    "maestro": "order-and-track"
   },
   {
+   "id": "pickup-pay",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "A new session with no place: pickup from a restaurant, Pay, Approve (test provider)",
+   "expected": "The order is placed and tracking opens (pickup steps); the API has it paid",
+   "verify": "UI; API order status",
+   "run": "maestro: apps/customer/.maestro/r54-pickup-pay-{user}.yaml",
+   "maestro": "r54-pickup-pay-{user}"
+  },
+  {
    "id": "languages",
    "kind": "toggle",
    "users": [

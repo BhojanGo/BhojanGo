@@ -188,7 +188,9 @@ export function trackHeadline(status: string, who: string | null, kitchen: strin
   if (status === "pending_payment") return ["s_payment"];
   if (status === "picked_up") return who ? ["s_picked_up", { rider: who }] : ["s_picked_up"];
   if (who) return ["s_heading", { rider: who }];
-  if (status === "ready") return ["s_finding"];
+  // R54 (the r53 review): ready = the food waits for its delivery partner (not "Finding…" twice); accepted isn't cooking yet
+  if (status === "ready") return ["s_waiting_partner"];
+  if (status === "accepted") return ["s_accepted", { kitchen }];
   return status === "placed" ? ["s_placed", { kitchen }] : ["s_cooking", { kitchen }];
 }
 

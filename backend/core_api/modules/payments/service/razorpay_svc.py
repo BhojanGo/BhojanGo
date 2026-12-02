@@ -69,6 +69,8 @@ async def process_webhook(payload: bytes, sig_header: str) -> dict:
             "provider_payment_id": payment_entity.get("order_id", ""),
             "status": "failed",
             "event_id": f"{payment_entity.get('id', '')}:failed",
+            # R54: the bank's words for the customer ("Payment failed because the bank declined it"), never a code
+            **({"failure_reason": payment_entity["error_description"]} if payment_entity.get("error_description") else {}),
         }
     return {"event_type": event_type, "provider_payment_id": "", "status": "unknown"}
 
