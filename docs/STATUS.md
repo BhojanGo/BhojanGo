@@ -920,6 +920,24 @@ Migration `0056_r49_live_since_pan` (two nullable columns on `restaurants`).
   unfinished application stayed in the admins' queue.
 - Report: `qa-artifacts/r49/notes.md`.
 
+## A payout line by line (round 50, 2026-12-01)
+
+No migration.
+
+- **Week so far, line by line** on the tablet (Payouts) and in admin Finance ("How it adds up"), the same as on a
+  weekly statement: Food sales, − Card fees, − Refunds, − Held for disputes, ± Carried from last week, = Week so far.
+  Commission, its tax, TDS, the restaurant's offers and the tax it collects show only when they aren't nought; a
+  lost chargeback shows as "Disputes lost" and a hold coming back as "Released from disputes". One function
+  (`finance/service/statements.breakdown`) feeds the API, the tablet, admin and the statement.
+- **Dish and category hours** say what happens since round 47: "Outside these hours customers don't see it" (8
+  languages; the help article in en, es, hi).
+- **Found:** the $29.00 in the round 49 week ("$53.91 · $82.91 earned") is a lost "not received" chargeback on an
+  order the restaurant never accepted. It was cancelled for no response and refunded in full, and the restaurant
+  was still charged the food amount. The same happened in India (₹480.00, Spice Route Kitchen). The arithmetic follows the
+  round 40 rule, but the rule shouldn't apply to an order that wasn't delivered, and a refund shouldn't go out on
+  a disputed charge. Both are proposed for round 51 (`qa-artifacts/r50/notes.md`).
+- Report: `qa-artifacts/r50/notes.md`.
+
 ## What's left before the pilot
 
 In order. Items 1–4 are Srini's; the rest follow from them.
