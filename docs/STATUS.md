@@ -956,6 +956,15 @@ No migration.
   in a throwaway copy); only the two round 50 test rows on a local stack (never paid out).
 - Report: `qa-artifacts/r51/notes.md`.
 
+## The app's dispute message on the emulator (round 52, 2026-12-02)
+
+Tests only. `tools/mobile/r52_dispute.py us|in` drives the customer app on the phone emulator against a local stack:
+two paid orders, the screens before (Cancel offered, the report form), an open chargeback written in the test database
+(the test provider's webhook can't be signed from a Maestro flow), then the customer cancels in the app and opens
+Report a problem: both say "This payment is in a dispute with the bank". Checked against the API (cancelled,
+`payment_in_dispute`, a report refused 409 `IN_DISPUTE`) and the database (no refund, nothing refunded, no ticket, the
+withheld refund recorded). US and India pass. Report: `qa-artifacts/r52/notes.md`.
+
 ## What's left before the pilot
 
 In order. Items 1–4 are Srini's; the rest follow from them.

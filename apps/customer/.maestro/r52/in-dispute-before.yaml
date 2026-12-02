@@ -1,0 +1,25 @@
+# R52: the customer app's "This payment is in a dispute with the bank" (US + India), part 1 of 2: BEFORE the dispute.
+# Run by tools/mobile/r52_dispute.py, which makes the two paid orders (CANCEL_ID: placed, not yet accepted;
+# REPORT_ID: delivered) and passes PHONE / COUNTRY / MARKET. Here both look normal: Cancel offered, the report form.
+appId: com.bhojango.app
+---
+- runFlow:
+    file: ../sign-in.yaml
+    env:
+      PHONE: ${PHONE}
+      COUNTRY: ${COUNTRY}
+- openLink: bhojango://order/${CANCEL_ID}
+- extendedWaitUntil:
+    visible:
+      id: "cancel-open"
+    timeout: 60000
+- assertNotVisible:
+    id: "refund-line"
+- takeScreenshot: r52-${MARKET}-1-order-before
+- openLink: bhojango://report/${REPORT_ID}
+- extendedWaitUntil:
+    visible: "Which items?"
+    timeout: 60000
+- assertNotVisible:
+    id: "report-in-dispute"
+- takeScreenshot: r52-${MARKET}-2-report-before

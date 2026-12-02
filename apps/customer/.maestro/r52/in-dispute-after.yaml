@@ -1,0 +1,29 @@
+# R52: part 2 of 2, AFTER tools/mobile/r52_dispute.py wrote an open chargeback for both orders in the test database.
+# The customer cancels the not-yet-accepted order in the app: no refund goes out, the order says the payment is in a
+# dispute with the bank. Report a problem on the delivered order shows the same message instead of the form.
+appId: com.bhojango.app
+---
+# the app is still open and signed in from part 1 (a relaunch here would swallow the link on the way to Home)
+- openLink: bhojango://order/${CANCEL_ID}
+- extendedWaitUntil:
+    visible:
+      id: "cancel-open"
+    timeout: 60000
+- tapOn:
+    id: "cancel-open"
+- tapOn:
+    id: "cancel-confirm"
+- extendedWaitUntil:
+    visible:
+      id: "refund-line"
+    timeout: 30000
+- assertVisible: "This payment is in a dispute with the bank.*"
+- takeScreenshot: r52-${MARKET}-3-order-after
+- openLink: bhojango://report/${REPORT_ID}
+- extendedWaitUntil:
+    visible:
+      id: "report-in-dispute"
+    timeout: 60000
+- assertVisible: "This payment is in a dispute with the bank.*"
+- assertNotVisible: "Which items?"
+- takeScreenshot: r52-${MARKET}-4-report-after
