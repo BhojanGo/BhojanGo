@@ -81,6 +81,19 @@
    "test": "web/orders/{id}/track#pickup-collected-wording"
   },
   {
+   "id": "refund-in-dispute",
+   "kind": "error",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "The customer cancels an order the restaurant hadn't accepted while their bank is deciding a chargeback on it",
+   "expected": "The order says 'This payment is in a dispute with the bank…' instead of a refund line; no refund goes out",
+   "verify": "UI: refund-line; API: GET /orders/{id} payment_in_dispute, status cancelled; DB: refunds (none), payment_intents (not refunded)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/orders/[id]/track#refund-in-dispute"
+  },
+  {
    "id": "na-empty",
    "kind": "empty",
    "na": "an order always has a status (an unknown order: /orders/[id] unknown-order)"

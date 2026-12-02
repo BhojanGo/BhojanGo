@@ -591,7 +591,8 @@
     "pickup_locked": "Too many wrong codes. The restaurant is calling BhojanGo support to hand it over.",
     "collected": "Picked up",
     "s_pickup_ready": "Ready for pickup",
-    "s_collected": "Picked up. Enjoy your meal."
+    "s_collected": "Picked up. Enjoy your meal.",
+    "in_dispute": "This payment is in a dispute with the bank. Your bank decides whether the money comes back to you, so we don't send a refund meanwhile."
   },
   "signin": {
     "title": "Sign in",

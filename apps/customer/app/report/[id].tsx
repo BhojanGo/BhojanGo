@@ -96,6 +96,11 @@ export default function Report() {
               title={loadedRefused(loaded.error) ? t("account.report.not_found") : undefined} />
           ) : <ActivityIndicator accessibilityLabel={t("common.loading")} color={color.peacock} />}
         </View>
+      ) : order.payment_in_dispute ? (
+        // R51: the customer's bank is deciding about this payment: no refund (and no second one) from us meanwhile
+        <View style={{ flex: 1, padding: space[5], justifyContent: "center" }}>
+          <Text testID="report-in-dispute" style={[type.bodyLg, { color: color.kohl }]}>{t("track.in_dispute")}</Text>
+        </View>
       ) : (
       <>
       <ScrollView contentContainerStyle={{ padding: space[5], gap: space[5], paddingBottom: 140 }} keyboardShouldPersistTaps="handled">

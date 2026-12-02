@@ -8987,6 +8987,8 @@ export interface components {
             market_city?: string | null;
             /** Payment Due At */
             payment_due_at?: string | null;
+            /** Payment In Dispute */
+            payment_in_dispute?: boolean | null;
             /** Payment Intent Id */
             payment_intent_id: string | null;
             /** Payment Method */

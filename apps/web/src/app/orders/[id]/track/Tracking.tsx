@@ -597,6 +597,10 @@ function RefundLine({ order }: { order: Order }) {
   const t = useT();
   const f = useFormat();
   const paid = (order.status_history as { status: string }[] | undefined)?.some((h) => h.status === "placed");
+  if (order.payment_in_dispute) {  // R51: no refund while the bank decides (or once it gave the money back)
+    return <p className="m-0 rounded-[18px] bg-[#EFF6F6] px-[18px] py-[14px] text-body text-[#083F46]" data-testid="refund-line">
+      {t("track.in_dispute")}</p>;
+  }
   if (order.refunded) {
     return <p className="m-0 rounded-[18px] bg-[#EFF6F6] px-[18px] py-[14px] text-body text-[#083F46]" data-testid="refund-line">
       {t("track.refunded", { amount: f.bill(order.refunded, order.currency), method: payLabel(t, order.payment_method) })}</p>;

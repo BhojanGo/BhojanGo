@@ -27,6 +27,7 @@ import r47  # noqa: E402,F401  (R47: search finds only what the menu shows now)
 import r48  # noqa: E402,F401  (R48: the launch rehearsal's website fixes)
 import r49  # noqa: E402,F401  (R49: the rehearsal's smaller fixes and the week so far)
 import r50  # noqa: E402,F401  (R50: a restaurant's payout line by line)
+import r51  # noqa: E402,F401  (R51: who bears a chargeback; no double refunds)
 
 FLOWS = {"customer": "apps/customer/.maestro", "partner": "apps/partner/.maestro", "rider": "apps/rider/.maestro"}
 

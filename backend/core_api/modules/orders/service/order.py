@@ -416,9 +416,16 @@ class OrderService:
                 "placed_at": now, "accept_due_at": now + timedelta(seconds=rules["accept_seconds"])})
         elif order.status == "cancelled":
             # Paid after it was cancelled (e.g. unpaid timeout): give the money back.
+            from core_api.modules.payments.service.disputes import IN_DISPUTE
             from core_api.modules.payments.service.order_payments import refund_in_full
+            from core_api.modules.payments.service.refunds import RefundError
 
-            await refund_in_full(self.db, order.id, "paid_after_cancel")
+            try:
+                await refund_in_full(self.db, order.id, "paid_after_cancel")
+            except RefundError as e:
+                if str(e) != IN_DISPUTE:
+                    raise
+                logger.warning("order_refund_withheld_in_dispute", order_id=str(order.id))  # R51: the bank decides
             await outbox.add(self.db, "order.payment_after_cancel", "order", order.id, _event_payload(order), SOURCE)
         # placed or later: a duplicate notice; nothing to do
 
@@ -482,6 +489,8 @@ class OrderService:
             extra = {"actual_delivery_time": now}
             proof = await self._delivery_proof(order, data, actor, user)
             if proof:
+                if actor == "rider" and (fix := await self._drop_off_fix(str(user.user_id))):
+                    proof["gps"] = fix  # R51: chargeback evidence
                 extra["delivery_proof"] = proof
         return await self._move(order, new, actor, note=data.note, extra=extra)
 
@@ -507,6 +516,24 @@ class OrderService:
                 or not await get_storage().exists(p.photo_key)):
             raise _err(status.HTTP_422_UNPROCESSABLE_CONTENT, "PHOTO_REQUIRED", "Take a photo of the bags at the door")
         return {"method": "photo", "photo_key": p.photo_key, "at": at}
+
+    @staticmethod
+    async def _drop_off_fix(rider_id: str) -> dict | None:
+        """R51: the delivery partner's last GPS fix (kept by realtime for a day), if it's from the last
+        15 minutes: their position at the drop-off, kept with the proof as chargeback evidence."""
+        import json
+
+        from shared.redis import get_redis
+
+        try:
+            raw = await (await get_redis()).get(f"rider:{rider_id}:fix_at")
+            fix = json.loads(raw) if raw else None
+            at = datetime.fromisoformat(str(fix["at"])) if fix else None
+        except Exception:  # noqa: BLE001 - no fix is no evidence, never a failed delivery
+            return None
+        if at is None or at.tzinfo is None or (datetime.now(UTC) - at).total_seconds() > 15 * 60:
+            return None
+        return {"lat": float(fix["lat"]), "lng": float(fix["lng"]), "at": at.isoformat()}
 
     async def collect_pickup(self, order_id: uuid.UUID, code: str, user: CurrentUser) -> Order:
         """R32: the restaurant enters the customer's pickup code: the order is collected. A wrong code is
@@ -647,15 +674,21 @@ class OrderService:
         await offer_budget.give_back(self.db, order.id)
         refund = None
         if was_paid:
+            from core_api.modules.payments.service.disputes import IN_DISPUTE
             from core_api.modules.payments.service.order_payments import refund_in_full
 
             try:
                 async with self.db.begin_nested():
                     refund = await refund_in_full(self.db, order.id, reason)
             except Exception as e:  # noqa: BLE001 - the order is still cancelled; finance retries the refund
-                logger.error("order_refund_failed", order_id=str(order.id), error=str(e))
-                await outbox.add(self.db, "payment.refund_failed", "order", order.id,
-                                 _event_payload(order, reason=reason, error=str(e)[:300]), SOURCE)
+                if str(e) == IN_DISPUTE:  # R51: the bank decides; a won dispute refunds it then (disputes._close)
+                    logger.warning("order_refund_withheld_in_dispute", order_id=str(order.id))
+                    await outbox.add(self.db, "payment.refund_withheld", "order", order.id,
+                                     _event_payload(order, reason=reason, why="in_dispute"), SOURCE)
+                else:
+                    logger.error("order_refund_failed", order_id=str(order.id), error=str(e))
+                    await outbox.add(self.db, "payment.refund_failed", "order", order.id,
+                                     _event_payload(order, reason=reason, error=str(e)[:300]), SOURCE)
         await outbox.add(self.db, "order.cancelled", "order", order.id, _event_payload(
             order, previous_status=previous, reason=reason, by=actor,
             refund_amount=refund["amount"] if refund else 0), SOURCE)

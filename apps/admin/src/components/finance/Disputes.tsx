@@ -1,7 +1,8 @@
 "use client";
-// R39: chargebacks (Stripe charge.dispute.*). Open ones hold the restaurant's share from its next payout;
-// finance adds evidence (files and a note) and sends it to the payment provider once. Won: the hold comes
-// back; lost: the restaurant bears the food for a food-quality reason, BhojanGo bears everything else.
+// R39: chargebacks (Stripe charge.dispute.*). Finance adds evidence (files and a note) and sends it to the
+// payment provider once. R51: the restaurant bears a lost one only for the food's quality on an order it
+// delivered (its share is held while open); BhojanGo bears everything else. Evidence we already have (the
+// delivery proof, a refund that went out first) is added on its own and shown as such.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -14,7 +15,7 @@ export interface Dispute {
   restaurant: string | null; city: string | null; currency: string; amount: number; reason: string; status: string;
   outcome: "won" | "lost" | null; held: number; hold_applied: boolean; settled: boolean; next_payout: number;
   loss_bearer: "restaurant" | "platform" | null; restaurant_loss: number; platform_loss: number;
-  evidence: { n: number; name?: string | null; content_type?: string | null; size?: number | null; note?: string | null; uploaded_at?: string | null }[];
+  evidence: { n: number; name?: string | null; content_type?: string | null; size?: number | null; note?: string | null; uploaded_at?: string | null; auto?: "delivery" | "refund" | null }[];
   evidence_submitted_at: string | null; evidence_due_by: string | null; opened_at: string | null; closed_at: string | null;
 }
 
@@ -78,7 +79,7 @@ export function Disputes({ country }: { country: string }) {
     <section className="space-y-3 rounded-2xl bg-white p-6" aria-label="Chargebacks" data-testid="disputes">
       <div>
         <h2 className="m-0 text-h3">Chargebacks · {openCount} open</h2>
-        <p className="m-0 mt-1 text-small text-muted">A customer&apos;s bank disputed these payments. Add evidence and send it before the due date. When the reason is the food&apos;s quality or the order not arriving, the restaurant would bear the food if the bank sides with the customer, so its share is held from its next payout while the dispute is open; BhojanGo bears the rest. For fraud and every other reason BhojanGo bears it all and nothing is held.</p>
+        <p className="m-0 mt-1 text-small text-muted">A customer&apos;s bank disputed these payments. Add evidence and send it before the due date. Only when the reason is the food&apos;s quality and the order was delivered would the restaurant bear the food if the bank sides with the customer, so only then is its share held from its next payout while the dispute is open; BhojanGo bears the rest. &ldquo;Not received&rdquo;, fraud, every other reason, and any order that wasn&apos;t delivered: BhojanGo bears it all and nothing is held. The delivery proof, and a refund that went out first, are added as evidence on their own.</p>
       </div>
       <div className="table-scroll"><table className="table-stack w-full text-left text-small tabular-nums [&_td]:pr-3 [&_th]:pr-3">
         <thead className="text-caption text-muted"><tr><th className="py-2">Order</th><th>Restaurant</th><th>Disputed</th><th>Reason</th><th>Where it stands</th><th>Evidence due</th><th><span className="sr-only">Open</span></th></tr></thead>
@@ -103,7 +104,7 @@ export function Disputes({ country }: { country: string }) {
           {d.evidence.length ? (
             <ul className="m-0 space-y-1 p-0">
               {d.evidence.map((e) => (
-                <li key={e.n} className="list-none">{e.name ? <button type="button" className="font-bold text-peacock" onClick={() => void view(e.n)}>{e.name}</button> : null}
+                <li key={e.n} className="list-none" data-testid={e.auto ? `evidence-auto-${e.auto}` : undefined}>{e.auto ? <b className="text-peacock">{e.auto === "refund" ? "Refund (added automatically): " : "Delivery proof (added automatically): "}</b> : null}{e.name ? <button type="button" className="font-bold text-peacock" onClick={() => void view(e.n)}>{e.name}</button> : null}
                   {e.note ? <span className="text-muted">{e.name ? " · " : ""}{e.note}</span> : null}</li>
               ))}
             </ul>

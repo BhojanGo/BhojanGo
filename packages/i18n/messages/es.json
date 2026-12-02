@@ -591,7 +591,8 @@
     "pickup_locked": "Demasiados códigos incorrectos. El restaurante está llamando al soporte de BhojanGo para entregarlo.",
     "collected": "Recogido",
     "s_pickup_ready": "Listos para recoger",
-    "s_collected": "Recogido. Buen provecho."
+    "s_collected": "Recogido. Buen provecho.",
+    "in_dispute": "Este pago está en disputa con el banco. Tu banco decide si te devuelve el dinero, así que mientras tanto no enviamos un reembolso."
   },
   "signin": {
     "title": "Iniciar sesión",

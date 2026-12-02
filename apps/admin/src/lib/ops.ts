@@ -126,6 +126,8 @@ export interface OrderDetail {
   status_history: { status: string; at: string; by?: string }[]; total: number; currency: string; tip: number;
   delivery_address: Record<string, string>; special_instructions: string | null; estimated_delivery_time: string | null;
   placed_at: string | null; created_at: string; rider?: { first_name?: string } | null;
+  /** R51: the charge is in an open or lost chargeback: no refund can be sent. */
+  payment_in_dispute?: boolean | null;
   /** The order's city zone (IANA): the timeline is on that clock. */
   time_zone?: string | null;
 }

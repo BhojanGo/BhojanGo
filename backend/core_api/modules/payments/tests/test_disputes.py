@@ -23,26 +23,61 @@ def test_outcome(status: str, outcome: str | None) -> None:
     assert D.outcome_of(status) == outcome
 
 
-def test_loss_per_the_agreement() -> None:
-    # food quality: the restaurant bears the food (never more than the dispute); BhojanGo the rest
-    assert D.split_loss("product_unacceptable", 2599, 2200) == ("restaurant", 2200, 399)
-    assert D.split_loss("product_unacceptable", 1000, 2200) == ("restaurant", 1000, 0)
-    # R40: not received is the restaurant's too
-    assert D.split_loss("product_not_received", 2599, 2200) == ("restaurant", 2200, 399)
-    # fraud and everything else: BhojanGo
-    for reason in ("fraudulent", "duplicate", "general", "unrecognized", "credit_not_processed", "subscription_canceled"):
-        assert D.split_loss(reason, 2599, 2200) == ("platform", 0, 2599)
-    # a country may name its own restaurant reasons (Markets setting dispute_restaurant_reasons)
-    assert D.split_loss("product_not_received", 2599, 2200, ("product_unacceptable",)) == ("platform", 0, 2599)
+REASONS = ("product_unacceptable", "product_not_received", "fraudulent", "duplicate", "general", "unrecognized",
+           "credit_not_processed", "subscription_canceled", "incorrect_account_details", "insufficient_funds")
 
 
-@pytest.mark.parametrize("reason,held", [
-    ("product_unacceptable", 1500), ("product_not_received", 1500),  # the restaurant would bear it: its share is held
-    ("fraudulent", 0), ("duplicate", 0), ("general", 0), ("unrecognized", 0), ("credit_not_processed", 0),
-    ("subscription_canceled", 0), ("incorrect_account_details", 0), ("insufficient_funds", 0)])
-def test_r40_hold_only_when_the_restaurant_would_bear_it(reason: str, held: int) -> None:
-    assert D.hold_for(reason, 1500, 2599) == held
-    assert D.hold_for(reason, 3000, 2599) == (2599 if held else 0)  # never more than the disputed amount
+@pytest.mark.parametrize("currency,amount,food,share", [("USD", 3731, 2900, 2624), ("INR", 60654, 48000, 41800)])
+@pytest.mark.parametrize("delivered", [True, False])
+@pytest.mark.parametrize("reason", REASONS)
+@pytest.mark.parametrize("outcome", ["won", "lost"])
+def test_r51_who_bears_it(currency: str, amount: int, food: int, share: int, delivered: bool, reason: str, outcome: str) -> None:
+    """R51, every combination (US and India amounts): the restaurant bears a lost chargeback only for the food's
+    quality on an order it delivered (the food); everything else, and anything not delivered, is BhojanGo's.
+    Its share is held while open only when it could bear it; a won dispute costs nobody anything."""
+    theirs = reason == "product_unacceptable" and delivered
+    held = D.hold_for(reason, share, amount, delivered)
+    assert held == (share if theirs else 0)
+    assert D.restaurant_bears(reason, delivered) is theirs
+    if outcome == "lost":
+        bearer, restaurant, platform = D.split_loss(reason, amount, food, delivered)
+        assert (bearer, restaurant, platform) == (("restaurant", food, amount - food) if theirs else ("platform", 0, amount))
+        assert restaurant + platform == amount
+        loss = restaurant
+    else:
+        loss = 0
+    # what the payout runs do with it: held while open (if any), then the loss net of the hold
+    d = dispute(reason=reason, held=held, outcome=None)
+    a = D.adjustment(d)
+    assert (a.amount if a else 0) == -held
+    if a:
+        D.mark_applied([a], uuid.uuid4())
+    d.outcome, d.restaurant_loss = outcome, loss
+    b = D.adjustment(d)
+    assert (a.amount if a else 0) + (b.amount if b else 0) == -loss  # over both runs the restaurant pays exactly its loss
+
+
+def test_r51_never_more_than_disputed() -> None:
+    assert D.split_loss("product_unacceptable", 1000, 2200, True) == ("restaurant", 1000, 0)
+    assert D.hold_for("product_unacceptable", 3000, 2599, True) == 2599
+
+
+def test_r51_delivery_evidence() -> None:
+    from datetime import UTC, datetime
+
+    order = SimpleNamespace(id=uuid.UUID("46a8e3b6-0000-4000-8000-000000000000"), delivery_lat=43.6150, delivery_lng=-116.2023,
+                            actual_delivery_time=datetime(2026, 12, 1, 19, 0, tzinfo=UTC), delivery_proof={
+                                "method": "pin", "at": "2026-12-01T19:00:05+00:00",
+                                "gps": {"lat": 43.61510, "lng": -116.20240, "at": "2026-12-01T18:59:40+00:00"}})
+    (e,) = D.delivery_evidence(order)
+    assert e["auto"] == "delivery"
+    assert "Order 46A8E3B6 was delivered on 01 Dec 2026 19:00 UTC" in e["note"] and "4-digit delivery PIN" in e["note"]
+    assert "GPS at drop-off: 43.61510, -116.20240 at 01 Dec 2026 18:59 UTC, 14 m from the delivery address" in e["note"]
+    photo = SimpleNamespace(**{**vars(order), "delivery_proof": {"method": "photo", "photo_key": "delivery_proof/u/p.png",
+                                                                 "at": "2026-12-01T19:00:05+00:00"}})
+    note, pic = D.delivery_evidence(photo)
+    assert "photo of the order at the customer's door" in note["note"] and "GPS" not in note["note"]
+    assert pic["key"] == "delivery_proof/u/p.png" and pic["content_type"] == "image/png" and pic["name"] == "delivery-photo.png"
 
 
 def test_the_next_payout_run() -> None:

@@ -761,6 +761,7 @@ async def reconciliation(db: AsyncSession, country: str, start: date, end: date)
     platform = Decimal(captured_total - refunded_total) / 100 - kitchens - card_fees - riders - tax
     carry = carry_totals(await _period_balances(db, country, start, end, week))
     not_in_run = await _not_in_run(db, country, start, end, week)
+    chargebacks = await _chargebacks(db, country, start, end)
     return {
         "country": country, "currency": c.currency, "period": {"start": start.isoformat(), "end": end.isoformat()},
         # R41: "delivered" is the week's orders as Contribution and the payout run count them: delivered between
@@ -787,10 +788,35 @@ async def reconciliation(db: AsyncSession, country: str, start: date, end: date)
         "card_fees_estimated": fees_estimated,
         # R40: why "owed" and the payout run differ for the same week (None: no run yet, or it covers everything)
         "not_in_run": not_in_run,
+        # R51: the week's chargebacks and who bears each (restaurant only for food quality on a delivered order)
+        "chargebacks": chargebacks,
         "tax_owed_by_type": {k: S._minor_str(v) for k, v in tax_by_type.items()},  # orders whose fee is the expected rate, not the provider's (R15)
         "by_provider": by_provider, "refunds_not_settled": pending_refunds,
         "issues": issues,
     }
+
+
+async def _chargebacks(db: AsyncSession, country: str, start: date, end: date) -> dict:
+    """R51: the chargebacks decided in the week (closed between its Mondays, payout zone) and those still open,
+    each with who bears it: the restaurant (the food, only for food quality on a delivered order) or BhojanGo.
+    Minor units."""
+    from core_api.modules.orders.models.order import Order
+    from core_api.modules.payments.models.payment import PaymentDispute
+
+    closed = (await db.execute(select(PaymentDispute, Order.status).join(Order, Order.id == PaymentDispute.order_id).where(
+        PaymentDispute.country == country, PaymentDispute.outcome.is_not(None),
+        await _in_period(db, country, start, end, PaymentDispute.closed_at)).order_by(PaymentDispute.closed_at))).all()
+    still_open = (await db.execute(select(PaymentDispute, Order.status).join(Order, Order.id == PaymentDispute.order_id).where(
+        PaymentDispute.country == country, PaymentDispute.outcome.is_(None),
+        await _in_period(db, country, date(2000, 1, 1), end, PaymentDispute.opened_at)).order_by(PaymentDispute.opened_at))).all()
+    lost = [d for d, _ in closed if d.outcome == "lost"]
+    items = [{"order_id": str(d.order_id), "reason": d.reason, "delivered": st == "delivered", "amount": d.amount,
+              "outcome": d.outcome or "open", "bears": (d.loss_bearer or "platform") if d.outcome == "lost" else None,
+              "restaurant_loss": d.restaurant_loss, "platform_loss": d.platform_loss, "held": d.held}
+             for d, st in [*closed, *still_open]]
+    return {"lost": len(lost), "won": sum(1 for d, _ in closed if d.outcome == "won"), "open": len(still_open),
+            "restaurant_bears": sum(d.restaurant_loss for d in lost), "bhojango_bears": sum(d.platform_loss for d in lost),
+            "held_open": sum(d.held for d, _ in still_open), "items": items}
 
 
 async def _not_in_run(db: AsyncSession, country: str, start: date, end: date, week: WeekStatements) -> dict | None:

@@ -69,8 +69,10 @@ export function CancelOrder({ order, onDone, onRefresh }: { order: Order; onDone
 export function RefundLine({ order }: { order: Order }) {
   const { t, bill } = useI18n();
   const paid = (order.status_history as { status: string }[] | undefined)?.some((h) => h.status === "placed");
-  if (!order.refunded && !paid) return null;
-  const text = order.refunded
+  if (!order.refunded && !paid && !order.payment_in_dispute) return null;
+  const text = order.payment_in_dispute  // R51: no refund while the bank decides (or once it gave the money back)
+    ? t("track.in_dispute")
+    : order.refunded
     ? t("track.refunded", { amount: bill(order.refunded, order.currency), method: payLabel(t, order.payment_method) })
     : t("track.refund_pending", { amount: bill(order.total, order.currency), method: payLabel(t, order.payment_method) });
   return (

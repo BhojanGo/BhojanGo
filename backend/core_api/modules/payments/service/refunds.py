@@ -177,6 +177,9 @@ async def refund_items(db: AsyncSession, *, order_id: uuid.UUID, requests: list[
     remaining = intent.amount - (intent.refunded_amount or 0)
     if remaining <= 0:
         raise RefundError("Nothing left to refund: this order was refunded in full")
+    from core_api.modules.payments.service.disputes import no_refund_in_dispute
+
+    await no_refund_in_dispute(db, order_id)  # R51: never on a charge in an open or lost chargeback
 
     previous = (await db.execute(select(Refund).where(Refund.order_id == order_id))).scalars().all()
     already: dict[str, int] = {}
@@ -245,6 +248,10 @@ async def refund_amount(db: AsyncSession, *, order_id: uuid.UUID, minor: int, re
     minor = min(minor, intent.amount - (intent.refunded_amount or 0))
     if minor <= 0:
         return None
+    if intent.provider != "wallet":
+        from core_api.modules.payments.service.disputes import no_refund_in_dispute
+
+        await no_refund_in_dispute(db, order_id)  # R51: never on a charge in an open or lost chargeback
     first = not (intent.refunded_amount or 0)
     refund = Refund(order_id=order_id, payment_intent_id=intent.id, amount=minor, currency=intent.currency, kind="amount",
                     reason=reason[:60], fault="goodwill", note=note, lines=[], requested_by=actor_id, status="pending")

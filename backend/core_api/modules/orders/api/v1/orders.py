@@ -306,6 +306,10 @@ async def get_order(
         out.customer_cancel = CustomerCancel(**cancel) if cancel else None
         if order.status in ("cancelled", "delivered"):
             out.refunded = await refunded_total(db, order.id)
+    if order.driver_id is None or order.driver_id != current_user.id:
+        from core_api.modules.payments.service.disputes import refund_block
+
+        out.payment_in_dispute = await refund_block(db, order.id) is not None  # R51
     if order.driver_id is not None and order.driver_id == current_user.id:
         await _as_rider_sees_it(db, order, out)
     if order.driver_id:

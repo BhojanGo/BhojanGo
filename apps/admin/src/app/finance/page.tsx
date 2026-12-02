@@ -52,6 +52,8 @@ interface Recon {
   not_in_run?: { orders: number; restaurants: number; riders: number; reason: string | null; chargeback_holds: number } | null;
   /** R16: tax owed by type: what customers paid, GST on our commission, TDS on kitchen payouts. */
   tax_owed_by_type?: { customer: number; commission: number; tds: number };
+  /** R51: the week's chargebacks and who bears each (minor units). */
+  chargebacks?: { lost: number; won: number; open: number; restaurant_bears: number; bhojango_bears: number; held_open: number };
 }
 
 interface Contribution {
@@ -334,6 +336,16 @@ function FinancePage() {
             <p className="mt-3 rounded-xl bg-kesar-tint p-3 text-small text-kesar-ink" data-testid="not-in-run">
               {recon.data.not_in_run.orders ? <>Not in this payout yet: {money((recon.data.not_in_run.restaurants + recon.data.not_in_run.riders) / 100, recon.data.currency, 2)} ({count(recon.data.not_in_run.orders, "order")}: restaurants {money(recon.data.not_in_run.restaurants / 100, recon.data.currency, 2)}, delivery partners {money(recon.data.not_in_run.riders / 100, recon.data.currency, 2)}). {recon.data.not_in_run.reason}.</> : null}
               {recon.data.not_in_run.chargeback_holds ? <> Held for open chargebacks: {money(recon.data.not_in_run.chargeback_holds / 100, recon.data.currency, 2)}.</> : null}
+            </p>
+          ) : null}
+          {recon.data.chargebacks && (recon.data.chargebacks.lost || recon.data.chargebacks.won || recon.data.chargebacks.open) ? (
+            // R51: a restaurant bears a lost chargeback only for food quality on an order it delivered
+            <p className="mt-3 text-small" data-testid="recon-chargebacks">
+              Chargebacks: {count(recon.data.chargebacks.lost, "lost", "lost")} this week (restaurants bear{" "}
+              <b data-testid="recon-cb-restaurant">{money(recon.data.chargebacks.restaurant_bears / 100, recon.data.currency, 2)}</b>, BhojanGo bears{" "}
+              <b data-testid="recon-cb-bhojango">{money(recon.data.chargebacks.bhojango_bears / 100, recon.data.currency, 2)}</b>), {recon.data.chargebacks.won} won, {recon.data.chargebacks.open} still open
+              {recon.data.chargebacks.held_open ? <> ({money(recon.data.chargebacks.held_open / 100, recon.data.currency, 2)} of restaurants&apos; money held)</> : null}.
+              <span className="text-muted"> A restaurant bears one only for the food&apos;s quality on an order it delivered.</span>
             </p>
           ) : null}
           <p className="mt-3 text-small text-muted">Restaurants are paid what they are owed this week, plus what earlier weeks left below zero (carried from last week), less what this week leaves below zero (carried to next week). Nothing below zero is written off or charged to a restaurant.</p>

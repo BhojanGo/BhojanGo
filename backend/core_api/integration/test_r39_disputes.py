@@ -1,7 +1,7 @@
 """R39 item 4 on Postgres: chargebacks through the fake provider's webhook, shaped as Stripe's
 charge.dispute.* events (the Stripe test-mode cards run in tools/stripe_e2e). An open dispute holds the
-restaurant's share from its next payout run; won releases it; lost charges the restaurant for food-quality
-reasons and BhojanGo for fraud. Ops get an alert; admin Finance lists it and takes evidence."""
+restaurant's share from its next payout run; won releases it; lost charges the restaurant for food quality
+on a delivered order and BhojanGo for everything else (R51). Ops get an alert; admin Finance lists it and takes evidence."""
 import json
 import os
 import uuid
@@ -136,7 +136,7 @@ async def test_open_food_dispute_holds_the_share_alerts_ops_and_a_win_releases_i
     assert (await client.get(f"/api/v1/finance/disputes/{d['id']}", headers=finance)).json()["next_payout"] == 0
 
 
-@pytest.mark.parametrize("reason,bearer", [("product_unacceptable", "restaurant"), ("product_not_received", "restaurant"),
+@pytest.mark.parametrize("reason,bearer", [("product_unacceptable", "restaurant"), ("product_not_received", "platform"),  # R51
                                            ("fraudulent", "platform")])
 async def test_a_lost_dispute_is_borne_per_the_agreement(client: AsyncClient, reason: str, bearer: str) -> None:
     order, pi, amount = await paid_order(client)
@@ -149,7 +149,8 @@ async def test_a_lost_dispute_is_borne_per_the_agreement(client: AsyncClient, re
     d = next(x for x in (await client.get("/api/v1/finance/disputes", headers=finance, params={"country": "IN"})).json()
              if x["provider_dispute_id"] == dp)
     # Evidence through admin; the fake provider decides like Stripe test mode ("losing_evidence" loses)
-    assert (await client.post(f"/api/v1/finance/disputes/{d['id']}/submit", headers=finance)).status_code == 422  # nothing yet
+    if reason != "product_not_received":  # R51: for "not received" the delivery proof is already there
+        assert (await client.post(f"/api/v1/finance/disputes/{d['id']}/submit", headers=finance)).status_code == 422  # nothing yet
     await client.post(f"/api/v1/finance/disputes/{d['id']}/evidence", headers=finance, data={"note": "losing_evidence"})
     r = await client.post(f"/api/v1/finance/disputes/{d['id']}/submit", headers=finance)
     assert r.status_code == 200, r.text
@@ -170,11 +171,11 @@ async def test_a_lost_dispute_is_borne_per_the_agreement(client: AsyncClient, re
         assert lines == []
 
 
-@pytest.mark.parametrize("reason,holds", [("product_unacceptable", True), ("product_not_received", True), ("fraudulent", False),
+@pytest.mark.parametrize("reason,holds", [("product_unacceptable", True), ("product_not_received", False), ("fraudulent", False),
                                           ("duplicate", False), ("general", False)])
 async def test_r40_the_hold_follows_the_reason(client: AsyncClient, reason: str, holds: bool) -> None:
-    """R40: only a dispute the restaurant would bear (food quality, not received) holds its share from the next
-    payout; for fraud and every other reason BhojanGo bears it and the payout run holds nothing."""
+    """Only a dispute the restaurant could bear (R51: food quality on a delivered order) holds its share from the
+    next payout; for "not received", fraud and every other reason BhojanGo bears it and the payout run holds nothing."""
     order, pi, amount = await paid_order(client)
     dp = f"dp_test_{uuid.uuid4().hex[:12]}"
     await dispute_event(client, "created", {"id": dp, "amount": amount, "currency": "inr", "reason": reason,

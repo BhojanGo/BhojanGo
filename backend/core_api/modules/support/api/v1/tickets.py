@@ -218,6 +218,10 @@ async def report_problem(order_id: uuid.UUID, data: ProblemIn, user: User, db: D
     if data.photo_key and not data.photo_key.startswith(f"problem_photo/{user.user_id}/"):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"code": "PHOTO", "message": "Upload the photo first"})
 
+    from core_api.modules.payments.service.disputes import IN_DISPUTE, refund_block
+
+    if await refund_block(db, order.id) is not None:  # R51: the bank is deciding (or decided): no refund, no ticket
+        raise HTTPException(status.HTTP_409_CONFLICT, detail={"code": "IN_DISPUTE", "message": IN_DISPUTE})
     requests = [refunds.ItemRequest(str(i.menu_item_id), i.quantity) for i in data.items]
     try:
         amount, lines, currency = await refunds.preview_items(db, order.id, requests)

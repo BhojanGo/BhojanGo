@@ -761,8 +761,6 @@ async def submit_dispute_evidence(dispute_id: uuid.UUID, admin: Annotated[AdminC
     from datetime import UTC, datetime
 
     from core_api.modules.payments.service import disputes as DS
-    from core_api.modules.payments.service import stripe_svc
-    from shared.providers.storage import get_storage
 
     d = await _dispute(db, admin, dispute_id, "finance.edit", lock=True)
     if d.outcome is not None or d.evidence_submitted_at is not None:
@@ -770,15 +768,10 @@ async def submit_dispute_evidence(dispute_id: uuid.UUID, admin: Annotated[AdminC
     if not d.evidence:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"code": "EVIDENCE_EMPTY", "message": "Add evidence first"})
     text = "\n\n".join(e["note"] for e in d.evidence if e.get("note"))
-    if d.provider == "stripe":
-        files = []
-        for e in d.evidence:
-            if e.get("key") and (got := await get_storage().get(e["key"])):
-                files.append((e.get("name") or "evidence", got[0], got[1]))
-        try:
-            await stripe_svc.submit_dispute_evidence(d.provider_dispute_id, text, files)
-        except Exception as e:  # noqa: BLE001 - the provider refused: say so, keep it unsent
-            raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail={"code": "PROVIDER_ERROR", "message": str(e)[:300]})
+    try:
+        await DS.send_evidence(d)  # R51: the same sending as the evidence added on its own
+    except Exception as e:  # noqa: BLE001 - the provider refused: say so, keep it unsent
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail={"code": "PROVIDER_ERROR", "message": str(e)[:300]})
     d.evidence_submitted_at = datetime.now(UTC)
     d.status = "under_review"
     await audit.record(db, actor_id=admin.user.id, action="dispute.evidence_submitted", entity_type="payment_dispute",
