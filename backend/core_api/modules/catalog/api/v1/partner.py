@@ -406,7 +406,9 @@ async def week_so_far(restaurant_id: uuid.UUID, user: User, db: DB) -> dict:
     except FinanceError as e:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
     mine = out["restaurants"][0] if out["restaurants"] else {"restaurant_id": str(r.id), "name": r.name, "orders": 0,
-                                                             "earned": "0.00", "carried_in": "0", "to_pay": "0", "summary": {}}
+                                                             "earned": "0.00", "carried_in": "0.00", "disputes": "0.00", "dispute_lines": [],
+                                                             "amount": "0.00", "to_pay": "0.00", "summary": {},
+                                                             "breakdown": payouts.S.breakdown({})}
     return {"currency": out["currency"], "week": out["week"], "final": False, **mine}
 
 

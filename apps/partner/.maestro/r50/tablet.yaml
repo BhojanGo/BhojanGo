@@ -1,0 +1,69 @@
+# R50: the restaurant app's round 50 screens (MARKET, from the market's flow):
+#  1. Payouts, "Week so far": Food sales, − Card fees, − Refunds, − Held for disputes, ± Carried from last week,
+#     = Week so far; each line is the API's (GET /restaurants/{id}/week-so-far breakdown), and they add up
+#  2. the dish editor's hours: "Outside these hours customers don't see it." (hidden since R47); nothing is saved
+appId: com.bhojango.partner
+---
+- runScript:
+    file: ../scripts/r50_tablet.js
+    env: { STEP: week, MARKET: "${MARKET}" }
+- runFlow: ../r43/open-menu.yaml
+- tapOn:
+    id: "rail-payouts"
+- extendedWaitUntil:
+    visible:
+      id: "breakdown-week"
+    timeout: 30000
+- assertVisible: "Not final"
+- assertVisible: { id: "week-so-far-amount", text: "${output.to_pay}" }
+- assertVisible: { id: "breakdown-week-food_sales-amount", text: "${output.food_sales}" }
+- assertVisible: { id: "breakdown-week-card_fees-amount", text: "${output.card_fees}" }
+- assertVisible: { id: "breakdown-week-refunds-amount", text: "${output.refunds}" }
+- assertVisible: { id: "breakdown-week-disputes-amount", text: "${output.disputes}" }
+- assertVisible: { id: "breakdown-week-carried_in-amount", text: "${output.carried_in}" }
+# lines that show only when not nought (a lost chargeback, a hold given back, offers, TDS...): each one the API has
+- runFlow:
+    when:
+      true: ${output.disputes_lost != null}
+    commands:
+      - assertVisible: { id: "breakdown-week-disputes_lost-amount", text: "${output.disputes_lost}" }
+- runFlow:
+    when:
+      true: ${output.disputes_released != null}
+    commands:
+      - assertVisible: { id: "breakdown-week-disputes_released-amount", text: "${output.disputes_released}" }
+- assertVisible: { id: "breakdown-week-total-amount", text: "${output.total}" }
+- assertVisible: "Food sales"
+- assertVisible: "Card fees"
+- assertVisible: "Carried from last week"
+- takeScreenshot: docs/screenshots/partner/r50-week-breakdown-${MARKET}
+- tapOn:
+    id: "rail-menu"
+- extendedWaitUntil:
+    visible:
+      id: "add-dish"
+    timeout: 30000
+- tapOn:
+    id: "menu-item-0"
+- extendedWaitUntil:
+    visible:
+      id: "dish-editor"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "When it's served Set hours"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "When it's served Set hours"
+- scrollUntilVisible:
+    element: "Outside these hours customers don't see it."
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- assertNotVisible: ".*see it with its hours.*"
+- takeScreenshot: docs/screenshots/partner/r50-dish-hours-${MARKET}
+- tapOn:
+    id: "dish-editor-close"
+- extendedWaitUntil:
+    notVisible:
+      id: "dish-editor"
+    timeout: 10000

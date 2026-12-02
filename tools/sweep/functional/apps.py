@@ -186,11 +186,15 @@ screen(P, "(kitchen)/menu", ("stock-to-web", "toggle", "Mark a dish sold out, th
        # R46: a category's hours on the tablet
        ("category-hours", "form", "Categories: a seed category; then a test category's hours 07:00-11:00; then Clear (all day)",
         "No hours: '✓ All day', empty time fields (no example times), no Clear; with hours: '07:00 – 11:00' and 'Clear (all "
-        "day)'; cleared: All day again", "UI; API /menu/manage hours, /menu lists it only inside them (scripts/r43_menu.js)",
-        "r46-category-hours-{user}"),
+        "day)' and (R50) 'Outside these hours customers don't see this category's dishes.'; cleared: All day again, no note",
+        "UI; API /menu/manage hours, /menu lists it only inside them (scripts/r43_menu.js)", "r46-category-hours-{user}"),
+       # R50: since R47 a dish outside its hours is hidden; the editor says so
+       ("dish-hours-note", "display", "Open a dish, When it's served: Set hours; cancel",
+        "'Outside these hours customers don't see it.' (never the old 'see it with its hours but can't order it'); nothing saved",
+        "UI", "r50-tablet-{user}"),
        # R49 (the R48 rehearsal's S18, S6/S19): a dish served while closed; the hours sheet with the keyboard up
        ("served-while-closed", "form", "Open a dish, When it's served: 03:00-04:00 (the restaurant opens later); cancel",
-        "'Served while you're closed: customers can never order it.'; nothing saved", "UI", "r49-tablet-{user}"),
+        "'Served while you're closed: customers never see it.'; nothing saved", "UI", "r49-tablet-{user}"),
        ("hours-keyboard", "form", "Edit hours: tap Monday's opening time (the keyboard opens)", "The sheet sits above the keyboard; Save in sight",
         "UI", "r49-tablet-{user}"),
        # R48 (launch rehearsal): no screen set opening hours
@@ -217,6 +221,10 @@ screen(P, "(kitchen)/payouts", ("statements", "number", "Open Payouts", "Each we
        # R49 (the R48 rehearsal's S15)
        ("week-so-far", "number", "Open Payouts", "'Week so far' marked 'Not final', the amount GET /restaurants/{id}/week-so-far gives",
         "UI vs GET /restaurants/{id}/week-so-far (scripts/r49_tablet.js)", "r49-tablet-{user}"),
+       # R50: the week so far line by line (the R49 card said "$82.91 earned" under $53.91 and never why)
+       ("week-breakdown", "number", "Open Payouts", "Week so far: Food sales, − Card fees, − Refunds, − Held for disputes, ± Carried "
+        "from last week, = Week so far; each line the API's, adding up to the amount shown",
+        "UI vs GET /restaurants/{id}/week-so-far breakdown (scripts/r50_tablet.js)", "r50-tablet-{user}"),
        ("set-up", "button", "A restaurant without a payout account: Set up payouts", "A payout account with the market's provider (a real one opens its set-up page; the local test provider is ready at once)", "UI; API: GET /finance/payout-accounts/me/setup", "r43-payouts-setup-{user}"),
        (*DOWN, "r42-api-down"), nas=(("permission", "own statements only (API refuses others)"),))
 screen(P, "(kitchen)/help", ("help", "link", "Open help topics", "Articles", "UI", "help"),

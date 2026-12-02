@@ -8,6 +8,7 @@ import Link from "next/link";
 import { use } from "react";
 
 import { ConsoleShell } from "@/components/console/ConsoleShell";
+import { Breakdown, type BreakdownLine } from "@/components/finance/Breakdown";
 import { adminApi } from "@/lib/api";
 import { apiMessage, money } from "@/lib/ops";
 
@@ -20,6 +21,8 @@ interface Line {
 interface Statement {
   id: string; payee_type: string; payee_name?: string; amount: number; currency: string; status: string;
   summary: Record<string, string | number | null>; lines: Line[];
+  /** R50: a restaurant's payout line by line (the orders' net, the dispute holds, the carried balance) */
+  breakdown?: BreakdownLine[];
   /** R43: the payout time zone; dates and delivered times are shown in it (never the viewer's own) */
   timezone?: string; period_start?: string; period_end?: string;
 }
@@ -87,6 +90,12 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
             </tr>
           </tfoot>
         </table></div>
+      ) : null}
+      {s?.breakdown ? (
+        <section className="max-w-md rounded-2xl bg-white p-4" aria-label="How the payout adds up">
+          <h2 className="m-0 mb-2 text-h3">How the payout adds up</h2>
+          <Breakdown id="statement" lines={s.breakdown} currency={s.currency} total="This week's payout" />
+        </section>
       ) : null}
     </ConsoleShell>
   );

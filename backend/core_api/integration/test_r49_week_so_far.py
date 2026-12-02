@@ -41,3 +41,29 @@ async def test_week_so_far_matches_the_run_s_own_preview(client: AsyncClient, co
     row = next((x for x in week["restaurants"] if x["restaurant_id"] == rid), None)
     if row is not None:
         assert (m["earned"], m["to_pay"]) == (row["earned"], row["to_pay"]), "the tablet shows what finance sees"
+
+
+@pytest.mark.parametrize("country,finance", [("US", "finance.us@example.com"), ("IN", "finance.in@example.com")])
+async def test_r50_breakdown_adds_up_and_matches_the_db(client: AsyncClient, country: str, finance: str) -> None:  # noqa: F811
+    """R50: Food sales − Card fees − Refunds − Held for disputes ± Carried from last week = Week so far; the dispute
+    line is the restaurant's open chargeback holds in the database, and a weekly statement has the same lines."""
+    fin = await login(client, finance, "BhojanGoAdmin1")
+    week = (await client.get("/api/v1/finance/week-so-far", headers=fin, params={"country": country})).json()
+    for row in week["restaurants"]:
+        lines = {x["code"]: Decimal(x["amount"]) for x in row["breakdown"]}
+        assert {"food_sales", "card_fees", "refunds", "disputes", "carried_in", "total"} <= set(lines), row["breakdown"]
+        assert sum(v for k, v in lines.items() if k != "total") == lines["total"] == Decimal(row["amount"]), row
+        assert Decimal(row["to_pay"]) == max(lines["total"], Decimal(0))
+        assert lines["total"] - lines["disputes"] - lines["carried_in"] == Decimal(row["earned"]), row
+        # what the next run does with each of its chargebacks, from payment_disputes (disputes.adjustment, in SQL)
+        net = await scalar("SELECT coalesce(sum(CASE WHEN outcome IS NULL THEN (CASE WHEN hold_statement_id IS NULL AND held > 0 THEN -held ELSE 0 END) "
+                     "WHEN settle_statement_id IS NULL THEN (CASE WHEN hold_statement_id IS NOT NULL THEN held ELSE 0 END) "
+                     "- coalesce(restaurant_loss, 0) ELSE 0 END), 0) FROM payment_disputes WHERE restaurant_id = CAST(:r AS uuid)", r=row["restaurant_id"])
+        got = lines["disputes"] + lines.get("disputes_lost", 0) + lines.get("disputes_released", 0)
+        assert got == Decimal(net) / 100, (row["name"], got, net)
+    run = await scalar("SELECT s.id::text FROM payout_statements s JOIN payout_runs r ON r.id = s.run_id "
+                       "WHERE r.country = :c AND s.payee_type = 'restaurant' ORDER BY r.period_start DESC LIMIT 1", c=country)
+    if run:
+        got = (await client.get(f"/api/v1/finance/statements/{run}", headers=fin)).json()
+        lines = {x["code"]: Decimal(x["amount"]) for x in got["breakdown"]}
+        assert lines["total"] == Decimal(got["amount"]) / 100 and lines["carried_in"] == Decimal(got["carried_in"]) / 100

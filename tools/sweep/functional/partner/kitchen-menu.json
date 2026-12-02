@@ -112,10 +112,23 @@
     "in"
    ],
    "action": "Categories: a seed category; then a test category's hours 07:00-11:00; then Clear (all day)",
-   "expected": "No hours: '✓ All day', empty time fields (no example times), no Clear; with hours: '07:00 – 11:00' and 'Clear (all day)'; cleared: All day again",
+   "expected": "No hours: '✓ All day', empty time fields (no example times), no Clear; with hours: '07:00 – 11:00' and 'Clear (all day)' and (R50) 'Outside these hours customers don't see this category's dishes.'; cleared: All day again, no note",
    "verify": "UI; API /menu/manage hours, /menu lists it only inside them (scripts/r43_menu.js)",
    "run": "maestro: apps/partner/.maestro/r46-category-hours-{user}.yaml",
    "maestro": "r46-category-hours-{user}"
+  },
+  {
+   "id": "dish-hours-note",
+   "kind": "display",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open a dish, When it's served: Set hours; cancel",
+   "expected": "'Outside these hours customers don't see it.' (never the old 'see it with its hours but can't order it'); nothing saved",
+   "verify": "UI",
+   "run": "maestro: apps/partner/.maestro/r50-tablet-{user}.yaml",
+   "maestro": "r50-tablet-{user}"
   },
   {
    "id": "served-while-closed",
@@ -125,7 +138,7 @@
     "in"
    ],
    "action": "Open a dish, When it's served: 03:00-04:00 (the restaurant opens later); cancel",
-   "expected": "'Served while you're closed: customers can never order it.'; nothing saved",
+   "expected": "'Served while you're closed: customers never see it.'; nothing saved",
    "verify": "UI",
    "run": "maestro: apps/partner/.maestro/r49-tablet-{user}.yaml",
    "maestro": "r49-tablet-{user}"

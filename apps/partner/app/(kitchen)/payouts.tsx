@@ -23,7 +23,10 @@ type Statement = { id: string; payee_id: string; amount: number; currency: strin
   summary: { orders?: number; food?: string; commission?: string; restaurant_funded_offers?: string; refunds?: string;
     commission_tax?: string; tds?: string; net?: string; card_fee?: string };
   /** R29: order by order: food − commission − card fee (− offers, refunds, taxes) = payout */
-  lines?: { order_id: string; food: string; packaging?: string; commission: string; card_fee?: string; net: string }[] };
+  lines?: { order_id: string; food: string; packaging?: string; commission: string; card_fee?: string; net: string }[];
+  /** R50: the payout line by line, the same as "Week so far" (the API's statements.breakdown) */
+  breakdown?: Line[] };
+type Line = { code: string; amount: string };
 
 // The set-up badge's colours per state (R10).
 const BADGE: Record<PayoutCopy["tone"], { bg: string; fg: string }> = {
@@ -68,7 +71,7 @@ export default function Payouts() {
   // R49 (the R48 rehearsal's S15): this week so far, as the payout run will work it out (not final until then)
   const soFar = useLoad(async () => unwrap(await api.core.GET("/api/v1/restaurants/{restaurant_id}/week-so-far", {
     params: { path: { restaurant_id: kitchen.id } } })) as unknown as { currency: string; orders: number; earned: string; to_pay: string;
-    carried_in: string; week: { start: string; end: string } }, kitchen.id, 60_000);
+    carried_in: string; amount: string; breakdown: Line[]; week: { start: string; end: string } }, kitchen.id, 60_000);
   const { reload } = data;
 
   async function check() {
@@ -152,7 +155,8 @@ export default function Payouts() {
                 <View style={[s.badge, { backgroundColor: tone.kesarSoft }]}><Text style={[type.caption, { color: tone.kesarInk }]}>{tr("partner.payouts.not_final")}</Text></View>
               </View>
               <Text testID="week-so-far-amount" style={[type.h3, num]}>{cash(soFar.data.to_pay, soFar.data.currency)}</Text>
-              <Text style={t.muted}>{tr("partner.payouts.week_so_far_note", { count: soFar.data.orders, earned: cash(soFar.data.earned, soFar.data.currency) })}</Text>
+              <Breakdown id="week" lines={soFar.data.breakdown} currency={soFar.data.currency} total="partner.payouts.line.total_week" />
+              <Text style={t.muted}>{tr("partner.payouts.week_so_far_orders", { count: soFar.data.orders })}</Text>
             </View>
           ) : null}
           <Text style={type.h3}>{tr("partner.payouts.statements")}</Text>
@@ -169,7 +173,8 @@ export default function Payouts() {
                     Number(st.summary.tds ?? 0) > 0 ? tr("partner.payouts.tds", { amount: cash(st.summary.tds, st.currency) }) : null,
                     weekLabel(tr, "partner.payouts.status", st, (d) => date(d))].filter(Boolean).join(" · ")}
                 </Text>
-                {st.carried_in ? (
+                {st.breakdown?.length ? <Breakdown id={st.id} lines={st.breakdown} currency={st.currency} total="partner.payouts.line.total_statement" /> : null}
+                {!st.breakdown?.length && st.carried_in ? (
                   // R23: the balance an earlier week left below zero, netted into this week's amount
                   <View testID={`carried-in-${st.id}`} style={s.carry}>
                     <Text style={[t.body, { flex: 1 }]}>{tr("partner.payouts.carried_in")}</Text>
@@ -227,7 +232,28 @@ export default function Payouts() {
   );
 }
 
+/** R50: Food sales − Card fees − Refunds − Held for disputes ± Carried from last week = the amount, the same lines
+ *  as admin Finance (the R49 card showed an amount beside a larger "earned" one and never said why). */
+function Breakdown({ id, lines, currency, total }: { id: string; lines: Line[]; currency: string; total: string }) {
+  const { t: tr } = useI18n();
+  const { cash } = useFormat();
+  const signed = (v: string) => (Number(v) < 0 ? `− ${cash(Math.abs(Number(v)), currency)}` : cash(Number(v), currency));
+  const label = (l: Line) => tr(l.code === "total" ? total : `partner.payouts.line.${l.code}`);
+  return (
+    <View testID={`breakdown-${id}`} style={{ marginTop: 4, gap: 2 }}>
+      {lines.map((l) => (
+        <View key={l.code} testID={`breakdown-${id}-${l.code}`} style={[s.line, l.code === "total" && s.total]}>
+          <Text style={[l.code === "total" ? type.label : t.body, { flex: 1 }]}>{label(l)}</Text>
+          <Text testID={`breakdown-${id}-${l.code}-amount`} style={[l.code === "total" ? type.label : t.body, num]}>{signed(l.amount)}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
+  line: { flexDirection: "row", alignItems: "center", gap: 8 },
+  total: { borderTopWidth: 1, borderTopColor: color.line, paddingTop: 4, marginTop: 2 },
   badge: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   header: { height: 80, paddingHorizontal: 24, backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, justifyContent: "center" },
   panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: 20, gap: 10 },

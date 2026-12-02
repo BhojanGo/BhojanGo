@@ -632,6 +632,8 @@ function CategoryRow({ c, i, count, dishes, onDelete, dragging, dy, name, onName
           {has ? <Btn testID={`category-clear-${i}`} title={tr("partner.edit.clear_all_day")}
             onPress={() => { setFrom(""); setUntil(""); onSchedule(null, null); }} /> : null}
         </View>
+        {/* R50: since R47 a category outside its hours is hidden, not shown greyed out */}
+        {has ? <Text testID={`category-schedule-note-${i}`} style={t.muted}>{tr("partner.edit.category_schedule_note")}</Text> : null}
         <View style={[s.row, { flexWrap: "wrap" }]}>
           {i > 0 ? <Btn testID={`category-up-${i}`} title="↑" label={tr("partner.edit.move_up", { name: c.name })} onPress={() => onMove(-1)} /> : null}
           {i < count - 1 ? <Btn testID={`category-down-${i}`} title="↓" label={tr("partner.edit.move_down", { name: c.name })} onPress={() => onMove(1)} /> : null}
