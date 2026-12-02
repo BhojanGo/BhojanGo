@@ -31,6 +31,10 @@ async def refund_in_full(db: AsyncSession, order_id: uuid.UUID, reason: str) -> 
         .with_for_update()
     )).scalars().all()
     done = None
+    if any(i.amount - (i.refunded_amount or 0) > 0 and i.provider != "wallet" for i in rows):
+        from core_api.modules.payments.service.disputes import no_refund_in_dispute
+
+        await no_refund_in_dispute(db, order_id)  # R51: RefundError while the bank decides (or decided)
     for intent in rows:
         remaining = intent.amount - (intent.refunded_amount or 0)
         if remaining <= 0:

@@ -413,7 +413,10 @@ function OrderCase({ id }: { id: string }) {
           <ul className="mt-1 space-y-1 tabular-nums">{state.done.map((d, n) => <li key={n}>{d}</li>)}</ul>
         </div>
       ) : null}
-      {state.closed ? <p role="status" className="m-0 rounded-xl border border-line p-4 text-small font-semibold">{state.closedText}</p> : <>
+      {order.payment_in_dispute ? (
+        // R51: never a refund on a charge the bank is deciding (or decided): the customer can't be paid twice
+        <p role="status" data-testid="refund-in-dispute" className="m-0 rounded-xl border border-line p-4 text-small font-semibold">This payment is in a dispute with the bank. No refund can be sent; see Finance &gt; Chargebacks.</p>
+      ) : state.closed ? <p role="status" className="m-0 rounded-xl border border-line p-4 text-small font-semibold">{state.closedText}</p> : <>
       <fieldset className="space-y-2">
         <legend className="mb-1 text-label">Pick what to refund <span className="font-normal text-muted">· {money(state.leftMinor / 100, order.currency, 2)} left on the payment</span></legend>
         {state.items.map((i) => (

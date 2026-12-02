@@ -400,6 +400,8 @@ def dispute(market: str, reason: str) -> tuple[str, dict]:
                                       "delivery_address": m["addr"]})
     init = api("POST", "/payments/initiate", cust, {"order_id": o["id"], "payment_method_type": m["method"]})
     api("POST", f"/payments/fake/{init['payment_intent_id']}/complete", cust, {"outcome": "succeeded"})
+    from r51 import deliver
+    deliver(market, o["id"], cust)  # R51: a chargeback on a delivered order (a never-accepted one is r51's case C)
     d = {"id": f"dp_r42_{uuid.uuid4().hex[:12]}", "amount": init["amount"], "currency": init["currency"].lower(), "reason": reason,
          "status": "needs_response", "payment_intent": init["client_secret"].split("_secret_")[0], "due_by": int(time.time()) + 7 * 86400}
     webhook("dispute.created", d)

@@ -104,6 +104,58 @@
    "verify": "UI: breakdown-{restaurant}; API: GET /finance/week-so-far breakdown; DB: orders + pricing snapshots (food, card fee), refunds, payment_disputes (holds, losses, releases), payout_statements (carried)",
    "run": "playwright + API: tools/sweep/functional/run_web.py",
    "test": "admin/finance#week-so-far-breakdown"
+  },
+  {
+   "id": "chargeback-who-bears",
+   "kind": "number",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Five chargebacks arrive (delivered food quality ×2, delivered not received, never-accepted food quality, delivered fraud); open Finance > Chargebacks; the bank rules (one food-quality one won, the rest lost)",
+   "expected": "While open only the two delivered food-quality ones hold the restaurant's share; after: the lost delivered food-quality one is the restaurant's food, every other loss is BhojanGo's whole amount, the won one costs nothing; each row's words = the API = the database = the rule worked out from the order",
+   "verify": "UI: dispute-row/dispute-state; API: GET /finance/disputes (held, loss_bearer, restaurant_loss, platform_loss); DB: payment_disputes + orders (status, subtotal)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin/finance#chargeback-who-bears"
+  },
+  {
+   "id": "chargeback-delivery-proof",
+   "kind": "display",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open the evidence of the delivered 'not received' chargeback",
+   "expected": "The delivery proof is there on its own: when it was handed over with the customer's PIN, the delivery partner's GPS at drop-off and how far from the address; the order that was never accepted has none",
+   "verify": "UI: dispute-evidence, evidence-auto-delivery; API: GET /finance/disputes/{id} evidence (auto); DB: orders.delivery_proof (at, gps)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin/finance#chargeback-delivery-proof"
+  },
+  {
+   "id": "recon-chargebacks",
+   "kind": "number",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Finance reconciliation after the five chargebacks: this week's (API), then, with the five decided a week earlier, last week's as Finance shows it (the page shows completed weeks)",
+   "expected": "Chargebacks: lost N (restaurants bear X, BhojanGo bears Y), won, still open; X and Y the API's and the sum of the database's losses for the week; each of the five on the right party",
+   "verify": "UI: recon-chargebacks, recon-cb-restaurant, recon-cb-bhojango; API: GET /finance/reconciliation chargebacks; DB: payment_disputes closed in the week",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin/finance#recon-chargebacks"
+  },
+  {
+   "id": "refund-then-dispute",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Support refunds one dish on a delivered order; then the customer's bank opens a chargeback",
+   "expected": "The refund is attached as evidence on its own ('Refund (added automatically)', with the amount) and sent to the bank at once ('Sent to the bank on …')",
+   "verify": "UI: evidence-auto-refund, 'Sent to the bank'; API: GET /finance/disputes (evidence, evidence_submitted_at, status); DB: refunds (amount)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin/finance#refund-then-dispute"
   }
  ]
 }

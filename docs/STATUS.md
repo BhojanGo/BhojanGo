@@ -938,6 +938,24 @@ No migration.
   a disputed charge. Both are proposed for round 51 (`qa-artifacts/r50/notes.md`).
 - Report: `qa-artifacts/r50/notes.md`.
 
+## Chargebacks: who bears them, and no double refunds (round 51, 2026-12-02)
+
+No migration.
+
+- **The rule (decided):** a restaurant bears a lost chargeback only when the order was delivered and the reason is
+  the food's quality: the food amount. "Not received", fraud, every other reason, and any order that wasn't delivered:
+  BhojanGo bears it all. A hold is taken while open only in the same case. Statements, week so far and reconciliation
+  (new: the week's chargebacks and who bears each) follow it.
+- **Evidence on its own:** "not received" on a delivered order gets the delivery proof (handover time and how, the
+  door photo, the delivery partner's GPS at drop-off, now kept with the proof). A refund that went out before the
+  dispute is attached and sent to the bank at once.
+- **No double refunds:** no refund (cancellation, admin, problem report, bulk) on a charge with an open or lost
+  chargeback. Admin, the website and the app say "This payment is in a dispute with the bank" (8 languages). A
+  cancelled order whose chargeback is won is refunded then.
+- **Past chargebacks charged under the old rule:** none on QA (0 chargebacks in the 2026-12-02 04:07 UTC dump, read
+  in a throwaway copy); only the two round 50 test rows on a local stack (never paid out).
+- Report: `qa-artifacts/r51/notes.md`.
+
 ## What's left before the pilot
 
 In order. Items 1–4 are Srini's; the rest follow from them.

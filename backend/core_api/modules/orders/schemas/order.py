@@ -207,6 +207,9 @@ class OrderResponse(BaseModel):
     customer_cancel: CustomerCancel | None = None
     # GET /orders/{id} and the orders list (R28), the customer only, once refunds were made: the total refunded.
     refunded: float | None = None
+    # R51: GET /orders/{id}: the charge is in an open or lost chargeback, so no refund is sent ("This payment is
+    # in a dispute with the bank")
+    payment_in_dispute: bool | None = None
     special_instructions: str | None
     promo_code: str | None
     loyalty_points_earned: int

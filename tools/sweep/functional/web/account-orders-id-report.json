@@ -53,6 +53,19 @@
    "test": "web/account/orders/[id]/report#api-down"
   },
   {
+   "id": "in-dispute",
+   "kind": "error",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "The customer opens Report a problem on a delivered order whose payment is in a chargeback",
+   "expected": "'This payment is in a dispute with the bank…' instead of the form; the API refuses a report (IN_DISPUTE); no refund, no ticket",
+   "verify": "UI: report-in-dispute; API: POST /orders/{id}/problems -> 409 IN_DISPUTE; DB: refunds, support_tickets (none)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/account/orders/[id]/report#in-dispute"
+  },
+  {
    "id": "na-empty",
    "kind": "empty",
    "na": "about one order; no list (an unknown order shows 'We couldn't find this order')"

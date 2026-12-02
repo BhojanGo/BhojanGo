@@ -44,7 +44,7 @@ MARKET = {  # the customer, their city and a restaurant with a dish that has no 
 ADMINS = {"super": "admin@example.com", "cm_us": "cm.us@example.com", "cm_in": "cm.in@example.com",
           "finance_us": "finance.us@example.com", "finance_in": "finance.in@example.com", "viewer_us": "viewer.us@example.com",
           "viewer_in": "viewer@example.com", "ops_boi": "ops.boi@example.com", "ops_hyd": "ops.hyd@example.com",
-          "support_boi": "support.boi@example.com"}
+          "support_boi": "support.boi@example.com", "support_hyd": "support.hyd@example.com"}
 
 
 @dataclass

@@ -267,6 +267,19 @@ async def go_offline(rider: str) -> dict:
     return await rider_state(rider)
 
 
+async def _share_fix(rider: str, lat: float, lng: float) -> None:
+    """R51: the last fix also in core_api's Redis database (shared.kitchen_live.redis_client: KITCHEN_LIVE_REDIS_URL),
+    where core_api reads it when the order is marked delivered: the delivery partner's position at the drop-off,
+    kept with the proof as chargeback evidence. An hour is plenty; never fails a fix."""
+    try:
+        from shared.kitchen_live import redis_client
+
+        fix = json.dumps({"at": datetime.now(UTC).isoformat(), "lat": lat, "lng": lng})
+        await (await redis_client()).set(f"rider_fix:{rider}", fix, ex=3600)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("rider_fix_share_failed", rider=rider, error=type(e).__name__)
+
+
 async def update_location(rider: str, lat: float, lng: float, extra: dict | None = None) -> dict:
     """Store a GPS fix. If the rider is on an order, the customer sees it move."""
     r = await get_redis()
@@ -274,6 +287,7 @@ async def update_location(rider: str, lat: float, lng: float, extra: dict | None
     await r.set(loc_key(rider), json.dumps(fix), ex=_s().DRIVER_LOCATION_TTL)
     # R49: when (and where) the last fix came, kept longer than the fix itself (silent riders go offline)
     await r.set(fix_at_key(rider), json.dumps({"at": _now(), "lat": lat, "lng": lng}), ex=DAY)
+    await _share_fix(rider, lat, lng)
     if await r.sismember(ONLINE, rider):
         await r.geoadd(GEO, (lng, lat, rider))
     state = await r.hgetall(state_key(rider))

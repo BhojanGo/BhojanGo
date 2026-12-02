@@ -64,6 +64,19 @@
    "verify": "UI: body text",
    "run": "playwright: tools/sweep/functional/run_web.py, phase down (core-api stopped)",
    "test": "admin/operations#api-down"
+  },
+  {
+   "id": "refund-in-dispute",
+   "kind": "error",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Support opens a delivered order whose payment has an open chargeback, to refund a dish",
+   "expected": "'This payment is in a dispute with the bank. No refund can be sent'; no refund form; the API refuses with the same words; no refund is written",
+   "verify": "UI: refund-in-dispute; API: POST /payments/orders/{id}/refunds -> 409; DB: refunds (none)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin/operations#refund-in-dispute"
   }
  ]
 }

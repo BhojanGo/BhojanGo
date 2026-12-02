@@ -90,6 +90,16 @@ export function ReportView({ id }: { id: string }) {
   const loaded = order?.id === id ? order : null;
   const items = (loaded?.order?.items ?? []) as { menu_item_id: string; name: string; quantity: number }[];
   const chosen = Object.values(pick).some((n) => n > 0);
+  if (loaded?.order?.payment_in_dispute) {
+    // R51: the customer's bank is deciding about this payment: no refund (and no second one) from us meanwhile
+    return (
+      <section aria-labelledby="report-title" className="max-w-[640px] space-y-4">
+        <Link href={back} className="text-label">← {t("account.report.back")}</Link>
+        <h1 id="report-title" className="mt-2 text-h1">{t("account.report.title")}</h1>
+        <p role="status" data-testid="report-in-dispute" className="text-body-lg">{t("track.in_dispute")}</p>
+      </section>
+    );
+  }
   return (
     <form onSubmit={send} aria-labelledby="report-title" className="max-w-[640px] space-y-5">
       <div>
