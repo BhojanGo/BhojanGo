@@ -519,14 +519,14 @@ class OrderService:
 
     @staticmethod
     async def _drop_off_fix(rider_id: str) -> dict | None:
-        """R51: the delivery partner's last GPS fix (kept by realtime for a day), if it's from the last
-        15 minutes: their position at the drop-off, kept with the proof as chargeback evidence."""
+        """R51: the delivery partner's last GPS fix (realtime shares it in this Redis database for an hour), if it's
+        from the last 15 minutes: their position at the drop-off, kept with the proof as chargeback evidence."""
         import json
 
-        from shared.redis import get_redis
+        from shared.kitchen_live import redis_client
 
         try:
-            raw = await (await get_redis()).get(f"rider:{rider_id}:fix_at")
+            raw = await (await redis_client()).get(f"rider_fix:{rider_id}")
             fix = json.loads(raw) if raw else None
             at = datetime.fromisoformat(str(fix["at"])) if fix else None
         except Exception:  # noqa: BLE001 - no fix is no evidence, never a failed delivery

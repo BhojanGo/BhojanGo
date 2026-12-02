@@ -138,7 +138,7 @@
     "us",
     "in"
    ],
-   "action": "Finance reconciliation for this week, after the five chargebacks",
+   "action": "Finance reconciliation after the five chargebacks: this week's (API), then, with the five decided a week earlier, last week's as Finance shows it (the page shows completed weeks)",
    "expected": "Chargebacks: lost N (restaurants bear X, BhojanGo bears Y), won, still open; X and Y the API's and the sum of the database's losses for the week; each of the five on the right party",
    "verify": "UI: recon-chargebacks, recon-cb-restaurant, recon-cb-bhojango; API: GET /finance/reconciliation chargebacks; DB: payment_disputes closed in the week",
    "run": "playwright + API: tools/sweep/functional/run_web.py",

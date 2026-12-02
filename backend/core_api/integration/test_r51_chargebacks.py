@@ -107,7 +107,7 @@ async def deliver(client: AsyncClient, cc: str, order: dict, cust: dict, gps: di
     await assign(client, order["id"], rider)
     assert (await move(client, rider, order["id"], "picked_up")).status_code == 200
     if gps:
-        await (await get_redis()).set(f"rider:{user_id(rider)}:fix_at", json.dumps({**gps, "at": datetime.now(UTC).isoformat()}), ex=3600)
+        await (await get_redis()).set(f"rider_fix:{user_id(rider)}", json.dumps({**gps, "at": datetime.now(UTC).isoformat()}), ex=3600)
     pin = (await get(client, cust, order["id"]))["pin"]
     r = await move(client, rider, order["id"], "delivered", proof={"method": "pin", "pin": pin})
     assert r.status_code == 200, r.text

@@ -211,8 +211,32 @@ def _(t: T) -> str:
     return f"auto: PIN handover at {proof['at'][:16]}, GPS {proof['gps']['lat']:.5f},{proof['gps']['lng']:.5f} ({m.group(1) if m else '?'} m); never-accepted: none"
 
 
+def _recon_check(cc: str, fin: str, mine: dict, start: str, end: str) -> tuple[dict, list[str]]:
+    """The reconciliation's chargebacks for a week against the database: each of the five on the right party, and
+    the week's totals = the sum of the database's losses for disputes decided in it (payout zone)."""
+    rec = api("GET", f"/finance/reconciliation?country={cc}&start={start}&end={end}", token(fin))["chargebacks"]
+    by = {x["order_id"]: x for x in rec["items"]}
+    bad = []
+    for label, x in mine.items():
+        it = by.get(x["order"])
+        if it is None:
+            bad.append(f"{label} missing from {start}")
+            continue
+        (bearer, rl), = sql("SELECT loss_bearer, restaurant_loss FROM payment_disputes WHERE provider_dispute_id = %s", x["d"]["id"])
+        if (it["bears"] or None) != (bearer if x["outcome"] == "lost" else None) or it["restaurant_loss"] != rl:
+            bad.append(f"{label}: recon {it['bears']}/{it['restaurant_loss']} DB {bearer}/{rl}")
+    tz = "America/Boise" if cc == "US" else "Asia/Kolkata"
+    db_r, db_b = sql("SELECT coalesce(sum(restaurant_loss), 0), coalesce(sum(platform_loss), 0) FROM payment_disputes "
+                     "WHERE country = %s AND outcome = 'lost' AND closed_at >= (%s::date::timestamp AT TIME ZONE %s) "
+                     "AND closed_at < (%s::date::timestamp AT TIME ZONE %s)", cc, start, tz, end, tz)[0]
+    if (rec["restaurant_bears"], rec["bhojango_bears"]) != (db_r, db_b):
+        bad.append(f"{start}: API {rec['restaurant_bears']}/{rec['bhojango_bears']} DB {db_r}/{db_b}")
+    return rec, bad
+
+
 @fn(A, "/finance", "recon-chargebacks", kind="number",
-    action="Finance reconciliation for this week, after the five chargebacks",
+    action="Finance reconciliation after the five chargebacks: this week's (API), then, with the five decided a week "
+           "earlier, last week's as Finance shows it (the page shows completed weeks)",
     expected="Chargebacks: lost N (restaurants bear X, BhojanGo bears Y), won, still open; X and Y the API's and the sum of the "
              "database's losses for the week; each of the five on the right party",
     verify="UI: recon-chargebacks, recon-cb-restaurant, recon-cb-bhojango; API: GET /finance/reconciliation chargebacks; "
@@ -220,25 +244,22 @@ def _(t: T) -> str:
 def _(t: T) -> str:
     cc, fin = CC[t.user], FIN[t.user]
     mine = made(t.user)
+    from admin import webhook
+    for x in mine.values():  # decided by chargeback-who-bears; a second close is ignored (each event applies once)
+        webhook("dispute.closed", {**x["d"], "status": x["outcome"]})
     wk = api("GET", f"/finance/week-so-far?country={cc}", token(fin))["week"]
-    rec = api("GET", f"/finance/reconciliation?country={cc}&start={wk['start']}&end={wk['end']}", token(fin))["chargebacks"]
-    by = {x["order_id"]: x for x in rec["items"]}
-    bad = []
-    for label, x in mine.items():
-        it = by.get(x["order"])
-        if it is None:
-            bad.append(f"{label} missing")
-            continue
-        (bearer, rl), = sql("SELECT loss_bearer, restaurant_loss FROM payment_disputes WHERE provider_dispute_id = %s", x["d"]["id"])
-        if (it["bears"] or None) != (bearer if x["outcome"] == "lost" else None) or it["restaurant_loss"] != rl:
-            bad.append(f"{label}: recon {it['bears']}/{it['restaurant_loss']} DB {bearer}/{rl}")
-    db_r, db_b = sql("SELECT coalesce(sum(restaurant_loss), 0), coalesce(sum(platform_loss), 0) FROM payment_disputes "
-                     "WHERE country = %s AND outcome = 'lost' AND closed_at >= (%s::date::timestamp AT TIME ZONE %s) "
-                     "AND closed_at < (%s::date::timestamp AT TIME ZONE %s)", cc, wk["start"],
-                     "America/Boise" if cc == "US" else "Asia/Kolkata", wk["end"], "America/Boise" if cc == "US" else "Asia/Kolkata")[0]
-    if (rec["restaurant_bears"], rec["bhojango_bears"]) != (db_r, db_b):
-        bad.append(f"API {rec['restaurant_bears']}/{rec['bhojango_bears']} DB {db_r}/{db_b}")
+    _, bad = _recon_check(cc, fin, mine, wk["start"], wk["end"])
+    # Finance shows completed weeks only: the five as if the bank had decided them 7 days earlier (this test
+    # database only), so last week's reconciliation carries them
+    ids = [x["d"]["id"] for x in mine.values()]
+    sql("UPDATE payment_disputes SET closed_at = closed_at - interval '7 days', opened_at = opened_at - interval '7 days' "
+        "WHERE provider_dispute_id = ANY(%s) AND closed_at >= (%s::date::timestamp AT TIME ZONE %s)", ids, wk["start"],
+        "America/Boise" if cc == "US" else "Asia/Kolkata")
+    last = api("GET", f"/finance/payout-weeks?country={cc}", token(fin))["weeks"][0]
+    rec, more = _recon_check(cc, fin, mine, last["start"], last["end"])
+    bad += more
     p = t.open(f"/finance?scope={cc}", who=fin)
+    ok(p.get_by_test_id("payout-week").input_value() == last["start"], "Finance isn't on last week")
     line = p.get_by_test_id("recon-chargebacks")
     line.wait_for(timeout=20000)
     shown_r, shown_b = p.get_by_test_id("recon-cb-restaurant").inner_text(), p.get_by_test_id("recon-cb-bhojango").inner_text()
@@ -247,7 +268,8 @@ def _(t: T) -> str:
     ok(not bad, "; ".join(bad[:6]))
     line.scroll_into_view_if_needed()
     t.shot("after")
-    return f"{rec['lost']} lost: restaurants {shown_r}, BhojanGo {shown_b} (= API = DB); {rec['won']} won, {rec['open']} open"
+    return (f"this week (API) and last week (shown): {rec['lost']} lost: restaurants {shown_r}, BhojanGo {shown_b} "
+            f"(= API = DB); {rec['won']} won, {rec['open']} open; each of the five on the right party")
 
 
 @fn(A, "/finance", "refund-then-dispute", kind="form",
@@ -296,7 +318,7 @@ def _(t: T) -> str:
     cust, sup = token(t.user), SUPPORT[t.user]
     oid, init = paid(t.user)
     deliver(t.user, oid, cust)
-    p = t.open(f"/operations?scope={CITY[t.user]}&tab=attention&order={oid}", who=sup)
+    p = t.open(f"/operations?scope={CITY[t.user]}&tab=support&order={oid}", who=sup)
     p.get_by_role("button", name="Refund to original payment").wait_for(timeout=20000)
     t.shot("before")
     chargeback(init, "fraudulent")
