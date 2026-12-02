@@ -97,9 +97,7 @@ async def initiate_payment(
 
     # R54: a double click on Pay sends two of these at once; one at a time per order, so the second
     # finds the first's open payment instead of starting a second one (two charges for one order).
-    from sqlalchemy import text
-
-    await db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"pay-initiate:{data.order_id}"})
+    await _one_at_a_time(db, f"pay-initiate:{data.order_id}")
     repo = PaymentRepository(db)
     attempts = await repo.list_by_order_id(data.order_id)
     open_intent = next((i for i in attempts if i.status in ("pending", "processing", "succeeded")), None)
@@ -245,6 +243,14 @@ async def apply_refund_event(db: AsyncSession, gateway_name: str, event: dict) -
     return {"received": True, "updated": changed}
 
 
+async def _one_at_a_time(db: AsyncSession, key: str) -> None:
+    """R54: a lock held until this transaction ends, per key (Postgres; the unit tests' SQLite runs one at a time anyway)."""
+    if db.get_bind().dialect.name == "postgresql":
+        from sqlalchemy import text
+
+        await db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": key})
+
+
 async def apply_payment_event(db: AsyncSession, gateway_name: str, event: dict) -> dict:
     if event["status"] not in ("succeeded", "failed"):
         return {"received": True}
@@ -283,10 +289,8 @@ async def apply_payment_event(db: AsyncSession, gateway_name: str, event: dict) 
         # R54: one order, one payment. Another attempt of this order already succeeded (a double
         # click that got past the lock on an old client, a Stripe retry that landed after a new
         # attempt): this second charge goes straight back, and the order stays as the first placed it.
-        from sqlalchemy import text
-
         # two attempts' webhooks at once: one at a time per order, so the second sees the first
-        await db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"pay-settle:{intent.order_id}"})
+        await _one_at_a_time(db, f"pay-settle:{intent.order_id}")
         other = await repo.other_succeeded(intent.order_id, intent.id)
         if other is not None:
             from core_api.modules.payments.service.order_payments import refund_intent
