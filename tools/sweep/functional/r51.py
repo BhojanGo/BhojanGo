@@ -179,7 +179,7 @@ def _(t: T) -> str:
     return "; ".join(said)
 
 
-@fn(A, "/finance", "chargeback-delivery-proof", kind="data",
+@fn(A, "/finance", "chargeback-delivery-proof", kind="display",
     action="Open the evidence of the delivered 'not received' chargeback",
     expected="The delivery proof is there on its own: when it was handed over with the customer's PIN, the delivery "
              "partner's GPS at drop-off and how far from the address; the order that was never accepted has none",

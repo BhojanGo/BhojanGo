@@ -211,15 +211,18 @@ def case_dispute_card_opens_a_chargeback_and_winning_evidence_releases_it(h: H) 
     assert h.sql(f"SELECT status FROM ops_alerts WHERE fingerprint = 'dispute:{dp}'")[0][0] == "resolved"
 
 
-def case_dispute_lost_for_not_received_is_borne_by_the_restaurant(h: H) -> None:
-    """R40: pm_card_createDisputeProductNotReceived (reason product_not_received): the restaurant's share is held
-    while it is open; "losing_evidence" loses it and the restaurant bears the food amount, BhojanGo the rest."""
+def case_dispute_lost_for_not_received_before_delivery_is_borne_by_bhojango(h: H) -> None:
+    """R51: pm_card_createDisputeProductNotReceived (reason product_not_received) opens moments after the charge,
+    before the restaurant has even accepted. "Not received", and an order not delivered: BhojanGo bears it all and
+    nothing of the restaurant's is held. "losing_evidence" loses it: the restaurant bears 0. And no refund is sent on
+    the disputed charge (the bank already decides about the money), whatever happens to the order."""
     order, (did, reason, held, status, dp, rest) = _disputed_order(h, "pm_card_createDisputeProductNotReceived")
-    assert reason == "product_not_received" and int(held) > 0, (reason, held)
-    food = int(round(float(h.sql(f"SELECT subtotal FROM orders WHERE id = '{order['id']}'")[0][0]) * 100))
+    assert reason == "product_not_received" and int(held) == 0, (reason, held)
     outcome, bearer, restaurant_loss, platform_loss, amount = _evidence_and_wait(h, did, "losing_evidence")
-    assert (outcome, bearer) == ("lost", "restaurant"), (outcome, bearer)
-    assert int(restaurant_loss) == min(food, int(amount)) and int(platform_loss) == int(amount) - int(restaurant_loss)
+    assert (outcome, bearer, int(restaurant_loss), int(platform_loss)) == ("lost", "platform", 0, int(amount)), (
+        outcome, bearer, restaurant_loss, platform_loss, amount)
+    refunds = h.sql(f"SELECT count(*) FROM refunds WHERE order_id = '{order['id']}'")[0][0]
+    assert int(refunds) == 0, f"{refunds} refunds sent on a lost chargeback"
 
 
 # ── the Payment Element in a real browser (headless Chromium) ────────────────

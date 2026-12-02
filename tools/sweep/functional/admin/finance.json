@@ -120,7 +120,7 @@
   },
   {
    "id": "chargeback-delivery-proof",
-   "kind": "data",
+   "kind": "display",
    "users": [
     "us",
     "in"
