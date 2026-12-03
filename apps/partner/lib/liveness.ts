@@ -14,8 +14,9 @@ export const OFFLINE_AFTER_MS = 15000;
 export const POLL_WITH_SOCKET_MS = 12000;
 /** The kitchen socket's ping (the server answers "pong"; each ping is the tablet's heartbeat). */
 export const SOCKET_HEARTBEAT_MS = 10000;
-/** No good poll for this long (about three polls while the socket is up) is offline, socket or not. */
-export const POLLS_STALE_MS = 45000;
+/** No good poll for this long (two missed polls while the socket is up) is offline, socket or not. R54: 45 s
+ *  before (the r53 review: the kitchen's "can't fetch orders" warning came too late); the red banner and alarm then. */
+export const POLLS_STALE_MS = 30000;
 /** Poll this often while the socket is down. */
 export const POLL_WITHOUT_SOCKET_MS = 4000;
 /**

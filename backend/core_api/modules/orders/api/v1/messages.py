@@ -89,7 +89,9 @@ async def _first_name(db: AsyncSession, user_id: uuid.UUID | None) -> str:
     from core_api.modules.identity.models.user import User
 
     u = await db.get(User, user_id) if user_id else None
-    return (u.full_name or "").split(" ")[0] if u else ""
+    from core_api.modules.identity.service.names import real_name
+
+    return (real_name(u.full_name).split() or [""])[0] if u else ""
 
 
 async def _language(db: AsyncSession, me: CurrentUser, lang: str | None) -> str:

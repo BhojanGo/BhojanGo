@@ -5151,6 +5151,27 @@ export interface paths {
         patch: operations["patch_me_api_v1_users_me_patch"];
         trace?: never;
     };
+    "/api/v1/users/me/skip-name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Skip Name
+         * @description R54: the customer chose Skip on "What should we call you?": it isn't asked again (on any device).
+         *     Their name can still be added in Profile.
+         */
+        post: operations["skip_name_api_v1_users_me_skip_name_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{user_id}": {
         parameters: {
             query?: never;
@@ -9237,6 +9258,11 @@ export interface components {
             /** Currency */
             currency?: string | null;
             /**
+             * Interactive
+             * @default false
+             */
+            interactive?: boolean;
+            /**
              * Order Id
              * Format: uuid
              */
@@ -11334,6 +11360,11 @@ export interface components {
             is_verified: boolean;
             /** Loyalty Points */
             loyalty_points: number;
+            /**
+             * Needs Name
+             * @default false
+             */
+            needs_name?: boolean;
             /** Phone */
             phone: string | null;
             /** Preferred Currency */
@@ -21016,6 +21047,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    skip_name_api_v1_users_me_skip_name_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponse"];
                 };
             };
         };

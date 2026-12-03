@@ -30,7 +30,8 @@ export default function Code() {
     setError(null);
     try {
       await verify(phone, value, country);
-      router.replace("/home");
+      // R54: a new customer (no name yet, not skipped) is asked "What should we call you?" first
+      router.replace(useSession.getState().user?.needs_name ? "/name" : "/home");
     } catch (e) {
       setError(errorMessage((e as { body?: unknown }).body, "That code didn't work. Check it and try again."));
       setCode("");

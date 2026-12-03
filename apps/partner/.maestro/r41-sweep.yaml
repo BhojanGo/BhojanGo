@@ -2,6 +2,8 @@
 # each with the sweep's checks (no untranslated key, no unfilled placeholder).
 appId: com.bhojango.partner
 ---
+# R54: a waiting new order would take over the tablet: clear any left by an earlier try
+- runScript: scripts/r54_clear_new.js
 - launchApp:
     clearState: true
     permissions:

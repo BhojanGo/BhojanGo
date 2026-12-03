@@ -21,13 +21,14 @@ test("connected while the socket or a poll worked within 15 s; offline after tha
   assert.equal(isOffline(socket, T0 + 116_000), true);
 });
 
-test("R48: the socket answers but every poll times out: offline after 45 s, not silence", () => {
+test("R48/R54: the socket answers but every poll times out: offline after 30 s, not silence", () => {
   const lastGood = T0 + 60_000;
   const at = (s: number) => ({ since: T0, lastPoll: lastGood, lastSocket: lastGood + s * 1000 - 1000 });
-  assert.equal(isOffline(at(40), lastGood + 40_000), false, "a missed poll or two is fine");
-  assert.equal(isOffline(at(45), lastGood + POLLS_STALE_MS), false);
-  assert.equal(isOffline(at(46), lastGood + POLLS_STALE_MS + 1), true, "the socket alone doesn't bring orders");
-  assert.equal(isOffline({ since: T0, lastPoll: null, lastSocket: T0 + 44_000 }, T0 + 46_000), true, "never a good poll since the start");
+  assert.equal(POLLS_STALE_MS, 30_000);
+  assert.equal(isOffline(at(25), lastGood + 25_000), false, "one missed poll is fine");
+  assert.equal(isOffline(at(30), lastGood + POLLS_STALE_MS), false);
+  assert.equal(isOffline(at(31), lastGood + POLLS_STALE_MS + 1), true, "the socket alone doesn't bring orders");
+  assert.equal(isOffline({ since: T0, lastPoll: null, lastSocket: T0 + 29_000 }, T0 + 31_000), true, "never a good poll since the start");
 });
 
 test("the R26 stall: polls that never come back turn into the banner, not silence", () => {

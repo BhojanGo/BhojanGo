@@ -52,7 +52,9 @@ export function CodeForm({ phone, country, next, hasPlace }: { phone: string; co
     try {
       await verify(phone, code, country);
       await placeFromDefaultAddress(hasPlace);
-      router.replace(next);
+      // R54: a new customer (no name yet, not skipped) is asked "What should we call you?" first
+      const needsName = (useSession.getState().user as { needs_name?: boolean } | null)?.needs_name;
+      router.replace(needsName ? `/signin/name?next=${encodeURIComponent(next)}` : next);
       router.refresh();
     } catch (err) {
       setError(errorMessage((err as { body?: unknown }).body, t("signin.code_failed")));

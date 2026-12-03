@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 
+import { customerStatusKey } from "@bhojango/ui/order-status";
 import { isActive, orderCode, type Order } from "@/components/account/shared";
 import { Check } from "@/components/Icons";
 import { authed, urls, useHydrated, useSession } from "@/lib/client";
@@ -201,7 +202,7 @@ function SignedIn({ topic, customer }: { topic?: HelpTopic; customer: boolean })
                     <span className="min-w-0">
                       <span className="block truncate text-label font-bold text-kohl">{o.restaurant_name}</span>
                       <span className="block text-small text-muted tabular-nums">
-                        {orderCode(o.id)} · {z.date(at)} · {f.bill(o.total, o.currency)} · {t(`account.status.${o.status}`)}
+                        {orderCode(o.id)} · {z.date(at)} · {f.bill(o.total, o.currency)} · {t(customerStatusKey(o.status, (o as { fulfillment?: string | null }).fulfillment))}
                       </span>
                     </span>
                   </label>

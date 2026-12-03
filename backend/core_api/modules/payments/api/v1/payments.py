@@ -95,6 +95,9 @@ async def initiate_payment(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT,
                             detail={"code": "AMOUNT_MISMATCH", "message": "The amount doesn't match the order"})
 
+    # R54: a double click on Pay sends two of these at once; one at a time per order, so the second
+    # finds the first's open payment instead of starting a second one (two charges for one order).
+    await _one_at_a_time(db, f"pay-initiate:{data.order_id}")
     repo = PaymentRepository(db)
     attempts = await repo.list_by_order_id(data.order_id)
     open_intent = next((i for i in attempts if i.status in ("pending", "processing", "succeeded")), None)
@@ -130,6 +133,7 @@ async def initiate_payment(
     result = await gateway.create(
         amount=amount, currency=currency, order_id=str(data.order_id), idempotency_key=idempotency_key,
         payment_method_id=method_token, customer=customer,
+        **({"interactive": True} if data.interactive and gateway.name == "fake" else {}),
     )
     meta = {k: v for k, v in result.items() if k in ("client_secret", "razorpay_order_id", "fake_outcome", "checkout")}
     intent = await repo.create_intent(
@@ -239,6 +243,14 @@ async def apply_refund_event(db: AsyncSession, gateway_name: str, event: dict) -
     return {"received": True, "updated": changed}
 
 
+async def _one_at_a_time(db: AsyncSession, key: str) -> None:
+    """R54: a lock held until this transaction ends, per key (Postgres; the unit tests' SQLite runs one at a time anyway)."""
+    if db.get_bind().dialect.name == "postgresql":
+        from sqlalchemy import text
+
+        await db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": key})
+
+
 async def apply_payment_event(db: AsyncSession, gateway_name: str, event: dict) -> dict:
     if event["status"] not in ("succeeded", "failed"):
         return {"received": True}
@@ -265,6 +277,33 @@ async def apply_payment_event(db: AsyncSession, gateway_name: str, event: dict) 
         # A late failure never undoes a captured payment.
         logger.warning("webhook_late_failure_ignored", provider=gateway_name, intent_id=str(intent.id))
         return {"received": True, "duplicate": True}
+    if gateway_name == "fake" and intent.status != "pending":
+        # R54 (the r53 review: a declined test payment ended up paid): a fake payment settles once.
+        # Unlike a real gateway, the fake has no second try on the same payment (a retry is a new
+        # attempt), so a "succeeded" after "failed" is only the gateway's own auto-complete
+        # arriving after the customer's Decline: it never turns a declined payment into a paid one.
+        logger.warning("fake_payment_already_settled", intent_id=str(intent.id), status=intent.status, outcome=new_status,
+                       auto=bool(event.get("auto")))
+        return {"received": True, "ignored": "already_settled"}
+    if new_status == "succeeded":
+        # R54: one order, one payment. Another attempt of this order already succeeded (a double
+        # click that got past the lock on an old client, a Stripe retry that landed after a new
+        # attempt): this second charge goes straight back, and the order stays as the first placed it.
+        # two attempts' webhooks at once: one at a time per order, so the second sees the first
+        await _one_at_a_time(db, f"pay-settle:{intent.order_id}")
+        other = await repo.other_succeeded(intent.order_id, intent.id)
+        if other is not None:
+            from core_api.modules.payments.service.order_payments import refund_intent
+
+            if event.get("razorpay_payment_id"):  # Razorpay refunds the payment (pay_...), not its order
+                intent.metadata_ = {**intent.metadata_, "razorpay_payment_id": event["razorpay_payment_id"]}
+
+            await refund_intent(db, intent, "duplicate_payment")
+            await outbox.add(db, "payment.duplicate_refunded", "order", intent.order_id, {
+                "payment_intent_id": str(intent.id), "kept_payment_intent_id": str(other.id), "order_id": str(intent.order_id),
+                "amount": intent.amount, "currency": intent.currency, "provider": gateway_name}, "payment-svc")
+            logger.warning("duplicate_payment_refunded", intent_id=str(intent.id), kept=str(other.id), order_id=str(intent.order_id))
+            return {"received": True, "refunded": "duplicate_payment"}
 
     await repo.update_status(intent.id, new_status)
     if event.get("razorpay_payment_id"):
@@ -365,9 +404,14 @@ async def complete_fake_payment(
     was declined). Sends the same signed webhook a real gateway would."""
     if get_settings().is_production:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
-    intent = await PaymentRepository(db).get_by_id(payment_intent_id)
+    # R54: locked, so two clicks at once can't both complete it (the second waits, then sees it settled)
+    intent = await PaymentRepository(db).get_by_id(payment_intent_id, for_update=True)
     if not intent or intent.provider != "fake" or str(intent.user_id) != current_user.user_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Fake payment not found")
+    if intent.status != "pending":
+        # R54: settled already (a second click, or the window answered twice): say so; the client reads the status.
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={
+            "code": "PAYMENT_SETTLED", "message": "This payment has already been completed", "status": intent.status})
     outcome = data.outcome or intent.metadata_.get("fake_outcome", "succeeded")
     body = fake_webhook_body(intent.provider_payment_id, outcome)
     gateway = gateway_by_name("fake")
@@ -438,7 +482,9 @@ async def payment_status(
     if order is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
     attempts = await PaymentRepository(db).list_by_order_id(order_id)
-    last = attempts[-1] if attempts else None
+    # R54: the attempt that paid, when one did (a second payment refunded as a duplicate comes after it)
+    paid = next((a for a in attempts if a.status in ("succeeded", "partially_refunded")), None)
+    last = paid or (attempts[-1] if attempts else None)
     return {
         "order_id": str(order_id), "order_status": order["status"],
         "amount": order["amount_minor"], "currency": order["currency"],

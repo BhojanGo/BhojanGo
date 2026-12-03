@@ -88,13 +88,13 @@ async def test_pause_ends_by_itself_and_busy_adds_prep(client: AsyncClient) -> N
     finally:
         await client.put(f"/api/v1/restaurants/{rid}/busy", headers=partner, json={"extra_minutes": 0})
 
-    # The kitchen says how long it'll take when it accepts; the board shows the customer's first name.
+    # The kitchen says how long it'll take when it accepts; the board shows the customer's first name and last initial (R54).
     await pay(client, cust, o)
     r = await client.put(f"/api/v1/orders/{o['id']}/status", headers=partner, json={"status": "accepted", "prep_minutes": 30})
     assert r.status_code == 200 and r.json()["estimated_prep_minutes"] == 30, r.text
     board = (await client.get(f"/api/v1/orders/restaurant/{rid}", headers=partner, params={"limit": 20})).json()["items"]
     mine = next(x for x in board if x["id"] == o["id"])
-    assert mine["customer"]["name"] == "Srini" and mine["time_zone"] == "Asia/Kolkata"  # R49: and phone_last4
+    assert mine["customer"]["name"] == "Srini R." and mine["time_zone"] == "Asia/Kolkata"  # R49: and phone_last4
     await move(client, partner, o["id"], "preparing")
 
 

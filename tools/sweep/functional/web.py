@@ -1200,6 +1200,60 @@ def _(t: T) -> str:
     return f"wrong code: {msg!r}; right code signs in"
 
 
+def _new_phone(m: dict) -> str:
+    import random
+    return ("2085550" + str(random.randint(500, 899))) if m["cc"] == "US" else ("90000" + str(random.randint(10000, 99999)))
+
+
+def _name_step(t: T, name: str | None) -> str:
+    """R54: a brand-new phone number signs in; the site asks "What should we call you?" (NAME, or Skip)."""
+    phone = _new_phone(t.m)
+    p = t.open("/signin", who="anon")
+    p.get_by_label("Country code").select_option(t.m["cc"])
+    p.get_by_role("textbox", name="Mobile number").fill(phone)
+    p.get_by_role("button", name="Send code").click()
+    p.wait_for_url(re.compile(r"/signin/code\?"), timeout=20000)
+    p.get_by_role("textbox", name="Digit 1").fill(OTP)
+    p.get_by_role("button", name="Verify and continue").click()
+    p.wait_for_url(re.compile(r"/signin/name\?"), timeout=20000)
+    p.get_by_role("heading", name="What should we call you?").wait_for(timeout=15000)
+    if name:
+        p.get_by_role("textbox", name="First name").fill(name)
+        p.get_by_role("button", name="Continue").click()
+    else:
+        p.get_by_role("button", name="Skip for now").click()
+    p.wait_for_url(re.compile(r"^(?!.*/signin).*$"), timeout=20000)
+    p.wait_for_load_state("domcontentloaded")
+    body = p.locator("body").inner_text()
+    ok("BhojanGo customer" not in body, "the placeholder name is shown")
+    st, me = api("POST", "/auth/phone", None, {"phone": ("+1" if t.m["cc"] == "US" else "+91") + phone, "otp": OTP,
+                                                "country": t.m["cc"]}, raw=True)
+    tok = me.get("access_token") if st == 200 else None
+    got = api("GET", "/users/me", tok) if tok else None
+    if got is not None:
+        ok(got["full_name"] == (name or "") and got["needs_name"] is False, f"API has {got['full_name']!r} needs_name={got['needs_name']}")
+    forget(token=tok) if tok else forget(phone=phone, country=t.m["cc"])
+    return f"{'named ' + name if name else 'skipped'}; API full_name={got['full_name'] if got else '?'!r}, needs_name=False"
+
+
+@fn(W, "/signin/name", "first-name", kind="form", action="A new phone number signs in and types a first name",
+    expected="Asked 'What should we call you?' after the code; Continue saves it (API full_name) and goes on; never 'BhojanGo customer'",
+    verify="UI: the question, then the next page; API GET /users/me")
+def _(t: T) -> str:
+    return _name_step(t, "Priya" if t.m["cc"] == "IN" else "Marcus")
+
+
+@fn(W, "/signin/name", "skip", kind="button", action="A new phone number signs in and skips the name",
+    expected="Skip goes on; the account has no name (\"\", not a placeholder) and isn't asked again (needs_name false)",
+    verify="UI; API GET /users/me")
+def _(t: T) -> str:
+    return _name_step(t, None)
+
+
+na(W, "/signin/name", "permission", "the way in: a customer who just signed in, about their own name")
+na(W, "/signin/name", "empty", "a form; nothing to list")
+
+
 @fn(W, "/signin/forgot", "same-answer", kind="form", action="Ask for a reset link for an account and for an unknown email",
     expected="The same answer either way (no account enumeration)", verify="UI: the status text")
 def _(t: T) -> str:
@@ -1388,7 +1442,7 @@ DOWN = {"/": "/", "/cities": "/cities", CT: "{path}", K: "{path}/{rest}", "/deli
         "/terms/history/[version]": "/terms/history/1", "/privacy": "/privacy", "/privacy/history": "/privacy/history",
         "/privacy/history/[version]": "/privacy/history/1", "/credits": "/credits", "/signin": "/signin",
         "/signin/code": "/signin/code?phone=%2B12085550105&next=%2F", "/signin/forgot": "/signin/forgot",
-        "/signin/reset": "/signin/reset?token=" + "x" * 43, "/payouts/done": "/payouts/done", PR: PR, RC: RC, FV: FV,
+        "/signin/reset": "/signin/reset?token=" + "x" * 43, "/signin/name": "/signin/name?next=%2F", "/payouts/done": "/payouts/done", PR: PR, RC: RC, FV: FV,
         O: "/orders/{placed}", TR: "/orders/{placed}/track", RP: "/orders/{placed}/report", AR: "/account/orders/{placed}/report",
         C: C, CR: "/checkout/return?order={placed}"}
 STATIC = {"/credits", "/payouts/done", "/deliver/app", "/signin", "/signin/forgot"}  # no data from core-api to load

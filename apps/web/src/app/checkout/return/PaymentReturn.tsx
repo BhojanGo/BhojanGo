@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 
 import { useBag, useHydrated, useSession } from "@/lib/client";
 import { useT } from "@/lib/i18n";
-import { waitForPayment, type PayStatus } from "../pay";
+import { customerReason, waitForPayment, type PayStatus } from "../pay";
 
 export function PaymentReturn() {
   const t = useT();
@@ -54,7 +54,7 @@ export function PaymentReturn() {
       ? t("common.error")
       : failed
         // Stripe's reason ("Your card was declined."), then what it means for the money
-        ? [status?.failure_reason || t("app.payment_failed.declined_card"), t("app.payment_failed.not_charged")].join(" ")
+        ? [customerReason(status?.failure_reason) || t("app.payment_failed.declined_card"), t("app.payment_failed.not_charged")].join(" ")
         : slow
           ? t("checkout.payment_slow")
           : t("checkout.return_body");

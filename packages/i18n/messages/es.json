@@ -511,7 +511,9 @@
     "price_changed": "Cambió el precio: {name} {was} → {now}",
     "set_address": "Elige tu dirección de entrega",
     "zip": "Código postal (ZIP)",
-    "zip_invalid": "El código ZIP tiene 5 dígitos, como 83702."
+    "zip_invalid": "El código ZIP tiene 5 dígitos, como 83702.",
+    "cart_failed_title": "No pudimos cargar tu carrito",
+    "cart_failed_body": "No podemos conectar con BhojanGo ahora mismo. Revisa tu conexión e inténtalo de nuevo."
   },
   "track": {
     "title": "Tu pedido",
@@ -592,7 +594,9 @@
     "collected": "Recogido",
     "s_pickup_ready": "Listos para recoger",
     "s_collected": "Recogido. Buen provecho.",
-    "in_dispute": "Este pago está en disputa con el banco. Tu banco decide si te devuelve el dinero, así que mientras tanto no enviamos un reembolso."
+    "in_dispute": "Este pago está en disputa con el banco. Tu banco decide si te devuelve el dinero, así que mientras tanto no enviamos un reembolso.",
+    "s_accepted": "{kitchen} aceptó tu pedido",
+    "s_waiting_partner": "Esperando a tu repartidor"
   },
   "signin": {
     "title": "Iniciar sesión",
@@ -630,7 +634,13 @@
     "never_ask": "Nunca te pediremos este código por teléfono. El personal de BhojanGo no lo necesita.",
     "or": "o",
     "google_failed": "No se pudo iniciar sesión con Google. Inténtalo de nuevo o usa tu número de teléfono.",
-    "signing_in": "Iniciando sesión…"
+    "signing_in": "Iniciando sesión…",
+    "name_title": "¿Cómo te llamamos?",
+    "name_sub": "Tu nombre, para que los restaurantes y repartidores sepan de quién es el pedido.",
+    "name_label": "Nombre",
+    "name_continue": "Continuar",
+    "name_skip": "Omitir por ahora",
+    "name_failed": "No pudimos guardarlo. Inténtalo de nuevo."
   },
   "account": {
     "nav": {
@@ -680,7 +690,10 @@
       "ready": "Listo",
       "picked_up": "En camino",
       "delivered": "Entregado",
-      "cancelled": "Cancelado"
+      "cancelled": "Cancelado",
+      "ready_delivery": "Esperando a tu repartidor",
+      "ready_pickup": "Listos para recoger",
+      "collected": "Recogido"
     },
     "receipt": {
       "label": "Recibo del pedido {code}",
@@ -1707,7 +1720,11 @@
       "pickup_on": "Recogida activada",
       "pickup_off": "Recogida desactivada",
       "pickup_toggle": "Los clientes pueden recoger pedidos en tu mostrador",
-      "new_order_bar": "Pedido nuevo en espera: toca aquí para aceptarlo"
+      "takeover_title": "Pedido nuevo",
+      "takeover_more": {
+        "one": "{count} pedido nuevo más en espera",
+        "other": "{count} pedidos nuevos más en espera"
+      }
     },
     "offline": {
       "banner": "No se reciben pedidos: reconectando"
@@ -1889,8 +1906,6 @@
       "tablet": "Esta tableta",
       "signed_in_as": "{kitchen} · sesión de {name}",
       "rings": "Los pedidos nuevos suenan hasta que los aceptas o rechazas.",
-      "mute": "Silenciar el aviso de pedidos nuevos",
-      "unmute": "Volver a activar el aviso de pedidos nuevos",
       "switch": "Cambiar de restaurante",
       "sign_out": "Cerrar sesión",
       "sign_out_note": "Cerrar sesión aquí la cierra en todos los dispositivos de esta cuenta.",

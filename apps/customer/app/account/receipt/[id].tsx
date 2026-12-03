@@ -104,7 +104,7 @@ export default function Receipt() {
           <Text testID="receipt-status" style={ui.muted}>
             {delivered
               ? t("account.receipt.delivered_line", { date: date(delivered, tz), time: time(delivered, tz), minutes, code })
-              : t("account.receipt.status_line", { status: statusLabel(t, order.status), date: date(at, tz), time: time(at, tz), code })}
+              : t("account.receipt.status_line", { status: statusLabel(t, order.status, order.fulfillment), date: date(at, tz), time: time(at, tz), code })}
           </Text>
         </View>
 

@@ -22,7 +22,10 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const { next, way, mode } = await searchParams;
   const [{ country, directory, place, t }, providers] = await Promise.all([getContext(), authProviders()]);
   const countries = directory.countries.map((c) => ({ code: c.code, name: c.name, phone_code: c.phone_code }));
-  const initial = country?.code ?? countries[0]?.code ?? null;
+  // R54 (the r53 review): the phone's country follows where they were: the page they came from (next=/{country}/…:
+  // that country's code), else the site's country (their address, a chosen city, the IP hint, the browser), else Markets' first
+  const from = /^\/([a-z]{2})(?:\/|$)/.exec(safeNext(next))?.[1]?.toUpperCase();
+  const initial = (from && countries.some((c) => c.code === from) ? from : null) ?? country?.code ?? countries[0]?.code ?? null;
   // Google only when the API has it set up; Apple isn't offered on the web yet.
   const google = providers?.google?.client_id ?? null;
   const to = safeNext(next);

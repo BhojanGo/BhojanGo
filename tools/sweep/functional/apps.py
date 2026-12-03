@@ -81,6 +81,9 @@ screen(C, "bag", ("bill-equals-quote", "number", "Add the dish, open the cart", 
                   "UI vs POST /pricing/quote (scripts/r42_numbers.js)", "r42-bill-us"),
        ("bill-in", "number", "The same in Hyderabad", "Lines = quote in paise", "UI vs API", "r42-bill-in", ("in",)),
        ("pay", "form", "Pay and approve (test provider)", "Tracking opens", "UI", "order-and-track", ("in",)),
+       # R54 (the r53 review: US pickup Approve did nothing): a customer with no place chosen, pickup, Approve
+       ("pickup-pay", "form", "A new session with no place: pickup from a restaurant, Pay, Approve (test provider)",
+        "The order is placed and tracking opens (pickup steps); the API has it paid", "UI; API order status", "r54-pickup-pay-{user}"),
        ("languages", "toggle", "The cart in each language", "Fits, translated", "UI", "cart-languages"),
        # R48 (launch rehearsal): a place from the city list has no street or ZIP
        ("address-zip", "number", "A new customer at their current location in Boise (GPS, no saved address) opens the cart",
@@ -91,6 +94,14 @@ screen(C, "bag", ("bill-equals-quote", "number", "Add the dish, open the cart", 
        nas=(("permission", "the customer's own cart on the device"),))
 screen(C, "code", ("otp", "form", "Enter the 6-digit code", "Signed in", "UI", "sign-in-email"),
        ("wrong-code", "error", "A wrong code, then the right one", "Refused with a message; the right code signs in", "UI", "r43-wrong-code-{user}"), nas=(PUBLIC, ("empty", "a form")))
+# R54 (the r53 review: phone sign-ups were "BhojanGo customer"): the first name, asked once after the code
+screen(C, "name", ("first-name", "form", "A new phone number signs in and types a first name",
+                   "Asked after the code; Home greets them by it; API full_name has it", "UI; API GET /users/me (scripts/r54_name.js)",
+                   "r54-name-{user}"),
+       ("skip", "button", "A new phone number signs in and skips", "Home greets them without a name; no placeholder; not asked again",
+        "UI; API: full_name \"\", needs_name false", "r54-skip-{user}"),
+       nas=(("permission", "a customer who just signed in, about their own name"), ("empty", "a form"),
+            ("error", "a save that fails says so on the screen (a form; the API-down screens are r42-api-down's)")))
 screen(C, "favourites", ("list", "button", "Saved restaurants; unsave", "List follows the API", "UI", "r41-sweep-us"),
        ("none", "empty", "A new customer", "'Nothing saved yet…'", "UI; API: favourites empty", "r43-new-account-{user}"),
        nas=(("permission", "own favourites"), ("error", "API down: r42-api-down")))
@@ -157,6 +168,10 @@ screen(P, "kitchens", ("pick", "button", "Pick the tablet's restaurant", "Its or
 screen(P, "(kitchen)/orders", ("accept-ready-busy-pause", "button", "Accept with ready-in, Mark ready, Busy +10, Pause 15 min, Resume",
                                "Each state on the tablet and in the API", "UI; API order status", "orders", ("in",)),
        ("reject", "button", "Reject an order", "Gone; the customer refunded in full", "UI; API: cancelled + refunded", "r42-reject-lock", ("in",)),
+       # R54 (the r53 review): a new order takes over the whole tablet, on any screen, until accepted or rejected
+       ("takeover", "display", "A paid order arrives while the tablet is on Menu; accept it; another, reject it",
+        "Full-screen takeover with the order, countdown, Reject/Accept (56 dp+); gone after each; Menu as it was; the full name in the header",
+        "UI; API order status (scripts/r54_tablet.js)", "r54-takeover-{user}"),
        ("pickup-code", "form", "Pickup code: wrong, then right", "Wrong refused; right hands over", "UI; API", "pickup", ("in",)),
        ("pickup-locked", "error", "Wrong pickup code 5 times", "Locked: 'Too many wrong codes'", "UI; API 423", "r42-reject-lock", ("in",)),
        ("no-orders", "empty", "A restaurant with no orders today", "Every column empty, counts 0", "UI; API: today's orders = 0", "r43-no-orders-{user}"),

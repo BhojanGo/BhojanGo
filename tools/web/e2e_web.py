@@ -829,7 +829,7 @@ with sync_playwright() as p:
     partner, ops, rider = login("partner.hyd@example.com"), login("ops.hyd@example.com", "BhojanGoAdmin1"), login("rider3.hyd@example.com")
     for st in ("accepted", "preparing", "ready"):
         api("PUT", f"/orders/{order_id}/status", partner, {"status": st})
-    check("tracking: the kitchen cooking, live", lambda: expect(status).to_contain_text(re.compile(f"{KITCHEN} is cooking|Finding a delivery partner"), timeout=20000))
+    check("tracking: the kitchen cooking, live", lambda: expect(status).to_contain_text(re.compile(f"{KITCHEN} is cooking|{KITCHEN} accepted your order|Waiting for your delivery partner"), timeout=20000))
     api("POST", "/delivery/assign", ops, {"order_id": order_id, "driver_id": sub(rider)}, host=8004)
     api("POST", f"/orders/{order_id}/messages", rider, {"preset": "at_kitchen"})
     chat = page.get_by_role("region", name=re.compile("^Your delivery partner, "))

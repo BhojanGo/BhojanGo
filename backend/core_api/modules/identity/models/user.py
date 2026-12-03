@@ -18,6 +18,8 @@ class User(Base):
     email: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True, index=True)
     phone: Mapped[str | None] = mapped_column(String(20), unique=True, nullable=True, index=True)
     full_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    # R54: the customer chose Skip on "What should we call you?" (asked once)
+    name_prompt_skipped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     hashed_password: Mapped[str | None] = mapped_column(String(255), nullable=True)
     avatar_url: Mapped[str | None] = mapped_column(Text, nullable=True)
 

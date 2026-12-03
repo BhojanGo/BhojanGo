@@ -18,6 +18,10 @@ class PaymentInitiateRequest(BaseModel):
     country: Annotated[str, Field(pattern=r"^[A-Z]{2}$")] | None = None
     amount: int | None = Field(default=None, gt=0, description="Optional check, in cents/paise")
     currency: Currency | None = None
+    # R54: the customer decides in a checkout window (the website's test payment window). The local
+    # fake gateway then waits for that choice instead of "paying" on its own after a few seconds,
+    # which raced the customer's Decline (a declined test payment ended up paid). Real gateways ignore it.
+    interactive: bool = False
 
 
 class FakeCompleteRequest(BaseModel):

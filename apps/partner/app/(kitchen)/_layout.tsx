@@ -4,9 +4,9 @@ import { DENSE_FONT_SCALE, SafeAreaView, type, useI18n, useSession } from "@bhoj
 import { Redirect, router, Slot, usePathname, type Href } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { useBoard, NEW } from "../../lib/board";
 import { useKitchen } from "../../lib/data";
 import { useLayout } from "../../lib/layout";
+import { NewOrderTakeover, useWaiting } from "../../lib/takeover";
 import { Icon, Mark, tone, type IconName } from "../../lib/ui";
 
 type RailItem = { href: string; key: "orders" | "menu" | "payouts" | "help"; icon: IconName };
@@ -24,7 +24,7 @@ export default function KitchenLayout() {
   const { t } = useI18n();
   const { narrow } = useLayout();
   // The board's loop runs in the root layout (R27: on every screen).
-  const waiting = useBoard((s) => s.orders.filter((o) => NEW.includes(o.status)).length);
+  const waiting = useWaiting().count;
 
   if (status !== "signed-in") return <Redirect href="/sign-in" />;
   if (!kitchen) return <Redirect href="/" />;
@@ -61,46 +61,38 @@ export default function KitchenLayout() {
     );
   };
 
-  // R48 (launch rehearsal): an order rang while the owner was on Menu & store, with only a dot on Orders to show it,
-  // and it was cancelled after 3 minutes unanswered. Away from Orders, a bar across the screen says so.
-  const banner = waiting > 0 && !path.startsWith("/orders") ? (
-    <SafeAreaView edges={narrow ? ["left", "top", "right"] : ["top", "right"]} style={s.newOrder}>
-      <Pressable testID="new-order-banner" accessibilityRole="button" accessibilityLabel={t("partner.orders.new_order_bar")}
-        onPress={() => router.replace("/orders" as Href)} style={s.newOrderTap}>
-        <Text style={[type.label, { color: tone.white }]}>{t("partner.orders.new_order_bar")}</Text>
-      </Pressable>
-    </SafeAreaView>
-  ) : null;
+  // R54: a new order takes over the whole tablet on any screen (lib/takeover.tsx); it replaced R48's bar. The
+  // screen under it stays mounted (hidden), so whatever was being edited is still there afterwards.
+  const takeover = waiting > 0 ? <NewOrderTakeover /> : null;
+  const hide = takeover ? { display: "none" as const } : null;
 
   const help: RailItem = { href: "/help", key: "help", icon: "help" };
   if (narrow) {
     return (
       <View style={[s.screen, { flexDirection: "column" }]}>
-        {banner}
-        <View style={{ flex: 1 }}>
+        <View style={[{ flex: 1 }, hide]}>
           <Slot />
         </View>
-        <SafeAreaView edges={["left", "right", "bottom"]} style={s.bar}>
+        <SafeAreaView edges={["left", "right", "bottom"]} style={[s.bar, hide]}>
           {[...RAIL, help].map((r) => item(r))}
         </SafeAreaView>
+        {takeover}
       </View>
     );
   }
 
   return (
     <View style={s.screen}>
-      <SafeAreaView edges={["left", "top", "bottom"]} style={s.rail}>
+      <SafeAreaView edges={["left", "top", "bottom"]} style={[s.rail, hide]}>
         <View style={{ marginBottom: 12 }}><Mark size={40} /></View>
         {RAIL.map((r) => item(r))}
         <View style={{ flex: 1 }} />
         {item(help)}
       </SafeAreaView>
-      <View style={{ flex: 1 }}>
-        {banner}
-        <View style={{ flex: 1 }}>
-          <Slot />
-        </View>
+      <View style={[{ flex: 1 }, hide]}>
+        <Slot />
       </View>
+      {takeover}
     </View>
   );
 }
@@ -113,7 +105,5 @@ const s = StyleSheet.create({
   tab: { flex: 1, width: undefined, height: 56 },
   applying: { flexDirection: "row", alignItems: "center", gap: 16, backgroundColor: tone.rail, paddingHorizontal: 16, paddingVertical: 8 },
   back: { minHeight: 44, justifyContent: "center", paddingRight: 8 },
-  newOrder: { backgroundColor: tone.chili },
-  newOrderTap: { minHeight: 56, justifyContent: "center", alignItems: "center", paddingHorizontal: 16 },
   dot: { position: "absolute", top: 8, right: 14, width: 10, height: 10, borderRadius: 5, backgroundColor: tone.chili },
 });

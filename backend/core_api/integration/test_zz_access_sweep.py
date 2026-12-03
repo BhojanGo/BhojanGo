@@ -163,6 +163,7 @@ POLICY: dict[tuple[str, str], Policy] = {
     ("POST", "/api/v1/auth/socket-ticket"): user(),  # R22 S8: the website's realtime ticket, for the signed-in person
     ("PATCH", "/api/v1/users/me"): user(body=lambda c: {}), ("PUT", "/api/v1/users/me"): user(body=lambda c: {}),
     ("DELETE", "/api/v1/users/me"): user(),
+    ("POST", "/api/v1/users/me/skip-name"): user(),
     ("GET", "/api/v1/me/addresses"): user(), ("POST", "/api/v1/me/addresses"): user(body=lambda c: {"street": "x", "city": "y"}),
     ("DELETE", "/api/v1/me/addresses/{address_id}"): user("other_customer"),
     ("PATCH", "/api/v1/me/addresses/{address_id}"): user("other_customer", body=lambda c: {"label": "Sweep"}),

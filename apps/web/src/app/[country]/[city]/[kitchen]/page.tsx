@@ -179,8 +179,10 @@ export default async function KitchenPage({ params }: { params: Params }) {
         </Link>
       </section>
 
-      <section className="relative container-page md:-mt-11">
-        <div className="flex items-end gap-6 pt-5 md:pt-0">
+      {/* R54 (the r53 review): the logo and the name sit below the cover photo at every width; at 1280 and 1440 px the row
+          used to be pulled 44 px up into it, and the name's first line ran over the photo */}
+      <section data-testid="kitchen-head" className="relative container-page">
+        <div className="flex items-center gap-6 pt-5 md:pt-6">
           <span className="hidden h-[120px] w-[120px] shrink-0 rounded-[28px] bg-white p-[6px] shadow-[0_10px_30px_rgba(17,20,24,0.18)] md:block">
             <span className="block h-full w-full overflow-hidden rounded-[22px]">
               {logo ? (
@@ -190,12 +192,12 @@ export default async function KitchenPage({ params }: { params: Params }) {
               )}
             </span>
           </span>
-          <span className="min-w-0 flex-grow md:pb-[6px]">
+          <span className="min-w-0 flex-grow">
             <h1 className="m-0 break-words text-h1 leading-tight">{r.name}</h1>
             <span className="mt-1 block text-label tabular-nums" data-testid="kitchen-meta">{headMeta}</span>
             <span className="hidden text-small text-muted md:block">{metaDesktop}</span>
           </span>
-          <span className="hidden md:block md:pb-[10px]">
+          <span className="hidden md:block">
             <KitchenActions id={r.id} name={r.name} />
           </span>
         </div>

@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, model_validator
 
 
 # ── Enums as Literals ─────────────────────────────────────────────────────────
@@ -95,6 +95,24 @@ class UserResponse(BaseModel):
     fcm_token: str | None
     created_at: datetime
     updated_at: datetime
+    # R54: true for a customer with no name who hasn't skipped the question: the apps and the website ask
+    # "What should we call you?" after the sign-in code. full_name is "" for no name (never a placeholder).
+    needs_name: bool = False
+
+    @model_validator(mode="before")
+    @classmethod
+    def _name(cls, data):  # type: ignore[no-untyped-def]
+        from core_api.modules.identity.service.names import real_name
+
+        if isinstance(data, dict):
+            name = real_name(data.get("full_name"))
+            return {**data, "full_name": name, "needs_name": data.get("needs_name", False)}
+        name = real_name(getattr(data, "full_name", ""))
+        out = {f: getattr(data, f, None) for f in cls.model_fields if f != "needs_name" and hasattr(data, f)}
+        out["full_name"] = name
+        out["needs_name"] = (not name and getattr(data, "role", "") == "customer"
+                             and getattr(data, "name_prompt_skipped_at", None) is None)
+        return out
 
 
 class AuthTokensResponse(BaseModel):

@@ -23,7 +23,10 @@ export default function Join() {
   const cityList = useFirstLoad(async () => unwrap(await api.core.GET("/api/v1/markets/cities")) as City[], []);
   const cities = cityList.data ?? [];
   const [picked, setCity] = useState<string | null>(null);
-  const city = picked ?? cities[0]?.code ?? null;
+  // R54 (the r53 review: a sign-up preselected another country's first city): the first city in the country of the number
+  // they signed in with (the account's country), else Markets' first
+  const mine = useSession((s) => s.user?.country);
+  const city = picked ?? cities.find((c) => c.country === mine)?.code ?? cities[0]?.code ?? null;
   const [rules, setRules] = useState<Record<string, Rules | "error">>({});
   const [name, setName] = useState("");
   const [dob, setDob] = useState<Record<DatePart, string>>({ day: "", month: "", year: "" });

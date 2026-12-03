@@ -76,6 +76,29 @@ async def refund_in_full(db: AsyncSession, order_id: uuid.UUID, reason: str) -> 
     return done
 
 
+async def refund_intent(db: AsyncSession, intent: PaymentIntent, reason: str) -> dict:
+    """R54: give back one payment in full (a second payment for an order another payment already
+    paid). The order isn't touched: it stays as its first payment placed it, with that payment's tax
+    and offer; this one was never counted, so nothing else is reversed."""
+    key = f"refund-duplicate:{intent.id}"
+    result = await gateway_by_name(intent.provider).refund(intent.provider_payment_id, intent.amount, key,
+                                                           {**intent.metadata_, "order_id": str(intent.order_id)})
+    intent.refunded_amount = intent.amount
+    intent.status = "refunded"
+    intent.metadata_ = {**intent.metadata_, "refunds": [*intent.metadata_.get("refunds", []), {
+        "idempotency_key": key, "refund_id": result["refund_id"], "amount": intent.amount, "status": result["status"],
+        "refund_to": "original_payment", "reason": reason, "created_at": datetime.now(UTC).isoformat()}]}
+    db.add(Refund(order_id=intent.order_id, payment_intent_id=intent.id, amount=intent.amount, currency=intent.currency,
+                  kind="full", reason=reason[:60], lines=[], provider_refund_id=result["refund_id"], status=result["status"]))
+    await outbox.add(db, "payment.refunded", "order", intent.order_id, {
+        "order_id": str(intent.order_id), "user_id": str(intent.user_id), "payment_intent_id": str(intent.id),
+        "amount": intent.amount, "currency": intent.currency, "reason": reason, "provider": intent.provider,
+    }, "payment-svc")
+    await db.flush()
+    logger.warning("duplicate_payment_refunded_in_full", order_id=str(intent.order_id), intent_id=str(intent.id), amount=intent.amount)
+    return {"refund_id": result["refund_id"], "amount": intent.amount, "currency": intent.currency}
+
+
 async def place_review_order(db: AsyncSession, order_id: uuid.UUID, user_id: uuid.UUID, currency: str) -> None:
     """Record a zero payment for an app store review order and place the order, in this
     transaction, as a provider's webhook would (payment.succeeded, then placed). The

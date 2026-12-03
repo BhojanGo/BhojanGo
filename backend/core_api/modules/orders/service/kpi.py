@@ -83,7 +83,7 @@ async def refresh(db: AsyncSession, now: datetime | None = None) -> int:
         COMPLETED.labels(**lab).set(_pct(t.completed_pct))
         REFUNDED.labels(**lab).set(_pct(t.refund_pct))
         WAITING.labels(**lab).set(t.waiting_for_rider)
-        WAITING_5M.labels(**lab).set(sum(1 for o in mine if o.status in WAITING_FOR_RIDER and o.driver_id is None
+        WAITING_5M.labels(**lab).set(sum(1 for o in mine if o.status in WAITING_FOR_RIDER and o.driver_id is None and o.fulfillment != "pickup"
                                          and (o.actual_ready_at or o.updated_at) and now - (o.actual_ready_at or o.updated_at) > RIDER_WAIT_ALERT))
         LATE.labels(**lab).set(t.late)
         PAY_FAIL.labels(**lab).set(fails.get(c.code, 0))

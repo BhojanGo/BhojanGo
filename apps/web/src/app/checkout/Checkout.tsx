@@ -14,14 +14,14 @@ import { AddressPill } from "@/components/HeaderParts";
 import { Check, Clock, Close, Pin } from "@/components/Icons";
 import { foodSubtotal, useQuote, type DeliverTo } from "@/components/order/useQuote";
 import { useFitBelowHeader } from "@/lib/bottomSpace";
-import { api, authed, cartItems, priceChanges, useBag, useHydrated, useSession, type PriceChange } from "@/lib/client";
+import { api, authed, cartItems, coreFetch, priceChanges, useBag, useHydrated, useSession, type PriceChange } from "@/lib/client";
 import { tipPresetsOf, type TipPresets } from "@/lib/contract";
 import { photo } from "@/lib/format";
 import { useFormat, useLanguage, useT } from "@/lib/i18n";
 import { fakeCheckoutAllowed } from "@/lib/payments";
 import type { Place } from "@/lib/prefs";
 import { slugify } from "../[country]/[city]/[kitchen]/data";
-import { completeFake, isStripeTestKey, mountStripe, payWithRazorpay, stripeReturnUrl, waitForPayment, type PayType } from "./pay";
+import { completeFake, customerReason, isStripeTestKey, mountStripe, payWithRazorpay, stripeReturnUrl, waitForPayment, type PayType } from "./pay";
 
 type Restaurant = CoreSchemas["PublicRestaurant"];
 interface Address {
@@ -129,6 +129,9 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
   const [error, setError] = useState<string | null>(null);
   const [order, setOrder] = useState<{ id: string; quoteId: string } | null>(null);
   const [fake, setFake] = useState<{ orderId: string; checkout: Record<string, unknown> } | null>(null);
+  const paying = useRef(false);
+  // R54: an empty cart is only said to be empty once BhojanGo answers (a quick look at /health)
+  const [reach, setReach] = useState<"checking" | "ok" | "down">("checking");
   const [stripe, setStripe] = useState<{ orderId: string; checkout: Record<string, unknown> } | null>(null);
 
   // Signed in only.
@@ -136,6 +139,15 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
     if (hydrated && !user) router.replace("/signin?next=/checkout");
   }, [hydrated, user, router]);
 
+  const empty = hydrated && (!bag.lines.length || !bag.restaurant);
+  useEffect(() => {
+    if (!empty) return;
+    let live = true;
+    coreFetch("/health").then((r) => live && setReach(r.ok ? "ok" : "down")).catch(() => live && setReach("down"));
+    return () => {
+      live = false;
+    };
+  }, [empty]);
   const slug = bag.restaurant?.slug;
   useEffect(() => {
     if (!slug) return;
@@ -240,6 +252,17 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
   const chosen = methods.find((m) => m.key === (method ?? defaultMethod)) ?? methods[0];
 
   if (!hydrated || !user) return <div className="container-page py-14 text-muted">{t("common.loading")}</div>;
+  // R54 (the r53 review): with BhojanGo unreachable, never "Your cart is empty": say the cart couldn't load, and Retry
+  if (reach === "down" || (lines.length > 0 && loadFailed && !q)) {
+    return (
+      <div role="alert" data-testid="checkout-cart-failed" className="mx-auto max-w-md px-5 py-20 text-center">
+        <h1 className="text-h1">{t("checkout.cart_failed_title")}</h1>
+        <p className="mt-2 text-muted">{t("checkout.cart_failed_body")}</p>
+        <button type="button" onClick={() => window.location.reload()} className="mt-6 inline-flex h-12 items-center rounded-full bg-[#0B5D66] px-6 font-bold text-white">{t("common.retry")}</button>
+      </div>
+    );
+  }
+  if ((!lines.length || !bag.restaurant) && reach !== "ok") return <div className="container-page py-14 text-muted" role="status">{t("common.loading")}</div>;
   if (!lines.length || !bag.restaurant) {
     return (
       <div className="mx-auto max-w-md px-5 py-20 text-center">
@@ -269,12 +292,17 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
       router.push(`/orders/${orderId}/track`);
       return;
     }
-    if (s.payment_status === "failed") setError(s.failure_reason ? t("checkout.payment_failed_reason", { reason: s.failure_reason }) : t("checkout.payment_failed"));
+    // R54: the provider's own words ("Your card was declined."), never a code ("payment.failed")
+    const reason = customerReason(s.failure_reason);
+    if (s.payment_status === "failed") setError(reason ? t("checkout.payment_failed_reason", { reason }) : t("checkout.payment_failed"));
     else setError(t("checkout.payment_slow"));
   }
 
   async function pay() {
     if (!q || (!deliverTo && !pickup) || !chosen) return;
+    // R54: a double click on Pay starts one payment (busy is state: the second click came before the re-render)
+    if (paying.current) return;
+    paying.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -304,7 +332,8 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
       }
       const init = unwrap(
         await api.core.POST("/api/v1/payments/initiate", {
-          body: { order_id: orderId, payment_method_type: chosen.type, ...(chosen.token ? { payment_method_id: chosen.token } : {}) },
+          // interactive (R54): a test payment waits for the window's Approve or Decline (it used to "pay" itself after 2 s)
+          body: { order_id: orderId, payment_method_type: chosen.type, interactive: true, ...(chosen.token ? { payment_method_id: chosen.token } : {}) },
         }),
       );
       const c = (init.checkout ?? {}) as Record<string, unknown>;
@@ -326,12 +355,14 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
     } catch (e) {
       setError(errorMessage((e as { body?: unknown }).body, (e as Error).message || t("common.error")));
     } finally {
+      paying.current = false;
       setBusy(false);
     }
   }
 
   async function finishFake(outcome: "succeeded" | "failed") {
-    if (!fake) return;
+    if (!fake || paying.current) return;
+    paying.current = true;
     const { orderId, checkout } = fake;
     setFake(null);
     setBusy(true);
@@ -341,6 +372,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
     } catch (e) {
       setError((e as Error).message || t("common.error"));
     } finally {
+      paying.current = false;
       setBusy(false);
     }
   }

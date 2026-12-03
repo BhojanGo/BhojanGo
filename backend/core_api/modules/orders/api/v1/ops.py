@@ -126,7 +126,7 @@ def _totals(orders: list, refunds: dict, start_utc: datetime, now: datetime) -> 
     finished = [o for o in today if o.status in ("delivered", "cancelled")]
     if finished:
         t.completed_pct = round(100 * sum(1 for o in finished if o.status == "delivered") / len(finished), 1)
-    t.waiting_for_rider = sum(1 for o in orders if o.status in WAITING_FOR_RIDER and o.driver_id is None)
+    t.waiting_for_rider = sum(1 for o in orders if o.status in WAITING_FOR_RIDER and o.driver_id is None and o.fulfillment != "pickup")
     t.late = sum(1 for o in orders if o.status in ACTIVE and o.estimated_delivery_time and now > o.estimated_delivery_time + LATE_AFTER)
     return t
 
@@ -211,7 +211,7 @@ async def overview(admin: Viewer, db: DB, scope: str = Query("*", pattern=r"^(\*
                 actions.append(OpsAction(kind="rider_documents", count=len(docs), scope=code,
                                       label=f"{len(docs)} delivery partner document{'s' if len(docs) > 1 else ''} to check",
                                       detail="Licences, insurance and background checks waiting for review"))
-        waiting = [o for o in all_orders if o.status in WAITING_FOR_RIDER and o.driver_id is None
+        waiting = [o for o in all_orders if o.status in WAITING_FOR_RIDER and o.driver_id is None and o.fulfillment != "pickup"
                    and (o.actual_ready_at or o.updated_at) and now - (o.actual_ready_at or o.updated_at) > RIDER_WAIT_ALERT]
         if waiting:
             actions.append(OpsAction(kind="waiting_for_rider", count=len(waiting), scope=code, urgent=True,
@@ -327,7 +327,9 @@ async def orders(admin: Viewer, db: DB, scope: str = Query("*", pattern=r"^(\*|[
     ids = {o.customer_id for o in rows} | {o.driver_id for o in rows if o.driver_id}
     if ids:
         for u in (await db.execute(select(User).where(User.id.in_(ids)))).scalars():
-            parts = (u.full_name or "").split()
+            from core_api.modules.identity.service.names import real_name
+
+            parts = real_name(u.full_name).split()
             names[u.id] = f"{parts[0]} {parts[-1][0]}." if len(parts) > 1 else (parts[0] if parts else "")
     out = []
     for o in rows:
@@ -336,7 +338,9 @@ async def orders(admin: Viewer, db: DB, scope: str = Query("*", pattern=r"^(\*|[
         if late is not None and late >= 5:
             flags.append("late")
         waiting = None
-        if o.status in WAITING_FOR_RIDER and o.driver_id is None:
+        # R54 (the r53 review): a pickup order never gets a delivery partner (the customer collects it), so it's never
+        # "waiting for a delivery partner"; ops chased pickup orders that were fine
+        if o.status in WAITING_FOR_RIDER and o.driver_id is None and o.fulfillment != "pickup":
             waiting = int((now - (o.actual_ready_at or o.updated_at)).total_seconds() // 60)
             flags.append("waiting_for_rider")
         if o.status == "placed" and o.accept_due_at and now > o.accept_due_at - timedelta(seconds=60):

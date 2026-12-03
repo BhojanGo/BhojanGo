@@ -111,7 +111,7 @@ class AuthService:
             user = await self.repo.create(
                 email=None,
                 phone=data.phone,
-                full_name=data.full_name or "BhojanGo customer",
+                full_name=(data.full_name or "").strip(),  # R54: no placeholder; the app asks for a first name
                 role="customer",
                 country=country.code,
                 preferred_currency=country.currency,

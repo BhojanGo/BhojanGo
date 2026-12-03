@@ -2,6 +2,8 @@
 # choose "ready in", accept, mark ready; busy +10 min and pause/resume.
 appId: com.bhojango.partner
 ---
+# R54: a waiting new order would take over the tablet: clear any left by an earlier try
+- runScript: scripts/r54_clear_new.js
 - runFlow: sign-in.yaml
 - extendedWaitUntil:
     visible: "Which restaurant is this tablet for?"
@@ -17,7 +19,7 @@ appId: com.bhojango.partner
     visible: "(?i)to accept"  # a caption (uppercase) since round 6
     timeout: 30000
 - assertVisible: "Note: Less oil, please"
-- assertVisible: ".*Priya"
+- assertVisible: ".*Priya.*"  # R54: "Priya S." (first name and last initial)
 - tapOn: "Ready in 25"
 - takeScreenshot: docs/screenshots/partner/03-new-order
 - tapOn:

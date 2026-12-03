@@ -55,9 +55,11 @@ export function Mark({ size = 40 }: { size?: number }) {
 
 type Kind = "primary" | "dark" | "outline" | "danger";
 
-export function Btn({ title, onPress, kind = "outline", height = 48, disabled, busy, style, grow, testID, label }: {
+export function Btn({ title, onPress, kind = "outline", height = 48, disabled, busy, style, grow, testID, label, textStyle }: {
   title: string; onPress?: () => void; kind?: Kind; height?: number; disabled?: boolean; busy?: boolean;
   style?: StyleProp<ViewStyle>; grow?: boolean; testID?: string; label?: string;
+  /** R54: the kitchen board's buttons pass its larger label (lib/orderCards.tsx k.label) */
+  textStyle?: TextStyle;
 }) {
   const k = BTN[kind];
   return (
@@ -70,7 +72,7 @@ export function Btn({ title, onPress, kind = "outline", height = 48, disabled, b
       style={({ pressed }) => [s.btn, { minHeight: height, backgroundColor: k.bg, borderColor: k.border ?? k.bg, borderWidth: k.border ? 1.5 : 0,
         opacity: disabled ? 0.45 : pressed ? 0.85 : 1 }, grow && { flexGrow: 1 }, style]}>
       {busy ? <ActivityIndicator color={k.fg} /> : null}
-      <Text numberOfLines={2} style={[type.label, { color: k.fg, flexShrink: 1, textAlign: "center" }]}>{title}</Text>
+      <Text numberOfLines={2} style={[textStyle ?? type.label, { color: k.fg, flexShrink: 1, textAlign: "center" }]}>{title}</Text>
     </Pressable>
   );
 }
@@ -82,8 +84,8 @@ const BTN: Record<Kind, { bg: string; fg: string; border?: string }> = {
   danger: { bg: color.white, fg: tone.reject, border: color.lineStrong },
 };
 
-export function Segmented<T extends string | number>({ options, value, onChange, label, height = 44 }: {
-  options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string; height?: number;
+export function Segmented<T extends string | number>({ options, value, onChange, label, height = 44, textStyle }: {
+  options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string; height?: number; textStyle?: TextStyle;
 }) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={s.seg}>
@@ -92,7 +94,7 @@ export function Segmented<T extends string | number>({ options, value, onChange,
         return (
           <Pressable key={String(o.value)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${label} ${o.label}`}
             onPress={() => onChange(o.value)} style={[s.segBtn, { height }, on && s.segOn]}>
-            <Text style={[type.label, { color: on ? color.kohl : color.muted }]}>{o.label}</Text>
+            <Text style={[textStyle ?? type.label, { color: on ? color.kohl : color.muted }]}>{o.label}</Text>
           </Pressable>
         );
       })}

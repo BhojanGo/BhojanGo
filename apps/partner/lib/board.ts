@@ -31,7 +31,6 @@ interface BoardStore {
   error: string | null;
   /** What the last refresh threw (LoadError / loadErrorText word it); null after a good one. */
   failure: unknown;
-  muted: boolean;
   /** The server's clock minus this tablet's (ms), from the last poll: accept timers use server time. */
   skew: number;
   /** When the board last heard from the server (liveness.ts). */
@@ -42,7 +41,6 @@ interface BoardStore {
   /** Something came in over the realtime socket (an event or a pong). */
   heard: () => void;
   setToday: (t: Today) => void;
-  mute: (on: boolean) => void;
 }
 
 // The refresh running now (one at a time) and the last one whose answer was used.
@@ -57,7 +55,6 @@ export const useBoard = create<BoardStore>()((set, get) => ({
   today: null,
   error: null,
   failure: null,
-  muted: false,
   skew: 0,
   link: { since: Date.now(), lastPoll: null, lastSocket: null },
   offline: false,
@@ -96,7 +93,6 @@ export const useBoard = create<BoardStore>()((set, get) => ({
   },
   heard: () => set((s) => ({ link: { ...s.link, lastSocket: Date.now() }, offline: false })),
   setToday: (today) => set({ today }),
-  mute: (muted) => set({ muted }),
 }));
 
 /** A socket message's type ("order_changed", "connected", "ping"); null for "pong" and anything else. */
@@ -138,9 +134,9 @@ function ring(on: boolean) {
 }
 
 let alarmPlayer: AudioPlayer | null = null;
-const ALARM_EVERY_MS = 20000;
+const ALARM_EVERY_MS = 30000; // R54: every 30 s until orders come in again
 
-/** R27: the "Not receiving orders" alarm: a short two-tone sound now and every 20 s while offline. */
+/** R27: the "Not receiving orders" alarm: a short two-tone sound now and every 30 s (R54) while offline. */
 function alarm(on: boolean): (() => void) | undefined {
   if (!on) return undefined;
   const play = () => {
@@ -171,7 +167,6 @@ function alarm(on: boolean): (() => void) | undefined {
 export function useBoardLoop(kitchenId: string | undefined) {
   const refresh = useBoard((s) => s.refresh);
   const waiting = useBoard((s) => s.orders.some((o) => NEW.includes(o.status)));
-  const muted = useBoard((s) => s.muted);
   const offline = useBoard((s) => s.offline && !!kitchenId);
   useEffect(() => {
     if (!kitchenId) {
@@ -210,9 +205,11 @@ export function useBoardLoop(kitchenId: string | undefined) {
       stopSocket();
     };
   }, [kitchenId, refresh]);
+  // R54: rings until the order is accepted or rejected; it can't be muted (the r53 review: a kitchen
+  // that silenced the tablet missed orders, which the timer then cancelled)
   useEffect(() => {
-    ring(waiting && !muted);
+    ring(waiting);
     return () => ring(false);
-  }, [waiting, muted]);
+  }, [waiting]);
   useEffect(() => alarm(offline), [offline]);
 }

@@ -1,7 +1,7 @@
 // The account area's data (round 4, website parity): orders and receipts,
 // ratings, addresses, saved cards, notification preferences, your data. The
 // same API calls as the website's account pages (apps/web/src/app/account).
-import { ACTIVE_STATUSES, api, billLineLabel, unwrap, urls, useSession, type CoreSchemas, type OrderStatus, type Translate } from "@bhojango/mobile-core";
+import { ACTIVE_STATUSES, api, billLineLabel, customerStatusKey, unwrap, urls, useSession, type CoreSchemas, type OrderStatus, type Translate } from "@bhojango/mobile-core";
 import * as Crypto from "expo-crypto";
 import { File, Paths } from "expo-file-system";
 import * as Location from "expo-location";
@@ -50,9 +50,9 @@ export function orderCode(id: string): string {
   return `#${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
 }
 
-/** The website's words for an order's state (account.status.*). */
-export function statusLabel(t: Translate, status: string): string {
-  const key = `account.status.${status}`;
+/** The website's words for an order's state (account.status.*; R54: never a restaurant-side status on a delivery). */
+export function statusLabel(t: Translate, status: string, fulfillment?: string | null): string {
+  const key = customerStatusKey(status, fulfillment);
   return t(key) === key ? status : t(key);
 }
 

@@ -168,17 +168,20 @@ def fake_outcome(payment_method_id: str | None) -> str:
     return "failed" if ("decline" in pm or "fail" in pm) else "succeeded"
 
 
-def fake_webhook_body(provider_payment_id: str, outcome: str) -> bytes:
+def fake_webhook_body(provider_payment_id: str, outcome: str, auto: bool = False) -> bytes:
+    """``auto``: sent by the gateway itself (FAKE_PAYMENT_AUTO_COMPLETE_SECONDS), standing in for a
+    customer who never opened a checkout window. It only settles a payment still pending (R54)."""
     return json.dumps({
         "id": f"evt_fake_{uuid.uuid4().hex[:16]}",
         "type": f"payment.{outcome}",
         "provider_payment_id": provider_payment_id,
+        **({"auto": True} if auto else {}),
     }).encode()
 
 
 async def _deliver_fake_webhook_later(provider_payment_id: str, outcome: str, delay: float) -> None:
     await asyncio.sleep(delay)
-    body = fake_webhook_body(provider_payment_id, outcome)
+    body = fake_webhook_body(provider_payment_id, outcome, auto=True)
     url = get_settings().providers.FAKE_PAYMENT_WEBHOOK_URL
     try:
         async with httpx.AsyncClient(timeout=10) as client:
@@ -203,11 +206,14 @@ class FakeGateway:
     async def ensure_customer(self, profile: dict, existing: str | None) -> str | None:
         return existing or f"fake_cus_{profile['user_id'][:8]}"
 
-    async def create(self, *, amount, currency, order_id, idempotency_key, payment_method_id, customer=None):  # type: ignore[no-untyped-def]
+    async def create(self, *, amount, currency, order_id, idempotency_key, payment_method_id, customer=None,  # type: ignore[no-untyped-def]
+                     interactive=False):
         pid = f"fake_pay_{uuid.uuid4().hex[:20]}"
         outcome = fake_outcome(payment_method_id)
         delay = get_settings().providers.FAKE_PAYMENT_AUTO_COMPLETE_SECONDS
-        if delay > 0:
+        # R54: a checkout window is open (interactive): the customer's Approve or Decline is the outcome,
+        # so nothing completes on its own (it used to "pay" 2 s after the window opened).
+        if delay > 0 and not interactive:
             task = asyncio.create_task(_deliver_fake_webhook_later(pid, outcome, delay))
             _background.add(task)
             task.add_done_callback(_background.discard)
@@ -231,7 +237,7 @@ class FakeGateway:
             return {"event_type": event_type, "kind": "dispute", "event_id": data.get("id"), "status": "dispute",
                     "provider_payment_id": data.get("provider_payment_id", ""), "dispute": data.get("dispute") or {}}
         return {"event_type": event_type, "provider_payment_id": data.get("provider_payment_id", ""), "status": status,
-                "event_id": data.get("id")}
+                "event_id": data.get("id"), "auto": bool(data.get("auto"))}
 
     async def refund(self, provider_payment_id, amount, idempotency_key, meta):  # type: ignore[no-untyped-def]
         return {"refund_id": f"fake_re_{uuid.uuid4().hex[:20]}", "status": "succeeded"}

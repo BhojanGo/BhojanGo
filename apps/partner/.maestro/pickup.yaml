@@ -3,6 +3,8 @@
 # code (a wrong one is refused) and hands it over. No delivery partner is involved.
 appId: com.bhojango.partner
 ---
+# R54: a waiting new order would take over the tablet: clear any left by an earlier try
+- runScript: scripts/r54_clear_new.js
 - runFlow: sign-in.yaml
 - extendedWaitUntil:
     visible: "Which restaurant is this tablet for?"

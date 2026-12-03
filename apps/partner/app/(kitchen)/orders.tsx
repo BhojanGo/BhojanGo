@@ -9,24 +9,12 @@ import { useEffect, useState } from "react";
 import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { COOKING, NEW, READY, useBoard } from "../../lib/board";
-import { code, collectPickup, move, useFormat, reject, riderEta, setPickup, useKitchen, type Order, type Today } from "../../lib/data";
+import { code, collectPickup, move, useFormat, riderEta, setPickup, useKitchen, type Order, type Today } from "../../lib/data";
 import { useLayout } from "../../lib/layout";
-import { acceptLeft, mmss, offlineGapNote } from "../../lib/liveness";
+import { acceptLeft, offlineGapNote } from "../../lib/liveness";
+import { acceptText, k, KITCHEN_BUTTON, name, NewCard, PickupBadge, useNow, type Act, type Item } from "../../lib/orderCards";
 import { RatingChip } from "../../lib/ratings";
-import { Btn, Card, color, Count, Icon, radius, Segmented, t, textFont, tone } from "../../lib/ui";
-
-const PREP = [15, 20, 25, 30];
-
-function useNow(every = 1000) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), every);
-    return () => clearInterval(id);
-  }, [every]);
-  return now;
-}
-
-type Item = { name?: string; quantity?: number; options?: string[] };
+import { Btn, Card, color, Count, Icon, radius, t, tone } from "../../lib/ui";
 
 export default function Orders() {
   const kitchen = useKitchen((s) => s.kitchen)!;
@@ -73,13 +61,13 @@ export default function Orders() {
       <Header today={today} onBusy={busy} onPause={() => (today?.paused ? pause(null, false) : setPausing(true))} onPickup={pickupToggle} />
       {/* R27: customers couldn't order for a while because this tablet wasn't connected: say when (for an hour). */}
       {gap ? (
-        <Text testID="offline-gap" accessibilityRole="alert" style={[t.muted, { color: color.chili, paddingHorizontal: 24, paddingTop: 8 }]}>
+        <Text testID="offline-gap" accessibilityRole="alert" style={[k.text, { color: color.chili, paddingHorizontal: 24, paddingTop: 8 }]}>
           {tr(gap.key, gap.values)}
         </Text>
       ) : null}
       {/* R9: the first load failed: the error state and Retry; later polls that fail: one line over the board (it keeps polling). */}
       {failure && today ? (
-        <Text testID="board-offline" accessibilityRole="alert" style={[t.muted, { color: color.chili, paddingHorizontal: 24, paddingTop: 8 }]}>
+        <Text testID="board-offline" accessibilityRole="alert" style={[k.text, { color: color.chili, paddingHorizontal: 24, paddingTop: 8 }]}>
           {`${loadErrorText(failure, tr).title}. ${loadErrorText(failure, tr).reason}`}
         </Text>
       ) : null}
@@ -90,7 +78,7 @@ export default function Orders() {
       ) : (
       <View style={s.board}>
         <Column testID="column-new" title={tr("partner.orders.new")} count={fresh.length} badge={[color.peacock, color.white]}>
-          {fresh.length === 0 ? <Text style={t.muted}>{tr("partner.orders.new_empty")}</Text> : null}
+          {fresh.length === 0 ? <Text style={k.muted}>{tr("partner.orders.new_empty")}</Text> : null}
           {fresh.map((o, i) => <NewCard key={o.id} order={o} first={i === 0} defaultPrep={today?.prep_minutes ?? 20} act={act} />)}
         </Column>
         <Column testID="column-preparing" title={tr("partner.orders.preparing")} count={cooking.length} badge={[tone.kesarSoft, tone.kesarInk]}>
@@ -98,7 +86,7 @@ export default function Orders() {
         </Column>
         <Column testID="column-ready" title={tr("partner.orders.ready")} count={ready.length} badge={[color.peacockTint, color.peacockDeep]}>
           {ready.map((o) => o.fulfillment === "pickup" ? <PickupReadyCard key={o.id} order={o} act={act} /> : <ReadyCard key={o.id} order={o} />)}
-          <Text style={[t.muted, { textAlign: "center", marginTop: 4 }]}>{tr("partner.orders.ready_note")}</Text>
+          <Text style={[k.muted, { textAlign: "center", marginTop: 4 }]}>{tr("partner.orders.ready_note")}</Text>
         </Column>
       </View>
       )}
@@ -106,10 +94,10 @@ export default function Orders() {
         <Pressable style={s.scrim} onPress={() => setPausing(false)}>
           <View style={[s.sheet, narrow && { padding: 24 }]} accessibilityLabel={tr("partner.orders.pause_title")}>
             <Text style={t.h1}>{tr("partner.orders.pause_title")}</Text>
-            <Text style={t.muted}>{tr("partner.orders.pause_sub")}</Text>
+            <Text style={k.muted}>{tr("partner.orders.pause_sub")}</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-              {[15, 30, 60].map((m) => <Btn key={m} title={tr("partner.orders.minutes", { min: m })} grow onPress={() => pause(m)} />)}
-              <Btn title={tr("partner.orders.until_resume")} grow kind="dark" onPress={() => pause(null)} />
+              {[15, 30, 60].map((m) => <Btn key={m} title={tr("partner.orders.minutes", { min: m })} grow height={KITCHEN_BUTTON} textStyle={k.label} onPress={() => pause(m)} />)}
+              <Btn title={tr("partner.orders.until_resume")} grow kind="dark" height={KITCHEN_BUTTON} textStyle={k.label} onPress={() => pause(null)} />
             </View>
           </View>
         </Pressable>
@@ -150,8 +138,9 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
   }
   const title = (
     <View style={{ flex: 1, minWidth: 0 }}>
-      <Text accessibilityRole="header" style={t.h1} numberOfLines={1}>{today?.name ?? kitchen.name}</Text>
-      <Text style={[t.muted, { marginTop: 2 }]} numberOfLines={phone ? 2 : undefined}>
+      {/* R54: the restaurant's name is never cut off (it wraps); the buttons sit on their own row below */}
+      <Text testID="kitchen-name" accessibilityRole="header" style={t.h1}>{today?.name ?? kitchen.name}</Text>
+      <Text style={[phone ? t.muted : k.muted, { marginTop: 2 }]} numberOfLines={phone ? 2 : undefined}>
         {[today?.area, today ? tr("partner.orders.today_orders", { count: today.today_orders }) : null, today ? cash(today.today_sales, cur) : null,
           // R27: sales are net of the refunds charged to the kitchen; say how much came off
           today && Number(today.today_refunds ?? 0) > 0 ? tr("partner.orders.today_refunds", { amount: cash(today.today_refunds, cur) }) : null]
@@ -163,26 +152,27 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
   const pill = <LanguagePill />; // the kitchen's country's languages (the account's country, Markets locales)
   const controls = (
     <>
-      <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1, height: phone ? 44 : 48 }]}
+      <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1 }, { height: phone ? 44 : KITCHEN_BUTTON }]}
         accessibilityLabel={status}>
         <View style={[s.dot, { backgroundColor: open ? color.peacock : tone.kesarInk }]} />
-        <Text style={[type.label, { color: open ? color.peacockDeep : tone.kesarInk, flexShrink: 1 }]} numberOfLines={1}>{status}</Text>
+        <Text style={[phone ? type.label : k.label, { color: open ? color.peacockDeep : tone.kesarInk, flexShrink: 1 }]} numberOfLines={2}>{status}</Text>
       </View>
-      <Btn testID="busy" height={phone ? 44 : 48} style={phone && { paddingHorizontal: 14 }}
+      <Btn testID="busy" height={phone ? 44 : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: 14 }}
         title={today && today.busy_extra_minutes > 0 ? tr("partner.orders.busy_undo", { min: today.busy_extra_minutes })
           : compact ? tr("partner.orders.busy_short") : tr("partner.orders.busy")}
         label={today && today.busy_extra_minutes > 0 ? undefined : tr("partner.orders.busy")} onPress={onBusy} />
-      <Btn testID="pause" height={phone ? 44 : 48} style={phone && { paddingHorizontal: 14 }}
+      <Btn testID="pause" height={phone ? 44 : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: 14 }}
         title={today?.paused ? tr("partner.orders.resume") : compact ? tr("partner.orders.pause_short") : tr("partner.orders.pause")}
         label={today?.paused ? undefined : tr("partner.orders.pause")} kind={today?.paused ? "dark" : "outline"} onPress={onPause} />
       {/* R32: customers may collect orders at the counter */}
-      <Btn testID="pickup-toggle" height={phone ? 44 : 48} style={phone && { paddingHorizontal: 14 }}
+      <Btn testID="pickup-toggle" height={phone ? 44 : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: 14 }}
         title={today?.pickup_enabled ? tr("partner.orders.pickup_on") : tr("partner.orders.pickup_off")}
         label={tr("partner.orders.pickup_toggle")} kind={today?.pickup_enabled ? "dark" : "outline"} onPress={onPickup} />
     </>
   );
-  // A phone's width: the name and the rating on one line, the status and the buttons below.
-  if (narrow) {
+  // A phone's width, and (R54) every tablet: the name and the rating on one line, the status and the buttons
+  // below, so the name has the whole width (beside four buttons it was cut short).
+  if (narrow || !phone) {
     return (
       <View style={[s.header, s.headerNarrow, !phone && { paddingHorizontal: 24 }]}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>{title}{chip}{pill}</View>
@@ -204,7 +194,7 @@ function Column({ title, count, badge, children, testID }: { title: string; coun
   return (
     <View testID={testID} style={s.col} accessibilityLabel={title}>
       <View style={s.colHead}>
-        <Text style={type.label}>{title}</Text>
+        <Text style={k.label}>{title}</Text>
         <Count n={count} bg={badge[0]} fg={badge[1]} />
       </View>
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>{children}</ScrollView>
@@ -213,7 +203,6 @@ function Column({ title, count, badge, children, testID }: { title: string; coun
 }
 
 type Tab = "new" | "preparing" | "ready";
-type Act = (fn: () => Promise<unknown>) => Promise<void>;
 
 /**
  * The board on a phone: New / Preparing / Ready as tabs (the same testIDs as the
@@ -270,21 +259,21 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
           const badge: [string, string] = x.key === "new" && !on && x.list.length > 0 ? [color.chili, color.white] : x.badge;
           return (
             <Pressable key={x.key} testID={`column-${x.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={x.title}
-              onPress={() => setTab(x.key)} style={[s.tab, cards && { height: 52 }, on && s.tabOn]}>
-              <Text style={[type.label, { color: on ? color.kohl : color.muted, flexShrink: 1 }]} numberOfLines={1}>{x.short}</Text>
+              onPress={() => setTab(x.key)} style={[s.tab, cards && { height: KITCHEN_BUTTON }, on && s.tabOn]}>
+              <Text style={[cards ? k.label : type.label, { color: on ? color.kohl : color.muted, flexShrink: 1 }]} numberOfLines={1}>{x.short}</Text>
               <Count n={x.list.length} bg={badge[0]} fg={badge[1]} />
             </Pressable>
           );
         })}
       </View>
       <ScrollView testID="order-list" contentContainerStyle={cards ? { padding: 24, gap: 12, paddingBottom: 32 } : { padding: 16, gap: 10, paddingBottom: 24 }}>
-        {tab === "new" && fresh.length === 0 ? <Text style={t.muted}>{tr("partner.orders.new_empty")}</Text> : null}
+        {tab === "new" && fresh.length === 0 ? <Text style={k.muted}>{tr("partner.orders.new_empty")}</Text> : null}
         {cards ? current.list.map((o, i) => (
           tab === "new" ? <NewCard key={o.id} order={o} first={i === 0} defaultPrep={defaultPrep} act={act} />
             : tab === "preparing" ? <CookingCard key={o.id} order={o} act={act} />
             : o.fulfillment === "pickup" ? <PickupReadyCard key={o.id} order={o} act={act} /> : <ReadyCard key={o.id} order={o} />
         )) : current.list.map((o, i) => <OrderRow key={o.id} order={o} index={i} onOpen={() => setOpenId(o.id)} />)}
-        {tab === "ready" ? <Text style={[t.muted, { textAlign: "center", marginTop: 4 }]}>{tr("partner.orders.ready_note")}</Text> : null}
+        {tab === "ready" ? <Text style={[k.muted, { textAlign: "center", marginTop: 4 }]}>{tr("partner.orders.ready_note")}</Text> : null}
       </ScrollView>
     </View>
   );
@@ -323,96 +312,12 @@ function OrderRow({ order: o, index, onOpen }: { order: Order; index: number; on
   );
 }
 
-/**
- * The accept timer's words (R27): "2:05" while there is time, "Accept now" once the server's
- * deadline has passed (the order can still be accepted until the server's 10-second sweep
- * cancels it), never "0:00". Seconds from acceptLeft (server time, lib/liveness.ts).
- */
-function acceptText(left: number | null, tr: Translate): string {
-  if (left == null) return "";
-  return left > 0 ? mmss(left) : tr("partner.orders.accept_now");
-}
-
 /** "12 min left", "3 min late" or "almost ready": a cooking order's clock. */
 function cookingLabel(o: Order, now: number, tr: Translate) {
   if (o.status === "almost_ready") return tr("partner.orders.almost_ready_label");
   const start = o.restaurant_accepted_at ? Date.parse(o.restaurant_accepted_at) : now;
   const left = Math.round((start + (o.estimated_prep_minutes ?? 20) * 60000 - now) / 60000);
   return left < 0 ? tr("partner.orders.late", { min: -left }) : tr("partner.orders.left", { min: left });
-}
-
-/** R49 (the R48 rehearsal's S8): the customer's first name, or "Customer ···1234" (a phone sign-up has no name). */
-function name(o: Order, customer: string) {
-  const c = o.customer as { name?: string | null; phone_last4?: string | null } | null;
-  return c?.name || (c?.phone_last4 ? `${customer} ···${c.phone_last4}` : customer);
-}
-
-/** R32: "Customer pickup" on a pickup order's card (no delivery partner comes for it). */
-function PickupBadge({ order: o }: { order: Order }) {
-  const { t: tr } = useI18n();
-  if (o.fulfillment !== "pickup") return null;
-  return (
-    <View testID="pickup-badge" style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: tone.kesarSoft }}>
-      <Text style={[type.caption, { color: tone.kesarInk }]}>{tr("partner.orders.pickup_badge")}</Text>
-    </View>
-  );
-}
-
-function NewCard({ order: o, first, defaultPrep, act }: { order: Order; first: boolean; defaultPrep: number; act: Act }) {
-  const { cash, clock } = useFormat();
-  const { t: tr } = useI18n();
-  const now = useNow();
-  const skew = useBoard((s) => s.skew);
-  const [prep, setPrep] = useState(() => PREP.reduce((a, b) => (Math.abs(b - defaultPrep) < Math.abs(a - defaultPrep) ? b : a)));
-  const [busy, setBusy] = useState<string | null>(null);
-  const left = acceptLeft(o.accept_due_at, now, skew);
-  const items = (o.items ?? []) as Item[];
-  const run = (k: string, fn: () => Promise<unknown>) => async () => {
-    setBusy(k);
-    await act(fn);
-    setBusy(null);
-  };
-  return (
-    <Card highlight={first}>
-      <View style={s.row}>
-        <View>
-          <Text style={type.h3}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
-          <Text style={[t.muted, { marginTop: 2 }]}>{tr(o.fulfillment === "pickup" ? "partner.orders.pickup_paid" : "partner.orders.delivery_paid", { time: clock(o.placed_at ?? o.created_at, o.time_zone) })}</Text>
-          <PickupBadge order={o} />
-        </View>
-        {left != null ? (
-          <View testID="accept-timer" style={{ alignItems: "flex-end" }}
-            accessibilityLabel={left > 0 ? tr("partner.orders.left_to_accept", { min: tr("common.n_minutes", { count: Math.floor(left / 60) }), sec: tr("common.n_seconds", { count: left % 60 }) }) : tr("partner.orders.accept_now")}>
-            <Text style={[type.h3, num, { color: color.chili }]}>{acceptText(left, tr)}</Text>
-            {left > 0 ? <Text style={[type.caption, { color: color.muted }]}>{tr("partner.orders.to_accept")}</Text> : null}
-          </View>
-        ) : null}
-      </View>
-      <View style={{ gap: 8 }}>
-        {items.map((it, i) => (
-          <View key={i}>
-            <Text style={t.body}><Text style={textFont("700")}>{it.quantity ?? 1}×</Text> {it.name}</Text>
-            {it.options?.length ? <Text style={[t.muted, { marginTop: 2 }]}>{it.options.join(" · ")}</Text> : null}
-          </View>
-        ))}
-        {o.special_instructions ? (
-          <View style={s.note}><Text style={[type.small, { color: tone.kesarInk }]}>{tr("partner.orders.note", { note: o.special_instructions })}</Text></View>
-        ) : null}
-      </View>
-      <View>
-        <Text style={[t.label, { marginBottom: 8 }]}>{tr("partner.orders.ready_in")}</Text>
-        <Segmented label={tr("partner.orders.ready_in")} value={prep} onChange={setPrep}
-          options={PREP.map((m) => ({ value: m, label: m === prep ? tr("partner.orders.minutes", { min: m }) : String(m) }))} />
-      </View>
-      <View style={{ flexDirection: "row", gap: 12 }}>
-        <Btn title={tr("partner.orders.reject")} kind="danger" height={56} busy={busy === "reject"}
-          onPress={() => Alert.alert(tr("partner.orders.reject_title"), tr("partner.orders.reject_body"), [
-            { text: tr("partner.orders.keep"), style: "cancel" }, { text: tr("partner.orders.reject"), style: "destructive", onPress: run("reject", () => reject(o.id)) }])} />
-        <Btn testID={first ? "accept" : undefined} title={tr("partner.orders.accept", { amount: cash(o.subtotal, o.currency) })} kind="primary" height={56} grow
-          busy={busy === "accept"} onPress={run("accept", async () => { await move(o.id, "accepted", prep); await move(o.id, "preparing"); })} />
-      </View>
-    </Card>
-  );
 }
 
 function CookingCard({ order: o, act }: { order: Order; act: Act }) {
@@ -427,20 +332,20 @@ function CookingCard({ order: o, act }: { order: Order; act: Act }) {
   return (
     <Card>
       <View style={s.row}>
-        <Text style={t.title}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
-        <Text style={[type.label, { color: left < 0 ? color.chili : tone.kesarInk }]}>{cookingLabel(o, now, tr)}</Text>
+        <Text style={[k.code, { flex: 1, minWidth: 0 }]}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
+        <Text style={[k.item, num, { color: left < 0 ? color.chili : tone.kesarInk }]}>{cookingLabel(o, now, tr)}</Text>
       </View>
       <PickupBadge order={o} />
-      <Text style={t.muted}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
+      <Text style={k.item}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
       <View style={s.track}><View style={[s.fill, { width: `${Math.round(done * 100)}%` }]} /></View>
       <View style={{ flexDirection: "row", gap: 8, marginTop: 4 }}>
         {!almost ? (
-          <Btn title={tr("partner.orders.almost_ready")} onPress={() => act(async () => {
+          <Btn title={tr("partner.orders.almost_ready")} height={KITCHEN_BUTTON} textStyle={k.label} onPress={() => act(async () => {
             if (o.status === "accepted") await move(o.id, "preparing");
             await move(o.id, "almost_ready");
           })} />
         ) : null}
-        <Btn title={tr("partner.orders.mark_ready")} kind="dark" grow onPress={() => act(async () => {
+        <Btn title={tr("partner.orders.mark_ready")} kind="dark" grow height={KITCHEN_BUTTON} textStyle={k.label} onPress={() => act(async () => {
           if (o.status === "accepted") await move(o.id, "preparing");
           await move(o.id, "ready");
         })} />
@@ -480,23 +385,23 @@ function PickupReadyCard({ order: o, act }: { order: Order; act: Act }) {
   return (
     <Card>
       <View style={s.row}>
-        <Text style={t.title}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
-        <Text style={[type.label, { color: color.peacockDeep }]}>{tr("partner.orders.ready_at", { time: clock(o.actual_ready_at, o.time_zone) })}</Text>
+        <Text style={[k.code, { flex: 1, minWidth: 0 }]}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
+        <Text style={[k.item, num, { color: color.peacockDeep }]}>{tr("partner.orders.ready_at", { time: clock(o.actual_ready_at, o.time_zone) })}</Text>
       </View>
       <PickupBadge order={o} />
-      <Text style={t.muted}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
+      <Text style={k.item}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
       <View style={[s.rider, { flexDirection: "column", alignItems: "stretch", gap: 8 }]}>
-        <Text style={type.label}>{locked ? tr("partner.orders.waiting_customer") : tr("partner.orders.enter_code")}</Text>
+        <Text style={k.label}>{locked ? tr("partner.orders.waiting_customer") : tr("partner.orders.enter_code")}</Text>
         {!locked ? (
           <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
             <TextInput testID="pickup-code-input" value={pin} onChangeText={(v) => { setPin(v.replace(/\D/g, "").slice(0, 4)); setWhy(null); }}
               keyboardType="number-pad" maxLength={4} accessibilityLabel={tr("partner.orders.enter_code")} placeholder="0000"
               style={[type.h2, { flex: 1, height: 56, letterSpacing: 8, textAlign: "center", borderRadius: 12, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white }]} />
-            <Btn testID="pickup-hand-over" title={tr("partner.orders.hand_over")} kind="primary" height={56} busy={busy}
+            <Btn testID="pickup-hand-over" title={tr("partner.orders.hand_over")} kind="primary" height={KITCHEN_BUTTON} textStyle={k.label} busy={busy}
               onPress={() => { if (pin.length === 4) void handOver(); }} />
           </View>
         ) : null}
-        {why ? <Text testID="pickup-code-error" accessibilityRole="alert" style={[type.small, { color: color.chili }]}>{why}</Text> : null}
+        {why ? <Text testID="pickup-code-error" accessibilityRole="alert" style={[k.text, { color: color.chili }]}>{why}</Text> : null}
       </View>
     </Card>
   );
@@ -525,18 +430,18 @@ function ReadyCard({ order: o }: { order: Order }) {
   return (
     <Card>
       <View style={s.row}>
-        <Text style={t.title}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
-        <Text style={[type.label, { color: color.peacockDeep }]}>{tr("partner.orders.ready_at", { time: clock(o.actual_ready_at, o.time_zone) })}</Text>
+        <Text style={[k.code, { flex: 1, minWidth: 0 }]}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
+        <Text style={[k.item, num, { color: color.peacockDeep }]}>{tr("partner.orders.ready_at", { time: clock(o.actual_ready_at, o.time_zone) })}</Text>
       </View>
-      <Text style={t.muted}>{[...items.map((i) => `${i.quantity ?? 1}× ${i.name}`), tr("partner.orders.bags", { count: bags })].join(" · ")}</Text>
+      <Text style={k.item}>{[...items.map((i) => `${i.quantity ?? 1}× ${i.name}`), tr("partner.orders.bags", { count: bags })].join(" · ")}</Text>
       <View style={s.rider}>
         <View style={s.avatar}><Text style={[type.label, { color: color.peacockDeep }]}>{rname ? rname.split(/\s+/).filter(Boolean).map((p) => [...p][0]).join("").slice(0, 2).toUpperCase() : "…"}</Text></View>
         <View style={{ flex: 1 }}>
-          <Text style={type.label}>
+          <Text style={k.label}>
             {rname ? `${rname} · ${eta == null ? tr("partner.orders.on_the_way") : eta <= 1 ? tr("partner.orders.arriving") : tr("partner.orders.min_away", { min: eta })}`
               : tr("partner.orders.finding_rider")}
           </Text>
-          <Text style={t.muted}>{tr("partner.orders.order_code", { code: code(o.id) })}</Text>
+          <Text style={k.muted}>{tr("partner.orders.order_code", { code: code(o.id) })}</Text>
         </View>
       </View>
     </Card>

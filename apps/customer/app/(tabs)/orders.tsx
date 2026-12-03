@@ -14,7 +14,7 @@ function OrderRow({ o, index }: { o: Order; index: number }) {
   const { t, bill, date, time } = useI18n();
   const active = isActive(o.status);
   const at = o.placed_at ?? o.created_at;
-  const status = statusLabel(t, o.status);
+  const status = statusLabel(t, o.status, o.fulfillment);
   const tz = inZone(o.time_zone); // the order's city, never the phone's
   const { paid, refunded } = paidAfterRefunds(o); // R28: what was actually paid, after refunds
   return (

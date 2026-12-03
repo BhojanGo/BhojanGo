@@ -37,3 +37,15 @@ appId: com.bhojango.app
 - extendedWaitUntil:
     notVisible: "Enter the 6-digit code"
     timeout: 60000
+# R54: a new account is asked "What should we call you?" after the code; flows about something else skip it
+# (the r54 name flows keep it: ASK_NAME=yes)
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: "name-screen"
+      true: ${ASK_NAME != 'yes'}
+    commands:
+      - tapOn:
+          id: "name-skip"

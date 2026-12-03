@@ -1,0 +1,8 @@
+# R54: the kitchen tablet's new-order takeover (us). See r54/takeover.yaml.
+appId: com.bhojango.partner
+env:
+  MARKET: "us"
+  EMAIL: "partner.boi@example.com"
+  REST: "Boise Bowl Co."
+---
+- runFlow: r54/takeover.yaml

@@ -7,7 +7,7 @@ import { describe, it, test } from "node:test";
 import { RuleTester } from "eslint";
 
 import {
-  DENSE_FONT_SCALE, face, familyFor, field, FLUID, MIN_READABLE, num, scriptFor, setTypeScript, setTypeWidth, sizeAt, textStyles, type,
+  DENSE_FONT_SCALE, face, KITCHEN_FLOOR, kitchenStyleFor, kitchenStyles, familyFor, field, FLUID, MIN_READABLE, num, scriptFor, setTypeScript, setTypeWidth, sizeAt, textStyles, type,
   TYPE_RANGES, TYPE_ROLES, TYPE_SCALE, typeScript, typeStyleFor, typeWidth,
 } from "../src/ui/type.ts";
 
@@ -171,4 +171,23 @@ test("the plugin's flat config turns the rule on and spares only the token file"
   assert.equal(plugin.recommended.rules["bhojango-native/no-raw-font-size"], "error");
   assert.ok(plugin.recommended.ignores.some((g: string) => g.endsWith("src/ui/type.ts")));
   assert.equal(plugin.rules["no-raw-font-size"], rule);
+});
+
+test("R54: the kitchen's sizes never go under their floor, on any tablet, in any script", () => {
+  for (const width of [360, 600, 834, 1024, 1440]) {
+    for (const script of ["latin", "telugu"] as const) {
+      const body = kitchenStyleFor("bodyLg", KITCHEN_FLOOR.text, script, width);
+      const big = kitchenStyleFor("h2", KITCHEN_FLOOR.big, script, width);
+      assert.ok((body.fontSize as number) >= 18, `${script} ${width}: ${body.fontSize}`);
+      assert.ok((big.fontSize as number) >= 24, `${script} ${width}: ${big.fontSize}`);
+      assert.ok((body.lineHeight as number) > (body.fontSize as number));
+    }
+  }
+  // above the floor the scale's own size stands (h1 is 36 at 1440)
+  assert.equal(kitchenStyleFor("h1", KITCHEN_FLOOR.big, "latin", 1440).fontSize, 36);
+  setTypeWidth(834);
+  const k = kitchenStyles({ body: ["bodyLg", KITCHEN_FLOOR.text, { color: "#111418" }] });
+  assert.equal(k.body.fontSize, 18);
+  assert.equal(k.body.color, "#111418");
+  setTypeWidth(360);
 });

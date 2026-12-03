@@ -200,11 +200,14 @@ export function Tracking({ id }: { id: string }) {
           : status === "ready" && isPickup
             ? pickupWhere  // R34: ready: where to collect it (the big line says "Ready for pickup")
           : status === "ready"
-            ? who ? t("track.s_heading", { rider: who }) : t("track.s_finding")
+            // R54: the food is ready and waits for its delivery partner (never the restaurant's "Ready for pickup")
+            ? who ? t("track.s_heading", { rider: who }) : t("track.s_waiting_partner")
             : who
               ? t("track.s_heading", { rider: who })
               : status === "placed"
               ? t("track.s_placed", { kitchen })
+              : status === "accepted"
+              ? t("track.s_accepted", { kitchen }) // R54: accepted isn't cooking yet
               : t("track.s_cooking", { kitchen });
 
   const steps: { label: string; at: string | null; now?: boolean; eta?: string | null }[] = isPickup ? [

@@ -27,6 +27,19 @@
    "maestro": "r42-reject-lock"
   },
   {
+   "id": "takeover",
+   "kind": "display",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "A paid order arrives while the tablet is on Menu; accept it; another, reject it",
+   "expected": "Full-screen takeover with the order, countdown, Reject/Accept (56 dp+); gone after each; Menu as it was; the full name in the header",
+   "verify": "UI; API order status (scripts/r54_tablet.js)",
+   "run": "maestro: apps/partner/.maestro/r54-takeover-{user}.yaml",
+   "maestro": "r54-takeover-{user}"
+  },
+  {
    "id": "pickup-code",
    "kind": "form",
    "users": [

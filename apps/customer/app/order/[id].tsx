@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CancelOrder, RefundLine } from "../../components/CancelOrder";
 import { LiveMap } from "../../components/LiveMap";
+import { statusLabel } from "../../lib/account";
 import { distanceLeft, nextStop, riderFirstName, trackHeadline, type Eta, type Order, type Pt } from "../../lib/contract";
 import { Icon } from "../../lib/icons";
 
@@ -216,7 +217,7 @@ export default function Tracking() {
           <View style={{ alignItems: "flex-end", gap: 2 }}>
             {leftText ? <Text testID="distance-left" style={[type.label, { color: color.kohl }]}>{t("track.away", { left: leftText })}</Text> : null}
             {live.slow && !assigned ? <Text testID="slow-search" style={[type.small, { color: color.chili, maxWidth: 220, textAlign: "right" }]}>{t("track.s_slow_search")}</Text> : null}
-            {live.searching && !live.slow && !assigned ? <Text style={[type.small, { color: color.muted }]}>{t("track.s_finding")}</Text> : null}
+            {live.searching && !live.slow && !assigned && status !== "ready" ? <Text style={[type.small, { color: color.muted }]}>{t("track.s_finding")}</Text> : null}
           </View>
         </View>
         <View testID={steps === PICKUP_STEPS ? "pickup-steps" : "delivery-steps"}
@@ -245,7 +246,7 @@ export default function Tracking() {
           </View>
         ) : (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <StatusPill status={status} />
+            <StatusPill status={status} label={statusLabel(t, status, order?.fulfillment)} />
             <Txt variant="small" style={{ color: color.muted }}>{kitchen}</Txt>
           </View>
         )}

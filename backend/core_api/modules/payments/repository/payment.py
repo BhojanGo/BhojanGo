@@ -25,8 +25,9 @@ class PaymentRepository:
         await self.session.refresh(intent)
         return intent
 
-    async def get_by_id(self, intent_id: uuid.UUID) -> PaymentIntent | None:
-        result = await self.session.execute(select(PaymentIntent).where(PaymentIntent.id == intent_id))
+    async def get_by_id(self, intent_id: uuid.UUID, *, for_update: bool = False) -> PaymentIntent | None:
+        stmt = select(PaymentIntent).where(PaymentIntent.id == intent_id)
+        result = await self.session.execute(stmt.with_for_update() if for_update else stmt)
         return result.scalar_one_or_none()
 
     async def get_by_order_id(self, order_id: uuid.UUID) -> PaymentIntent | None:
@@ -40,6 +41,13 @@ class PaymentRepository:
             select(PaymentIntent).where(PaymentIntent.order_id == order_id).order_by(PaymentIntent.created_at)
         )
         return list(result.scalars().all())
+
+    async def other_succeeded(self, order_id: uuid.UUID, intent_id: uuid.UUID) -> PaymentIntent | None:
+        """R54: another payment of this order that was captured (refunded since or not)."""
+        result = await self.session.execute(select(PaymentIntent).where(
+            PaymentIntent.order_id == order_id, PaymentIntent.id != intent_id,
+            PaymentIntent.status.in_(("succeeded", "partially_refunded", "refunded"))).order_by(PaymentIntent.created_at))
+        return result.scalars().first()
 
     async def get_by_idempotency_key(self, key: str) -> PaymentIntent | None:
         result = await self.session.execute(select(PaymentIntent).where(PaymentIntent.idempotency_key == key))

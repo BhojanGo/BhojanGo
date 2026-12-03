@@ -965,6 +965,42 @@ Report a problem: both say "This payment is in a dispute with the bank". Checked
 `payment_in_dispute`, a report refused 409 `IN_DISPUTE`) and the database (no refund, nothing refunded, no ticket, the
 withheld refund recorded). US and India pass. Report: `qa-artifacts/r52/notes.md`.
 
+## The UX must-fix list from the r53 review (round 54, 2026-12-03)
+
+Migration `0057_r54_name_prompt` adds one nullable column (`users.name_prompt_skipped_at`).
+
+- **A declined payment is never paid.**
+  - **Cause:** the local test gateway "paid" on its own 2 s after the website's test window opened
+    (`FAKE_PAYMENT_AUTO_COMPLETE_SECONDS`), and a test payment could go from failed to succeeded.
+  - **Fix:**
+    - the window is interactive;
+    - a test payment settles once;
+    - starting and completing a payment is one at a time per order (double click);
+    - a second captured payment for one order (Stripe or Razorpay retries) is refunded at once.
+  - **Tested** with the test gateway, mocked Stripe and Razorpay, and real Stripe test mode. Razorpay test mode waits
+    for its keys.
+- **US pickup in the app:** Approve returned when no delivery point was set; a pickup needs none.
+- **Kitchen tablet:**
+  - text floors of 18 and 24 dp (`mobile-core` `KITCHEN_FLOOR`) and 56 dp buttons;
+  - a full-screen takeover for a new order on any screen, ringing until it's accepted or rejected (no mute);
+  - "Not receiving orders" after 30 s without a good poll, with an alarm every 30 s;
+  - the name never cut off.
+- **First name after the code:** skippable once; no "BhojanGo customer" anywhere. Restaurants and delivery partners
+  see "Priya S.".
+- **Customer statuses:** a delivery order says "Waiting for your delivery partner", never "Ready for pickup".
+  Accepted isn't "cooking".
+- **App cart:** the restaurant's name in the header; Deliver to (Change) and the arrival window before Pay.
+- **Country and city defaults:**
+  - the website's sign-in country follows the page the visitor came from;
+  - the delivery and restaurant apps' sign-up city follows the account's country.
+- **Errors:**
+  - no raw codes;
+  - checkout with the service down says it couldn't load the cart;
+  - the website's reads give up after 8 s, so no endless loading.
+- **Website restaurant page:** the name and logo are below the cover.
+- **Ops "Needs attention":** never flags a pickup for a delivery partner.
+- **Report:** `qa-artifacts/r54/notes.md`. UX re-capture with before/after pairs: `qa-artifacts/r54/ux/`.
+
 ## What's left before the pilot
 
 In order. Items 1–4 are Srini's; the rest follow from them.
