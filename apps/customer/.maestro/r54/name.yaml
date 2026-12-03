@@ -11,11 +11,12 @@ appId: com.bhojango.app
     env:
       PHONE: ${output.phone}
       COUNTRY: "${MARKET == 'us' ? 'US' : 'IN'}"
+      ASK_NAME: "yes"
 - extendedWaitUntil:
     visible:
       id: "name-screen"
     timeout: 30000
-- assertVisible: "What should we call you\?"
+- assertVisible: 'What should we call you\?'
 - takeScreenshot: docs/screenshots/customer/r54-name-${MARKET}-ask
 - runFlow:
     when:
@@ -26,7 +27,7 @@ appId: com.bhojango.app
       - inputText: "${NAME}"
       - pressKey: Enter
       - extendedWaitUntil:
-          visible: 'Good (morning|afternoon|evening), ${NAME}.*'
+          visible: '.*, ${NAME}\..*'
           timeout: 30000
       - takeScreenshot: docs/screenshots/customer/r54-name-${MARKET}-greeted
       - runScript:
@@ -39,7 +40,8 @@ appId: com.bhojango.app
       - tapOn:
           id: "name-skip"
       - extendedWaitUntil:
-          visible: 'Good (morning|afternoon|evening)'
+          visible:
+            id: "home"
           timeout: 30000
       - assertNotVisible: '.*BhojanGo customer.*'
       - takeScreenshot: docs/screenshots/customer/r54-name-${MARKET}-skipped

@@ -2,6 +2,8 @@
 # the kitchen funds with a weekly cap (created, shown live, ended).
 appId: com.bhojango.partner
 ---
+# R54: a waiting new order would take over the tablet: clear any left by an earlier try
+- runScript: scripts/r54_clear_new.js
 - runFlow: sign-in.yaml
 - runFlow:
     when:
@@ -59,6 +61,8 @@ appId: com.bhojango.partner
 - takeScreenshot: docs/screenshots/partner/10-payouts
 - tapOn: "Help"
 - extendedWaitUntil:
-    visible: "Mute the new-order alert"
+    visible: 'New orders ring until you accept or reject them\.'
     timeout: 10000
+# R54: no mute: a new order rings until it's accepted or rejected
+- assertNotVisible: "Mute the new-order alert"
 - takeScreenshot: docs/screenshots/partner/11-help

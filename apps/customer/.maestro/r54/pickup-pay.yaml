@@ -28,13 +28,27 @@ appId: com.bhojango.app
     timeout: 20000
 - tapOn:
     id: "add-to-bag"
-- tapOn: "${DISH}"
-- extendedWaitUntil:
-    visible:
-      id: "add-to-bag"
-    timeout: 20000
-- tapOn:
-    id: "add-to-bag"
+# a second one: a dish without choices has a stepper now; a dish with choices opens its sheet again
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      visible: "One more ${DISH}"
+    commands:
+      - tapOn: "One more ${DISH}"
+- runFlow:
+    when:
+      notVisible: "One more ${DISH}"
+    commands:
+      - tapOn: "${DISH}"
+      - extendedWaitUntil:
+          visible:
+            id: "add-to-bag"
+          timeout: 20000
+      - tapOn:
+          id: "add-to-bag"
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn:
     id: "view-bag"
 - extendedWaitUntil:
