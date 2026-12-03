@@ -84,7 +84,7 @@ export function useFormat() {
   return useMemo(() => ({
     /** cash(12.5, order.currency): always two decimals, 12.50 (R12). */
     cash: (v: string | number | null | undefined, currency?: string | null) => money(Number(v ?? 0), currency),
-    /** R55: a chart label: whole units ("$53", "₹530"), so a bar's amount fits on one line (was "$52.5 0"). */
+    /** R55: a chart label: whole units (53, not 52.50), so a bar's amount fits on one line (it wrapped as "52.5 0"). */
     cashShort: (v: string | number | null | undefined, currency?: string | null) =>
       money(Math.round(Number(v ?? 0)), currency).replace(/([.,]00)(?=\D*$)/, ""),
     /** Kilometres in, the country's unit out (or `unit` as the API sends it). */
