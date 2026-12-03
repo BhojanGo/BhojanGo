@@ -3,7 +3,7 @@
 // worked out here). One confirmation that says what happens to the money, then
 // the cancelled state and the refund line. If the kitchen started cooking while
 // the screen was open, the API answers 409 and the screen says so plainly.
-import { api, ApiError, Button, color, inZone, radius, space, Txt, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { api, ApiError, Button, cancelNote, color, inZone, radius, space, Txt, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
@@ -46,7 +46,8 @@ export function CancelOrder({ order, onDone, onRefresh }: { order: Order; onDone
       {!asking ? (
         <>
           <Txt variant="small" style={{ color: color.muted }}>
-            {c.until ? t("track.cancel_until", { time: time(c.until, inZone(order.time_zone)) }) : t("track.cancel_before_accept")}
+            {/* R55: worded as on the website (packages/ui cancelNote) */}
+            {(() => { const [k, v] = cancelNote(c)!; return t(k, v?.until ? { time: time(v.until, inZone(order.time_zone)) } : undefined); })()}
           </Txt>
           <Button testID="cancel-open" title={t("track.cancel")} variant="secondary" onPress={() => setAsking(true)} />
         </>
@@ -69,8 +70,9 @@ export function CancelOrder({ order, onDone, onRefresh }: { order: Order; onDone
 export function RefundLine({ order }: { order: Order }) {
   const { t, bill } = useI18n();
   const paid = (order.status_history as { status: string }[] | undefined)?.some((h) => h.status === "placed");
-  if (!order.refunded && !paid && !order.payment_in_dispute) return null;
-  const text = order.payment_in_dispute  // R51: no refund while the bank decides (or once it gave the money back)
+  const text = !order.refunded && !paid && !order.payment_in_dispute
+    ? t("track.not_charged") // R55: never paid (the payment failed or timed out)
+    : order.payment_in_dispute  // R51: no refund while the bank decides (or once it gave the money back)
     ? t("track.in_dispute")
     : order.refunded
     ? t("track.refunded", { amount: bill(order.refunded, order.currency), method: payLabel(t, order.payment_method) })

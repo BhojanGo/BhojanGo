@@ -1,0 +1,33 @@
+# R55 (the r54 review: "the list isn't alphabetical and has no search"): sign in as a partner with many restaurants;
+# the picker starts with the A–Z first one at the top; typing SEARCH leaves FOUND and hides OTHER.
+appId: com.bhojango.partner
+---
+- runFlow:
+    file: ../sign-in.yaml
+    env:
+      PHONE: ${PHONE}
+      COUNTRY: ${COUNTRY}
+- extendedWaitUntil:
+    visible:
+      id: "kitchens-screen"
+    timeout: 60000
+- runScript:
+    file: ../scripts/r55_kitchens.js
+    env: { COUNTRY: "${COUNTRY}", FIRST: "${FIRST}" }
+# A–Z: the first three of the API's list, sorted, top to bottom
+- assertVisible:
+    text: "${output.first}"
+    above:
+      text: "${output.second}"
+- assertVisible:
+    text: "${output.second}"
+    above:
+      text: "${output.third}"
+- takeScreenshot: r55-kitchens-${COUNTRY}-az
+- tapOn:
+    id: "kitchens-search"
+- inputText: "${SEARCH}"
+- hideKeyboard
+- assertVisible: "${FOUND}"
+- assertNotVisible: "${OTHER}"
+- takeScreenshot: r55-kitchens-${COUNTRY}-search

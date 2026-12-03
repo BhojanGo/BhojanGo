@@ -47,3 +47,34 @@ test("the preset's classes are fluid: min at 360 px, max at 1440 px, linear betw
   assert.equal(c[".text-display"].letterSpacing, "-0.8px");
   assert.equal(c[".container-page"].maxWidth, "1296px", "1200 px of content plus the 48 px desktop gutters");
 });
+
+// R55 (the r54 review): the website from 1024 px has prices, bill lines and descriptions (text-small) at 14 px or more
+// and body text at 15 px or more; the admin console has no text under 14 px at any width.
+function classesOf(p) {
+  const out = {};
+  for (const plugin of p.plugins) plugin({ addComponents: (r) => Object.assign(out, r), addBase: () => {} });
+  return out;
+}
+function maxPx(css, width) {
+  if (!css.startsWith("max(")) return px(css, width);
+  const inner = css.slice(4, -1);
+  const i = inner.indexOf(", ");
+  return Math.max(parseFloat(inner.slice(0, i)) * 16, px(inner.slice(i + 2), width));
+}
+test("website desktop: body at least 15 px, small at least 14 px at 1024, 1280 and 1440 px", () => {
+  const c = classesOf(preset);
+  for (const w of [1024, 1280, 1440]) {
+    const small = c[".text-small"]["@media (min-width: 1024px)"].fontSize;
+    assert.ok(maxPx(small, w) >= 14, `small at ${w}: ${maxPx(small, w)}`);
+    assert.ok(px(c[".text-body"].fontSize, w) >= 15, `body at ${w}`);
+    for (const role of ["label", "body-lg", "h3", "h2", "h1", "display"]) assert.ok(px(c[`.text-${role}`].fontSize, w) >= 14, `${role} at ${w}`);
+  }
+  // phones keep the scale (13 px small at 360 px)
+  assert.ok(Math.abs(px(c[".text-small"].fontSize, 360) - 13) < 0.01);
+});
+test("admin: no role under 14 px at any width", () => {
+  const c = classesOf(preset.admin);
+  for (const role of Object.keys(typeScale)) {
+    for (const w of [360, 768, 1024, 1280, 1440]) assert.ok(px(c[`.text-${role}`].fontSize, w) >= 14 - 1e-9, `${role} at ${w}: ${px(c[`.text-${role}`].fontSize, w)}`);
+  }
+});

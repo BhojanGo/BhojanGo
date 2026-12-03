@@ -41,6 +41,19 @@
    "test": "admin/#api-down"
   },
   {
+   "id": "r55-admin-text-size",
+   "kind": "display",
+   "users": [
+    "cm_us",
+    "cm_in"
+   ],
+   "action": "Measure every visible text on Overview, Operations, Partners, Pricing & Rules, Finance and Settings at 1280 and 1440 px",
+   "expected": "No text under 14 px (tags and table headings included)",
+   "verify": "UI: computed font sizes of every visible text node",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin*#r55-admin-text-size"
+  },
+  {
    "id": "na-empty",
    "kind": "empty",
    "na": "a redirect"

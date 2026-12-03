@@ -27336,6 +27336,58 @@
         ]
       }
     },
+    "/api/v1/pricing/tips": {
+      "get": {
+        "description": "R55: the tip buttons for an order from this restaurant: its city's ``tip_presets`` rule (null: no buttons).\nPublic, so checkout shows the same tips before an address is set as after (a quote carries them too).",
+        "operationId": "tip_choices_api_v1_pricing_tips_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "restaurant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Restaurant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/TipPresetsOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Tip Choices Api V1 Pricing Tips Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Tip Choices",
+        "tags": [
+          "Pricing"
+        ]
+      }
+    },
     "/api/v1/restaurants": {
       "get": {
         "operationId": "list_restaurants_api_v1_restaurants_get",

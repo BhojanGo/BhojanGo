@@ -14,7 +14,7 @@ import { ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, Sty
 
 import { Icon } from "../../lib/icons";
 import { RouteMap } from "../../lib/map";
-import { useFormat, useLive, useOrder } from "../../lib/rider";
+import { useFormat, useLive, useOrder, useWeek } from "../../lib/rider";
 import { night, radius, space, textFont, ui } from "../../lib/theme";
 import { uploadFile } from "../../lib/upload";
 
@@ -115,7 +115,7 @@ export default function Delivery() {
       <SafeAreaView testID={delivered ? "delivery-delivered" : "delivery-cancelled"}
         style={[ui.screen, { padding: space[5], gap: space[4], justifyContent: "center" }]}>
         <Text style={ui.h1}>{delivered ? t("rider.delivery.delivered") : t("rider.delivery.cancelled_title")}</Text>
-        <Text style={ui.muted}>{delivered ? t("rider.delivery.delivered_sub") : t("rider.delivery.cancelled_sub")}</Text>
+        {delivered ? <TripPaid orderId={order.id} currency={order.currency} /> : <Text style={ui.muted}>{t("rider.delivery.cancelled_sub")}</Text>}
         <Pressable testID="back-to-driving" accessibilityRole="button" onPress={backToDriving} style={ui.cta}>
           <Text style={ui.ctaText}>{others.length ? t("rider.delivery.next_drop") : t("rider.delivery.back_to_driving")}</Text>
         </Pressable>
@@ -358,3 +358,32 @@ const styles = StyleSheet.create({
   },
   itemRow: { flexDirection: "row", paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: night.raised },
 });
+
+/**
+ * R55 (the r54 review): what this trip paid, on the "Delivered" screen: the delivery pay and the tip, from the week's
+ * earnings (GET /finance/earnings/me, the same lines as Earnings). The line can take a moment to be booked after the
+ * drop-off, so it asks again a few times; until then it says the pay is in this week's earnings.
+ */
+function TripPaid({ orderId, currency }: { orderId: string; currency: string | null | undefined }) {
+  const { t } = useI18n();
+  const { cash } = useFormat();
+  const week = useWeek();
+  const line = week.data?.today?.lines?.find((l) => l.order_id === orderId) ?? null;
+  const [tries, setTries] = useState(0);
+  const reload = week.reload;
+  useEffect(() => {
+    if (line || tries >= 5 || (!week.data && !week.failure)) return; // found, given up, or the first load still running
+    const timer = setTimeout(() => { setTries((n) => n + 1); void reload(); }, 3000);
+    return () => clearTimeout(timer);
+  }, [line, tries, week.data, week.failure, reload]);
+  if (!line) return <Text testID="trip-paid-later" style={ui.muted}>{t("rider.delivery.delivered_sub")}</Text>;
+  const tip = Number(line.tip ?? 0);
+  const fee = Math.max(0, Number(line.total) - tip);
+  return (
+    <View testID="trip-paid" style={{ gap: 4 }}>
+      <Text style={[ui.h2, num]}>{t("rider.delivery.trip_paid", { total: cash(line.total, currency) })}</Text>
+      <Text style={[ui.muted, num]}>{t("rider.delivery.trip_parts", { fee: cash(fee, currency), tip: cash(tip, currency) })}</Text>
+      <Text style={ui.muted}>{t("rider.delivery.trip_in_week")}</Text>
+    </View>
+  );
+}

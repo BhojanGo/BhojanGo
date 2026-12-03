@@ -3,7 +3,7 @@
 // Live from realtime's /ws/track/{order}: a snapshot, then rider assigned,
 // location + ETA and status changes (a slow poll as a safety net). The map is
 // MapLibre over OpenFreeMap's free tiles (components/LiveMap.tsx).
-import { api, color, inZone, LoadError, loadFailure, QuickChat, radius, space, StatusPill, Txt, type, unwrap, useI18n, liveSocket, nextLiveStatus, shownStatus } from "@bhojango/mobile-core";
+import { api, cancelReasonKey, color, inZone, LoadError, loadFailure, QuickChat, radius, space, StatusPill, trackingSteps, Txt, type, unwrap, useI18n, liveSocket, nextLiveStatus, shownStatus } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
@@ -16,20 +16,6 @@ import { distanceLeft, nextStop, riderFirstName, trackHeadline, type Eta, type O
 import { Icon } from "../../lib/icons";
 
 interface Live { status: string | null; pickup: Pt | null; dropoff: Pt | null; rider: Pt | null; trail: Pt[]; eta: Eta | null; searching: boolean; assigned: boolean; slow: boolean }
-
-const STEPS = [
-  { key: "placed", label: "app.track.step_placed", states: ["pending_payment", "placed", "accepted"] },
-  { key: "cooking", label: "app.track.step_cooking", states: ["preparing", "almost_ready", "ready"] },
-  { key: "picked", label: "app.track.step_picked", states: ["picked_up"] },
-  { key: "home", label: "app.track.step_home", states: ["delivered"] },
-];
-// R33: a pickup order: Placed -> Preparing -> Ready for pickup -> Picked up (no "Home": the customer collects it).
-const PICKUP_STEPS = [
-  { key: "placed", label: "app.track.step_placed", states: ["pending_payment", "placed", "accepted"] },
-  { key: "preparing", label: "account.status.preparing", states: ["preparing", "almost_ready"] },
-  { key: "ready", label: "track.s_pickup_ready", states: ["ready"] },
-  { key: "collected", label: "app.track.step_picked", states: ["delivered"] },
-];
 
 const SHEET = 400; // the sheet's height over the map's bottom
 
@@ -136,9 +122,12 @@ export default function Tracking() {
   const delivered = status === "delivered";
   const cancelled = status === "cancelled";
   const finished = delivered || cancelled;
-  const steps = order?.fulfillment === "pickup" ? PICKUP_STEPS : STEPS;
-  const stepIndex = Math.max(0, steps.findIndex((st) => st.states.includes(status)));
-  const progress = delivered ? 1 : [0.12, 0.42, 0.78, 1][stepIndex] ?? 0.12;
+  // R55 (the r54 review): one step per real status, the same as the website (packages/ui trackingSteps): the current
+  // step is the order's status; "Picked up" only once the partner confirmed it.
+  const steps = trackingSteps(status, order?.fulfillment, order?.status_history as { status?: unknown; at?: unknown }[] | undefined);
+  const stepIndex = steps.findIndex((st) => st.state === "current");
+  const doneSteps = steps.filter((st) => st.state === "done").length;
+  const progress = steps.length ? Math.min(1, (doneSteps + (stepIndex >= 0 ? 0.5 : 0)) / steps.length) : 0;
   // R28: a partner who accepted is heading to the kitchen at once, named or not ("Your delivery partner"):
   // never "Finding a delivery partner" after someone took the order (rider_assigned reloads the order).
   const assigned = !!order?.driver_id || !!order?.rider || live.assigned;
@@ -167,16 +156,31 @@ export default function Tracking() {
     : isPickup && !finished ? t("track.ready_in_about")
     : headKey === "s_picked_up" && !headValues
     ? t("track.s_picked_up", { rider: t("track.your_rider") }) : t(`track.${headKey}`, headValues);
-  const stamp = (...states: string[]) => {
-    const h = (order?.status_history as { status: string; at: string }[] | undefined)?.find((x) => states.includes(x.status));
-    return h ? time(h.at, tz) : "";
-  };
-  const stamps = steps === PICKUP_STEPS
-    ? [stamp("placed"), stamp("accepted", "preparing"), stamp("ready"), stamp("delivered")]
-    : [stamp("placed"), stamp("accepted", "preparing"), stamp("picked_up"), stamp("delivered")];
   // The door PIN only once the rider has the food (R27; the API holds it back before that too).
   const pin = order?.pin && status === "picked_up" ? order.pin : null;
   const mapHeight = Math.max(360, screen - SHEET + 40);
+
+  if (cancelled && order) {
+    // R55: a cancelled order: "Cancelled", why, and what happens to the money. No progress bar, no live map.
+    return (
+      <View testID="tracking" style={[styles.screen, { backgroundColor: color.white }]}>
+        <ScrollView contentContainerStyle={{ padding: space[5], paddingTop: floatTop + 64, gap: space[4] }}>
+          <View testID="cancelled-card" style={{ gap: space[2] }}>
+            <Text testID="eta" style={[type.display, { color: color.kohl }]}>{t("track.cancelled")}</Text>
+            <Text style={[type.label, { color: color.muted }]}>{kitchen}</Text>
+            <Text testID="cancel-reason" style={[type.bodyLg, { color: color.kohl }]}>{t(cancelReasonKey(order.cancellation_reason))}</Text>
+          </View>
+          <RefundLine order={order} />
+          <Pressable testID="report-problem" accessibilityRole="button" onPress={() => router.push(`/report/${id}`)} style={styles.report}>
+            <Text style={[type.label, { color: color.peacockDeep }]}>{t("track.report")}</Text>
+          </Pressable>
+        </ScrollView>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("track.back")} onPress={back} style={[styles.float, { top: floatTop, left: 20 }]}>
+          <Icon name="back" />
+        </Pressable>
+      </View>
+    );
+  }
 
   return (
     <View testID="tracking" style={styles.screen}>
@@ -217,21 +221,28 @@ export default function Tracking() {
           <View style={{ alignItems: "flex-end", gap: 2 }}>
             {leftText ? <Text testID="distance-left" style={[type.label, { color: color.kohl }]}>{t("track.away", { left: leftText })}</Text> : null}
             {live.slow && !assigned ? <Text testID="slow-search" style={[type.small, { color: color.chili, maxWidth: 220, textAlign: "right" }]}>{t("track.s_slow_search")}</Text> : null}
-            {live.searching && !live.slow && !assigned && status !== "ready" ? <Text style={[type.small, { color: color.muted }]}>{t("track.s_finding")}</Text> : null}
+            {/* R55: no separate "Finding a delivery partner" line: the steps say "Waiting for delivery partner" */}
           </View>
         </View>
-        <View testID={steps === PICKUP_STEPS ? "pickup-steps" : "delivery-steps"}
-          accessibilityLabel={t("app.track.progress", { step: t(steps[stepIndex]?.label ?? "app.track.step_placed"), n: stepIndex + 1, total: steps.length })}>
+        <View testID={order?.fulfillment === "pickup" ? "pickup-steps" : "delivery-steps"}
+          accessibilityLabel={stepIndex >= 0 ? t("app.track.progress", { step: t(steps[stepIndex]!.label), n: stepIndex + 1, total: steps.length }) : undefined}>
           <View style={styles.track}>
             <View style={[styles.fill, { width: `${progress * 100}%` }]} />
-            <View style={[styles.knob, { left: `${progress * 100}%` }]} />
+            {delivered ? null : <View style={[styles.knob, { left: `${progress * 100}%` }]} />}
           </View>
           <View style={styles.steps}>
-            {steps.map((st, i) => (
-              <Text key={st.key} testID={`step-${st.key}`} style={[type.small, { flex: 1, color: i === stepIndex ? color.kohl : color.muted, textAlign: "center" }]}>
-                {t(st.label)}{stamps[i] ? `\n${stamps[i]}` : ""}
-              </Text>
-            ))}
+            {steps.map((st) => {
+              const current = st.state === "current";
+              const label = st.key === "on_the_way" && current && leftText ? t("track.step_on_way_left", { left: leftText }) : t(st.label);
+              return (
+                <View key={st.key} testID={`step-${st.key}`} style={styles.stepRow}
+                  accessibilityState={{ selected: current }} accessibilityLabel={`${label}${st.at ? `, ${time(st.at, tz)}` : ""}`}>
+                  <View style={[styles.dot, st.state === "done" ? styles.dotDone : current ? styles.dotNow : null]} />
+                  <Text style={[type.body, { flex: 1, color: st.state === "todo" ? color.muted : color.kohl, fontWeight: current ? "700" : "400" }]}>{label}</Text>
+                  {st.at ? <Text style={[type.small, { color: color.muted }]}>{time(st.at, tz)}</Text> : null}
+                </View>
+              );
+            })}
           </View>
         </View>
         {rider ? (
@@ -245,9 +256,10 @@ export default function Tracking() {
             {!finished ? <QuickChat orderId={id} /> : null}
           </View>
         ) : (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          // R55 (the r54 review): the pill on its own line, the restaurant's name below it in full (never "Sawtooth Sma…")
+          <View testID="status-row" style={{ alignItems: "flex-start", gap: 6 }}>
             <StatusPill status={status} label={statusLabel(t, status, order?.fulfillment)} />
-            <Txt variant="small" style={{ color: color.muted }}>{kitchen}</Txt>
+            <Txt testID="status-kitchen" variant="small" style={{ color: color.muted }}>{kitchen}</Txt>
           </View>
         )}
         {pin ? (
@@ -318,6 +330,10 @@ const styles = StyleSheet.create({
   track: { height: 8, borderRadius: radius.pill, backgroundColor: color.divider },
   fill: { height: 8, borderRadius: radius.pill, backgroundColor: color.peacock },
   knob: { position: "absolute", top: -6, width: 20, height: 20, marginLeft: -10, borderRadius: radius.pill, backgroundColor: color.kesar, borderWidth: 3, borderColor: color.white },
-  steps: { flexDirection: "row", justifyContent: "space-between", marginTop: 10 },
+  steps: { marginTop: 14, gap: 12 },
+  stepRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 24 },
+  dot: { width: 12, height: 12, borderRadius: radius.pill, backgroundColor: color.divider },
+  dotDone: { backgroundColor: color.peacock },
+  dotNow: { backgroundColor: color.kesar, borderWidth: 3, borderColor: color.white, width: 16, height: 16, marginLeft: -2, marginRight: -2 },
   avatar: { width: 52, height: 52, borderRadius: radius.pill, backgroundColor: color.peacockTint, alignItems: "center", justifyContent: "center" },
 });

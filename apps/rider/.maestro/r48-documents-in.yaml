@@ -1,6 +1,7 @@
 # R48 (launch rehearsal): a new delivery partner's document upload. Every upload from the Delivery app failed with
 # "Unsupported FormDataPart implementation" (Expo's fetch; R39 fixed only the restaurant app). Sign up, Upload licence,
-# Choose photo (the runner puts one in Pictures), Send for review: the checklist says "We're checking it".
+# Choose photo (the runner puts tools/mobile/maestro/licence.png in Pictures: a neutral demo card, R55), Send for review: the
+# checklist says "We're checking it".
 appId: com.bhojango.rider
 onFlowComplete:
   - runScript:

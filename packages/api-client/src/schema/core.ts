@@ -3530,6 +3530,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pricing/tips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tip Choices
+         * @description R55: the tip buttons for an order from this restaurant: its city's ``tip_presets`` rule (null: no buttons).
+         *     Public, so checkout shows the same tips before an address is set as after (a quote carries them too).
+         */
+        get: operations["tip_choices_api_v1_pricing_tips_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants": {
         parameters: {
             query?: never;
@@ -17796,6 +17817,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimulateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tip_choices_api_v1_pricing_tips_get: {
+        parameters: {
+            query: {
+                restaurant_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TipPresetsOut"] | null;
                 };
             };
             /** @description Validation Error */

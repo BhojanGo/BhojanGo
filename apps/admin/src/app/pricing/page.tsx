@@ -245,14 +245,6 @@ function PreviewBox({ rule }: { rule: Rule }) {
   );
 }
 
-/** R16: a tax setting nobody has checked with a chartered accountant yet (params.ca_confirmed false). */
-function CaWarning() {
-  return (
-    <span data-testid="ca-warning" title="Set ca_confirmed when a chartered accountant has checked this value"
-      className="ml-1 inline-block rounded-full bg-kesar-tint px-2 py-0.5 text-caption text-kesar-ink">Confirm with CA</span>
-  );
-}
-
 function RuleDetail({ rule, label, schema, onChanged }: { rule: Rule; label: string; schema?: ParamsSchema; onChanged: (id?: string) => void }) {
   const { data: me } = useAdminMe();
   const qc = useQueryClient();
@@ -308,7 +300,6 @@ function RuleDetail({ rule, label, schema, onChanged }: { rule: Rule; label: str
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="m-0 text-h2">{rule.name ?? rule.template.replace(/_/g, " ")}</h2>
         <Pill v={rule} all={versions} /> <span className="text-small text-muted" data-testid="rule-source">{label} · v{rule.version}</span>
-        {rule.params.ca_confirmed === false ? <CaWarning /> : null}
       </div>
       {editing === "version" ? (
         <div className="flex flex-wrap items-center gap-2 text-small">
@@ -454,7 +445,11 @@ function PricingPage() {
           Approvals {approvals.data?.length ? <span className="ml-1 rounded-full bg-kesar px-1.5 text-small text-white">{approvals.data.length}</span> : null}
         </button>
       </nav>
-      {tab === "promotion" && country ? <OfferBudgets country={country} scope={scope} units={units(scope)} /> : null}
+      {/* R55: at "All markets" (scope *, country "ALL") one budget table per country this admin sees; the page used to ask
+          for country=ALL, which the API refuses (422), so Promotions said "The offer budgets didn't load" with the API up */}
+      {tab === "promotion" && country === "ALL"
+        ? (markets ?? []).map((c) => <OfferBudgets key={c.code} country={c.code} scope={scope} units={units(c.code)} />)
+        : tab === "promotion" && country ? <OfferBudgets country={country} scope={scope} units={units(scope)} /> : null}
       <div className="grid gap-4 xl:grid-cols-[420px_1fr]">
         <section className="rounded-2xl bg-white p-2" aria-label="Rules">
           {mayAdd ? (
@@ -471,7 +466,7 @@ function PricingPage() {
             <button key={r.id} type="button" onClick={() => { setOpen(r.id); setAdding(false); }}
               className={`block w-full rounded-xl px-3 py-2.5 text-left text-small ${open === r.id ? "bg-peacock-tint" : "hover:bg-porcelain"}`}>
               <div className="flex items-center justify-between gap-2"><b>{r.name ?? r.template.replace(/_/g, " ")}</b><Pill v={r} /></div>
-              <div className="text-small" data-testid="row-source">{source(r, scope, names, kitchens, units(r.market_scope))}{r.params.ca_confirmed === false ? <> <CaWarning /></> : null}</div>
+              <div className="text-small" data-testid="row-source">{source(r, scope, names, kitchens, units(r.market_scope))}</div>
             </button>
           ))}
         </section>

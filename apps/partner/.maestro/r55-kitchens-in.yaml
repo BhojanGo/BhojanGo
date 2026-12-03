@@ -1,0 +1,11 @@
+# R55: the restaurant picker for partner.demo.hyd (16 restaurants), A–Z with search. See r55/kitchens.yaml.
+appId: com.bhojango.partner
+env:
+  PHONE: "9000000910"
+  COUNTRY: "IN"
+  FIRST: "Caf. Zafraan"
+  SEARCH: "nawabi"
+  FOUND: "Nawabi Dum Biryani House"
+  OTHER: "Gongura Ghar"
+---
+- runFlow: r55/kitchens.yaml

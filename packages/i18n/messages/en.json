@@ -596,7 +596,31 @@
     "s_collected": "Picked up. Enjoy your meal.",
     "in_dispute": "This payment is in a dispute with the bank. Your bank decides whether the money comes back to you, so we don't send a refund meanwhile.",
     "s_accepted": "{kitchen} accepted your order",
-    "s_waiting_partner": "Waiting for your delivery partner"
+    "s_waiting_partner": "Waiting for your delivery partner",
+    "steps": {
+      "placed": "Placed",
+      "accepted": "Accepted",
+      "preparing": "Preparing",
+      "waiting_partner": "Waiting for delivery partner",
+      "picked_up": "Picked up",
+      "on_the_way": "On the way",
+      "delivered": "Delivered",
+      "ready_pickup": "Ready for pickup",
+      "collected": "Picked up"
+    },
+    "cancel_until_cooking": "You can cancel until {time}, as long as the restaurant hasn't started cooking.",
+    "cancel_reason": {
+      "customer_cancelled": "You cancelled this order.",
+      "restaurant_cancelled": "The restaurant cancelled this order.",
+      "driver_not_found": "We couldn't find a delivery partner for this order.",
+      "payment_failed": "The payment didn't go through.",
+      "item_unavailable": "A dish in this order wasn't available.",
+      "restaurant_closed": "The restaurant was closed.",
+      "payment_timeout": "The payment wasn't finished in time.",
+      "restaurant_no_response": "The restaurant didn't answer in time.",
+      "other": "This order was cancelled."
+    },
+    "not_charged": "You weren't charged for this order."
   },
   "signin": {
     "title": "Sign in",
@@ -776,7 +800,11 @@
       "back_to_order": "Back to your order",
       "photo_add": "Add a photo",
       "photo_remove": "Remove photo",
-      "need": "Choose how many of which item, and what went wrong."
+      "need": "Choose how many of which item, and what went wrong.",
+      "dispute_title": "This payment is in a dispute",
+      "dispute_body": "Your bank is looking into this payment, so your bank decides whether the money comes back to you. Meanwhile we can't refund it or take a report on this order. Support can still help: tell them what happened.",
+      "chat_support": "Chat with support",
+      "chat_label": "Your message to support (at least 10 characters)"
     },
     "profile": {
       "title": "Profile & settings",
@@ -1174,6 +1202,10 @@
       "approve": "Approve {total}",
       "decline": "Decline",
       "test_note": "Test payments: nothing is charged."
+    },
+    "offline": {
+      "bar": "You're offline — showing saved info",
+      "pay": "You're offline. Pay once you're back online."
     }
   },
   "rider": {
@@ -1403,7 +1435,10 @@
       "waiting_kitchen": "Waiting for the restaurant",
       "waiting_batch": "Waiting for the restaurant · {ready} of {total} ready",
       "message": "Message {who}",
-      "message_new": "Message {who} · {count} new"
+      "message_new": "Message {who} · {count} new",
+      "trip_paid": "This trip paid {total}",
+      "trip_parts": "{fee} delivery pay + {tip} tip",
+      "trip_in_week": "It's in this week's earnings."
     },
     "payouts": {
       "title": "Payouts",
@@ -1542,7 +1577,9 @@
       "title": "Which restaurant is this tablet for?",
       "sub": "New orders for it ring here. You can change it later from Help.",
       "live": "Live",
-      "applying": "Applying"
+      "applying": "Applying",
+      "search": "Search restaurants",
+      "none": "No restaurant called “{q}”"
     },
     "join": {
       "title": "Apply with your restaurant",

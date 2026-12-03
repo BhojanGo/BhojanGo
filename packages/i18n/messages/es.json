@@ -596,7 +596,31 @@
     "s_collected": "Recogido. Buen provecho.",
     "in_dispute": "Este pago está en disputa con el banco. Tu banco decide si te devuelve el dinero, así que mientras tanto no enviamos un reembolso.",
     "s_accepted": "{kitchen} aceptó tu pedido",
-    "s_waiting_partner": "Esperando a tu repartidor"
+    "s_waiting_partner": "Esperando a tu repartidor",
+    "steps": {
+      "placed": "Realizado",
+      "accepted": "Aceptado",
+      "preparing": "En preparación",
+      "waiting_partner": "Esperando al repartidor",
+      "picked_up": "Recogido",
+      "on_the_way": "En camino",
+      "delivered": "Entregado",
+      "ready_pickup": "Listo para recoger",
+      "collected": "Recogido"
+    },
+    "cancel_until_cooking": "Puedes cancelar hasta las {time}, siempre que el restaurante no haya empezado a prepararlo.",
+    "cancel_reason": {
+      "customer_cancelled": "Cancelaste este pedido.",
+      "restaurant_cancelled": "El restaurante canceló este pedido.",
+      "driver_not_found": "No encontramos un repartidor para este pedido.",
+      "payment_failed": "El pago no se completó.",
+      "item_unavailable": "Un plato de este pedido no estaba disponible.",
+      "restaurant_closed": "El restaurante estaba cerrado.",
+      "payment_timeout": "El pago no se completó a tiempo.",
+      "restaurant_no_response": "El restaurante no respondió a tiempo.",
+      "other": "Este pedido se canceló."
+    },
+    "not_charged": "No se te cobró este pedido."
   },
   "signin": {
     "title": "Iniciar sesión",
@@ -776,7 +800,11 @@
       "back_to_order": "Volver a tu pedido",
       "photo_add": "Añadir una foto",
       "photo_remove": "Quitar la foto",
-      "need": "Elige cuántos de qué producto y qué salió mal."
+      "need": "Elige cuántos de qué producto y qué salió mal.",
+      "dispute_title": "Este pago está en disputa con el banco",
+      "dispute_body": "Tu banco está revisando este pago, así que tu banco decide si el dinero vuelve a ti. Mientras tanto no podemos reembolsarlo ni recibir un reporte de este pedido. Soporte puede ayudarte igual: cuéntale qué pasó.",
+      "chat_support": "Chatear con soporte",
+      "chat_label": "Tu mensaje para soporte (al menos 10 caracteres)"
     },
     "profile": {
       "title": "Perfil y configuración",
@@ -1174,6 +1202,10 @@
       "approve": "Aprobar {total}",
       "decline": "Rechazar",
       "test_note": "Pagos de prueba: no se cobra nada."
+    },
+    "offline": {
+      "bar": "Sin conexión: mostramos la información guardada",
+      "pay": "Sin conexión. Paga cuando vuelvas a estar en línea."
     }
   },
   "rider": {
@@ -1403,7 +1435,10 @@
       "waiting_kitchen": "Esperando al restaurante",
       "waiting_batch": "Esperando al restaurante · {ready} de {total} listos",
       "message": "Escribir a {who}",
-      "message_new": "Escribir a {who} · {count} nuevos"
+      "message_new": "Escribir a {who} · {count} nuevos",
+      "trip_paid": "Este viaje pagó {total}",
+      "trip_parts": "{fee} por la entrega + {tip} de propina",
+      "trip_in_week": "Está en las ganancias de esta semana."
     },
     "payouts": {
       "title": "Pagos",
@@ -1542,7 +1577,9 @@
       "title": "¿Para qué restaurante es esta tableta?",
       "sub": "Sus pedidos nuevos suenan aquí. Puedes cambiarla después desde Ayuda.",
       "live": "Activa",
-      "applying": "En solicitud"
+      "applying": "En solicitud",
+      "search": "Buscar restaurantes",
+      "none": "Ningún restaurante se llama “{q}”"
     },
     "join": {
       "title": "Solicita con tu restaurante",

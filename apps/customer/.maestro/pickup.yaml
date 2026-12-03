@@ -85,11 +85,17 @@ appId: com.bhojango.app
 - assertVisible:
     id: "step-placed"
 - assertVisible:
+    id: "step-accepted"
+- assertVisible:
     id: "step-preparing"
-- assertVisible:
-    id: "step-ready"
-- assertVisible:
-    id: "step-collected"
+- scrollUntilVisible:
+    element:
+      id: "step-ready_pickup"
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: "step-collected"
+    direction: DOWN
 - assertNotVisible:
     id: "step-home"
 - assertNotVisible:

@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from core_api.modules.identity.api.dependencies import AdminContext, require_permission
 from core_api.modules.payments.api.dependencies import CurrentUser, get_current_user
-from core_api.modules.pricing.schemas import QuoteOut, QuoteRequest, SimulateOut, SimulateRequest
+from core_api.modules.pricing.schemas import QuoteOut, QuoteRequest, SimulateOut, SimulateRequest, TipPresetsOut
 from core_api.modules.pricing.service.lookup import relabel
 from core_api.modules.pricing.service.quotes import QuoteError, QuoteService
 from shared.db import get_db
@@ -70,6 +70,35 @@ async def quote(data: QuoteRequest, user: Annotated[CurrentUser, Depends(get_cur
         return await QuoteService(db).quote(user.id, data)
     except QuoteError as e:
         raise _unprocessable(e)
+
+
+@router.get("/tips", response_model=TipPresetsOut | None)
+async def tip_choices(restaurant_id: uuid.UUID, db: DB) -> TipPresetsOut | None:
+    """R55: the tip buttons for an order from this restaurant: its city's ``tip_presets`` rule (null: no buttons).
+    Public, so checkout shows the same tips before an address is set as after (a quote carries them too)."""
+    from sqlalchemy import func, select
+
+    from core_api.modules.catalog.models.restaurant import Restaurant
+    from core_api.modules.markets.models import City, Country
+    from core_api.modules.pricing.service.quotes import city_chain
+    from core_api.modules.pricing.service.summary import tip_presets
+    from core_api.modules.rules.service.resolver import Context
+    from core_api.modules.rules.service.rules import RuleService
+
+    rest = await db.get(Restaurant, restaurant_id)
+    if rest is None or rest.status != "active":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Restaurant not found")
+    code = (await db.execute(select(City.code).join(Country, Country.id == City.country_id).where(
+        Country.code == rest.country, func.lower(City.name) == rest.city.lower()))).scalars().first()
+    if code is None:
+        return None
+    try:
+        city, region, country, _tz = await city_chain(db, code)
+    except QuoteError:
+        return None
+    resolved = await RuleService(db).resolve(Context(country=country.code, region=region.code, city=city.code,
+                                                     restaurant_id=str(rest.id)))
+    return tip_presets(resolved)
 
 
 @router.get("/quotes/{quote_id}")

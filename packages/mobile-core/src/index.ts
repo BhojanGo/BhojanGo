@@ -10,7 +10,7 @@ export { DENSE_FONT_SCALE, face, field, FLUID, fontAuditEnabled, MIN_READABLE, n
 export type { Script, TypeRole } from "./ui/type";
 export { FontAudit } from "./ui/font-audit";
 export { billTotal, receiptRefunds } from "@bhojango/ui/bill";
-export { customerStatusKey, nextLiveStatus, shownStatus } from "@bhojango/ui/order-status"; // R44: an order's status never goes backwards
+export { cancelNote, cancelReasonKey, customerStatusKey, nextLiveStatus, shownStatus, trackingSteps } from "@bhojango/ui/order-status"; // R44: an order's status never goes backwards
 export { reorderToBag } from "@bhojango/ui/reorder";
 // R24: what a kitchen statement below zero says (this week; still from earlier weeks), shared with admin.
 export { belowZeroLines, type BelowZeroLine } from "@bhojango/ui/statement";
@@ -61,6 +61,8 @@ export { billLineLabel, chooseLanguage, cuisineName, detectCountry, formatPhone,
 // R38: phone numbers by country (libphonenumber-js): validate, E.164, placeholders and examples
 export { isValidPhone, phoneExample, phonePlaceholder, reformatPhone, toE164, typePhone } from "@bhojango/i18n";
 export { LanguagePicker, LanguagePill, PhoneCountryButton, TestBanner, WithTestBanner } from "./ui/locale";
+export { useOffline, WithOfflineBar } from "./ui/offline-bar"; // R55: "You're offline — showing saved info"
+export { reachFetch, unreachable, useReach, watchReach } from "./reach";
 export type { Tone } from "./ui/locale";
 // R8: the screens' SafeAreaView (follows the test banner's insets; the native one padded the status bar twice).
 export { SafeAreaView, type SafeAreaEdge } from "./ui/safe-area";

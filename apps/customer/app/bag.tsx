@@ -1,6 +1,6 @@
 // CustomerCheckout.html: your bag, the tip, the fair bill (from a quote), pay.
 import {
-  api, ApiError, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, SafeAreaView, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n,
+  api, ApiError, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, SafeAreaView, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -16,10 +16,12 @@ import { useWhere } from "../lib/where";
 type Quote = CoreSchemas["QuoteOut"];
 
 // The price quote is a POST that only reads: it gives up on time like a GET (R9).
-const quoteFetch = timeoutFetch(FIRST_LOAD_TIMEOUT_MS, undefined, true);
+// R55: the quote's own fetch (a POST that only reads, so it may time out) also tells the app whether BhojanGo answers
+const quoteFetch = reachFetch(timeoutFetch(FIRST_LOAD_TIMEOUT_MS, undefined, true));
 
 export default function Bag() {
   const bag = useBag();
+  const offline = useOffline(); // R55
   const { point, market } = useWhere();
   const [quote, setQuote] = useState<Quote | null>(null);
   const [changes, setChanges] = useState<PriceChange[]>([]); // R43: prices changed since the dish was added
@@ -177,6 +179,19 @@ export default function Bag() {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
+
+  // R55 (the r54 review): no address yet means no quote; the restaurant's city tips all the same, so the choices (and
+  // the preselected one) are the same before and after an address is set, as on the website.
+  useEffect(() => {
+    if (!bag.restaurantId || presets) return;
+    let alive = true;
+    api.core.GET("/api/v1/pricing/tips", { params: { query: { restaurant_id: bag.restaurantId } } })
+      .then((r) => { if (alive && r.data?.amounts?.length) setPresets((was) => was ?? r.data!); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [bag.restaurantId, presets]);
+  // R55: "Other": an amount of the customer's own, as on the website
+  const [otherTip, setOtherTip] = useState(false);
 
   // R42: the city's suggested tip (the rule's default_index) until the customer picks one, as the website does
   const setTip = bag.setTip;
@@ -380,10 +395,15 @@ export default function Bag() {
           </Text>
           <Segmented
             label={t("checkout.tip_title")}
-            value={String(bag.tip)}
-            onChange={(v) => { setTipTouched(true); bag.setTip(Number(v)); }}
-            options={tips.map((n) => ({ value: String(n), label: n === 0 ? t("checkout.tip_none") : money(n, currency) }))}
+            value={otherTip || !tips.includes(bag.tip) ? "other" : String(bag.tip)}
+            onChange={(v) => { setTipTouched(true); if (v === "other") { setOtherTip(true); return; } setOtherTip(false); bag.setTip(Number(v)); }}
+            options={[...tips.map((n) => ({ value: String(n), label: n === 0 ? t("checkout.tip_none") : money(n, currency), testID: `tip-${n}` })),
+              { value: "other", label: t("checkout.tip_other"), testID: "tip-other" }]}
           />
+          {otherTip || !tips.includes(bag.tip) ? (
+            <Input testID="tip-amount" label={t("checkout.tip_amount")} keyboardType="decimal-pad" maxLength={6}
+              value={bag.tip ? String(bag.tip) : ""} onChangeText={(v) => bag.setTip(Math.max(0, Number(v.replace(",", ".")) || 0))} />
+          ) : null}
         </View>}
         {quote && short > 0 && quote.restaurant_minimum ? (
           // R36: under the restaurant's own minimum: the whole bill still shows; Pay waits until it's met.
@@ -426,6 +446,9 @@ export default function Bag() {
           // A city picked on "Change city" is for browsing: the order needs a real address.
           <Button testID="set-location" title={t("location.set")} size="lg" block onPress={() => router.push("/where")} />
         ) : (
+          <>
+          {/* R55: offline, Pay and Place order wait until BhojanGo answers again (the bar at the top says why) */}
+          {offline ? <Txt testID="pay-offline" variant="small" style={{ color: color.chili, textAlign: "center" }}>{t("app.offline.pay")}</Txt> : null}
           <Button
             testID={blocked ? "pay-blocked" : free ? "place-free" : mode === "unavailable" ? "pay-unavailable" : mode === "retry" ? "pay-retry" : "pay"}
             title={blocked ?? (free ? t("checkout.place_free") : mode === "unavailable" ? t("checkout.payments_unavailable")
@@ -434,16 +457,17 @@ export default function Bag() {
             size="lg"
             block
             loading={paying}
-            disabled={!!blocked || !quote || addrMissing || short > 0 || held === 0 || (!free && mode !== "stripe" && mode !== "test" && mode !== "retry")}
+            disabled={offline || !!blocked || !quote || addrMissing || short > 0 || held === 0 || (!free && mode !== "stripe" && mode !== "test" && mode !== "retry")}
             onPress={() => (free ? void placeFree() : mode === "stripe" ? void payStripe() : mode === "test" ? setSheet(true)
               : mode === "retry" ? (setProvider(null), setProviderAsk((n) => n + 1)) : undefined)}
           />
+          </>
         )}
       </View>
       <Sheet visible={sheet && mode === "test"} onClose={() => setSheet(false)} title={t("checkout.test_title")}
         footer={
           <View style={{ gap: space[2] }}>
-            <Button testID="pay-approve" title={t("checkout.test_approve", { amount: quote ? bill(quote.total, quote.currency) : "" })} size="lg" block onPress={() => pay("approve")} />
+            <Button testID="pay-approve" disabled={offline} title={t("checkout.test_approve", { amount: quote ? bill(quote.total, quote.currency) : "" })} size="lg" block onPress={() => pay("approve")} />
             <Button testID="pay-decline" title={t("checkout.test_decline")} variant="secondary" block onPress={() => pay("decline")} />
           </View>
         }>

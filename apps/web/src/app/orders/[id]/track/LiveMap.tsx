@@ -75,6 +75,7 @@ export default function LiveMap({
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
 
+  const start = useRef<Pt | null>(pickup ?? dropoff);
   // The map itself, once.
   useEffect(() => {
     if (!box.current) return;
@@ -84,8 +85,10 @@ export default function LiveMap({
       m = new maplibregl.Map({
         container: box.current,
         style: STYLE,
-        center: [0, 20],
-        zoom: 1,
+        // R55: start on the restaurant (or the address) when the order knows it, never the whole world; the fit below
+        // then frames both
+        center: start.current ? ll(start.current) : [0, 20],
+        zoom: start.current ? 13 : 1,
         attributionControl: { compact: false, customAttribution: ATTRIBUTION },
         cooperativeGestures: false,
         dragRotate: false,

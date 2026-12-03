@@ -66,6 +66,19 @@
    "test": "web/account/orders/[id]/report#in-dispute"
   },
   {
+   "id": "r55-dispute-chat",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open Report a problem on a delivered order whose payment the bank is disputing; Chat with support; send a message",
+   "expected": "It explains the dispute (the bank decides, no refund or report meanwhile) and offers Chat with support; the message reaches support as a ticket about this order",
+   "verify": "UI: report-in-dispute, chat-support, support-sent; DB: a support ticket (kind message) for the order",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/account/orders/[id]/report#r55-dispute-chat"
+  },
+  {
    "id": "na-empty",
    "kind": "empty",
    "na": "about one order; no list (an unknown order shows 'We couldn't find this order')"

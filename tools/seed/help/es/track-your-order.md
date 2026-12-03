@@ -11,15 +11,21 @@ Abre tu pedido desde [Tus pedidos](/account/orders) para ver dónde está. La p�
 
 ## Los pasos que verás
 
-1. **Esperando tu pago.** Recibimos tu pedido y estamos esperando que se confirme el pago.
-2. **El restaurante tiene tu pedido.** Está pagado y el restaurante lo tiene en su tableta.
-3. **El restaurante está cocinando.** El restaurante lo aceptó y está preparando tu comida.
-4. **Buscando un socio repartidor.** Cuando la comida está casi lista, ofrecemos el viaje a los socios repartidores cercanos.
-5. **En camino al restaurante.** Un socio repartidor aceptó y va en camino a recogerlo.
-6. **Recogido.** Tu comida está con tu socio repartidor y va en camino hacia ti.
+El paso actual siempre es donde está tu pedido de verdad.
+
+Para una entrega:
+
+1. **Realizado.** Tu pedido está pagado y el restaurante lo tiene en su tableta.
+2. **Aceptado.** El restaurante lo aceptó.
+3. **En preparación.** El restaurante está cocinando tu comida.
+4. **Esperando al repartidor.** Ofrecemos el viaje a los repartidores cercanos; cuando uno acepta, va al restaurante a recoger tu comida.
+5. **Recogido.** Tu repartidor confirmó que tiene tu comida.
+6. **En camino.** Va hacia ti: el mapa y la hora de llegada siguen a tu repartidor.
 7. **Entregado.** Disfruta tu comida.
 
-Si se cancela un pedido, la página lo indica. Consulta [¿Puedo cancelar mi pedido?](/help/a/cancel-an-order) para saber por qué puede pasar.
+Para recoger: **Realizado**, **Aceptado**, **En preparación**, **Listo para recoger** (muestra tu código en el mostrador) y **Recogido**.
+
+Si se cancela un pedido, la página dice **Cancelado**, por qué se canceló y qué pasa con tu dinero. Consulta [¿Puedo cancelar mi pedido?](/help/a/cancel-an-order) para saber por qué puede pasar.
 
 ## Tu hora de llegada
 

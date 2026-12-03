@@ -98,9 +98,14 @@ export default function Report() {
         </View>
       ) : order.payment_in_dispute ? (
         // R51: the customer's bank is deciding about this payment: no refund (and no second one) from us meanwhile
-        <View style={{ flex: 1, padding: space[5], justifyContent: "center" }}>
-          <Text testID="report-in-dispute" style={[type.bodyLg, { color: color.kohl }]}>{t("track.in_dispute")}</Text>
-        </View>
+        // R55 (the r54 review): say what a dispute means, and offer support instead of a dead end
+        <ScrollView contentContainerStyle={{ padding: space[5], gap: space[4] }} keyboardShouldPersistTaps="handled">
+          <View testID="report-in-dispute" style={[s.card, { backgroundColor: color.peacockMist }]}>
+            <Text accessibilityRole="header" style={s.h2}>{t("account.report.dispute_title")}</Text>
+            <Text style={[type.body, { color: color.peacockDeep }]}>{t("account.report.dispute_body")}</Text>
+          </View>
+          <SupportChat orderId={id} />
+        </ScrollView>
       ) : (
       <>
       <ScrollView contentContainerStyle={{ padding: space[5], gap: space[5], paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
@@ -172,3 +177,46 @@ const s = textStyles(StyleSheet.create({
   muted: ["small", { color: color.muted }],
   stepText: ["h3", { color: color.kohl }],
 });
+
+/** R55: "Chat with support" about this order (a support ticket, as the website's Help: POST /help/messages). */
+function SupportChat({ orderId }: { orderId: string }) {
+  const { t, language } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (sent) {
+    return (
+      <View testID="support-sent" accessibilityLiveRegion="polite" style={s.card}>
+        <Text style={s.h2}>{t("helpcentre.sent_title")}</Text>
+        <Text style={s.muted}>{t("helpcentre.sent_body_signed_in")}</Text>
+      </View>
+    );
+  }
+  if (!open) return <Button testID="chat-support" title={t("account.report.chat_support")} onPress={() => setOpen(true)} />;
+  const send = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      unwrap(await api.core.POST("/api/v1/help/messages", {
+        body: { topic: "payments-refunds", message: message.trim(), order_id: orderId, language },
+      }));
+      setSent(true);
+    } catch {
+      setError(t("helpcentre.send_error"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View style={s.card}>
+      <Text style={type.label}>{t("account.report.chat_label")}</Text>
+      <TextInput testID="support-message" accessibilityLabel={t("account.report.chat_label")} value={message} onChangeText={setMessage}
+        multiline maxLength={2000} autoFocus style={[field.body, s.input, { height: 120, paddingVertical: 12, textAlignVertical: "top" }]} />
+      {error ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: color.chili }]}>{error}</Text> : null}
+      <Button testID="support-send" title={busy ? t("helpcentre.form_sending") : t("helpcentre.form_send")} loading={busy}
+        disabled={message.trim().length < 10} onPress={() => void send()} />
+    </View>
+  );
+}

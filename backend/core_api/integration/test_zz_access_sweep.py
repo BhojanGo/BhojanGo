@@ -123,6 +123,7 @@ POLICY: dict[tuple[str, str], Policy] = {
     ("POST", "/api/v1/ops/alerts/webhook"): public("Alertmanager's webhook, token-checked (P23)"),
     ("GET", "/api/v1/markets/cities"): public("where we deliver: the web's city pages"),
     ("GET", "/api/v1/pricing/example"): public("the web home page's example bill, from the real engine"),
+    ("GET", "/api/v1/pricing/tips"): public("R55: the tip buttons for a restaurant's city at checkout, before an address is set"),
     ("GET", "/api/v1/restaurants/by-slug/{slug}"): public("browse: the web's restaurant pages"),
     ("POST", "/api/v1/markets/waitlist"): public("notify me: coming-soon cities and unserved addresses"),
     ("GET", "/api/v1/markets/directory"): public("where we deliver: countries, states, cities (web v2)"),

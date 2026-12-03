@@ -933,9 +933,9 @@ with sync_playwright() as p:
     pk = ctx.new_page()
     pk.goto(f"{base}/orders/{po['id']}/track", wait_until="networkidle")
     steps = pk.get_by_test_id("pickup-steps")
-    check("pickup tracking: Placed, Preparing, Ready for pickup, Picked up; no delivery steps", lambda: (
-        expect(steps.locator("li")).to_have_count(4, timeout=20000),
-        expect(steps.locator("li b")).to_have_text(["Placed", "Preparing", "Ready for pickup", "Picked up"]),
+    check("pickup tracking (R55): Placed, Accepted, Preparing, Ready for pickup, Picked up; no delivery steps", lambda: (
+        expect(steps.locator("li")).to_have_count(5, timeout=20000),
+        expect(steps.locator("li b")).to_have_text(["Placed", "Accepted", "Preparing", "Ready for pickup", "Picked up"]),
         expect(pk.get_by_test_id("delivery-steps")).to_have_count(0),
         expect(steps).not_to_contain_text("On the way")))
     # R34: a pickup order never "arrives": "Ready in about N min" until it's ready
@@ -962,7 +962,7 @@ with sync_playwright() as p:
     api("POST", f"/orders/{po['id']}/pickup", partner, {"code": code})
     pk.reload(wait_until="networkidle")
     check("pickup tracking: picked up, every step done", lambda: (
-        expect(steps.locator("li")).to_have_count(4, timeout=20000),
+        expect(steps.locator("li")).to_have_count(5, timeout=20000),
         expect(steps.locator("li[aria-current=step]")).to_have_count(0),
         expect(pk.get_by_test_id("pickup-code")).to_have_count(0)))
     shot(pk, "14c-pickup-steps-collected")
@@ -1657,7 +1657,7 @@ with sync_playwright() as p:
     basque = next(k for k in near["restaurants"] if k["slug"].startswith("basque-corner-kitchen"))
     boise_today = (_dt.now(_tz.utc) - _td(hours=7)).date()  # Boise's day (MST; an hour off can't matter: today and tomorrow)
     for d in (boise_today, boise_today + _td(days=1)):
-        api("PUT", f"/restaurants/{basque['id']}/hours/overrides/{d}", partner_boi, {"closed": True, "note": "R36 test"})
+        api("PUT", f"/restaurants/{basque['id']}/hours/overrides/{d}", partner_boi, {"closed": True, "note": None})
 
     def closed_menu() -> None:
         rp.goto(base + basque["path"], wait_until="networkidle")
@@ -1673,7 +1673,7 @@ with sync_playwright() as p:
         expect(rp.get_by_test_id(f"kitchen-card-{basque['slug']}").get_by_test_id("card-status")).to_contain_text("Closed", timeout=3000)
     check("R36 closed: the card says Closed, after the open ones", lambda: eventually(closed_card, 45))
     for d in (boise_today, boise_today + _td(days=1)):
-        api("PUT", f"/restaurants/{basque['id']}/hours/overrides/{d}", partner_boi, {"closed": False, "opens": "00:00", "closes": "00:00", "note": "E2E"})
+        api("PUT", f"/restaurants/{basque['id']}/hours/overrides/{d}", partner_boi, {"closed": False, "opens": "00:00", "closes": "00:00", "note": None})
 
     # Dish search: "curry" in Boise finds the dishes of every restaurant that has one (from their own menus)
     def curry_search() -> None:

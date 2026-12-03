@@ -19,3 +19,9 @@ env:
     id: "week-total"
     text: ${output.total_re}
 - takeScreenshot: docs/screenshots/rider/r42-earnings
+# R55 (the r54 review): a bar's amount is whole units on one line ("$53", never "$52.5 0")
+- runScript:
+    file: scripts/r55_today.js
+- assertVisible:
+    id: "bar-${output.today}"
+    text: "[^0-9]*[0-9][0-9,]*[^0-9.,]*"

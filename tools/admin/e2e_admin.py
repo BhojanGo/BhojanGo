@@ -857,10 +857,12 @@ with sync_playwright() as p:
     page.screenshot(path=f"{OUT}/08c-markets-hero-dish.png", full_page=True)
     api.patch(f"{CORE}/markets/countries/IN", headers=admin_h, data={"settings": {"hero_photo": was}})
 
-    # R16: India's tax settings are rules, flagged until a CA confirms them.
+    # R16: India's tax settings are rules. R55: the internal "Confirm with CA" to-do stays in the docs and the rule's
+    # ca_confirmed flag, never as a tag in the admin console.
     page.goto(f"{BASE}/pricing?scope=IN&tab=tax", wait_until="networkidle")
-    check("tax rules: India's GST settings say 'Confirm with CA' until confirmed", lambda: expect(
-        page.get_by_role("region", name="Rules").get_by_test_id("ca-warning").first).to_be_visible(timeout=15000))
+    check("tax rules: India's GST settings are listed, with no internal 'Confirm with CA' tag", lambda: (
+        expect(page.get_by_role("region", name="Rules").get_by_role("button", name=re.compile("GST on food")).first).to_be_visible(timeout=15000),
+        expect(page.get_by_text(re.compile("confirm with ca", re.I))).to_have_count(0)))
     page.get_by_role("region", name="Rules").get_by_role("button", name=re.compile("GST on food")).first.click()
     page.wait_for_timeout(1500)
     page.screenshot(path=f"{OUT}/07f-tax-rules-ca.png", full_page=True)

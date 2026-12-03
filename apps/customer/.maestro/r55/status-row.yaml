@@ -1,0 +1,35 @@
+# R55 (the r54 review): the status pill on its own line and the restaurant's name in full under it (it was cut off as
+# "Sawtooth Sma…" next to "Waiting for your delivery partner"). Run by tools/mobile/r55_app.py at "preparing", before
+# a partner is assigned (the partner's card then takes the row's place).
+appId: com.bhojango.app
+---
+- openLink: bhojango://order/${ORDER_ID}
+- extendedWaitUntil:
+    visible:
+      id: "tracking"
+    timeout: 60000
+# the same screen may still be scrolled from the last step: back to the top of the sheet first
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          start: "50%, 72%"
+          end: "50%, 96%"
+          duration: 300
+# the row sits in the sheet under the map: small swipes inside the sheet (a swipe on the map pans the map)
+- repeat:
+    while:
+      notVisible:
+        id: "status-kitchen"
+    times: 8
+    commands:
+      - swipe:
+          start: "50%, 92%"
+          end: "50%, 82%"
+          duration: 400
+- assertVisible:
+    id: "status-kitchen"
+    text: "${REST}"
+- assertVisible:
+    id: "status-row"
+- takeScreenshot: r55-${MARKET}-status-row

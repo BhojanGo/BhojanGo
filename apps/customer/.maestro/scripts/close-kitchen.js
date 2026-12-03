@@ -21,7 +21,7 @@ if (!rest) throw new Error("no restaurant " + SLUG);
 var local = new Date(Date.now() + Number(UTC_OFFSET_MIN) * 60000);
 for (var d = 0; d < 2; d++) {
   var day = new Date(local.getTime() + d * 86400000).toISOString().slice(0, 10);
-  var body = STATE === "closed" ? { closed: true, note: "R36 test" } : { closed: false, opens: "00:00", closes: "00:00", note: "E2E" };
+  var body = STATE === "closed" ? { closed: true, note: null } : { closed: false, opens: "00:00", closes: "00:00", note: null };
   var r = call("PUT", API + "/restaurants/" + rest.id + "/hours/overrides/" + day, token, body);
   if (r.status !== 200) throw new Error("override " + day + " -> " + r.status + " " + JSON.stringify(r.body));
 }

@@ -31,7 +31,19 @@ Also on the list:
 
 ## 2. Questions for the CA (rounds 15 and 16)
 
-Each of these is a business rule per country, editable in admin and marked "Confirm with CA" until confirmed:
+Each of these is a business rule per country, editable in admin. Until a CA confirms a value, its rule keeps
+`ca_confirmed: false` in its parameters. R55: the admin console no longer shows a "Confirm with CA" tag (it was an
+internal to-do on a staff screen); this list is where the open questions live. The rules still waiting on a CA (seed,
+`tools/seed/data.py`):
+
+| Rule | Setting today |
+|---|---|
+| GST on food and packaging (`tax`, `gst_food`) | 5%, collected by the platform; platform discounts don't lower the base |
+| GST on fees (`tax`, `gst_fees`) | 18% on the delivery, platform, service, surge, small-order and late-night fees |
+| GST on commission (`business`, `commission_tax`) | 18% |
+| TDS on restaurant payouts, section 194-O (`business`, `payout_tds`) | 0% on gross sales |
+
+The questions:
 
 1. **GST on food under section 9(5).** Does BhojanGo, as the e-commerce operator, pay the 5% GST on restaurant
    services for every kitchen (registered or not)? How should the customer's receipt show it, and does Reconciliation
