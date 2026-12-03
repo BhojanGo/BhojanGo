@@ -28,8 +28,8 @@ export function coreFetch(path: string, init: RequestInit = {}): Promise<Respons
   const method = (init.method ?? "GET").toUpperCase();
   if (method !== "GET" && method !== "HEAD") headers.set("X-Session", "web");
   // R54 (the r53 review: with the API down, Profile stayed on its loading blocks): a call that gets no answer gives up,
-  // so the page shows its error and Retry instead of waiting for ever (reads after 12 s, changes after 30 s)
-  const signal = init.signal ?? AbortSignal.timeout(method === "GET" || method === "HEAD" ? 12000 : 30000);
+  // so the page shows its error and Retry instead of waiting for ever (reads after 8 s as in the apps, changes after 30 s)
+  const signal = init.signal ?? AbortSignal.timeout(method === "GET" || method === "HEAD" ? 8000 : 30000);
   return fetch(`${urls.core}${path}`, { ...init, headers, credentials: "include", signal });
 }
 
@@ -101,8 +101,8 @@ export const api = createApi({
   realtimeUrl: urls.realtime,
   workerUrl: urls.worker,
   session: "web",
-  // R54: a read that gets no answer gives up after 12 s (the page shows its error and Retry, never endless loading)
-  fetch: (req: Request) => fetch(req.method === "GET" ? new Request(req, { signal: AbortSignal.timeout(12000) }) : req),
+  // R54: a read that gets no answer gives up after 8 s (the page shows its error and Retry, never endless loading)
+  fetch: (req: Request) => fetch(req.method === "GET" ? new Request(req, { signal: AbortSignal.timeout(8000) }) : req),
   getAccessToken: () => null,
   refreshAccessToken: async () => ((await useSession.getState().refresh()) ? "cookie" : null),
   onSignedOut: () => void useSession.getState().signOut(),
