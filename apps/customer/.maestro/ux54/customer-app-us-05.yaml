@@ -1,0 +1,12 @@
+appId: com.bhojango.app
+---
+- openLink: bhojango://order/7972b58d-3c30-4b97-94c7-e1bd4d6afeac
+- extendedWaitUntil:
+    visible:
+      id: "tracking"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 4000
+    optional: true
+- takeScreenshot: customer-app-us-23-tracking-cooking

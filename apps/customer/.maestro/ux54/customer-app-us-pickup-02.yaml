@@ -1,0 +1,12 @@
+appId: com.bhojango.app
+---
+- openLink: bhojango://order/d946293e-c353-4ae8-a65f-0867099bd94f
+- extendedWaitUntil:
+    visible:
+      id: "tracking"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 4000
+    optional: true
+- takeScreenshot: customer-app-us-pickup-04-tracking-pickup-ready

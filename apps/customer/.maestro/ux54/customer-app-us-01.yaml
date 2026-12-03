@@ -1,0 +1,99 @@
+appId: com.bhojango.app
+---
+- setLocation:
+    latitude: 43.615
+    longitude: -116.2023
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 2500
+    optional: true
+- takeScreenshot: customer-app-us-01-first-open-loading
+- extendedWaitUntil:
+    visible: "Sign in or create an account"
+    timeout: 120000
+- takeScreenshot: customer-app-us-02-sign-in-first-time
+- tapOn:
+    id: "way-phone"
+- repeat:
+    while:
+      notVisible:
+        id: 'phone-country-US'
+    times: 6
+    commands:
+      - tapOn:
+          id: "phone-country-.*"
+- tapOn:
+    id: "phone"
+- inputText: "2085550860"
+- hideKeyboard
+- takeScreenshot: customer-app-us-03-sign-in-phone-typed
+- tapOn: "Send code"
+- extendedWaitUntil:
+    visible: "Enter the 6-digit code"
+    timeout: 20000
+- takeScreenshot: customer-app-us-04-sign-in-code-default
+- inputText: "123456"
+- extendedWaitUntil:
+    notVisible: "Enter the 6-digit code"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "name-screen"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 1000
+    optional: true
+- takeScreenshot: customer-app-us-05-sign-in-name-first-time
+- tapOn:
+    id: "first-name"
+- inputText: "Marcus"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 4000
+    optional: true
+- takeScreenshot: customer-app-us-06-home-first-time
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible: "Choose an address"
+    commands:
+      - tapOn: "Choose an address"
+      - extendedWaitUntil:
+          visible:
+            id: "where-screen"
+          timeout: 20000
+      - tapOn:
+          id: "where-city-US-ID-BOI"
+- extendedWaitUntil:
+    visible:
+      id: "kitchens"
+    timeout: 40000
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 3000
+    optional: true
+- takeScreenshot: customer-app-us-07-home-restaurants-near
+- openLink: bhojango://where
+- extendedWaitUntil:
+    visible:
+      id: "where-screen"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 1000
+    optional: true
+- takeScreenshot: customer-app-us-08-choose-location-default
+- back
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 1000
+    optional: true

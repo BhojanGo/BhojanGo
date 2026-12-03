@@ -1,0 +1,74 @@
+appId: com.bhojango.app
+---
+- openLink: bhojango://account
+- extendedWaitUntil:
+    visible:
+      id: "account-screen"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 2000
+    optional: true
+- takeScreenshot: customer-app-us-36-account-default
+- openLink: bhojango://account/addresses
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 3000
+    optional: true
+- takeScreenshot: customer-app-us-37-addresses-after-first-order
+- tapOn:
+    id: "add-address"
+    optional: true
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 2000
+    optional: true
+- takeScreenshot: customer-app-us-38-address-add-form
+- openLink: bhojango://favourites
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 3000
+    optional: true
+- takeScreenshot: customer-app-us-39-favourites-empty
+- openLink: bhojango://restaurant/9ba34316-d423-5b0d-84e4-1550bd6bdc74
+- extendedWaitUntil:
+    visible:
+      id: "kitchen"
+    timeout: 30000
+- tapOn:
+    id: "kitchen-heart"
+    optional: true
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 2000
+    optional: true
+- openLink: bhojango://favourites
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 3000
+    optional: true
+- takeScreenshot: customer-app-us-40-favourites-one-saved
+- openLink: bhojango://account/language
+- extendedWaitUntil:
+    visible:
+      id: "language-section"
+    timeout: 30000
+- takeScreenshot: customer-app-us-41-language-default
+- openLink: bhojango://account/notifications
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 3000
+    optional: true
+- takeScreenshot: customer-app-us-42-notifications-default
+- openLink: bhojango://account/payments
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 3000
+    optional: true
+- takeScreenshot: customer-app-us-43-payment-methods-empty
+- openLink: bhojango://account/privacy
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 3000
+    optional: true
+- takeScreenshot: customer-app-us-44-privacy-data-default

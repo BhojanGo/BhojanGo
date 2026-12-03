@@ -282,7 +282,7 @@ async def apply_payment_event(db: AsyncSession, gateway_name: str, event: dict) 
         # Unlike a real gateway, the fake has no second try on the same payment (a retry is a new
         # attempt), so a "succeeded" after "failed" is only the gateway's own auto-complete
         # arriving after the customer's Decline: it never turns a declined payment into a paid one.
-        logger.warning("fake_payment_already_settled", intent_id=str(intent.id), status=intent.status, event=new_status,
+        logger.warning("fake_payment_already_settled", intent_id=str(intent.id), status=intent.status, outcome=new_status,
                        auto=bool(event.get("auto")))
         return {"received": True, "ignored": "already_settled"}
     if new_status == "succeeded":
@@ -404,7 +404,8 @@ async def complete_fake_payment(
     was declined). Sends the same signed webhook a real gateway would."""
     if get_settings().is_production:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
-    intent = await PaymentRepository(db).get_by_id(payment_intent_id)
+    # R54: locked, so two clicks at once can't both complete it (the second waits, then sees it settled)
+    intent = await PaymentRepository(db).get_by_id(payment_intent_id, for_update=True)
     if not intent or intent.provider != "fake" or str(intent.user_id) != current_user.user_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Fake payment not found")
     if intent.status != "pending":

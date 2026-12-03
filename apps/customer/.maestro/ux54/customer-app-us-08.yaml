@@ -1,0 +1,73 @@
+appId: com.bhojango.app
+---
+- openLink: bhojango://order/53a59a0c-ef70-4e43-91b0-e3d610c415c5
+- extendedWaitUntil:
+    visible:
+      id: "tracking"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 4000
+    optional: true
+- takeScreenshot: customer-app-us-27-tracking-delivered
+- openLink: bhojango://account/receipt/53a59a0c-ef70-4e43-91b0-e3d610c415c5
+- extendedWaitUntil:
+    visible:
+      id: "receipt"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 2000
+    optional: true
+- takeScreenshot: customer-app-us-28-receipt-delivered
+- scrollUntilVisible:
+    element:
+      id: "star-5"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: customer-app-us-29-rating-not-rated
+- tapOn:
+    id: "star-5"
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 1000
+    optional: true
+- takeScreenshot: customer-app-us-30-rating-5-stars
+- tapOn:
+    id: "send-rating"
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 3000
+    optional: true
+- takeScreenshot: customer-app-us-31-rating-sent
+- openLink: bhojango://orders
+- extendedWaitUntil:
+    visible:
+      id: "orders-list"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 2000
+    optional: true
+- takeScreenshot: customer-app-us-32-orders-one-delivered
+- openLink: bhojango://report/53a59a0c-ef70-4e43-91b0-e3d610c415c5
+- extendedWaitUntil:
+    visible:
+      id: "send-report"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 2000
+    optional: true
+- takeScreenshot: customer-app-us-33-report-problem-form
+- tapOn: "One more Bacon Cheeseburger"
+- tapOn:
+    id: "reason-missing_item"
+- takeScreenshot: customer-app-us-34-report-problem-filled
+- tapOn:
+    id: "send-report"
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 4000
+    optional: true
+- takeScreenshot: customer-app-us-35-report-problem-sent

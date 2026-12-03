@@ -1,0 +1,81 @@
+appId: com.bhojango.app
+---
+- openLink: bhojango://restaurant/e0b273b0-afa7-5f0f-9a0b-de21a2e1cb52
+- extendedWaitUntil:
+    visible:
+      id: "kitchen"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 2000
+    optional: true
+- takeScreenshot: customer-app-us-pickup-01-restaurant-offers-pickup
+- scrollUntilVisible:
+    element:
+      text: "Teriyaki Chicken Bowl"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Teriyaki Chicken Bowl"
+- extendedWaitUntil:
+    visible:
+      id: "add-to-bag"
+    timeout: 20000
+- tapOn:
+    id: "add-to-bag"
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 2000
+    optional: true
+- tapOn: "Teriyaki Chicken Bowl"
+- extendedWaitUntil:
+    visible:
+      id: "add-to-bag"
+    timeout: 20000
+- tapOn:
+    id: "add-to-bag"
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 2000
+    optional: true
+- tapOn:
+    id: "view-bag"
+- extendedWaitUntil:
+    visible:
+      id: "bag"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 2000
+    optional: true
+- tapOn: "Pickup"
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 3000
+    optional: true
+- takeScreenshot: customer-app-us-pickup-02-cart-pickup
+- scrollUntilVisible:
+    element:
+      id: "pay"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "pay"
+- extendedWaitUntil:
+    visible:
+      id: "pay-approve"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 1500
+    optional: true
+- tapOn:
+    id: "pay-approve"
+- extendedWaitUntil:
+    visible:
+      id: "tracking"
+    timeout: 40000
+- extendedWaitUntil:
+    visible: "zz_never_zz"
+    timeout: 3000
+    optional: true
+- takeScreenshot: customer-app-us-pickup-03-tracking-pickup-placed

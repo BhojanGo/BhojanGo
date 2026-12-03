@@ -199,9 +199,11 @@ export default function Bag() {
   }
 
   // R54: when it arrives, before Pay (the website's checkout says it; the app's cart didn't)
+  // on the city's clock (where it's cooked and delivered), never the phone's
+  const zone = rest?.tz ?? (market as { timezone?: string | null } | null)?.timezone ?? undefined;
   const arrive = !pickup && rest?.min != null && rest.max != null
-    ? t("checkout.arrives", { from: time(now + rest.min * 60000, rest.tz ? { timeZone: rest.tz } : undefined),
-      to: time(now + rest.max * 60000, rest.tz ? { timeZone: rest.tz } : undefined) })
+    ? t("checkout.arrives", { from: time(now + rest.min * 60000, zone ? { timeZone: zone } : undefined),
+      to: time(now + rest.max * 60000, zone ? { timeZone: zone } : undefined) })
     : null;
   // Tip choices are the city's (its tip_presets rule), as on the website.
   const tips = [0, ...new Set((presets?.amounts ?? []).map(Number).filter((n) => Number.isFinite(n) && n > 0))];

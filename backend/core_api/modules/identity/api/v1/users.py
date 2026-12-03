@@ -40,10 +40,12 @@ async def skip_name(
     Their name can still be added in Profile."""
     from datetime import UTC, datetime
 
-    if current_user.name_prompt_skipped_at is None:
-        current_user.name_prompt_skipped_at = datetime.now(UTC)
-        await db.flush()
-    return UserResponse.model_validate(current_user)
+    if current_user.name_prompt_skipped_at is not None:
+        return UserResponse.model_validate(current_user)
+    updated = await UserRepository(db).update(current_user.id, name_prompt_skipped_at=datetime.now(UTC))
+    if not updated:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    return UserResponse.model_validate(updated)
 
 
 @router.patch("/me", response_model=UserResponse)
