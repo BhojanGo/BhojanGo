@@ -238,7 +238,7 @@ def _(t: T) -> str:
     t.shot("dispute")
     p.get_by_test_id("chat-support").click()
     note = f"R55 check: my bank is looking at order {oid[:8]}; the food never came."
-    p.get_by_role("textbox").fill(note)
+    p.get_by_role("textbox", name=re.compile("Your message to support")).fill(note)
     p.get_by_test_id("support-send").click()
     p.get_by_test_id("support-sent").wait_for(timeout=20000)
     t.shot("sent")

@@ -801,7 +801,7 @@
       "photo_add": "Add a photo",
       "photo_remove": "Remove photo",
       "need": "Choose how many of which item, and what went wrong.",
-      "dispute_title": "This payment is in a dispute",
+      "dispute_title": "This payment is in a dispute with the bank",
       "dispute_body": "Your bank is looking into this payment, so your bank decides whether the money comes back to you. Meanwhile we can't refund it or take a report on this order. Support can still help: tell them what happened.",
       "chat_support": "Chat with support",
       "chat_label": "Your message to support (at least 10 characters)"
