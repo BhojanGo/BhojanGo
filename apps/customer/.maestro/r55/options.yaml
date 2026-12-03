@@ -17,6 +17,17 @@ appId: com.bhojango.app
       id: "add-to-bag"
     timeout: 20000
 - tapOn: "${OPTION}.*"
+# a second required choice where the dish has one (India: the spice level)
+- runFlow:
+    when:
+      true: ${OPTION2 != ''}
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: "${OPTION2}"
+          direction: DOWN
+          timeout: 10000
+      - tapOn: "${OPTION2}"
 - tapOn:
     id: "add-to-bag"
 # the cart holds another restaurant's dishes from the tips flow: start a new one

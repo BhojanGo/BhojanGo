@@ -32,7 +32,8 @@ from r52_dispute import sql  # noqa: E402  (docker exec psql on the test databas
 DEVICE = os.environ.get("DEVICE", "emulator-5554")
 FLOWS = ROOT / "apps/customer/.maestro/r55"
 CORE = os.environ.get("CORE_CONTAINER", "r48-core-api-1")
-OPTIONS = {"us": ("Sawtooth Smash Burgers", "Bacon Cheeseburger", "Double"), "in": ("Spice Route Kitchen", "Chicken Dum Biryani", "Regular")}
+OPTIONS = {"us": ("Sawtooth Smash Burgers", "Bacon Cheeseburger", "Double", ""),
+           "in": ("Spice Route Kitchen", "Chicken Dum Biryani", "Regular", "Mild")}
 TIPS = {"us": ("2", "3", "5", "3"), "in": ("10", "20", "30", "20")}
 results: list[str] = []
 
@@ -150,9 +151,9 @@ def tips(market: str, out: str) -> None:
 
 
 def options(market: str, out: str) -> None:
-    name, dish, option = OPTIONS[market]
+    name, dish, option, option2 = OPTIONS[market]
     rid = next(r["id"] for r in api("GET", "/restaurants?limit=100")["items"] if r["name"] == name)
-    maestro("options", market, out, REST_ID=rid, DISH=dish, OPTION=option, LOWER=option.lower())
+    maestro("options", market, out, REST_ID=rid, DISH=dish, OPTION=option, OPTION2=option2, LOWER=option.lower())
     results.append(f"options {market}: '{dish} · {option}' in the cart, never '· {option.lower()}'")
 
 
