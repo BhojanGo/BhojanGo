@@ -36,6 +36,8 @@ if [ "${1:-all}" != "up" ]; then
   $COMPOSE start core-api >/dev/null
   $COMPOSE up -d --wait --no-recreate core-api >/dev/null 2>&1  # the same container: never re-pointed at another database
 fi
+# R55: the usual hours back first (KEEP_HOURS=1: another run, Maestro, still needs them open), then the leftovers
+# check, which lists any hours override a run left behind
+[ "${KEEP_HOURS:-0}" = 1 ] || python "$ROOT/tools/mobile/hours.py" close >/dev/null 2>&1
 [ "${LEFTOVERS:-1}" = 1 ] && [ "${1:-all}" = all ] && { run up leftovers.py check || status=1; }
-[ "${KEEP_HOURS:-0}" = 1 ] || python "$ROOT/tools/mobile/hours.py" close >/dev/null 2>&1  # KEEP_HOURS=1: another run (Maestro) still needs them open
 exit $status
