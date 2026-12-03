@@ -31,3 +31,15 @@ appId: com.bhojango.partner
 - assertVisible: "${FOUND}"
 - assertNotVisible: "${OTHER}"
 - takeScreenshot: r55-kitchens-${COUNTRY}-search
+# R55 item 13: the chosen restaurant's Menu & store: store hours carry no test label ("E2E", "R36 test")
+- tapOn: "${FOUND}"
+- extendedWaitUntil:
+    visible: "Menu"
+    timeout: 60000
+- tapOn: "Menu"
+- extendedWaitUntil:
+    visible: "Store hours"
+    timeout: 30000
+- assertNotVisible: ".*E2E.*"
+- assertNotVisible: ".*R36 test.*"
+- takeScreenshot: r55-tablet-store-hours-${COUNTRY}
