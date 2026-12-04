@@ -24,8 +24,8 @@ appId: com.bhojango.app
     times: 8
     commands:
       - swipe:
-          start: "50%, 92%"
-          end: "50%, 82%"
+          start: "50%, 84%"
+          end: "50%, 64%"
           duration: 400
 - assertVisible:
     id: "status-kitchen"

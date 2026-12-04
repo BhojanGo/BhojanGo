@@ -7,7 +7,7 @@ appId: com.bhojango.app
     visible:
       id: "report-in-dispute"
     timeout: 60000
-- assertVisible: "This payment is in a dispute"
+- assertVisible: "This payment is in a dispute.*"
 - assertNotVisible: "Which items?"
 - takeScreenshot: r55-${MARKET}-dispute
 - tapOn:

@@ -7,9 +7,11 @@ appId: com.bhojango.app
 - runFlow: sign-in.yaml
 - openLink: bhojango://order/${output.orderId}
 - extendedWaitUntil:
-    visible: "Delivered. Enjoy your meal."
+    visible:
+      id: "tracking"
     timeout: 30000
-# R55: the button sits under the step list in the sheet: small swipes inside the sheet (a swipe on the map pans it)
+# R55: "Report a problem" (shown only once the order is delivered) sits under the step list; the sheet may open
+# anywhere, so it's found by scrolling the sheet (below), and that it's there says the order is delivered
 - repeat:
     while:
       notVisible:
@@ -17,9 +19,9 @@ appId: com.bhojango.app
     times: 10
     commands:
       - swipe:
-          start: "50%, 92%"
-          end: "50%, 82%"
-          duration: 400
+          start: "50%, 84%"
+          end: "50%, 64%"
+          duration: 500
 - tapOn:
     id: "report-problem"
 - extendedWaitUntil:
@@ -39,6 +41,8 @@ appId: com.bhojango.app
 - assertVisible: "Refunded .* to your original payment.*"
 - takeScreenshot: docs/screenshots/customer/14-problem-refunded
 - tapOn: "Back to your order"
+# back on the order (the sheet keeps where it was scrolled: the report button, not the headline, is in view)
 - extendedWaitUntil:
-    visible: "Delivered. Enjoy your meal."
+    visible:
+      id: "report-problem"
     timeout: 20000

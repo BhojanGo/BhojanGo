@@ -86,9 +86,9 @@ appId: com.bhojango.app
     times: 8
     commands:
       - swipe:
-          start: "50%, 92%"
-          end: "50%, 82%"
-          duration: 400
+          start: "50%, 84%"
+          end: "50%, 64%"
+          duration: 500
 - assertVisible:
     id: "step-placed"
 - repeat:
@@ -98,9 +98,9 @@ appId: com.bhojango.app
     times: 8
     commands:
       - swipe:
-          start: "50%, 92%"
-          end: "50%, 82%"
-          duration: 400
+          start: "50%, 84%"
+          end: "50%, 64%"
+          duration: 500
 - assertVisible:
     id: "step-accepted"
 - repeat:
@@ -110,9 +110,9 @@ appId: com.bhojango.app
     times: 8
     commands:
       - swipe:
-          start: "50%, 92%"
-          end: "50%, 82%"
-          duration: 400
+          start: "50%, 84%"
+          end: "50%, 64%"
+          duration: 500
 - assertVisible:
     id: "step-preparing"
 - repeat:
@@ -122,9 +122,9 @@ appId: com.bhojango.app
     times: 8
     commands:
       - swipe:
-          start: "50%, 92%"
-          end: "50%, 82%"
-          duration: 400
+          start: "50%, 84%"
+          end: "50%, 64%"
+          duration: 500
 - assertVisible:
     id: "step-ready_pickup"
 - repeat:
@@ -134,9 +134,9 @@ appId: com.bhojango.app
     times: 8
     commands:
       - swipe:
-          start: "50%, 92%"
-          end: "50%, 82%"
-          duration: 400
+          start: "50%, 84%"
+          end: "50%, 64%"
+          duration: 500
 - assertVisible:
     id: "step-collected"
 - assertNotVisible:
@@ -180,12 +180,23 @@ appId: com.bhojango.app
     notVisible:
       id: "pickup-code"
     timeout: 30000
-- assertVisible:
-    id: "step-collected"
 - assertVisible: "Picked up.*"
 - assertVisible:
     id: "eta"
     text: "Picked up"
+# R55: the steps sit under the pickup card: scroll the sheet to the last one
+- repeat:
+    while:
+      notVisible:
+        id: "step-collected"
+    times: 8
+    commands:
+      - swipe:
+          start: "50%, 84%"
+          end: "50%, 64%"
+          duration: 500
+- assertVisible:
+    id: "step-collected"
 - assertNotVisible:
     id: "step-home"
 - takeScreenshot: docs/screenshots/customer/23-pickup-steps-collected

@@ -15,6 +15,15 @@ appId: com.bhojango.app
     visible:
       id: "tracking"
     timeout: 60000
+# the steps sit in the sheet under the map: small swipes inside the sheet (a swipe on the map pans the map)
+# the same screen may still be scrolled from the last step: back to the top of the sheet first
+- repeat:
+    times: 5
+    commands:
+      - swipe:
+          start: "50%, 72%"
+          end: "50%, 96%"
+          duration: 300
 - extendedWaitUntil:
     visible:
       id: "track-progress"
@@ -28,15 +37,6 @@ appId: com.bhojango.app
             id: "eta"
             text: "Delivered"
           timeout: 40000
-# the steps sit in the sheet under the map: small swipes inside the sheet (a swipe on the map pans the map)
-# the same screen may still be scrolled from the last step: back to the top of the sheet first
-- repeat:
-    times: 3
-    commands:
-      - swipe:
-          start: "50%, 72%"
-          end: "50%, 96%"
-          duration: 300
 - repeat:
     while:
       notVisible:
@@ -44,8 +44,8 @@ appId: com.bhojango.app
     times: 8
     commands:
       - swipe:
-          start: "50%, 92%"
-          end: "50%, 82%"
+          start: "50%, 84%"
+          end: "50%, 64%"
           duration: 400
 - runFlow:
     when:
