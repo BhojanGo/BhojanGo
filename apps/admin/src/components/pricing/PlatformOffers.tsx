@@ -110,6 +110,7 @@ export function OfferBudgets({ country, scope, units }: { country: string; scope
   const { data: me } = useAdminMe();
   const qc = useQueryClient();
   const q = useQuery({
+    enabled: /^[A-Z]{2}$/.test(country), // a country code only (R55: never "ALL")
     queryKey: ["offer-budgets", country],
     queryFn: async () => (await adminApi.get<Budgets>("/user/rules/offers/budgets", { params: { country } })).data,
   });
@@ -125,7 +126,7 @@ export function OfferBudgets({ country, scope, units }: { country: string; scope
   return (
     <section aria-label="BhojanGo offer budgets" className="space-y-3 rounded-2xl bg-white p-6">
       <div>
-        <h2 className="m-0 text-h3">BhojanGo offer budgets · {monthName(q.data.month)}</h2>
+        <h2 className="m-0 text-h3">BhojanGo offer budgets · {q.data.country} · {monthName(q.data.month)}</h2>
         <p className="mt-1 text-small text-muted">
           Offers BhojanGo pays for run only while their place&apos;s monthly budget can pay for them; they stop by themselves when
           it&apos;s spent. Operations get an alert at 80% and at 100%. A city without its own budget shares its state&apos;s, then its

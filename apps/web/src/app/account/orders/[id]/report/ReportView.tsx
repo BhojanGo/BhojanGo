@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { api, coreFetch, useSession } from "@/lib/client";
-import { useFormat, useT } from "@/lib/i18n";
+import { useFormat, useLanguage, useT } from "@/lib/i18n";
 
 type Order = CoreSchemas["OrderResponse"];
 type Outcome = CoreSchemas["ProblemOut"];
@@ -96,7 +96,12 @@ export function ReportView({ id }: { id: string }) {
       <section aria-labelledby="report-title" className="max-w-[640px] space-y-4">
         <Link href={back} className="text-label">← {t("account.report.back")}</Link>
         <h1 id="report-title" className="mt-2 text-h1">{t("account.report.title")}</h1>
-        <p role="status" data-testid="report-in-dispute" className="text-body-lg">{t("track.in_dispute")}</p>
+        {/* R55 (the r54 review): say what a dispute means, and offer support instead of a dead end */}
+        <div role="status" data-testid="report-in-dispute" className="space-y-2 rounded-[18px] bg-[#EFF6F6] p-5">
+          <h2 className="m-0 text-h3">{t("account.report.dispute_title")}</h2>
+          <p className="m-0 text-body text-[#083F46]">{t("account.report.dispute_body")}</p>
+        </div>
+        <SupportChat orderId={id} />
       </section>
     );
   }
@@ -179,6 +184,62 @@ export function ReportView({ id }: { id: string }) {
         </button>
         {(!chosen || !reason) && loaded?.order && <p id="report-need" className="mt-2 text-small text-muted">{t("account.report.need")}</p>}
       </div>
+    </form>
+  );
+}
+
+/** R55: "Chat with support" about this order (a support ticket, as Help's message form: POST /help/messages). */
+function SupportChat({ orderId }: { orderId: string }) {
+  const t = useT();
+  const { language } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (sent) {
+    return (
+      <div role="status" data-testid="support-sent" className="rounded-[18px] border border-[#E2E7E8] p-5">
+        <b className="block text-label">{t("helpcentre.sent_title")}</b>
+        <p className="m-0 mt-1 text-body text-muted">{t("helpcentre.sent_body_signed_in")}</p>
+      </div>
+    );
+  }
+  if (!open) {
+    return (
+      <button type="button" data-testid="chat-support" onClick={() => setOpen(true)}
+        className="inline-flex h-12 items-center rounded-pill bg-peacock px-6 text-label font-bold text-white hover:bg-peacock-deep">
+        {t("account.report.chat_support")}
+      </button>
+    );
+  }
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      unwrap(await api.core.POST("/api/v1/help/messages", {
+        body: { topic: "payments-refunds", message: message.trim(), order_id: orderId, language },
+      }));
+      setSent(true);
+    } catch {
+      setError(t("helpcentre.send_error"));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={(e) => void send(e)} className="space-y-3" data-testid="support-form">
+      <label className="block text-label">
+        {t("account.report.chat_label")}
+        <textarea value={message} onChange={(e) => setMessage(e.target.value)} required minLength={10} maxLength={2000} rows={4} autoFocus
+          className="mt-2 block w-full rounded-[14px] border-[1.5px] border-[#C9D3D4] p-3 text-body outline-none focus:border-[#0B5D66]" />
+      </label>
+      {error && <p role="alert" className="m-0 text-small text-[#B3261E]">{error}</p>}
+      <button type="submit" disabled={busy || message.trim().length < 10} data-testid="support-send"
+        className="inline-flex h-12 items-center rounded-pill bg-peacock px-6 text-label font-bold text-white disabled:opacity-50">
+        {busy ? t("helpcentre.form_sending") : t("helpcentre.form_send")}
+      </button>
     </form>
   );
 }

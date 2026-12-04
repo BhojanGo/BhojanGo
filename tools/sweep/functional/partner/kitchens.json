@@ -16,6 +16,19 @@
    "maestro": "orders"
   },
   {
+   "id": "a-z-search",
+   "kind": "filter",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Sign in as a partner with 16 restaurants; read the list; search part of a name",
+   "expected": "A–Z (the API's list sorted, top to bottom); the search leaves the match and hides the rest",
+   "verify": "UI; API GET /restaurants/mine sorted (scripts/r55_kitchens.js)",
+   "run": "maestro: apps/partner/.maestro/r55-kitchens-{user}.yaml",
+   "maestro": "r55-kitchens-{user}"
+  },
+  {
    "id": "na-permission",
    "kind": "permission",
    "na": "only the owner's restaurants are listed (API /restaurants/mine)"

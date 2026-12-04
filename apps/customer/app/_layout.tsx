@@ -1,5 +1,5 @@
 import {
-  color, FontAudit, fontAuditEnabled, I18nProvider, UnreachableScreen, useBrandFonts, useKnownCountry, usePushRegistration, useSession, WithTestBanner,
+  color, FontAudit, fontAuditEnabled, I18nProvider, UnreachableScreen, useBrandFonts, useKnownCountry, usePushRegistration, useSession, WithOfflineBar, WithTestBanner,
 } from "@bhojango/mobile-core";
 import Constants from "expo-constants";
 import * as Sentry from "@sentry/react-native";
@@ -51,6 +51,8 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       {fontAuditEnabled ? <FontAudit usePathname={usePathname} /> : null}
       <WithTestBanner>
+        {/* R55: "You're offline — showing saved info" while BhojanGo can't be reached */}
+        <WithOfflineBar>
         {/* Signed in, but the API didn't answer at start: say so, Retry (the person stays signed in). */}
         {status === "unreachable" ? null : <PauseBanner />}
         {status === "unreachable" ? <UnreachableScreen error={failure} onRetry={initialize} /> : (
@@ -61,6 +63,7 @@ export default function RootLayout() {
             <Stack.Screen name="bag" options={{ presentation: "card" }} />
           </Stack>
         )}
+        </WithOfflineBar>
       </WithTestBanner>
     </I18nProvider>
   );

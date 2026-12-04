@@ -95,6 +95,18 @@ env:
 - extendedWaitUntil:
     visible: "Delivered"
     timeout: 20000
+# R55 (the r54 review): "Delivered" says what the trip paid (delivery pay + tip), the API's own line for it
+- extendedWaitUntil:
+    visible:
+      id: "trip-paid"
+    timeout: 30000
+- runScript:
+    file: scripts/r55_trip.js
+    env:
+      RIDER: "rider1.hyd@example.com"
+- assertVisible: ${output.trip_re}
+- assertVisible: ${output.parts_re}
+- takeScreenshot: docs/screenshots/rider/r55-delivered-pay
 - tapOn: "Back to driving"
 - extendedWaitUntil:
     visible: "Looking for deliveries"

@@ -129,7 +129,7 @@ export default function Item() {
             disabled={!complete || !!blocked}
             onPress={async () => {
               if (!(await okToReplaceBag(menu.restaurant.id, t))) return; // R28: asks before clearing another kitchen's bag
-              const summary = chosen.map((p) => p.option.split(" · ")[0]?.toLowerCase()).join(", ");
+              const summary = chosen.map((p) => p.option.split(" · ")[0]).join(", "); // R55: the option's own case ("Double"), as on the website
               add({ id: menu.restaurant.id, name: menu.restaurant.name },
                 { menuItemId: item.id, name: item.name, unitPrice: unit, quantity: qty, picks: chosen, summary });
               router.back();

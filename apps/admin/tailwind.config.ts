@@ -2,7 +2,7 @@ import type { Config } from "tailwindcss";
 import preset from "@bhojango/ui/tailwind-preset";
 
 const config: Config = {
-  presets: [preset],
+  presets: [(preset as typeof preset & { admin: typeof preset }).admin], // R55: no admin text under 14 px
   content: ["./src/**/*.{ts,tsx}", "../../packages/ui/src/**/*.{ts,tsx}"],
   theme: {
     extend: {

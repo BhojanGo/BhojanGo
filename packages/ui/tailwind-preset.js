@@ -37,16 +37,30 @@ function fluidSize(min, max) {
  * pill) still wins; colours stay separate (text-kohl, text-muted ...).
  * These are the only font sizes allowed: eslint rule bhojango/no-raw-font-size.
  */
-function typeScalePlugin({ addBase, addComponents }) {
+/**
+ * R55 (the r54 review): floors over the fluid scale.
+ *   WEB_DESKTOP  the website from 1024 px: prices, bill lines and descriptions (text-small) at least 14 px (13.85 px at
+ *                1280 before); body text is 15.6 px and up there already.
+ *   ADMIN        the admin console: no text under 14 px at any width (small and the uppercase caption included).
+ */
+const WEB_DESKTOP = { minWidth: 1024, px: { small: 14 } };
+const ADMIN_FLOOR = 14;
+
+function typeScale_({ floor = 0, desktop = null } = {}) {
+  return function typeScalePlugin({ addBase, addComponents }) {
   const rules = {};
   for (const [role, t] of Object.entries(typeScale)) {
+    const min = Math.max(t.min, floor);
+    const max = Math.max(t.max, floor);
     const rule = {
-      fontSize: fluidSize(t.min, t.max),
+      fontSize: fluidSize(min, max),
       lineHeight: String(t.lineHeight),
       fontWeight: t.weight,
       letterSpacing: t.trackingEm ? `${t.trackingEm}em` : t.tracking ? `${t.tracking}px` : "normal",
     };
     if (t.uppercase) rule.textTransform = "uppercase";
+    const atLeast = desktop?.px[role];
+    if (atLeast && atLeast > min) rule[`@media (min-width: ${desktop.minWidth}px)`] = { fontSize: `max(${rem(atLeast)}, ${fluidSize(min, max)})` };
     rules[`.text-${role}`] = rule;
   }
   addComponents(rules);
@@ -62,7 +76,9 @@ function typeScalePlugin({ addBase, addComponents }) {
       sizeAdjust: "107.12%",
     },
   });
+  };
 }
+const typeScalePlugin = typeScale_({ desktop: WEB_DESKTOP });
 
 /**
  * Page layout helpers (web and admin):
@@ -124,3 +140,7 @@ module.exports = {
 };
 
 module.exports.fluidSize = fluidSize;
+module.exports.WEB_DESKTOP = WEB_DESKTOP;
+module.exports.ADMIN_FLOOR = ADMIN_FLOOR;
+/** R55: the admin console's preset: the same, with no text under 14 px. */
+module.exports.admin = { ...module.exports, plugins: [typeScale_({ floor: ADMIN_FLOOR }), layoutPlugin] };

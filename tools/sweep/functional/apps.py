@@ -163,6 +163,10 @@ screen(P, "sign-in", ("email", "form", "Email + wrong then right password", "Sig
        (*DOWN, "offline-sign-in"), nas=(("empty", "a form"),))
 screen(P, "code", ("code", "form", "Enter the code", "Signed in", "UI", "r41-sweep"), nas=(PUBLIC, ("empty", "a form"), ("error", "wrong code: refused (sign-in)")))
 screen(P, "kitchens", ("pick", "button", "Pick the tablet's restaurant", "Its orders", "UI", "orders"),
+       # R55 (the r54 review): a partner with many restaurants (16) finds theirs: A–Z, with search
+       ("a-z-search", "filter", "Sign in as a partner with 16 restaurants; read the list; search part of a name",
+        "A–Z (the API's list sorted, top to bottom); the search leaves the match and hides the rest",
+        "UI; API GET /restaurants/mine sorted (scripts/r55_kitchens.js)", "r55-kitchens-{user}"),
        nas=(("permission", "only the owner's restaurants are listed (API /restaurants/mine)"), ("empty", "an owner has at least one restaurant"),
             ("error", "API down: r42-api-down")))
 screen(P, "(kitchen)/orders", ("accept-ready-busy-pause", "button", "Accept with ready-in, Mark ready, Busy +10, Pause 15 min, Resume",

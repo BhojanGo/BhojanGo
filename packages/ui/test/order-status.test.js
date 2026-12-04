@@ -4,7 +4,7 @@ import test from "node:test";
 
 import { readFileSync } from "node:fs";
 
-import { customerStatusKey, nextLiveStatus, shownStatus } from "../order-status.js";
+import { cancelNote, cancelReasonKey, customerStatusKey, nextLiveStatus, shownStatus, trackingSteps } from "../order-status.js";
 
 test("a late socket status for an earlier step doesn't win over the order's", () => {
   assert.equal(shownStatus("ready", "preparing"), "ready");
@@ -51,4 +51,46 @@ test("R54: a delivery order never shows a restaurant-side status; pickups say re
       }
     }
   }
+});
+
+// R55: the tracking steps follow the real status, US and India alike (no market logic in them).
+const states = (s, f) => trackingSteps(s, f, []).map((x) => `${x.key}:${x.state[0]}`).join(" ");
+
+test("delivery steps: the current step is the real status; picked up only once the partner confirms", () => {
+  const keys = trackingSteps("placed", "delivery", []).map((s) => s.key);
+  assert.deepEqual(keys, ["placed", "accepted", "preparing", "waiting_partner", "picked_up", "on_the_way", "delivered"]);
+  assert.equal(states("pending_payment"), "placed:c accepted:t preparing:t waiting_partner:t picked_up:t on_the_way:t delivered:t");
+  assert.equal(states("placed"), "placed:c accepted:t preparing:t waiting_partner:t picked_up:t on_the_way:t delivered:t");
+  assert.equal(states("accepted"), "placed:d accepted:c preparing:t waiting_partner:t picked_up:t on_the_way:t delivered:t");
+  assert.equal(states("preparing"), "placed:d accepted:d preparing:c waiting_partner:t picked_up:t on_the_way:t delivered:t");
+  assert.equal(states("almost_ready"), states("preparing"));
+  // ready: waiting for the partner; "Picked up" is still to come
+  assert.equal(states("ready"), "placed:d accepted:d preparing:d waiting_partner:c picked_up:t on_the_way:t delivered:t");
+  assert.equal(states("picked_up"), "placed:d accepted:d preparing:d waiting_partner:d picked_up:d on_the_way:c delivered:t");
+  assert.equal(states("delivered"), "placed:d accepted:d preparing:d waiting_partner:d picked_up:d on_the_way:d delivered:d");
+});
+
+test("pickup steps: Placed, Accepted, Preparing, Ready for pickup, Picked up", () => {
+  assert.equal(states("placed", "pickup"), "placed:c accepted:t preparing:t ready_pickup:t collected:t");
+  assert.equal(states("accepted", "pickup"), "placed:d accepted:c preparing:t ready_pickup:t collected:t");
+  assert.equal(states("preparing", "pickup"), "placed:d accepted:d preparing:c ready_pickup:t collected:t");
+  assert.equal(states("ready", "pickup"), "placed:d accepted:d preparing:d ready_pickup:c collected:t");
+  assert.equal(states("delivered", "pickup"), "placed:d accepted:d preparing:d ready_pickup:d collected:d");
+  assert.equal(trackingSteps("ready", "pickup", [])[3].label, "track.steps.ready_pickup");
+});
+
+test("a cancelled order has no steps; times come from the status history, never for a step still to come", () => {
+  assert.deepEqual(trackingSteps("cancelled", "delivery", []), []);
+  const h = [{ status: "placed", at: "t1" }, { status: "accepted", at: "t2" }, { status: "ready", at: "t3" }];
+  const s = trackingSteps("ready", "delivery", h);
+  assert.deepEqual(s.map((x) => x.at), ["t1", "t2", null, "t3", null, null, null]);
+});
+
+test("cancel note and reason: one wording for the website and the app", () => {
+  assert.deepEqual(cancelNote({ until: "2026-12-03T10:00:00Z" }), ["track.cancel_until_cooking", { until: "2026-12-03T10:00:00Z" }]);
+  assert.deepEqual(cancelNote({ until: null }), ["track.cancel_before_accept"]);
+  assert.equal(cancelNote(null), null);
+  assert.equal(cancelReasonKey("restaurant_no_response"), "track.cancel_reason.restaurant_no_response");
+  assert.equal(cancelReasonKey("something_else"), "track.cancel_reason.other");
+  assert.equal(cancelReasonKey(null), "track.cancel_reason.other");
 });

@@ -1,0 +1,25 @@
+# R55 (the r54 review): Report a problem while the bank disputes the payment explains it and offers Chat with support;
+# the message is sent (tools/mobile/r55_app.py checks the support ticket in the database).
+appId: com.bhojango.app
+---
+- openLink: bhojango://report/${ORDER_ID}
+- extendedWaitUntil:
+    visible:
+      id: "report-in-dispute"
+    timeout: 60000
+- assertVisible: "This payment is in a dispute.*"
+- assertNotVisible: "Which items?"
+- takeScreenshot: r55-${MARKET}-dispute
+- tapOn:
+    id: "chat-support"
+- tapOn:
+    id: "support-message"
+- inputText: "R55 check: the bank is looking at this payment, the food never came."
+- hideKeyboard
+- tapOn:
+    id: "support-send"
+- extendedWaitUntil:
+    visible:
+      id: "support-sent"
+    timeout: 30000
+- takeScreenshot: r55-${MARKET}-dispute-sent

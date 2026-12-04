@@ -78,6 +78,32 @@
    "verify": "UI: body text",
    "run": "playwright: tools/sweep/functional/run_web.py, phase down (core-api stopped)",
    "test": "admin/pricing#api-down"
+  },
+  {
+   "id": "r55-promotions-all-markets",
+   "kind": "display",
+   "users": [
+    "cm_us",
+    "cm_in",
+    "super"
+   ],
+   "action": "Open Pricing & Rules → Promotions at All markets (the default scope)",
+   "expected": "The offer budgets load (one table per country the admin sees), never 'The offer budgets didn't load' with the API up; no request asks for country=ALL",
+   "verify": "UI: the budget tables; network: every /rules/offers/budgets answer 200",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin/pricing#r55-promotions-all-markets"
+  },
+  {
+   "id": "r55-no-ca-tag",
+   "kind": "display",
+   "users": [
+    "super"
+   ],
+   "action": "Open India's tax and business rules (GST on food, GST on commission, TDS)",
+   "expected": "The rules are listed with their values; no internal 'Confirm with CA' tag (the to-do lives in docs/launch/india-readiness.md and the rule's ca_confirmed flag)",
+   "verify": "UI: the rules list; API: the rules still carry ca_confirmed false",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin/pricing#r55-no-ca-tag"
   }
  ]
 }

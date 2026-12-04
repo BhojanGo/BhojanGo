@@ -81,6 +81,19 @@
    "test": "web/#street-search"
   },
   {
+   "id": "r55-text-size",
+   "kind": "display",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Measure every visible text on the home, city, restaurant, checkout, tracking, orders and help pages at 1280 and 1440 px",
+   "expected": "Body text at least 15 px; every other text (prices, bill lines, descriptions) at least 14 px; only uppercase tags may be 12 px",
+   "verify": "UI: computed font sizes of every visible text node",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web*#r55-text-size"
+  },
+  {
    "id": "na-permission",
    "kind": "permission",
    "na": "the public home page: anyone may open it"

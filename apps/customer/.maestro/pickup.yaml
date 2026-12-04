@@ -78,16 +78,65 @@ appId: com.bhojango.app
 - assertNotVisible:
     id: "pickup-code"
 # R33: the pickup steps, no delivery steps
-- extendedWaitUntil:
-    visible:
-      id: "pickup-steps"
-    timeout: 20000
+# R55: the steps sit below the pickup card in the sheet: small swipes inside the sheet (a swipe on the map pans it)
+- repeat:
+    while:
+      notVisible:
+        id: "step-placed"
+    times: 8
+    commands:
+      - swipe:
+          start: "50%, 84%"
+          end: "50%, 64%"
+          duration: 500
 - assertVisible:
     id: "step-placed"
+- repeat:
+    while:
+      notVisible:
+        id: "step-accepted"
+    times: 8
+    commands:
+      - swipe:
+          start: "50%, 84%"
+          end: "50%, 64%"
+          duration: 500
+- assertVisible:
+    id: "step-accepted"
+- repeat:
+    while:
+      notVisible:
+        id: "step-preparing"
+    times: 8
+    commands:
+      - swipe:
+          start: "50%, 84%"
+          end: "50%, 64%"
+          duration: 500
 - assertVisible:
     id: "step-preparing"
+- repeat:
+    while:
+      notVisible:
+        id: "step-ready_pickup"
+    times: 8
+    commands:
+      - swipe:
+          start: "50%, 84%"
+          end: "50%, 64%"
+          duration: 500
 - assertVisible:
-    id: "step-ready"
+    id: "step-ready_pickup"
+- repeat:
+    while:
+      notVisible:
+        id: "step-collected"
+    times: 8
+    commands:
+      - swipe:
+          start: "50%, 84%"
+          end: "50%, 64%"
+          duration: 500
 - assertVisible:
     id: "step-collected"
 - assertNotVisible:
@@ -99,6 +148,14 @@ appId: com.bhojango.app
     file: scripts/pickup.js
     env:
       STEP: ready
+# back to the top of the sheet (the big line), the code is near it
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          start: "50%, 72%"
+          end: "50%, 96%"
+          duration: 300
 - extendedWaitUntil:
     visible:
       id: "pickup-code"
@@ -123,12 +180,23 @@ appId: com.bhojango.app
     notVisible:
       id: "pickup-code"
     timeout: 30000
-- assertVisible:
-    id: "step-collected"
 - assertVisible: "Picked up.*"
 - assertVisible:
     id: "eta"
     text: "Picked up"
+# R55: the steps sit under the pickup card: scroll the sheet to the last one
+- repeat:
+    while:
+      notVisible:
+        id: "step-collected"
+    times: 8
+    commands:
+      - swipe:
+          start: "50%, 84%"
+          end: "50%, 64%"
+          duration: 500
+- assertVisible:
+    id: "step-collected"
 - assertNotVisible:
     id: "step-home"
 - takeScreenshot: docs/screenshots/customer/23-pickup-steps-collected

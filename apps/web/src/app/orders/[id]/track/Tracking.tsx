@@ -5,7 +5,7 @@
 // slow poll as a safety net. The map is MapLibre GL over OpenFreeMap's free
 // tiles (LiveMap, loaded in the browser only).
 import { ApiError, unwrap, type CoreSchemas } from "@bhojango/api-client";
-import { nextLiveStatus, shownStatus } from "@bhojango/ui/order-status";
+import { cancelNote, cancelReasonKey, nextLiveStatus, shownStatus, trackingSteps } from "@bhojango/ui/order-status";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -30,10 +30,6 @@ interface Bill { lines: BillLine[]; currency: string; total?: string }
 // WebGL map: browser only, and only on this page (it is a large script).
 const LiveMap = dynamic(() => import("./LiveMap"), { ssr: false, loading: () => <div className="h-full w-full bg-[#E9EEEE]" /> });
 
-// Where each status sits on the five steps (placed, cooking, picked up, on the way, delivered).
-const STAGE: Record<string, number> = { pending_payment: 0, placed: 1, accepted: 1, preparing: 1, almost_ready: 1, ready: 2, picked_up: 3, delivered: 5 };
-// R33: a pickup order's four steps (placed, preparing, ready for pickup, picked up): no "on the way", no home.
-const PICKUP_STAGE: Record<string, number> = { pending_payment: 0, placed: 1, accepted: 1, preparing: 1, almost_ready: 1, ready: 2, delivered: 4 };
 
 function kmBetween(a: Pt, b: Pt): number {
   const rad = (d: number) => (d * Math.PI) / 180;
@@ -157,14 +153,15 @@ export function Tracking({ id }: { id: string }) {
   const cancelled = status === "cancelled";
   const delivered = status === "delivered";
   const isPickup = order.fulfillment === "pickup";
-  const stage = (isPickup ? PICKUP_STAGE : STAGE)[status] ?? 1;
   const rider = riderFirstName(order);
+  // R55: the map fits the restaurant and the delivery address from the first paint (the socket's places can come later)
+  const orderPickup: Pt | null = order.pickup_lat != null && order.pickup_lng != null ? [order.pickup_lat, order.pickup_lng] : null;
+  const orderDropoff: Pt | null = order.delivery_lat != null && order.delivery_lng != null ? [order.delivery_lat, order.delivery_lng] : null;
   // R28: a partner who accepted is heading to the kitchen at once, named or not; never "Finding a
   // delivery partner" after someone took the order.
   const assigned = !!order.driver_id || !!(order as { rider?: unknown }).rider;
   const who = rider ?? (assigned ? t("track.your_rider") : null);
   const kitchen = order.restaurant_name;
-  const stamp = (...states: string[]) => (order.status_history as { status: string; at: string }[] | undefined)?.find((x) => states.includes(x.status))?.at ?? null;
   const arrivesAt = live.eta?.arrives_at ?? order.estimated_delivery_time;
   const z = f.zone(order.time_zone); // the order's city clock, never the visitor's device
   // The live ETA comes from the distance left (each GPS fix); between fixes it counts down.
@@ -210,18 +207,14 @@ export function Tracking({ id }: { id: string }) {
               ? t("track.s_accepted", { kitchen }) // R54: accepted isn't cooking yet
               : t("track.s_cooking", { kitchen });
 
-  const steps: { label: string; at: string | null; now?: boolean; eta?: string | null }[] = isPickup ? [
-    { label: t("account.status.placed"), at: stamp("placed") },
-    { label: t("account.status.preparing"), at: stamp("accepted", "preparing") },
-    { label: t("track.s_pickup_ready"), at: stamp("ready") },
-    { label: t("track.collected"), at: stamp("delivered") },
-  ] : [
-    { label: t("track.step_placed"), at: stamp("placed") },
-    { label: t("track.step_cooking", { kitchen }), at: stamp("accepted", "preparing") },
-    { label: t("track.step_picked", { rider: rider ?? t("track.your_rider") }), at: stamp("picked_up") },
-    { label: leftText && stage === 3 ? t("track.step_on_way_left", { left: leftText }) : t("track.step_on_way"), at: null as string | null, now: stage === 3 },
-    { label: t("track.step_delivered"), at: stamp("delivered"), eta: !delivered && arrivesAt ? arrivesAt : null },
-  ];
+  // R55 (the r54 review): one step per real status, the same as the app (packages/ui trackingSteps). The current step is
+  // the order's status; "Picked up" only once the partner confirmed it; while it's picked up, "On the way" is current.
+  const steps = trackingSteps(status, order.fulfillment, order.status_history as { status?: unknown; at?: unknown }[] | undefined);
+  const now0 = steps.findIndex((x) => x.state === "current");
+  const done = steps.filter((x) => x.state === "done").length;
+  const onTheWay = !isPickup && status === "picked_up";
+  const stepLabel = (x: (typeof steps)[number]) =>
+    x.key === "on_the_way" && x.state === "current" && leftText ? t("track.step_on_way_left", { left: leftText }) : t(x.label);
 
   // The door PIN only once the rider has the food (R27; the API holds it back before that too).
   const pin = order.pin && status === "picked_up" ? order.pin : null;
@@ -229,13 +222,14 @@ export function Tracking({ id }: { id: string }) {
     : pickupReady ? t("track.s_pickup_ready") : minutes != null ? t("track.minutes", { count: minutes }) : "—";
 
   return (
-    <div className="container-page grid max-md:px-0 md:grid-cols-[minmax(0,1fr)_440px] md:gap-6 md:py-6">
-      {/* the map */}
+    <div className={cancelled ? "container-page max-w-[720px] py-6" : "container-page grid max-md:px-0 md:grid-cols-[minmax(0,1fr)_440px] md:gap-6 md:py-6"}>
+      {/* the map (R55: none for a cancelled order) */}
       {/* phone: the sheet below overlaps the map's last 32 px, so the map's controls and credits sit above it */}
+      {!cancelled && (
       <div className="relative h-[400px] overflow-hidden md:h-[760px] md:rounded-[28px] [&_.maplibregl-ctrl-bottom-left]:bottom-8 [&_.maplibregl-ctrl-bottom-right]:bottom-8 md:[&_.maplibregl-ctrl-bottom-left]:bottom-0 md:[&_.maplibregl-ctrl-bottom-right]:bottom-0">
         <LiveMap
-          pickup={live.pickup}
-          dropoff={live.dropoff}
+          pickup={live.pickup ?? orderPickup}
+          dropoff={isPickup ? null : live.dropoff ?? orderDropoff}
           rider={delivered || cancelled ? null : live.rider}
           trail={live.trail}
           heading={delivered || cancelled ? null : status === "picked_up" ? "home" : "kitchen"}
@@ -250,12 +244,22 @@ export function Tracking({ id }: { id: string }) {
           </span>
         )}
       </div>
+      )}
 
-      <div className="relative z-10 -mt-8 flex flex-col gap-4 rounded-t-[28px] bg-white px-5 pb-10 pt-6 md:mt-0 md:rounded-none md:p-0">
+      <div className={cancelled ? "flex flex-col gap-4 px-1" : "relative z-10 -mt-8 flex flex-col gap-4 rounded-t-[28px] bg-white px-5 pb-10 pt-6 md:mt-0 md:rounded-none md:p-0"}>
         {/* the page's title for screen readers: the big ETA below is what sighted people read first */}
         <h1 className="sr-only">{t("track.title")}</h1>
+        {/* R55: a cancelled order: "Cancelled", why, and what happens to the money; no progress, no live map */}
+        {cancelled && (
+          <section className="rounded-[24px] border border-[#E2E7E8] p-[22px]" data-testid="cancelled-card" aria-label={t("track.status")}>
+            <b className="block text-h1" data-testid="eta">{t("track.cancelled")}</b>
+            <p className="m-0 mt-1 text-body text-muted">{kitchen}</p>
+            <p className="m-0 mt-3 text-body" data-testid="cancel-reason">{t(cancelReasonKey(order.cancellation_reason))}</p>
+            <div className="mt-4"><RefundLine order={order} /></div>
+          </section>
+        )}
         {/* phone: the summary */}
-        <section className="md:hidden" aria-label={t("track.status")}>
+        {!cancelled && <section className="md:hidden" aria-label={t("track.status")}>
           <div className="flex items-start justify-between gap-4">
             <span>
               <span className="text-small text-muted" data-testid="eta-label">{heroLabel}</span>
@@ -268,18 +272,16 @@ export function Tracking({ id }: { id: string }) {
               </span>
             )}
           </div>
-          {!cancelled && (
-            <div className={`mt-4 grid ${isPickup ? "grid-cols-4" : "grid-cols-5"} gap-[6px]`} role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={Math.min(stage, steps.length)} aria-label={t("track.progress")}>
-              {steps.map((s, i) => (
-                <span key={i} className={`h-[6px] rounded-full ${i < stage ? "bg-[#0B5D66]" : i === stage ? "bg-[#E8A93C]" : "bg-[#E2E7E8]"}`} />
-              ))}
-            </div>
-          )}
-          <p className="m-0 mt-3 text-body text-muted">{[sub, stage === 3 ? leftText && t("track.away", { left: leftText }) : null].filter(Boolean).join(" · ")}</p>
-        </section>
+          <div className={`mt-4 grid ${isPickup ? "grid-cols-5" : "grid-cols-7"} gap-[6px]`} role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done} aria-valuetext={now0 >= 0 ? t(steps[now0]!.label) : undefined} aria-label={t("track.progress")}>
+            {steps.map((x) => (
+              <span key={x.key} className={`h-[6px] rounded-full ${x.state === "done" ? "bg-[#0B5D66]" : x.state === "current" ? "bg-[#E8A93C]" : "bg-[#E2E7E8]"}`} />
+            ))}
+          </div>
+          <p className="m-0 mt-3 text-body text-muted">{[sub, onTheWay ? leftText && t("track.away", { left: leftText }) : null].filter(Boolean).join(" · ")}</p>
+        </section>}
 
         {/* desktop: the dark card */}
-        <section className="hidden rounded-[28px] bg-[#111418] p-6 text-white md:block" aria-label={t("track.status")}>
+        {!cancelled && <section className="hidden rounded-[28px] bg-[#111418] p-6 text-white md:block" aria-label={t("track.status")}>
           <span className="text-body text-[#C9D3D4]" data-testid="eta-label">{heroLabel}</span>
           <b className="block text-display leading-[1.05]" data-testid="eta">{bigEta}</b>
           <p className="m-0 mt-2 text-body text-[#E2E7E8]">{[!cancelled && !delivered && !pickupReady && arrivesAt ? t("track.around", { time: z.time(arrivesAt) }) : null, sub].filter(Boolean).join(" · ")}</p>
@@ -290,8 +292,8 @@ export function Tracking({ id }: { id: string }) {
             </div>
           )}
           {live.slow && !assigned && <p data-testid="slow-search" className="m-0 mt-3 text-small text-[#FFB4A8]">{t("track.s_slow_search")}</p>}
-          {live.searching && !live.slow && !assigned && <p className="m-0 mt-3 text-small text-[#C9D3D4]">{t("track.s_finding")}</p>}
-        </section>
+          {/* R55: no separate "Finding a delivery partner" line: the steps say "Waiting for delivery partner" */}
+        </section>}
 
         {/* R32: a pickup order: where to collect it and, once it's ready, the code to show at the counter */}
         {order.fulfillment === "pickup" && !cancelled && (
@@ -324,15 +326,16 @@ export function Tracking({ id }: { id: string }) {
         {!cancelled && (
           <section className="rounded-[24px] border border-[#E2E7E8] p-[22px]" aria-label={t("track.timeline")}>
             <ol className="m-0 flex list-none flex-col gap-4 p-0" data-testid={isPickup ? "pickup-steps" : "delivery-steps"}>
-              {steps.map((s, i) => {
-                const done = i < stage;
-                const current = i === stage;
+              {steps.map((x) => {
+                const isDone = x.state === "done";
+                const current = x.state === "current";
+                const eta = x.key === "delivered" && !delivered && arrivesAt ? arrivesAt : null;
                 return (
-                  <li key={i} className="flex items-center gap-[14px]" aria-current={current ? "step" : undefined}>
-                    <span aria-hidden="true" className={`h-[14px] w-[14px] shrink-0 rounded-full ${done ? "bg-[#0B5D66]" : current ? "bg-[#E8A93C] shadow-[0_0_0_5px_#F6E7CC]" : "bg-[#C9D3D4]"}`} />
-                    <b className={`flex-grow text-body ${done || current ? "" : "text-muted"}`}>{s.label}</b>
+                  <li key={x.key} className="flex items-center gap-[14px]" data-testid={`step-${x.key}`} data-state={x.state} aria-current={current ? "step" : undefined}>
+                    <span aria-hidden="true" className={`h-[14px] w-[14px] shrink-0 rounded-full ${isDone ? "bg-[#0B5D66]" : current ? "bg-[#E8A93C] shadow-[0_0_0_5px_#F6E7CC]" : "bg-[#C9D3D4]"}`} />
+                    <b className={`flex-grow text-body ${isDone || current ? "" : "text-muted"}`}>{stepLabel(x)}</b>
                     <span className="text-small text-muted">
-                      {s.at ? z.time(s.at) : current && s.now ? t("track.now") : s.eta ? `~${z.time(s.eta)}` : ""}
+                      {x.at ? z.time(x.at) : current && x.key === "on_the_way" ? t("track.now") : eta ? `~${z.time(eta)}` : ""}
                     </span>
                   </li>
                 );
@@ -347,7 +350,6 @@ export function Tracking({ id }: { id: string }) {
             void api.core.GET("/api/v1/orders/{order_id}", { params: { path: { order_id: id } } }).then((r) => setOrder(unwrap(r))).catch(() => undefined);
           }} />
         )}
-        {cancelled && <RefundLine order={order} />}
 
         {/* after delivery: rate it */}
         {delivered && <RateOrder orderId={id} order={order} />}
@@ -563,7 +565,8 @@ function CancelOrder({ order, onDone, onRefresh }: { order: Order; onDone: (o: O
       {!asking ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p id="cancel-h" className="m-0 text-small text-[#3D4A4E]">
-            {c.until ? t("track.cancel_until", { time: z.time(c.until) }) : t("track.cancel_before_accept")}
+            {/* R55: worded as in the app (packages/ui cancelNote) */}
+            {(() => { const [k, v] = cancelNote(c)!; return t(k, v?.until ? { time: z.time(v.until) } : undefined); })()}
           </p>
           <button type="button" onClick={() => setAsking(true)}
             className="inline-flex min-h-11 items-center rounded-full border-[1.5px] border-[#C9D3D4] px-5 text-label font-bold text-[#B3261E] hover:border-[#B3261E]">
@@ -608,7 +611,8 @@ function RefundLine({ order }: { order: Order }) {
     return <p className="m-0 rounded-[18px] bg-[#EFF6F6] px-[18px] py-[14px] text-body text-[#083F46]" data-testid="refund-line">
       {t("track.refunded", { amount: f.bill(order.refunded, order.currency), method: payLabel(t, order.payment_method) })}</p>;
   }
-  if (!paid) return null;
+  if (!paid) return <p className="m-0 rounded-[18px] bg-[#EFF6F6] px-[18px] py-[14px] text-body text-[#083F46]" data-testid="refund-line">
+    {t("track.not_charged")}</p>; // R55: never paid (the payment failed or timed out)
   return <p className="m-0 rounded-[18px] bg-[#EFF6F6] px-[18px] py-[14px] text-body text-[#083F46]" data-testid="refund-line">
     {t("track.refund_pending", { amount: f.bill(order.total, order.currency), method: payLabel(t, order.payment_method) })}</p>;
 }

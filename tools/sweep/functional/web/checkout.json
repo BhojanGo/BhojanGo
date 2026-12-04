@@ -193,6 +193,19 @@
    "verify": "UI: the street and ZIP fields, Pay; API: the quote the page receives (postal_code in the US)",
    "run": "playwright + API: tools/sweep/functional/run_web.py",
    "test": "web/checkout#street-fills-checkout"
+  },
+  {
+   "id": "r55-tips-same",
+   "kind": "display",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open checkout with a cart before any address is set (a new customer), then as a customer with an address",
+   "expected": "The same tip choices both times (No tip, the city's three amounts, Other) with the city's default preselected: Boise $2/$3/$5 ($3), Hyderabad ₹10/₹20/₹30 (₹20)",
+   "verify": "UI: the tip radios; API: GET /pricing/tips?restaurant_id (the city's rule)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/checkout#r55-tips-same"
   }
  ]
 }

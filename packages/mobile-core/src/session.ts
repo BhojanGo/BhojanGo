@@ -8,6 +8,7 @@ import { create } from "zustand";
 
 import { appEnv } from "./env";
 import { getTimeoutMs, timeoutFetch } from "./load";
+import { reachFetch } from "./reach";
 import { REFRESH_TIMEOUT_MS, singleFlight } from "./refresh";
 import { deviceLocale } from "./locale";
 
@@ -212,7 +213,8 @@ export const api = createApi({
   // R9: a GET that hangs fails after 8 s, so a screen shows "Can't reach BhojanGo" and Retry (load.ts).
   // R23: a throwaway-stack build may ask for longer (getTimeoutMs; never production or QA).
   // Written out in full so Expo inlines it.
-  fetch: timeoutFetch(getTimeoutMs(appEnv(), process.env.EXPO_PUBLIC_TEST_GET_TIMEOUT_MS)),
+  // R55: every answer (or none) also tells the app whether BhojanGo is reachable (reach.ts: the offline bar, Pay waits).
+  fetch: reachFetch(timeoutFetch(getTimeoutMs(appEnv(), process.env.EXPO_PUBLIC_TEST_GET_TIMEOUT_MS))),
 });
 
 /**

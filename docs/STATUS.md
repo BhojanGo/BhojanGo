@@ -1001,6 +1001,43 @@ Migration `0057_r54_name_prompt` adds one nullable column (`users.name_prompt_sk
 - **Ops "Needs attention":** never flags a pickup for a delivery partner.
 - **Report:** `qa-artifacts/r54/notes.md`. UX re-capture with before/after pairs: `qa-artifacts/r54/ux/`.
 
+## The r54 review's list (round 55, 2026-12-03)
+
+No database change. One new public endpoint: `GET /pricing/tips?restaurant_id=` (the city's tip buttons).
+
+- **Tracking steps:** one model for the website and the app (`packages/ui` `trackingSteps`).
+  - Delivery: Placed → Accepted → Preparing → Waiting for delivery partner → Picked up → On the way → Delivered.
+  - Pickup: Placed → Accepted → Preparing → Ready for pickup → Picked up.
+  - The current step is the real status; "Picked up" is only done once the partner confirms it. No separate "Finding a
+    delivery partner" line.
+- **App tracking:** the status pill on its own line, the restaurant's name in full under it.
+- **Text sizes:**
+  - the website from 1024 px: `text-small` at 14 px (prices, bill lines, descriptions), body text 15.6 px and up;
+  - the admin console: no text under 14 px (`tailwind-preset` `admin`).
+- **Tips:** the city's choices with its default preselected before an address is set (no quote yet) and after, on the
+  website and in the app; the app gets "Other".
+- **Wording:** option names keep their case in the app cart; one cancel note for both (`cancelNote`).
+- **A cancelled order:** "Cancelled", why (the order's `cancellation_reason`), and the refund or "You weren't
+  charged". No progress bar, no map.
+- **Report a problem during a dispute:** says what a dispute means and offers Chat with support (a support ticket
+  about the order).
+- **The customer app offline:** "You're offline — showing saved info" while BhojanGo can't be reached (every API
+  answer tells it); Pay and Place order wait.
+- **Website tracking map:** starts on the order's own places, so it never opens on the whole world.
+- **Delivery app:** "Delivered" says what the trip paid (delivery pay + tip); the earnings chart's labels are whole
+  units on one line.
+- **Tablet:** the restaurant picker is A–Z with search.
+- **Admin Promotions:**
+  - **Cause:** at "All markets" the page asked for `country=ALL`, which the API refuses (422).
+  - **Fix:** one budget table per country the admin sees.
+  - The "Confirm with CA" tags are gone from the console; the open CA questions are listed in
+    [india-readiness.md](launch/india-readiness.md).
+- **Test leftovers:**
+  - the runners' hours overrides carry no "E2E" or "R36 test" note;
+  - the leftovers check covers hours overrides and every round's test names;
+  - the delivery app's document upload uses a neutral demo licence image.
+- **Report:** `qa-artifacts/r55/notes.md`. UX re-capture with before/after pairs: `qa-artifacts/r55/ux/`.
+
 ## What's left before the pilot
 
 In order. Items 1–4 are Srini's; the rest follow from them.

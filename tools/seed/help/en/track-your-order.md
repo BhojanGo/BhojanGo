@@ -11,15 +11,21 @@ Open your order from [Your orders](/account/orders) to see where it is. The page
 
 ## The steps you'll see
 
-1. **Waiting for your payment.** We've got your order and are waiting for the payment to be confirmed.
-2. **The restaurant has your order.** It's paid and the restaurant has it on their tablet.
-3. **The restaurant is cooking.** The restaurant accepted it and is preparing your food.
-4. **Finding a delivery partner.** When the food is nearly ready, we offer the trip to delivery partners nearby.
-5. **Heading to the restaurant.** A delivery partner accepted and is on the way to pick it up.
-6. **Picked up.** Your food is with your delivery partner and on its way to you.
+The current step is always where your order really is.
+
+For a delivery:
+
+1. **Placed.** Your order is paid and the restaurant has it on their tablet.
+2. **Accepted.** The restaurant accepted it.
+3. **Preparing.** The restaurant is cooking your food.
+4. **Waiting for delivery partner.** We offer the trip to delivery partners nearby; once one accepts, they head to the restaurant to collect your food.
+5. **Picked up.** Your delivery partner confirmed they have your food.
+6. **On the way.** It's coming to you: the map and the arrival time follow your delivery partner.
 7. **Delivered.** Enjoy your meal.
 
-If an order is cancelled, the page says so. See [Can I cancel my order?](/help/a/cancel-an-order) for why that can happen.
+For a pickup: **Placed**, **Accepted**, **Preparing**, **Ready for pickup** (show your pickup code at the counter) and **Picked up**.
+
+If an order is cancelled, the page says **Cancelled**, why it was cancelled, and what happens to your money. See [Can I cancel my order?](/help/a/cancel-an-order) for why that can happen.
 
 ## Your arrival time
 

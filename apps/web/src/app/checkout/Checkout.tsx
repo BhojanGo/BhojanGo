@@ -222,6 +222,17 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
   const refused = quote.refusal;
   const fromQuote = q ? tipPresetsOf(q) : refused && "tip_presets" in refused ? tipPresetsOf(refused) : undefined;
   if (fromQuote !== undefined && JSON.stringify(fromQuote) !== JSON.stringify(tipCfg)) setTipCfg(fromQuote);
+  // R55 (the r54 review): before an address is set there is no quote yet; the restaurant's city tips all the same, so
+  // the choices (and the preselected one) are the same before and after.
+  const restId = bag.restaurant?.id;
+  useEffect(() => {
+    if (!restId || tipCfg) return;
+    let alive = true;
+    api.core.GET("/api/v1/pricing/tips", { params: { query: { restaurant_id: restId } } })
+      .then((r) => { const p = tipPresetsOf({ tip_presets: r.data ?? null }); if (alive && p) setTipCfg((was) => was ?? p); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [restId, tipCfg]);
   const presets = useMemo(() => [...new Set((tipCfg?.amounts ?? []).map(Number).filter((n) => Number.isFinite(n) && n > 0))], [tipCfg]);
   const setTip = bag.setTip;
   const tipNow = bag.tip;

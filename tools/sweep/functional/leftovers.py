@@ -19,7 +19,8 @@ sys.path[:0] = [HERE, os.path.dirname(HERE), "/guard"]
 from framework import sql  # noqa: E402
 
 OUT = os.environ.get("OUT_DIR", "/out")
-TEST_NAME = r"^R4[0-9]([ _-]|$)"
+# R55: any round's test name ("R42 …", "R55-…") and the runners' "E2E" label
+TEST_NAME = r"^(R[0-9]{2}|E2E)([ _-]|$)"
 TEST_RE = re.compile(TEST_NAME, re.I)
 
 # (kind, the query for what's live: id, a label)
@@ -38,6 +39,10 @@ LIVE = {
                "WHERE is_active",
     "restaurant": "SELECT id::text, name FROM restaurants WHERE deleted_at IS NULL AND is_active",
     "help article": "SELECT id::text, slug || ': ' || title FROM help_articles",
+    # R55 (the r54 review): the runners' "open around the clock" days showed on the tablet as "E2E 12:00 am–12:00 am";
+    # a run puts the usual hours back (tools/mobile/hours.py close), so a new override still ahead is a leftover
+    "hours override": "SELECT o.id::text, r.name || ': ' || coalesce(o.note, o.day::text) FROM store_hour_overrides o "
+                      "JOIN restaurants r ON r.id = o.restaurant_id WHERE o.day >= current_date - 1",
 }
 
 

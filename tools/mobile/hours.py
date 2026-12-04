@@ -56,7 +56,7 @@ for code, name, tz, cm_email, partner_email, usual in CITIES:
                 # R45: the country manager's token, so every restaurant opens (the partner's opened only its own:
                 # at Hyderabad night the demo customer's past restaurants stayed closed and the demo order stopped)
                 c.put(f"{API}/restaurants/{rid}/hours/overrides/{d}", headers=cm,
-                      json={"closed": False, "opens": "00:00", "closes": "00:00", "note": "E2E"})
+                      json={"closed": False, "opens": "00:00", "closes": "00:00", "note": None})  # R55: no test label on screen
     else:
         for d in (today, today + timedelta(days=1)):
             for rid in ids:

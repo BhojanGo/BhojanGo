@@ -94,6 +94,58 @@
    "test": "web/orders/[id]/track#refund-in-dispute"
   },
   {
+   "id": "r55-steps-delivery",
+   "kind": "display",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Watch a delivery order's tracking while it goes through every status (placed, accepted, preparing, ready, a partner assigned, picked up, delivered)",
+   "expected": "Seven steps; the current one is the order's real status (ready = 'Waiting for delivery partner'; picked up = 'Picked up' done and 'On the way' current); 'Picked up' is never done before the partner confirms; no 'Finding a delivery partner' line",
+   "verify": "UI: delivery-steps li data-state; API: GET /orders/{id} status after each step",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/orders/[id]/track#r55-steps-delivery"
+  },
+  {
+   "id": "r55-steps-pickup",
+   "kind": "display",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Watch a pickup order's tracking through placed, accepted, preparing, ready and collected (the code at the counter)",
+   "expected": "Five steps: Placed, Accepted, Preparing, Ready for pickup, Picked up; the current one is the real status; no delivery steps",
+   "verify": "UI: pickup-steps li data-state; API: GET /orders/{id} status",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/orders/[id]/track#r55-steps-pickup"
+  },
+  {
+   "id": "r55-cancelled",
+   "kind": "display",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open a paid order the customer cancelled",
+   "expected": "'Cancelled', why ('You cancelled this order.'), and the refund line; no progress bar, no steps, no map",
+   "verify": "UI: cancelled-card, cancel-reason, refund-line; no progressbar or map; API: status cancelled, cancellation_reason customer_cancelled",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/orders/[id]/track#r55-cancelled"
+  },
+  {
+   "id": "r55-map-fits",
+   "kind": "display",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open tracking right after paying (no delivery partner yet)",
+   "expected": "The map shows the restaurant and the delivery address, apart and both in view (never the whole world)",
+   "verify": "UI: the two markers' positions in the map box",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/orders/[id]/track#r55-map-fits"
+  },
+  {
    "id": "na-empty",
    "kind": "empty",
    "na": "an order always has a status (an unknown order: /orders/[id] unknown-order)"
