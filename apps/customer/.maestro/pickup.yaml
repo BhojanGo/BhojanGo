@@ -148,6 +148,14 @@ appId: com.bhojango.app
     file: scripts/pickup.js
     env:
       STEP: ready
+# back to the top of the sheet (the big line), the code is near it
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          start: "50%, 72%"
+          end: "50%, 96%"
+          duration: 300
 - extendedWaitUntil:
     visible:
       id: "pickup-code"

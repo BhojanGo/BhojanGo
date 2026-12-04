@@ -9,6 +9,17 @@ appId: com.bhojango.app
 - extendedWaitUntil:
     visible: "Delivered. Enjoy your meal."
     timeout: 30000
+# R55: the button sits under the step list in the sheet: small swipes inside the sheet (a swipe on the map pans it)
+- repeat:
+    while:
+      notVisible:
+        id: "report-problem"
+    times: 10
+    commands:
+      - swipe:
+          start: "50%, 92%"
+          end: "50%, 82%"
+          duration: 400
 - tapOn:
     id: "report-problem"
 - extendedWaitUntil:
