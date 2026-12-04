@@ -224,25 +224,13 @@ export default function Tracking() {
             {/* R55: no separate "Finding a delivery partner" line: the steps say "Waiting for delivery partner" */}
           </View>
         </View>
-        <View testID={order?.fulfillment === "pickup" ? "pickup-steps" : "delivery-steps"}
+        {/* R55: the progress bar here; the step list sits below the partner, the PIN and the pickup card (all in view
+            first on a phone) */}
+        <View testID="track-progress"
           accessibilityLabel={stepIndex >= 0 ? t("app.track.progress", { step: t(steps[stepIndex]!.label), n: stepIndex + 1, total: steps.length }) : undefined}>
           <View style={styles.track}>
             <View style={[styles.fill, { width: `${progress * 100}%` }]} />
             {delivered ? null : <View style={[styles.knob, { left: `${progress * 100}%` }]} />}
-          </View>
-          <View style={styles.steps}>
-            {steps.map((st) => {
-              const current = st.state === "current";
-              const label = st.key === "on_the_way" && current && leftText ? t("track.step_on_way_left", { left: leftText }) : t(st.label);
-              return (
-                <View key={st.key} testID={`step-${st.key}`} style={styles.stepRow}
-                  accessibilityState={{ selected: current }} accessibilityLabel={`${label}${st.at ? `, ${time(st.at, tz)}` : ""}`}>
-                  <View style={[styles.dot, st.state === "done" ? styles.dotDone : current ? styles.dotNow : null]} />
-                  <Text style={[type.body, { flex: 1, color: st.state === "todo" ? color.muted : color.kohl, fontWeight: current ? "700" : "400" }]}>{label}</Text>
-                  {st.at ? <Text style={[type.small, { color: color.muted }]}>{time(st.at, tz)}</Text> : null}
-                </View>
-              );
-            })}
           </View>
         </View>
         {rider ? (
@@ -293,6 +281,22 @@ export default function Tracking() {
             ) : null}
           </View>
         ) : null}
+        <View testID={order?.fulfillment === "pickup" ? "pickup-steps" : "delivery-steps"}>
+          <View style={styles.steps}>
+            {steps.map((st) => {
+              const current = st.state === "current";
+              const label = st.key === "on_the_way" && current && leftText ? t("track.step_on_way_left", { left: leftText }) : t(st.label);
+              return (
+                <View key={st.key} testID={`step-${st.key}`} style={styles.stepRow}
+                  accessibilityState={{ selected: current }} accessibilityLabel={`${label}${st.at ? `, ${time(st.at, tz)}` : ""}`}>
+                  <View style={[styles.dot, st.state === "done" ? styles.dotDone : current ? styles.dotNow : null]} />
+                  <Text style={[type.body, { flex: 1, color: st.state === "todo" ? color.muted : color.kohl, fontWeight: current ? "700" : "400" }]}>{label}</Text>
+                  {st.at ? <Text style={[type.small, { color: color.muted }]}>{time(st.at, tz)}</Text> : null}
+                </View>
+              );
+            })}
+          </View>
+        </View>
         {/* R8: cancel while the API says the customer may; after it, the refund line */}
         {!finished && order ? (
           <CancelOrder order={order} onDone={setOrder} onRefresh={() => {

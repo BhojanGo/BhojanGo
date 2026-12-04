@@ -17,7 +17,7 @@ appId: com.bhojango.app
     timeout: 60000
 - extendedWaitUntil:
     visible:
-      id: "delivery-steps"
+      id: "track-progress"
     timeout: 30000
 - runFlow:
     when:

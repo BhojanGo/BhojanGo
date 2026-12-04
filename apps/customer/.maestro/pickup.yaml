@@ -78,24 +78,67 @@ appId: com.bhojango.app
 - assertNotVisible:
     id: "pickup-code"
 # R33: the pickup steps, no delivery steps
-- extendedWaitUntil:
-    visible:
-      id: "pickup-steps"
-    timeout: 20000
+# R55: the steps sit below the pickup card in the sheet: small swipes inside the sheet (a swipe on the map pans it)
+- repeat:
+    while:
+      notVisible:
+        id: "step-placed"
+    times: 8
+    commands:
+      - swipe:
+          start: "50%, 92%"
+          end: "50%, 82%"
+          duration: 400
 - assertVisible:
     id: "step-placed"
+- repeat:
+    while:
+      notVisible:
+        id: "step-accepted"
+    times: 8
+    commands:
+      - swipe:
+          start: "50%, 92%"
+          end: "50%, 82%"
+          duration: 400
 - assertVisible:
     id: "step-accepted"
+- repeat:
+    while:
+      notVisible:
+        id: "step-preparing"
+    times: 8
+    commands:
+      - swipe:
+          start: "50%, 92%"
+          end: "50%, 82%"
+          duration: 400
 - assertVisible:
     id: "step-preparing"
-- scrollUntilVisible:
-    element:
-      id: "step-ready_pickup"
-    direction: DOWN
-- scrollUntilVisible:
-    element:
-      id: "step-collected"
-    direction: DOWN
+- repeat:
+    while:
+      notVisible:
+        id: "step-ready_pickup"
+    times: 8
+    commands:
+      - swipe:
+          start: "50%, 92%"
+          end: "50%, 82%"
+          duration: 400
+- assertVisible:
+    id: "step-ready_pickup"
+- repeat:
+    while:
+      notVisible:
+        id: "step-collected"
+    times: 8
+    commands:
+      - swipe:
+          start: "50%, 92%"
+          end: "50%, 82%"
+          duration: 400
+- assertVisible:
+    id: "step-collected"
 - assertNotVisible:
     id: "step-home"
 - assertNotVisible:
