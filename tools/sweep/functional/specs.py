@@ -29,6 +29,7 @@ import r49  # noqa: E402,F401  (R49: the rehearsal's smaller fixes and the week 
 import r50  # noqa: E402,F401  (R50: a restaurant's payout line by line)
 import r51  # noqa: E402,F401  (R51: who bears a chargeback; no double refunds)
 import r55  # noqa: E402,F401  (R55: the r54 review: tracking steps, cancelled, tips, dispute chat, text sizes, admin)
+import tc3  # noqa: E402,F401  (spec 03: the admin All countries page)
 
 FLOWS = {"customer": "apps/customer/.maestro", "partner": "apps/partner/.maestro", "rider": "apps/rider/.maestro"}
 

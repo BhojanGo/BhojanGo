@@ -15,7 +15,8 @@ import { getContext } from "@/lib/prefs";
 import { jsonLdHtml } from "@/lib/jsonLd";
 import { shownPauses } from "@/lib/pauses";
 import { cityPage, discover, menu, orderingPauses, restaurant, siteUrl, type KitchenCard, type Restaurant } from "@/lib/server";
-import { availability, clock, km, slugify } from "./data";
+import { availability } from "./availability";
+import { clock, km, slugify } from "./data";
 import { KitchenActions } from "./KitchenActions";
 import { HowSwitch, KitchenMenu, type Category } from "./KitchenMenu";
 
