@@ -13,7 +13,8 @@ import { apiMessage } from "@/lib/ops";
 
 interface Answer { from_date: string; to_date: string; countries: CountryRow[] }
 
-const FETCHED = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+const FETCHED_DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+const FETCHED_TIME = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
 
 function AllCountries() {
   const { data: me } = useAdminMe();
@@ -33,7 +34,7 @@ function AllCountries() {
         <h1 className="m-0 text-h1">All countries</h1>
         <p className="mt-1 text-small text-muted">
           One row per country, totals only, each in its own currency: nothing is added together or converted. Dates are on each country&apos;s own clock.
-          A country that doesn&apos;t answer shows as unavailable, never as zero.
+          Restaurants and delivery partners are the ones active in the period. A country that doesn&apos;t answer shows as unavailable, never as zero.
         </p>
       </div>
       <section className="space-y-3 rounded-2xl bg-white p-6" aria-label="Totals by country">
@@ -45,7 +46,7 @@ function AllCountries() {
         {!valid ? <p role="alert" className="text-small text-chili">Pick a start day that is not after the end day.</p> : null}
         <div className="table-scroll"><table data-testid="all-countries" className="table-stack w-full text-left text-small tabular-nums [&_td]:pr-3 [&_th]:pr-3">
           <thead className="text-caption text-muted">
-            <tr><th className="py-2">Country</th>{COLUMNS.map((c) => <th key={c.key}>{c.label}</th>)}<th>Fetched</th></tr>
+            <tr><th className="py-2">Country</th>{COLUMNS.map((c) => <th key={c.key} title={c.label}>{c.head ?? c.label}</th>)}<th>Fetched</th></tr>
           </thead>
           <tbody className="divide-y divide-line">
             {(totals.data?.countries ?? []).map((row) => {
@@ -53,13 +54,13 @@ function AllCountries() {
               return (
                 <tr key={row.country} data-testid={`row-${row.country}`} data-status={row.status}>
                   <td className="stack-title py-3 font-bold">{row.name}
-                    <span data-testid="currency" className="block text-caption font-normal text-muted">{row.currency}{row.source === "own" ? " · this deployment" : ""}</span></td>
+                    <span data-testid="currency" className="block text-caption font-normal text-muted">{row.currency}</span></td>
                   {v.unavailable ? (
                     <td colSpan={COLUMNS.length} data-label="Totals" data-testid="unavailable" className="text-kesar-ink">
                       <b>Unavailable.</b> This country didn&apos;t answer, so nothing is shown for it (not zeros).
                     </td>
                   ) : v.cells.map((c, i) => <td key={COLUMNS[i]!.key} data-label={COLUMNS[i]!.label}>{c}</td>)}
-                  <td data-label="Fetched" className="whitespace-nowrap text-muted">{FETCHED.format(new Date(row.fetched_at))}</td>
+                  <td data-label="Fetched" className="text-muted"><span className="block md:inline">{FETCHED_DAY.format(new Date(row.fetched_at))}</span>{" "}<span className="block md:inline">{FETCHED_TIME.format(new Date(row.fetched_at))}</span></td>
                 </tr>
               );
             })}

@@ -26,15 +26,15 @@ export interface CountryRow {
 }
 
 /** The numbers, in the order the page shows them: [key, column label, kind]. Money is integer minor units. */
-export const COLUMNS: { key: keyof CountryTotals; label: string; money: boolean }[] = [
-  { key: "orders_placed", label: "Orders placed", money: false },
+export const COLUMNS: { key: keyof CountryTotals; label: string; /** the shorter column head, where the table has columns */ head?: string; money: boolean }[] = [
+  { key: "orders_placed", label: "Orders placed", head: "Placed", money: false },
   { key: "orders_delivered", label: "Delivered", money: false },
   { key: "orders_cancelled", label: "Cancelled", money: false },
   { key: "order_value_minor", label: "Order value", money: true },
   { key: "refunds_minor", label: "Refunds", money: true },
   { key: "kitchen_payouts_minor", label: "Restaurant payouts", money: true },
-  { key: "active_kitchens", label: "Active restaurants", money: false },
-  { key: "active_delivery_partners", label: "Active delivery partners", money: false },
+  { key: "active_kitchens", label: "Active restaurants", head: "Restaurants", money: false },
+  { key: "active_delivery_partners", label: "Active delivery partners", head: "Delivery partners", money: false },
   { key: "new_customers", label: "New customers", money: false },
 ];
 
