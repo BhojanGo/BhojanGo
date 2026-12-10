@@ -6,6 +6,7 @@ Source of truth for the go-live prompts (P1–P24 in `docs/BhojanGo_GoLive_Track
 | --- | --- | --- |
 | `01-structure.md` | Target repo layout, markets, rules, quote engine, data tables, admin console, decisions | P1–P21 |
 | `02-restructure-map.md` | Where every folder of today's code goes, and the P1 judgement calls | P1 |
+| `03-two-country.md` | One deployment per country (data stays in its country), `markets.json`, guards, totals-only admin view | AWS phases 1–3 |
 
 Full documents (with diagrams), kept by Srini:
 

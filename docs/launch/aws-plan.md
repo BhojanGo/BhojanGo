@@ -4,6 +4,32 @@
 is turned off once QA runs on AWS (Phase 6). **Data stays in its country:** Indian customers', kitchens' and delivery
 partners' data lives only in **ap-south-1 Mumbai**, US data only in **us-west-2 Oregon**. QA holds test data only.
 
+**Approved with changes (Srini, 10 Dec).** These win over anything below:
+1. **Same AWS account as SaaradhiGo, kept apart:**
+   - Every resource is named `bhojango-*` and tagged `project=bhojango` and `env=<qa|production-us|production-in>`.
+   - Each environment has its own Terraform state: its own S3 key and its own lock table.
+   - BhojanGo has its own GitHub deploy roles, allowed to touch `bhojango-*` only. They reuse the account's one
+     GitHub OIDC provider, which SaaradhiGo's stack created.
+   - Nothing touches SaaradhiGo resources.
+   - An AWS Budget is filtered on the tag `project=bhojango`, with email alerts at 50%, 80% and 100% of the QA
+     estimate.
+2. **QA is in us-west-2 Oregon** (not ap-south-1). It holds test data only and serves both countries:
+   - US: `qa.`, `admin.qa.`, `api.qa.` and `rt.qa.bhojango.com`;
+   - India: the same four hosts on `bhojango.in`.
+3. **Two-country code is ready now:** `docs/specs/03-two-country.md`. Production Terraform for us-west-2 and
+   ap-south-1 (DR copies to Hyderabad) is written and checked with `terraform validate`, `terraform test` and
+   `terraform plan`. It is **never applied** in this stage.
+4. **India sign-in codes go through MSG91** behind the existing SMS interface (keys later). The US stays on Twilio
+   Verify. QA uses test senders and fakes.
+
+**Order:**
+- Phase 1 (foundation) and Phase 3 (two-country code) now, with no spend.
+- Phase 2 (QA on AWS) after Phase 1 merges. The Terraform plan summary and the monthly cost go to Srini before the
+  first apply.
+- Then a full fresh functional run against AWS QA for both countries.
+- Then switch the QA domains to AWS, keep Railway QA 7 days as a fallback, back up its Postgres, and remove the
+  BhojanGo services from Railway.
+
 This follows the SaaradhiGo plan (`saaradhigo-internal-docs/reports/launch-readiness/AWS-BOTH-COUNTRIES-PLAN.md`,
 8–9 Dec), so both products run on the same pattern and the same CI shape. This document changes nothing in AWS.
 Prices are the public AWS Price List figures SaaradhiGo fetched on 3 Dec 2026 (on-demand, USD, no tax, no free
