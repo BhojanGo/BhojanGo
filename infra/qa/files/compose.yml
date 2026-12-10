@@ -50,6 +50,11 @@ services:
       DB_POOL_SIZE: "5"
       DB_MAX_OVERFLOW: "3"
     mem_limit: 580m
+    networks:
+      default:
+        # Until web and admin pick the country by host (spec 03 §5, Phase 3), their build-time rewrites
+        # call core-api:8001 and realtime:8004: the US stack answers to those names.
+        aliases: [core-api]
 
   realtime-us:
     <<: *backend
@@ -62,6 +67,9 @@ services:
       KITCHEN_LIVE_REDIS_URL: redis://valkey:6379/0
       EVENT_BUS_REDIS_URL: redis://valkey:6379/5
     mem_limit: 290m
+    networks:
+      default:
+        aliases: [realtime]
 
   worker-us:
     <<: *backend

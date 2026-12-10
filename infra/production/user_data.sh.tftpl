@@ -1,7 +1,8 @@
 #!/bin/bash
 # Boot one BhojanGo production instance (arm64 AL2023): Docker, configuration from SSM Parameter Store, the
 # database address from the RDS-managed secret, then each container at the digest the release recorded in
-# ${ssm_prefix}/deploy/<image>, on the host network. Logs go to CloudWatch (awslogs). A release is an
+# ${ssm_prefix}/deploy/<image>, on the host network (core-api and realtime resolve to this host, as the web
+# image's build-time rewrites expect). Logs go to CloudWatch (awslogs). A release is an
 # instance refresh; nothing here is edited on a running host.
 set -euo pipefail
 dnf install -y docker jq
@@ -24,6 +25,7 @@ echo "DATABASE_URL=postgresql+asyncpg://bhojango:$PASSWORD@${db_host}:5432/${db_
 IMAGE=$(aws ssm get-parameter --region ${region} --name "${ssm_prefix}/deploy/${c.image}" --query Parameter.Value --output text)
 docker pull "$IMAGE"
 docker run -d --name bhojango-${c.name} --restart unless-stopped --network host \
+  --add-host core-api:127.0.0.1 --add-host realtime:127.0.0.1 \
   --env-file /etc/bhojango/${c.env}.env%{ for k, v in c.vars } -e '${k}=${v}'%{ endfor } \
   --log-driver awslogs --log-opt awslogs-region=${region} \
   --log-opt awslogs-group=${log_root}/${c.name} --log-opt awslogs-create-group=true \
