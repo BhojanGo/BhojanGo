@@ -45,15 +45,15 @@ function AllCountries() {
         {!valid ? <p role="alert" className="text-small text-chili">Pick a start day that is not after the end day.</p> : null}
         <div className="table-scroll"><table data-testid="all-countries" className="table-stack w-full text-left text-small tabular-nums [&_td]:pr-3 [&_th]:pr-3">
           <thead className="text-caption text-muted">
-            <tr><th className="py-2">Country</th><th>Currency</th>{COLUMNS.map((c) => <th key={c.key}>{c.label}</th>)}<th>Fetched</th></tr>
+            <tr><th className="py-2">Country</th>{COLUMNS.map((c) => <th key={c.key}>{c.label}</th>)}<th>Fetched</th></tr>
           </thead>
           <tbody className="divide-y divide-line">
             {(totals.data?.countries ?? []).map((row) => {
               const v = rowView(row);
               return (
                 <tr key={row.country} data-testid={`row-${row.country}`} data-status={row.status}>
-                  <td className="stack-title py-3 font-bold">{row.name}{row.source === "own" ? <span className="ml-2 text-caption font-normal text-muted">this deployment</span> : null}</td>
-                  <td data-label="Currency">{row.currency}</td>
+                  <td className="stack-title py-3 font-bold">{row.name}
+                    <span data-testid="currency" className="block text-caption font-normal text-muted">{row.currency}{row.source === "own" ? " · this deployment" : ""}</span></td>
                   {v.unavailable ? (
                     <td colSpan={COLUMNS.length} data-label="Totals" data-testid="unavailable" className="text-kesar-ink">
                       <b>Unavailable.</b> This country didn&apos;t answer, so nothing is shown for it (not zeros).
