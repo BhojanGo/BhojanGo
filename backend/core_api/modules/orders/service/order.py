@@ -181,6 +181,10 @@ class OrderService:
              "options": i.picks()}
             for i in data.items
         ]
+        from core_api.modules.catalog.service.lookup import restaurant_country
+        from core_api.modules.markets.service.countries import ensure_own_country
+
+        ensure_own_country(await restaurant_country(self.db, data.restaurant_id))  # spec 03: 409 wrong_country
         quotes = QuoteService(self.db)
         try:
             q = await quotes.redeem(data.quote_token, customer_id, data.restaurant_id, items)

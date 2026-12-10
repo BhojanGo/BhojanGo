@@ -43,9 +43,11 @@ def documents() -> list[dict]:
     return [parse(p) for p in sorted(HERE.glob("*.md"))]
 
 
-async def seed_legal(conn, sid) -> int:  # type: ignore[no-untyped-def]
+async def seed_legal(conn, sid, country: str | None = None) -> int:  # type: ignore[no-untyped-def]
     n = 0
     for d in documents():
+        if country and d["country"] != country:  # spec 03: one country's seed
+            continue
         doc_id: uuid.UUID = sid("legal_document", d["country"], d["kind"], "en", "1")
         other = (await conn.execute(text(
             "SELECT id FROM legal_documents WHERE kind = :k AND country = :c AND language = 'en' AND version = 1"),

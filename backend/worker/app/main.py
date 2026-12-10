@@ -33,6 +33,8 @@ _REQUIRED_PROD_SETTINGS: dict[str, list[str]] = {
     "email:ses": ["SES_REGION", "SES_ACCESS_KEY_ID", "SES_SECRET_ACCESS_KEY", "EMAIL_FROM"],
     "email:sendgrid": ["SENDGRID_API_KEY"],
     "sms:live": ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_PHONE_NUMBER"],
+    # Spec 03: the India deployment texts (its sign-in codes too) through MSG91 only.
+    "sms:live:IN": ["MSG91_AUTH_KEY"],
 }
 _PROD_PROVIDERS = {"EMAIL_PROVIDER": ("ses", "sendgrid"), "PUSH_PROVIDER": ("live",), "SMS_PROVIDER": ("live", "off")}
 
@@ -43,11 +45,14 @@ def production_missing(s=settings) -> list[str]:  # type: ignore[no-untyped-def]
         return []
     p = s.providers
     missing = [f"{name} (one of: {', '.join(ok)})" for name, ok in _PROD_PROVIDERS.items() if getattr(p, name) not in ok]
-    for key in (f"email:{p.EMAIL_PROVIDER}", f"sms:{p.SMS_PROVIDER}"):
-        missing += [n for n in _REQUIRED_PROD_SETTINGS.get(key, []) if not getattr(s.worker, n, "")]
+    sms = f"sms:{p.SMS_PROVIDER}:IN" if s.deployment_country == "IN" else f"sms:{p.SMS_PROVIDER}"
+    for key in (f"email:{p.EMAIL_PROVIDER}", sms):
+        missing += [n for n in _REQUIRED_PROD_SETTINGS.get(key, []) if not getattr(s.worker, n, "") and not getattr(p, n, "")]
     if not bus.configured():
         missing.append("SQS_QUEUE_URL_NOTIFICATION or EVENT_BUS=redis")
-    return missing
+    # Spec 03 section 7: the deployment's own country's providers (no Twilio in India, no MSG91 in the US, SES in
+    # the country's region).
+    return missing + s.country_provider_problems()
 
 
 def _validate_production_config() -> None:
@@ -62,6 +67,8 @@ def _validate_production_config() -> None:
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     global _sqs_task
     logger.info("notification_svc_starting")
+    # Spec 03: QA, staging and production serve one country (DEPLOYMENT_COUNTRY).
+    settings.check_deployment()
     # Fail fast rather than silently mocking notification delivery in production.
     _validate_production_config()
     # Start SQS consumer and the outbox relay (P11) in the background

@@ -36,6 +36,7 @@ from core_api.modules.markets.schemas import (
     ZonePause,
     ZoneUpdate,
 )
+from core_api.modules.markets.service.countries import ensure_own_country
 from core_api.modules.markets.service.markets import Conflict, MarketService, NotFound
 from core_api.modules.markets.service.rules import MarketRuleError
 from shared import authz
@@ -141,12 +142,14 @@ async def overview(admin: Viewer, db: DB) -> list[CountrySummary]:
 @router.post("/countries", response_model=CountryOut, status_code=status.HTTP_201_CREATED)
 async def create_country(data: CountryCreate, admin: Editor, db: DB) -> CountryOut:
     admin.require("markets.edit", authz.GLOBAL)
+    ensure_own_country(data.code)  # spec 03: another country -> 409 wrong_country (each lives in its own deployment)
     return await _run(MarketService(db).create_country(data))
 
 
 @router.patch("/countries/{code}", response_model=CountryOut)
 async def update_country(code: str, data: CountryUpdate, admin: Editor, db: DB) -> CountryOut:
     admin.require("markets.edit", code)
+    ensure_own_country(code)  # spec 03: publishing (or editing) another country -> 409 wrong_country
     return await _run(MarketService(db).update_country(code, data))
 
 
@@ -155,12 +158,14 @@ async def update_country(code: str, data: CountryUpdate, admin: Editor, db: DB) 
 @router.post("/countries/{code}/regions", response_model=RegionOut, status_code=status.HTTP_201_CREATED)
 async def create_region(code: str, data: RegionCreate, admin: Editor, db: DB) -> RegionOut:
     admin.require("markets.edit", code)
+    ensure_own_country(code)
     return await _run(MarketService(db).create_region(code, data))
 
 
 @router.patch("/regions/{code}", response_model=RegionOut)
 async def update_region(code: str, data: RegionUpdate, admin: Editor, db: DB) -> RegionOut:
     admin.require("markets.edit", code)
+    ensure_own_country(code)
     return await _run(MarketService(db).update_region(code, data))
 
 
@@ -169,6 +174,8 @@ async def update_region(code: str, data: RegionUpdate, admin: Editor, db: DB) ->
 @router.post("/regions/{code}/cities", response_model=CityOut, status_code=status.HTTP_201_CREATED)
 async def create_city(code: str, data: CityCreate, admin: Editor, db: DB) -> CityOut:
     admin.require("markets.edit", code)
+    ensure_own_country(code)  # the state's code: IN-TG
+    ensure_own_country(data.code)
     return await _run(MarketService(db).create_city(code, data))
 
 
@@ -181,6 +188,7 @@ async def city_detail(code: str, admin: Viewer, db: DB) -> CityDetail:
 @router.patch("/cities/{code}", response_model=CityOut)
 async def update_city(code: str, data: CityUpdate, admin: Editor, db: DB) -> CityOut:
     admin.require("markets.edit", code)
+    ensure_own_country(code)
     return await _run(MarketService(db).update_city(code, data))
 
 
@@ -189,6 +197,7 @@ async def update_city(code: str, data: CityUpdate, admin: Editor, db: DB) -> Cit
 @router.post("/cities/{code}/zones", response_model=ZoneOut, status_code=status.HTTP_201_CREATED)
 async def create_zone(code: str, data: ZoneCreate, admin: Editor, db: DB) -> ZoneOut:
     admin.require("markets.edit", code)
+    ensure_own_country(code)  # the city's code
     return await _run(MarketService(db).create_zone(code, data))
 
 
@@ -198,7 +207,9 @@ async def _zone_scope(db: AsyncSession, zone_id: uuid.UUID) -> str:
 
 @router.patch("/zones/{zone_id}", response_model=ZoneOut)
 async def update_zone(zone_id: uuid.UUID, data: ZoneUpdate, admin: Editor, db: DB) -> ZoneOut:
-    admin.require("markets.edit", await _zone_scope(db, zone_id))
+    city = await _zone_scope(db, zone_id)
+    admin.require("markets.edit", city)
+    ensure_own_country(city)
     return await _run(MarketService(db).update_zone(zone_id, data))
 
 

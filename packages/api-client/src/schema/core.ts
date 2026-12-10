@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/all-countries/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All Countries Totals */
+        get: operations["all_countries_totals_api_v1_admin_all_countries_totals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/legal/documents": {
         parameters: {
             query?: never;
@@ -2115,7 +2132,7 @@ export interface paths {
         /**
          * Join Waitlist
          * @description "Notify me": the demand data Markets shows per city. Signing up twice for the
-         *     same place updates the first sign-up.
+         *     same place updates the first sign-up. Spec 03: another country's city or phone number -> 409 wrong_country.
          */
         post: operations["join_waitlist_api_v1_markets_waitlist_post"];
         delete?: never;
@@ -5558,6 +5575,21 @@ export interface components {
              */
             user_id: string;
         };
+        /** AllCountriesTotals */
+        AllCountriesTotals: {
+            /** Countries */
+            countries: components["schemas"]["CountryRow"][];
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+        };
         /** AppLinks */
         AppLinks: {
             /** Android */
@@ -6586,6 +6618,31 @@ export interface components {
             /** Timezone */
             timezone: string;
         };
+        /** CountryRow */
+        CountryRow: {
+            /** Country */
+            country: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Fetched At
+             * Format: date-time
+             */
+            fetched_at: string;
+            /** Name */
+            name: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "own" | "peer";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "unavailable";
+            totals?: components["schemas"]["CountryTotals"] | null;
+        };
         /** CountrySummary */
         CountrySummary: {
             /** Code */
@@ -6644,6 +6701,30 @@ export interface components {
             tax_regime: string;
             /** Timezone */
             timezone: string;
+        };
+        /**
+         * CountryTotals
+         * @description GET /internal/v1/totals: exactly these numbers, nothing else.
+         */
+        CountryTotals: {
+            /** Active Delivery Partners */
+            active_delivery_partners: number;
+            /** Active Kitchens */
+            active_kitchens: number;
+            /** Kitchen Payouts Minor */
+            kitchen_payouts_minor: number;
+            /** New Customers */
+            new_customers: number;
+            /** Order Value Minor */
+            order_value_minor: number;
+            /** Orders Cancelled */
+            orders_cancelled: number;
+            /** Orders Delivered */
+            orders_delivered: number;
+            /** Orders Placed */
+            orders_placed: number;
+            /** Refunds Minor */
+            refunds_minor: number;
         };
         /** CountryUpdate */
         CountryUpdate: {
@@ -11152,12 +11233,8 @@ export interface components {
         };
         /** SocialLoginRequest */
         SocialLoginRequest: {
-            /**
-             * Country
-             * @default US
-             * @example IN
-             */
-            country?: string;
+            /** Country */
+            country?: string | null;
             /**
              * Provider
              * @enum {string}
@@ -11767,6 +11844,40 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    all_countries_totals_api_v1_admin_all_countries_totals_get: {
+        parameters: {
+            query: {
+                /** @description First day, on the deployment's own clock */
+                from: string;
+                /** @description Last day (included) */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllCountriesTotals"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

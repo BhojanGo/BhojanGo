@@ -141,3 +141,52 @@ def test_sentry_off_without_a_dsn(monkeypatch) -> None:  # type: ignore[no-untyp
     observability._sentry("worker")
     assert calls[0]["dsn"].endswith("/1") and calls[0]["send_default_pii"] is False
     assert calls[0]["traces_sample_rate"] == 0.0 and observability._sentry_on
+
+
+# ── Spec 03: one country per deployment, with that country's providers ──────
+
+@pytest.mark.parametrize(("country", "region", "ok"), [("US", "us-west-2", True), ("US", "ap-south-1", False),
+                                                       ("IN", "ap-south-1", True), ("IN", "us-west-2", False)])
+def test_worker_sends_email_from_the_countrys_own_ses_region(monkeypatch, ses, country, region, ok) -> None:  # type: ignore[no-untyped-def]
+    from app.main import production_missing
+
+    s = prod(monkeypatch)
+    monkeypatch.setattr(s, "DEPLOYMENT_COUNTRY", country)
+    monkeypatch.setattr(ses, "SES_REGION", region)
+    missing = production_missing(s)
+    assert (missing == []) if ok else any("SES_REGION" in m for m in missing), missing
+
+
+def test_india_texts_through_msg91_and_never_twilio(monkeypatch, ses) -> None:  # type: ignore[no-untyped-def]
+    from app.main import production_missing
+
+    s = prod(monkeypatch, SMS_PROVIDER="live", MSG91_AUTH_KEY="")
+    monkeypatch.setattr(s, "DEPLOYMENT_COUNTRY", "IN")
+    monkeypatch.setattr(ses, "SES_REGION", "ap-south-1")
+    for k in ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_PHONE_NUMBER"):
+        monkeypatch.setattr(s.worker, k, "")
+    assert production_missing(s) == ["MSG91_AUTH_KEY"]  # no Twilio keys asked for in India
+    monkeypatch.setattr(s.providers, "MSG91_AUTH_KEY", "k")
+    assert production_missing(s) == []
+    monkeypatch.setattr(s.providers, "SMS_PROVIDER", "twilio")
+    assert any("SMS_PROVIDER='twilio' in India" in m for m in production_missing(s))
+
+
+def test_us_worker_refuses_msg91(monkeypatch, ses) -> None:  # type: ignore[no-untyped-def]
+    from app.main import production_missing
+
+    s = prod(monkeypatch, MSG91_AUTH_KEY="k")
+    monkeypatch.setattr(s, "DEPLOYMENT_COUNTRY", "US")
+    assert any("MSG91 is India's" in m for m in production_missing(s))
+
+
+async def test_worker_refuses_to_start_in_qa_without_a_country(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from app.main import app, lifespan
+    from shared.config import ProductionConfigError
+
+    s = get_settings()
+    monkeypatch.setattr(s, "APP_ENV", "qa")
+    monkeypatch.setattr(s, "DEPLOYMENT_COUNTRY", "")
+    with pytest.raises(ProductionConfigError, match="DEPLOYMENT_COUNTRY"):
+        async with lifespan(app):
+            pass

@@ -96,6 +96,12 @@ async def restaurant_brief(db: AsyncSession, restaurant_id: uuid.UUID) -> dict |
             "country": r.country, "currency": r.currency, "fssai": r.fssai_number, "gstin": r.gstin}
 
 
+async def restaurant_country(db: AsyncSession, restaurant_id: uuid.UUID) -> str | None:
+    """The restaurant's country (US, IN), or None when there's no such restaurant."""
+    r = await db.get(Restaurant, restaurant_id)
+    return r.country if r is not None else None
+
+
 async def restaurant_slugs(db: AsyncSession, ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:
     """Slugs by id (order history links to the kitchen's page)."""
     from sqlalchemy import select
