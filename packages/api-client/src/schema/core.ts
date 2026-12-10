@@ -2132,7 +2132,7 @@ export interface paths {
         /**
          * Join Waitlist
          * @description "Notify me": the demand data Markets shows per city. Signing up twice for the
-         *     same place updates the first sign-up.
+         *     same place updates the first sign-up. Spec 03: another country's city or phone number -> 409 wrong_country.
          */
         post: operations["join_waitlist_api_v1_markets_waitlist_post"];
         delete?: never;
