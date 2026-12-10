@@ -5,6 +5,7 @@
 import type { CoreSchemas } from "@bhojango/api-client";
 import { unstable_noStore as noStore } from "next/cache";
 import { coreFetch } from "./coreFetch";
+import { coreBase } from "./site";
 
 export type Directory = CoreSchemas["Directory"];
 export type DirCountry = CoreSchemas["DirCountry"];
@@ -40,11 +41,10 @@ export interface ExampleBill {
   assumptions: Record<string, string>;
 }
 
-const CORE = process.env.CORE_API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_CORE_URL ?? "http://localhost:8001";
-
 async function get<T>(path: string, revalidate = 60): Promise<T | null> {
+  const base = await coreBase(); // this request's country (outside the try: not finding it is not "no backend")
   try {
-    const r = await coreFetch(`${CORE}/api/v1${path}`, { next: { revalidate } });
+    const r = await coreFetch(`${base}/api/v1${path}`, { next: { revalidate } });
     if (r.status === 404) return null;
     if (!r.ok) throw new Error(`${path}: ${r.status}`);
     return (await r.json()) as T;
@@ -63,8 +63,9 @@ async function get<T>(path: string, revalidate = 60): Promise<T | null> {
  */
 async function getOr404<T>(path: string, revalidate = 60): Promise<T | null> {
   let r: Response;
+  const base = await coreBase();
   try {
-    r = await coreFetch(`${CORE}/api/v1${path}`, { next: { revalidate } });
+    r = await coreFetch(`${base}/api/v1${path}`, { next: { revalidate } });
   } catch (e) {
     noStore();
     throw new Error(`core_api unavailable: ${(e as Error).message}`);
@@ -136,8 +137,9 @@ export type DeliveryTerms = CoreSchemas["DeliveryTerms"];
  * app links (Markets). null: not a live city. "error": the API didn't answer.
  */
 export async function deliveryTerms(city: string): Promise<DeliveryTerms | null | "error"> {
+  const base = await coreBase();
   try {
-    const r = await coreFetch(`${CORE}/api/v1/delivery/terms?city=${encodeURIComponent(city)}`, { next: { revalidate: 300 } });
+    const r = await coreFetch(`${base}/api/v1/delivery/terms?city=${encodeURIComponent(city)}`, { next: { revalidate: 300 } });
     if (r.status === 404 || r.status === 422) return null;
     if (!r.ok) throw new Error(`terms: ${r.status}`);
     return (await r.json()) as DeliveryTerms;
@@ -164,7 +166,7 @@ export async function authProviders(): Promise<{ google?: { client_id: string } 
   return get("/auth/providers", 300);
 }
 
-export const SITE = process.env.NEXT_PUBLIC_APP_URL ?? "https://bhojango.com";
+export { siteUrl } from "./site";
 /** Search engines index production only (APP_ENV=production); QA, staging and local are noindex. */
 export const INDEXABLE = process.env.APP_ENV === "production";
 

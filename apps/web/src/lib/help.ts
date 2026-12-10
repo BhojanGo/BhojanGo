@@ -5,6 +5,7 @@
 
 import type { CoreSchemas } from "@bhojango/api-client";
 import { coreFetch } from "./coreFetch";
+import { coreBase } from "./site";
 
 export type HelpHome = CoreSchemas["HelpHome"];
 export type HelpTopicPage = CoreSchemas["TopicPage"];
@@ -18,17 +19,16 @@ export const isTopic = (t: string): t is HelpTopic => (TOPICS as readonly string
 
 export const articleHref = (a: { topic: string; slug: string }) => `/help/${a.topic}/${a.slug}`;
 
-const CORE = process.env.CORE_API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_CORE_URL ?? "http://localhost:8001";
-
 export type Loaded<T> = { ok: true; data: T } | { ok: false; missing: boolean };
 
 /** A Help read on the server: the data, "missing" (404), or an error (the page says so and offers contact). */
 async function load<T>(path: string, where: { country?: string | null; language: string }, extra: Record<string, string> = {}): Promise<Loaded<T>> {
   const qs = new URLSearchParams({ language: where.language, ...extra });
   if (where.country) qs.set("country", where.country);
+  const base = await coreBase();
   try {
     // A minute's cache: an article published in the console shows within a minute.
-    const r = await coreFetch(`${CORE}/api/v1/help${path}?${qs}`, { next: { revalidate: 60 } });
+    const r = await coreFetch(`${base}/api/v1/help${path}?${qs}`, { next: { revalidate: 60 } });
     if (r.status === 404) return { ok: false, missing: true };
     if (!r.ok) return { ok: false, missing: false };
     return { ok: true, data: (await r.json()) as T };

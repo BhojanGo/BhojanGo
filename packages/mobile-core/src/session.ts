@@ -6,22 +6,72 @@ import { ApiError, createApi, newRequestId, unwrap, type CoreSchemas } from "@bh
 import * as SecureStore from "expo-secure-store";
 import { create } from "zustand";
 
+import { chooseDeployment, withCountryRetry, type Deployment } from "./deployment";
 import { appEnv } from "./env";
 import { getTimeoutMs, timeoutFetch } from "./load";
 import { reachFetch } from "./reach";
 import { REFRESH_TIMEOUT_MS, singleFlight } from "./refresh";
 import { deviceLocale } from "./locale";
+import { DEPLOYMENTS } from "./markets";
 
 const env = (k: string, fallback: string) => (process.env as Record<string, string | undefined>)[k] || fallback;
 
-// The emulator reaches the host's services through `adb reverse` (see README).
+// Spec 03 section 4: one deployment (server) per country. The country the session is on picks the api and
+// realtime addresses (config/markets.json for this build's environment; a local build may override both with
+// EXPO_PUBLIC_CORE_URL / EXPO_PUBLIC_REALTIME_URL). The emulator reaches the host's services through
+// `adb reverse` (see README).
+let active: Deployment = chooseDeployment(DEPLOYMENTS, {});
+const deploymentListeners = new Set<(d: Deployment) => void>();
+
+/** Where this session's servers are now. `core` and `realtime` follow the country (read them when you use them). */
 export const urls = {
-  core: env("EXPO_PUBLIC_CORE_URL", "http://localhost:8001"),
-  realtime: env("EXPO_PUBLIC_REALTIME_URL", "http://localhost:8004"),
+  get core() {
+    return active.api;
+  },
+  get realtime() {
+    return active.realtime;
+  },
   worker: env("EXPO_PUBLIC_WORKER_URL", "http://localhost:8006"),
   /** The website (legal pages, the photo library): R19 Account -> Legal in the Kitchen and Delivery apps. */
   web: env("EXPO_PUBLIC_WEB_URL", "http://localhost:3000"),
 };
+
+/** The countries this build can sign in to (markets.json), in the file's order. */
+export const deployments: readonly Deployment[] = DEPLOYMENTS;
+
+/** The country the session is on now (US, IN). */
+export function activeCountry(): string {
+  return active.code;
+}
+
+/** Hear a change of country (the locale store loads that country's directory). */
+export function onDeploymentChange(listener: (d: Deployment) => void): () => void {
+  deploymentListeners.add(listener);
+  return () => void deploymentListeners.delete(listener);
+}
+
+function activate(code: string | null | undefined): void {
+  const next = chooseDeployment(DEPLOYMENTS, { stored: code });
+  if (next.code === active.code) return;
+  active = next;
+  useSession.setState({ deployment: next.code });
+  deploymentListeners.forEach((l) => l(next));
+}
+
+/**
+ * Run a sign-in step on the deployment of `country`; a wrong_country answer moves to the country it names and
+ * tries once more there (the person typed a number of the other country). Returns the country it worked on.
+ */
+async function inCountry<T>(country: string, step: (code: string) => Promise<T>): Promise<{ value: T; country: string }> {
+  const r = await withCountryRetry(DEPLOYMENTS, country, async (d) => {
+    activate(d.code);
+    return step(d.code);
+  });
+  return { value: r.value, country: r.deployment.code };
+}
+
+const DEPLOYMENT_KEY = "deployment_country";
+const storeDeployment = () => SecureStore.setItemAsync(DEPLOYMENT_KEY, active.code).catch(() => undefined);
 
 const ACCESS = "access_token";
 const REFRESH = "refresh_token";
@@ -31,14 +81,21 @@ export type User = CoreSchemas["UserResponse"];
 interface SessionState {
   /** "unreachable": signed in on this phone, but the API didn't answer at start (see `failure`). */
   status: "loading" | "signed-out" | "signed-in" | "unreachable";
+  /** The country (deployment) the session is on: US, IN. */
+  deployment: string;
+  /** The country is the stored one (signed in on this phone), not a choice made on the sign-in screen. */
+  deploymentStored: boolean;
   /** Why the start-up check got no answer (LoadError words it); null otherwise. */
   failure: unknown;
   accessToken: string | null;
   user: User | null;
   initialize: () => Promise<void>;
   /** country: the Markets country code of the phone number (useCountry). */
-  sendCode: (phone: string, country: string) => Promise<void>;
+  /** Returns the country it went to (a wrong_country answer may have moved it: pass that on to verifyCode). */
+  sendCode: (phone: string, country: string) => Promise<string>;
   verifyCode: (phone: string, code: string, country: string) => Promise<void>;
+  /** The sign-in screen's country choice: the session's servers are that country's from now on. */
+  chooseCountry: (country: string) => void;
   refresh: () => Promise<string | null>;
   loadUser: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -82,6 +139,8 @@ const refreshOnce = singleFlight(async (signal) => {
 
 export const useSession = create<SessionState>()((set, get) => ({
   status: "loading",
+  deployment: active.code,
+  deploymentStored: false,
   failure: null,
   accessToken: null,
   user: null,
@@ -92,7 +151,10 @@ export const useSession = create<SessionState>()((set, get) => ({
       set({ status: "signed-out", failure: null });
       return;
     }
-    set({ accessToken: token });
+    // Tokens belong to the server they came from: its country, stored beside them.
+    const stored = await SecureStore.getItemAsync(DEPLOYMENT_KEY).catch(() => null);
+    activate(stored);
+    set({ accessToken: token, deploymentStored: true });
     try {
       await get().loadUser();
       set({ status: "signed-in", failure: null });
@@ -113,17 +175,27 @@ export const useSession = create<SessionState>()((set, get) => ({
     // when the country offers it (the API checks; i18n.tsx keeps the choice under this key).
     const chosen = await SecureStore.getItemAsync("bg.language").catch(() => null);
     const language = (chosen || deviceLocale() || "").split("-")[0]?.toLowerCase() || undefined;
-    unwrap(await api.core.POST("/api/v1/auth/send-otp", { body: { phone, country, language } }));
+    const sent = await inCountry(country, async (code) => {
+      unwrap(await api.core.POST("/api/v1/auth/send-otp", { body: { phone, country: code, language } }));
+    });
+    return sent.country;
+  },
+
+  chooseCountry: (country) => {
+    if (get().status === "signed-in") return; // a signed-in person changes country only by signing out
+    activate(country);
   },
 
   verifyCode: async (phone, code, country) => {
-    const tokens = unwrap(await api.core.POST("/api/v1/auth/phone", { body: { phone, otp: code, country } })) as {
-      access_token: string;
-      refresh_token: string;
-    };
+    const { value: tokens } = await inCountry(country, async (c) =>
+      unwrap(await api.core.POST("/api/v1/auth/phone", { body: { phone, otp: code, country: c } })) as {
+        access_token: string;
+        refresh_token: string;
+      });
     await SecureStore.setItemAsync(ACCESS, tokens.access_token);
     await SecureStore.setItemAsync(REFRESH, tokens.refresh_token);
-    set({ accessToken: tokens.access_token });
+    await storeDeployment();
+    set({ accessToken: tokens.access_token, deploymentStored: true });
     await get().loadUser();
     set({ status: "signed-in" });
   },
@@ -147,13 +219,15 @@ export const useSession = create<SessionState>()((set, get) => ({
     }
     await SecureStore.deleteItemAsync(ACCESS).catch(() => undefined);
     await SecureStore.deleteItemAsync(REFRESH).catch(() => undefined);
-    set({ status: "signed-out", accessToken: null, user: null });
+    await SecureStore.deleteItemAsync(DEPLOYMENT_KEY).catch(() => undefined);
+    set({ status: "signed-out", accessToken: null, user: null, deploymentStored: false });
   },
 
   adopt: async (tokens) => {
     await SecureStore.setItemAsync(ACCESS, tokens.access_token);
     await SecureStore.setItemAsync(REFRESH, tokens.refresh_token);
-    set({ accessToken: tokens.access_token });
+    await storeDeployment();
+    set({ accessToken: tokens.access_token, deploymentStored: true });
     await get().loadUser();
     set({ status: "signed-in" });
   },
@@ -188,7 +262,10 @@ export const emailAuth = {
   signIn: async (email: string, password: string) =>
     adoptAnswer(unwrap(await api.core.POST("/api/v1/auth/login", { body: { email, password } })) as SignInAnswer),
   signUp: async (email: string, password: string, country: string) => {
-    unwrap(await api.core.POST("/api/v1/auth/email/sign-up", { body: { email, password, country, language: await appLanguage() } }));
+    const language = await appLanguage();
+    await inCountry(country, async (c) => {
+      unwrap(await api.core.POST("/api/v1/auth/email/sign-up", { body: { email, password, country: c, language } }));
+    });
   },
   sendCode: async (email: string) => {
     unwrap(await api.core.POST("/api/v1/auth/email/code", { body: { email, language: await appLanguage() } }));
@@ -201,9 +278,9 @@ export const emailAuth = {
 };
 
 export const api = createApi({
-  coreUrl: urls.core,
-  realtimeUrl: urls.realtime,
-  workerUrl: urls.worker,
+  coreUrl: () => urls.core,
+  realtimeUrl: () => urls.realtime,
+  workerUrl: () => urls.worker,
   getAccessToken: () => useSession.getState().accessToken,
   refreshAccessToken: () => useSession.getState().refresh(),
   onSignedOut: () => void useSession.getState().signOut(),

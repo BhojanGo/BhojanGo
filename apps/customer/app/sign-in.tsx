@@ -22,11 +22,11 @@ import {
   toE164,
   Txt,
   type,
-  type MarketCountry,
   type SignInWay,
   typePhone,
   useCountry,
   useI18n,
+  useSignInCountry,
   useSession,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
@@ -42,8 +42,8 @@ export default function SignIn() {
   const { country: current, countries, error: marketsDown, failure, reload } = useCountry();
   // R9: no countries (the API can't be reached): the error state and Retry, never a form that can't send.
   const unreachable = marketsDown && !countries.length;
-  const [picked, setPicked] = useState<MarketCountry | null>(null);
-  const country = picked ?? current ?? countries[0] ?? null;
+  // Spec 03: the countries are markets.json's; the phone country picks the server.
+  const { country, pick } = useSignInCountry();
   const [way, setWay] = useState<SignInWay>("phone");
   const [number, setNumber] = useState("");
   const [busy, setBusy] = useState(false);
@@ -62,8 +62,9 @@ export default function SignIn() {
       return;
     }
     try {
-      await sendCode(phone, country.code);
-      router.push({ pathname: "/code", params: { phone, country: country.code } });
+      // a wrong_country answer may have moved it to the number's country: the code is checked there
+      const sentTo = await sendCode(phone, country.code);
+      router.push({ pathname: "/code", params: { phone, country: sentTo } });
     } catch (e) {
       setError(codeSendErrorText(e, t, errorMessage((e as { body?: unknown }).body, t("signin.send_failed")), country.code));
     } finally {
@@ -97,7 +98,7 @@ export default function SignIn() {
                 <Txt variant="small" style={{ color: color.muted }}>{t("signin.help")}</Txt>
                 <Text style={[type.label, styles.label]}>{t("signin.mobile")}</Text>
                 <View style={styles.phone}>
-                  <PhoneCountryButton value={country} onChange={(c) => { setPicked(c); setNumber((n) => reformatPhone(n, c?.code)); }} />
+                  <PhoneCountryButton value={country} onChange={(c) => { pick(c); setNumber((n) => reformatPhone(n, c?.code)); }} />
                   <TextInput
                     testID="phone"
                     accessibilityLabel={t("signin.mobile")}

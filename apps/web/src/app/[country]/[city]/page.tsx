@@ -16,7 +16,7 @@ import { photo } from "@/lib/format";
 import { cityFaq } from "./faq";
 import { getContext } from "@/lib/prefs";
 import { jsonLdHtml } from "@/lib/jsonLd";
-import { cityPage, discover, exampleBill, search as searchKitchens, SITE, type CityPage, type KitchenCard as Kitchen } from "@/lib/server";
+import { cityPage, discover, exampleBill, search as searchKitchens, siteUrl, type CityPage, type KitchenCard as Kitchen } from "@/lib/server";
 import { DishResults } from "./DishResults";
 
 type Params = Promise<{ country: string; city: string }>;
@@ -26,6 +26,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?
 const pathOf = (c: CityPage) => `/${c.country.slug}/${c.slug}`;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const SITE = await siteUrl();
   const { country, city } = await params;
   const [c, { t }] = await Promise.all([cityPage(country, city), getContext()]);
   if (!c) return {};
@@ -68,6 +69,7 @@ function matches(k: Kitchen, cuisine: string, q: string): boolean {
 }
 
 async function LiveCity({ c, search }: { c: CityPage; search: Awaited<Query> }) {
+  const SITE = await siteUrl();
   const { t, formatLocale, place, language } = await getContext();
   // With an address in this city, each kitchen's fee is the exact one to that address.
   const here = place && place.served !== false && place.city_code === c.code ? place : null;

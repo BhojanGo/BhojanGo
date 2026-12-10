@@ -61,6 +61,7 @@ export function waitText(seconds: number, t: Translate): string {
  * the SMS/email provider down, else ``fallback``. */
 export function codeSendErrorText(err: unknown, t: Translate, fallback: string, country?: string | null): string {
   const code = err instanceof ApiError ? err.code : undefined;
+  if (code === "wrong_country") return t("auth.err_wrong_country");
   if (code === "PHONE_INVALID") return t("common.phone_invalid", { example: phoneExample(country) });  // R38
   if (code === "TOO_MANY_CODES" || code === "SEND_FAILED" || (err instanceof ApiError && err.status === 429)) return authErrorText(err, t);
   return fallback;
@@ -73,6 +74,7 @@ export function authErrorText(err: unknown, t: Translate): string {
   const detail = err instanceof ApiError ? (err.body as { detail?: { retry_after?: number; message?: string } } | undefined)?.detail : undefined;
   const retry = detail?.retry_after;
   switch (code) {
+    case "wrong_country": return t("auth.err_wrong_country");
     case "INVALID_CREDENTIALS": return t("auth.err_invalid");
     case "ACCOUNT_LOCKED": return t("auth.err_locked", { minutes: Math.max(1, Math.ceil((retry ?? 900) / 60)) });
     case "PASSWORD_TOO_SHORT": return t("auth.err_too_short");

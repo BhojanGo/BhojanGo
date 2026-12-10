@@ -19,11 +19,26 @@ export type OrderStatus =
 
 export const ACTIVE_STATUSES: OrderStatus[] = ["placed", "accepted", "preparing", "almost_ready", "ready", "picked_up"];
 
+/** A service address, or a function that says it now. */
+export type BaseUrl = string | (() => string);
+
+/** The address in front of every path of a service whose address can change (see `rebaseTo`). */
+const PLACEHOLDER = { core: "http://core.bhojango.invalid", realtime: "http://realtime.bhojango.invalid", worker: "http://worker.bhojango.invalid" };
+
+/** `request` with its placeholder address replaced by the current one (a request that has none is returned as it is). */
+export function rebaseTo(request: Request, placeholder: string, current: string): Request {
+  if (!request.url.startsWith(placeholder)) return request;
+  return new Request(current.replace(/\/+$/, "") + request.url.slice(placeholder.length), request as RequestInit);
+}
+
 export interface ApiConfig {
-  /** e.g. http://localhost:8001 (core_api), :8004 (realtime), :8006 (worker) */
-  coreUrl: string;
-  realtimeUrl: string;
-  workerUrl: string;
+  /**
+   * e.g. http://localhost:8001 (core_api), :8004 (realtime), :8006 (worker). A function is read on every
+   * request (the apps: the signed-in country's deployment can change, spec 03 section 4).
+   */
+  coreUrl: BaseUrl;
+  realtimeUrl: BaseUrl;
+  workerUrl: BaseUrl;
   /** The current access token, if signed in. */
   getAccessToken: () => string | null | undefined;
   /** Called once on a 401; return a new access token (after refreshing) or null to give up. */
@@ -305,9 +320,18 @@ export function createApi(config: ApiConfig): Api {
     ...(config.fetch ? { fetch: config.fetch } : {}),
     ...(config.session ? { credentials: "include" as const } : {}),
   };
-  const core = createClient<CorePaths>({ baseUrl: config.coreUrl, ...custom });
-  const realtime = createClient<RealtimePaths>({ baseUrl: config.realtimeUrl, ...custom });
-  const worker = createClient<WorkerPaths>({ baseUrl: config.workerUrl, ...custom });
+  // An address given as a function is put in at each request (the first middleware), so everything after
+  // it, including the retries, already has the current one.
+  const base = (u: BaseUrl, placeholder: string) => (typeof u === "string" ? u : placeholder);
+  const where = (u: BaseUrl, placeholder: string): Middleware => ({
+    onRequest: ({ request }) => (typeof u === "string" ? request : rebaseTo(request, placeholder, u())),
+  });
+  const core = createClient<CorePaths>({ baseUrl: base(config.coreUrl, PLACEHOLDER.core), ...custom });
+  const realtime = createClient<RealtimePaths>({ baseUrl: base(config.realtimeUrl, PLACEHOLDER.realtime), ...custom });
+  const worker = createClient<WorkerPaths>({ baseUrl: base(config.workerUrl, PLACEHOLDER.worker), ...custom });
+  core.use(where(config.coreUrl, PLACEHOLDER.core));
+  realtime.use(where(config.realtimeUrl, PLACEHOLDER.realtime));
+  worker.use(where(config.workerUrl, PLACEHOLDER.worker));
   // trace first: it sees the final answer, after auth's retry (middleware answers run in reverse).
   for (const c of [core, realtime, worker] as Client<never>[]) c.use(trace, auth);
   return { core, realtime, worker };

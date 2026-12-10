@@ -1,0 +1,26 @@
+// Spec 03 section 5, server side: the country of the request being served, and where its core-api is.
+import { internalCoreUrl, type Site } from "@bhojango/ui/sites";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+
+import { requestHost, siteOfHost } from "./siteHost";
+
+/** The country this request's host belongs to; an unknown host is a 404 (the proxy already answers it). */
+export const currentSite = cache(async (): Promise<Site> => {
+  const site = siteOfHost(requestHost(await headers()));
+  if (!site) notFound();
+  return site;
+});
+
+/** core-api's address for server-side calls, for this request's country (CORE_INTERNAL_URLS, else CORE_API_URL for local). */
+export async function coreBase(): Promise<string> {
+  const site = await currentSite();
+  return internalCoreUrl(site.code, process.env, site.api);
+}
+
+/** This site's own address (canonical links, the sitemap, robots.txt). */
+export async function siteUrl(): Promise<string> {
+  const site = await currentSite();
+  return site.web.replace(/\/+$/, "");
+}

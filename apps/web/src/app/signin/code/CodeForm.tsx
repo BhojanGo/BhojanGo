@@ -11,6 +11,7 @@ import { useSession } from "@/lib/client";
 import { useT } from "@/lib/i18n";
 import { placeFromDefaultAddress } from "../afterSignIn";
 import { codeSendError } from "../emailAuth";
+import { WrongCountryNotice, wrongCountrySite, type WrongSite } from "../WrongCountryNotice";
 
 const WAIT = 30; // seconds before "Resend"
 const EMPTY = ["", "", "", "", "", ""];
@@ -22,6 +23,7 @@ export function CodeForm({ phone, country, next, hasPlace }: { phone: string; co
   const [digits, setDigits] = useState<string[]>(EMPTY);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [wrong, setWrong] = useState<WrongSite | null>(null);
   const [sentAt, setSentAt] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
@@ -49,6 +51,7 @@ export function CodeForm({ phone, country, next, hasPlace }: { phone: string; co
     if (code.length !== 6) return;
     setBusy(true);
     setError(null);
+    setWrong(null);
     try {
       await verify(phone, code, country);
       await placeFromDefaultAddress(hasPlace);
@@ -57,7 +60,9 @@ export function CodeForm({ phone, country, next, hasPlace }: { phone: string; co
       router.replace(needsName ? `/signin/name?next=${encodeURIComponent(next)}` : next);
       router.refresh();
     } catch (err) {
-      setError(errorMessage((err as { body?: unknown }).body, t("signin.code_failed")));
+      const elsewhere = wrongCountrySite(err);
+      if (elsewhere) setWrong(elsewhere);
+      else setError(errorMessage((err as { body?: unknown }).body, t("signin.code_failed")));
       setDigits(EMPTY);
       boxes.current[0]?.focus();
       setBusy(false);
@@ -66,11 +71,14 @@ export function CodeForm({ phone, country, next, hasPlace }: { phone: string; co
 
   async function resend() {
     setError(null);
+    setWrong(null);
     try {
       await sendCode(phone, country);
       setSentAt(Date.now());
     } catch (err) {
-      setError(codeSendError(err, t, errorMessage((err as { body?: unknown }).body, t("signin.send_failed"))));
+      const elsewhere = wrongCountrySite(err);
+      if (elsewhere) setWrong(elsewhere);
+      else setError(codeSendError(err, t, errorMessage((err as { body?: unknown }).body, t("signin.send_failed"))));
     }
   }
 
@@ -126,6 +134,7 @@ export function CodeForm({ phone, country, next, hasPlace }: { phone: string; co
           <button type="button" onClick={() => void resend()} className="font-bold text-[#0B5D66]">{t("signin.resend")}</button>
         )}
       </p>
+      {wrong && <WrongCountryNotice site={wrong} />}
       {error && <p role="alert" className="m-0 mt-3 text-label text-[#8C1D18]">{error}</p>}
       <button type="submit" disabled={code.length !== 6 || busy} className="mt-6 h-14 w-full rounded-full bg-[#0B5D66] px-[22px] text-label text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7]">
         {busy ? t("signin.verifying") : t("signin.verify")}

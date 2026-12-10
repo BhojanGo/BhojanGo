@@ -14,11 +14,11 @@ import {
   SignInWays,
   toE164,
   type,
-  type MarketCountry,
   type SignInWay,
   typePhone,
   useCountry,
   useI18n,
+  useSignInCountry,
   useSession,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
@@ -35,11 +35,11 @@ export default function SignIn() {
   const loadKitchen = useKitchen((s) => s.load);
   const { t: tr } = useI18n();
   // The phone number's country code (not a site country: there is none to choose): Markets' countries, from the detected one.
-  const { country: current, countries, error: marketsDown, failure, reload } = useCountry();
+  const { countries, error: marketsDown, failure, reload } = useCountry();
   // R9: no countries (the API can't be reached): the error state and Retry, never a form that can't send.
   const unreachable = marketsDown && !countries.length;
-  const [picked, setPicked] = useState<MarketCountry | null>(null);
-  const country = picked ?? current ?? countries[0] ?? null;
+  // Spec 03: the countries are markets.json's; the phone country picks the server.
+  const { country, pick } = useSignInCountry();
   const [way, setWay] = useState<SignInWay>("email");
   const [number, setNumber] = useState("");
   const [busy, setBusy] = useState(false);
@@ -57,8 +57,9 @@ export default function SignIn() {
       return;
     }
     try {
-      await sendCode(phone, country.code);
-      router.push({ pathname: "/code", params: { phone, country: country.code } });
+      // a wrong_country answer may have moved it to the number's country: the code is checked there
+      const sentTo = await sendCode(phone, country.code);
+      router.push({ pathname: "/code", params: { phone, country: sentTo } });
     } catch (e) {
       setError(codeSendErrorText(e, tr, errorMessage((e as { body?: unknown }).body, tr("partner.sign_in.send_failed")), country.code));
     } finally {
@@ -97,7 +98,7 @@ export default function SignIn() {
           <Text style={t.muted}>{tr("partner.sign_in.sub")}</Text>
           <Text style={[t.label, { marginTop: 8 }]}>{tr("partner.sign_in.mobile")}</Text>
           <View style={{ flexDirection: "row", gap: 8 }}>
-            <PhoneCountryButton value={country} onChange={(c) => { setPicked(c); setNumber((n) => reformatPhone(n, c?.code)); }} />
+            <PhoneCountryButton value={country} onChange={(c) => { pick(c); setNumber((n) => reformatPhone(n, c?.code)); }} />
             <TextInput disableFullscreenUI testID="phone" accessibilityLabel={tr("partner.sign_in.mobile")} value={number} onChangeText={(v) => setNumber((n) => typePhone(n, v, country?.code))} keyboardType="phone-pad"
               placeholder={phonePlaceholder(country?.code)} placeholderTextColor={color.muted} maxLength={20}
               style={[field.bodyLg, s.number]} />

@@ -1,8 +1,7 @@
 // Kitchen page helpers (server): the path slug, today's availability, the
 // distance from the visitor's address. Everything here is computed from data.
 import { coreFetch } from "@/lib/coreFetch";
-
-const CORE = process.env.CORE_API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_CORE_URL ?? "http://localhost:8001";
+import { coreBase } from "@/lib/site";
 
 /** "Some City" -> "some-city": lower-case, non-alphanumerics -> "-" (the same rule as the API's city slugs). */
 export function slugify(s: string): string {
@@ -28,8 +27,9 @@ export interface Availability {
 }
 
 export async function availability(id: string): Promise<Availability | null> {
+  const base = await coreBase();
   try {
-    const r = await coreFetch(`${CORE}/api/v1/restaurants/${id}/availability`, { next: { revalidate: 60 } });
+    const r = await coreFetch(`${base}/api/v1/restaurants/${id}/availability`, { next: { revalidate: 60 } });
     return r.ok ? ((await r.json()) as Availability) : null;
   } catch {
     return null;

@@ -6,9 +6,10 @@ import Link from "next/link";
 
 import { flatCities } from "@/components/discover/places";
 import { getContext } from "@/lib/prefs";
-import { deliveryTerms, SITE } from "@/lib/server";
+import { deliveryTerms, siteUrl } from "@/lib/server";
 
 export async function generateMetadata(): Promise<Metadata> {
+  const SITE = await siteUrl();
   const { t } = await getContext();
   return { title: t("deliver_page.app_title"), description: t("deliver_page.app_lead"), alternates: { canonical: `${SITE}/deliver/app` } };
 }

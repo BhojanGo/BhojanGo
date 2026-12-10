@@ -7,7 +7,9 @@
 // A production build (EAS build profile "production", or EXPO_PUBLIC_APP_ENV=production)
 // throws here, before anything is built, when:
 //   - EXPO_PUBLIC_APP_ENV is not "production" (a QA .env.local left on the machine),
-//   - an API or web address is missing, not https, localhost/an emulator address, or a placeholder,
+//   - an API or realtime address of any country in config/markets.json ("production") is not https on a real host,
+//   - EXPO_PUBLIC_CORE_URL / EXPO_PUBLIC_REALTIME_URL is set (a local override left on the machine),
+//   - the web address is missing, not https, localhost/an emulator address, or a placeholder,
 //   - a store id the app needs is still a placeholder.
 //   - EXPO_PUBLIC_TEST_GET_TIMEOUT_MS is set (R23: the throwaway test stack's longer GET
 //     timeout; the app ignores it outside a local build anyway).
@@ -18,10 +20,17 @@ const fs = require("fs");
 const path = require("path");
 
 const STORE_FILE = path.join(__dirname, "..", "..", "..", "config", "store.json");
-const URL_VARS = ["EXPO_PUBLIC_CORE_URL", "EXPO_PUBLIC_REALTIME_URL", "EXPO_PUBLIC_WEB_URL"];
+const MARKETS_FILE = path.join(__dirname, "..", "..", "..", "config", "markets.json");
+const URL_VARS = ["EXPO_PUBLIC_WEB_URL"];
+// A local build may override both countries' servers with these; a store build must not (spec 03 section 4).
+const LOCAL_OVERRIDES = ["EXPO_PUBLIC_CORE_URL", "EXPO_PUBLIC_REALTIME_URL"];
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "0.0.0.0", "10.0.2.2", "[::1]"]);
 
 function loadStore(file = STORE_FILE) {
+  return JSON.parse(fs.readFileSync(file, "utf8"));
+}
+
+function loadMarkets(file = MARKETS_FILE) {
   return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 
@@ -69,11 +78,23 @@ function idsFor(store, appKey) {
 }
 
 /** Everything that stops a production build of this app (empty: it may build). */
-function productionProblems(store, appKey, env) {
+function productionProblems(store, appKey, env, markets = loadMarkets()) {
   const problems = [];
   const appEnv = String(env.EXPO_PUBLIC_APP_ENV || "").trim().toLowerCase();
   if (appEnv !== "production") problems.push(`EXPO_PUBLIC_APP_ENV is "${env.EXPO_PUBLIC_APP_ENV || ""}", not "production"`);
   if (String(env.EXPO_PUBLIC_TEST_GET_TIMEOUT_MS || "").trim()) problems.push("EXPO_PUBLIC_TEST_GET_TIMEOUT_MS is set (a test-stack .env.local left on the machine)");
+  for (const name of LOCAL_OVERRIDES) {
+    if (String(env[name] || "").trim()) problems.push(`${name} is set: a store build uses the addresses in config/markets.json`);
+  }
+  // Every country's production servers (the phone's country picks one at sign-in).
+  const production = (markets || {}).production;
+  if (!production || !Object.keys(production).length) problems.push('config/markets.json has no "production" countries');
+  for (const [code, m] of Object.entries(production || {})) {
+    for (const field of ["api", "realtime"]) {
+      const p = urlProblem(`config/markets.json production.${code}.${field}`, m && m[field]);
+      if (p) problems.push(p);
+    }
+  }
   for (const name of URL_VARS) {
     const p = urlProblem(name, env[name]);
     if (p) problems.push(p);
@@ -88,9 +109,9 @@ function productionProblems(store, appKey, env) {
  * Apply the store ids to an app's Expo config (real ids only) and refuse a production build
  * that isn't ready. `appKey`: customer | partner | rider.
  */
-function applyStoreConfig(config, appKey, { env = process.env, store = loadStore() } = {}) {
+function applyStoreConfig(config, appKey, { env = process.env, store = loadStore(), markets } = {}) {
   if (isProductionBuild(env)) {
-    const problems = productionProblems(store, appKey, env);
+    const problems = productionProblems(store, appKey, env, markets);
     if (problems.length) {
       throw new Error(`Production build of ${config.name || appKey} stopped (config/store.json, eas.json):\n  - ${problems.join("\n  - ")}`);
     }
@@ -117,4 +138,4 @@ function applyStoreConfig(config, appKey, { env = process.env, store = loadStore
   return { ...config, ios, android, extra, plugins };
 }
 
-module.exports = { applyStoreConfig, isPlaceholder, isProductionBuild, loadStore, productionProblems, urlProblem, STORE_FILE };
+module.exports = { applyStoreConfig, isPlaceholder, isProductionBuild, loadMarkets, loadStore, productionProblems, urlProblem, STORE_FILE };

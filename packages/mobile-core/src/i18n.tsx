@@ -23,7 +23,7 @@ import { create } from "zustand";
 
 import { convertDistance, deviceLocale, formatDate, formatMoney, formatNumber, formatTime, localeForCurrency,
   partnerCountry, partnerLanguage, resolveCountry, wholeForCustomers, type CountrySource, type MarketCountry } from "./locale";
-import { api } from "./session";
+import { api, onDeploymentChange } from "./session";
 import { loadScriptFonts } from "./ui/fonts";
 import { scriptFor, setTypeScript, type Script } from "./ui/type";
 
@@ -117,6 +117,13 @@ export const useLocaleStore = create<LocaleState>()((set, get) => ({
 
   setAddressCountry: (code) => set({ addressCountry: code }),
 }));
+
+// Another country's server: its own directory and hint (spec 03 section 4).
+onDeploymentChange(() => {
+  useLocaleStore.setState({ countries: [], directoryError: false, directoryFailure: null, ipCountry: null });
+  void useLocaleStore.getState().loadDirectory();
+  void useLocaleStore.getState().loadHint();
+});
 
 /**
  * Loads the stored language and country, then Markets' countries. Renders nothing

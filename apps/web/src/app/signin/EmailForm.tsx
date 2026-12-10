@@ -15,6 +15,7 @@ import {
   authError, looksLikeEmail, MIN_PASSWORD, sendEmailCode, signInWithPassword, signUp, verifyEmailCode,
 } from "./emailAuth";
 import { CodeBoxes, EmailField, PasswordField, primaryBtn, textBtn } from "./fields";
+import { WrongCountryNotice, wrongCountrySite, type WrongSite } from "./WrongCountryNotice";
 
 type Mode = "signin" | "create" | "code";
 const WAIT = 30; // seconds before "Send a new code"
@@ -32,6 +33,7 @@ export function EmailForm({ country, next, hasPlace, initialMode = "signin" }: {
   const [boxesKey, setBoxesKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [wrong, setWrong] = useState<WrongSite | null>(null);
   const [sentAt, setSentAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const errorId = useId();
@@ -47,10 +49,13 @@ export function EmailForm({ country, next, hasPlace, initialMode = "signin" }: {
   async function run(work: () => Promise<void>) {
     setBusy(true);
     setError(null);
+    setWrong(null);
     try {
       await work();
     } catch (err) {
-      setError(authError(err, t));
+      const elsewhere = wrongCountrySite(err);
+      if (elsewhere) setWrong(elsewhere);
+      else setError(authError(err, t));
       setBusy(false);
       return false;
     }
@@ -108,7 +113,12 @@ export function EmailForm({ country, next, hasPlace, initialMode = "signin" }: {
     setBoxesKey((k) => k + 1);
   }
 
-  const errorBox = error && <p id={errorId} role="alert" className="m-0 mt-3 text-label text-[#8C1D18]">{error}</p>;
+  const errorBox = (
+    <>
+      {wrong && <WrongCountryNotice site={wrong} />}
+      {error && <p id={errorId} role="alert" className="m-0 mt-3 text-label text-[#8C1D18]">{error}</p>}
+    </>
+  );
 
   if (mode === "code") {
     return (
