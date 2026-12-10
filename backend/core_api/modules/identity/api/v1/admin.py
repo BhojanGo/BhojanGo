@@ -87,6 +87,10 @@ async def grant_role(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "FORBIDDEN_SCOPE", "message": f"You can't grant {data.role} at {data.scope}"},
         )
+    if data.scope != authz.GLOBAL:
+        from core_api.modules.markets.service.countries import ensure_own_country
+
+        ensure_own_country(data.scope)  # spec 03: a role in another country's market -> 409 wrong_country
     if data.scope != authz.GLOBAL and not await _scope_exists(db, data.scope):
         # R42: a well-formed code that isn't a place in Markets (XX-NOPE) was stored and gave nothing; refuse it
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail={

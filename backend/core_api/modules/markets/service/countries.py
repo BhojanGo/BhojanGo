@@ -49,8 +49,73 @@ def _bad(code: str, message: str) -> HTTPException:
     return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"code": code, "message": message})
 
 
+class WrongCountry(HTTPException):
+    """Spec 03 section 2: this deployment serves another country. 409, rendered by core_api/errors.py as
+    {"code": "wrong_country", "country": <the other>, "site": <its markets.json entry>} so a client can send
+    the person to the right place."""
+
+    def __init__(self, country: str) -> None:
+        from shared import markets
+        from shared.config import get_settings
+
+        s = get_settings()
+        self.country = country.upper()
+        self.site = markets.site(self.country, markets.environment(s.APP_ENV, s.production_named))
+        name = self.site["name"] if self.site else self.country
+        super().__init__(status.HTTP_409_CONFLICT, detail={
+            "code": "wrong_country", "country": self.country, "message": f"BhojanGo in {name} is a separate site"})
+
+
+def own_country() -> str | None:
+    """The country this deployment serves (DEPLOYMENT_COUNTRY), or None: every country (local stacks, tests)."""
+    from shared.config import get_settings
+
+    return get_settings().deployment_country
+
+
+def ensure_own_country(code: str | None) -> None:
+    """Every write that brings a country's data in (sign-up, a kitchen, a market, an order) calls this first:
+    another country's -> 409 wrong_country. ``code`` may be a market code (IN-TG-HYD: its first two letters).
+    Nothing to check without DEPLOYMENT_COUNTRY or a code."""
+    own = own_country()
+    if own and code and code.strip()[:2].upper() != own:
+        raise WrongCountry(code.strip()[:2])
+
+
+def ensure_own_phone(phone: str | None) -> None:
+    """A phone number of another of our countries (its country code: +91 on the US deployment) -> 409
+    wrong_country. A number of a country we don't serve (a Canadian +1, a UK +44) is the traveller's own:
+    allowed, as before."""
+    own = own_country()
+    if not own or not phone:
+        return
+    from shared import markets
+    from shared.config import get_settings
+    from shared.phone import normalize
+
+    s = get_settings()
+    e164 = normalize(phone) if phone.startswith("+") else normalize(phone, own)
+    other = markets.country_of_phone(e164, markets.environment(s.APP_ENV, s.production_named)) if e164 else None
+    if other and other != own:
+        raise WrongCountry(other)
+
+
+async def foreign_open_countries(db: AsyncSession) -> list[str]:
+    """Countries in the table that aren't drafts and aren't the deployment's own: core-api refuses to start
+    with any (spec 03 section 1). Empty without DEPLOYMENT_COUNTRY."""
+    from core_api.modules.markets.models import Country
+
+    own = own_country()
+    if own is None:
+        return []
+    rows = await db.execute(select(Country.code).where(Country.status != "draft", Country.code != own))
+    return sorted(rows.scalars())
+
+
 async def require_open(db: AsyncSession, code: str) -> CountryInfo:
-    """The country, if it exists and isn't a draft; else 422 COUNTRY_NOT_AVAILABLE."""
+    """The country, if it exists and isn't a draft; else 422 COUNTRY_NOT_AVAILABLE.
+    Another deployment's country: 409 wrong_country (spec 03), checked first."""
+    ensure_own_country(code)
     c = await lookup(db, code)
     if c is None or c.status == "draft":
         raise _bad("COUNTRY_NOT_AVAILABLE", f"We don't operate in {code} yet")

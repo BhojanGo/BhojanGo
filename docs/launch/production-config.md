@@ -111,6 +111,7 @@ before the first production frontend build.
 | `REDIS_URL` | yes | Railway reference (`/0` core-api and worker, `/3` realtime) | no | reference | supplied |
 | `EVENT_BUS`, `EVENT_BUS_REDIS_URL` | yes (`redis`, `/5`) | railway.ts / Railway reference | no | same | supplied |
 | `INTERNAL_SERVICE_SECRET` | yes, the same on all three | generated (32 random bytes, hex) | yes | sealed, QA's own | by hand |
+| `DEPLOYMENT_COUNTRY` | yes (spec 03: all three refuse to start without it in QA, staging and production; core-api also when the `countries` table has another open country) | `US` or `IN`, the deployment's one country | no | not set yet (Railway QA holds both countries: see spec 03) | not yet |
 | `CORE_API_URL`, `JWKS_URL` | yes (realtime, worker) | railway.ts (private network) | no | internal URL | supplied |
 | `CORS_ORIGINS` | yes (core-api, realtime) | the custom web and admin domains, as a JSON list. Since R22 it is also the CSRF list: a change made with a session cookie must come from one of these origins, so the admin domain must be in it | no (not secret) | Railway references to the web and admin domains | by hand |
 | `PHOTO_HOSTS` | only if dish, cover or logo photos are served from a CDN host (R22, S13) | a JSON list of https hosts, e.g. `["photos.bhojango.com"]`; our own API (`PUBLIC_API_URL`) and `AWS_CLOUDFRONT_URL` are always accepted | no | unset | by hand |
@@ -144,7 +145,9 @@ Twilio values, or local codes with SMS off).
 | `IDENTITY_DATA_KEYS` | yes (start-up check; admins' two-step secrets) | generated: `python tools/secrets/identity_data_keys.py` | yes | not in railway.ts | by hand |
 | `PUBLIC_WEB_URL` | yes (start-up check; password-reset links, Stripe return URL) | `https://<domain>` | no | set by hand (web's Railway domain) | by hand |
 | `PUBLIC_API_URL` | yes (start-up check; Stripe payout onboarding links) | `https://api.<domain>` | no | set by hand (round 10) | by hand |
-| `OTP_PROVIDER` | yes, `twilio_verify` | railway.ts | no | default `local` | supplied |
+| `OTP_PROVIDER` | yes, `twilio_verify` (US); India: `local` with `SMS_PROVIDER=live` (MSG91), spec 03 section 7 | railway.ts | no | default `local` | supplied |
+| `PEER_TOTALS_SECRET` | only for admin's "All countries" view (spec 03 section 6); the same on both countries' core-api, at least 32 characters, never `INTERNAL_SERVICE_SECRET` | generated (32 random bytes, hex) | yes | not set | not yet |
+| `PEER_COUNTRIES` | with `PEER_TOTALS_SECRET`: the other country, as a JSON list (`["IN"]` on the US deployment) | config/markets.json gives its address | no | not set | not yet |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | yes (Verify) | Twilio | yes | not set | by hand |
 | `TWILIO_VERIFY_SERVICE_SID` | yes (Verify) | Twilio Verify service (`VA...`) | yes | not set | by hand |
 | `STRIPE_SECRET_KEY` | yes | Stripe live | yes | Stripe test-mode key, sealed, set by hand | by hand |

@@ -646,6 +646,34 @@
         "title": "AdminMeResponse",
         "type": "object"
       },
+      "AllCountriesTotals": {
+        "properties": {
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/CountryRow"
+            },
+            "title": "Countries",
+            "type": "array"
+          },
+          "from_date": {
+            "format": "date",
+            "title": "From Date",
+            "type": "string"
+          },
+          "to_date": {
+            "format": "date",
+            "title": "To Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_date",
+          "to_date",
+          "countries"
+        ],
+        "title": "AllCountriesTotals",
+        "type": "object"
+      },
       "AppLinks": {
         "properties": {
           "android": {
@@ -3472,6 +3500,63 @@
         "title": "CountryOut",
         "type": "object"
       },
+      "CountryRow": {
+        "properties": {
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "fetched_at": {
+            "format": "date-time",
+            "title": "Fetched At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "own",
+              "peer"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CountryTotals"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "country",
+          "name",
+          "currency",
+          "source",
+          "status",
+          "fetched_at"
+        ],
+        "title": "CountryRow",
+        "type": "object"
+      },
       "CountrySummary": {
         "properties": {
           "code": {
@@ -3610,6 +3695,70 @@
           "payout_zone"
         ],
         "title": "CountrySummary",
+        "type": "object"
+      },
+      "CountryTotals": {
+        "additionalProperties": false,
+        "description": "GET /internal/v1/totals: exactly these numbers, nothing else.",
+        "properties": {
+          "active_delivery_partners": {
+            "minimum": 0.0,
+            "title": "Active Delivery Partners",
+            "type": "integer"
+          },
+          "active_kitchens": {
+            "minimum": 0.0,
+            "title": "Active Kitchens",
+            "type": "integer"
+          },
+          "kitchen_payouts_minor": {
+            "minimum": 0.0,
+            "title": "Kitchen Payouts Minor",
+            "type": "integer"
+          },
+          "new_customers": {
+            "minimum": 0.0,
+            "title": "New Customers",
+            "type": "integer"
+          },
+          "order_value_minor": {
+            "minimum": 0.0,
+            "title": "Order Value Minor",
+            "type": "integer"
+          },
+          "orders_cancelled": {
+            "minimum": 0.0,
+            "title": "Orders Cancelled",
+            "type": "integer"
+          },
+          "orders_delivered": {
+            "minimum": 0.0,
+            "title": "Orders Delivered",
+            "type": "integer"
+          },
+          "orders_placed": {
+            "minimum": 0.0,
+            "title": "Orders Placed",
+            "type": "integer"
+          },
+          "refunds_minor": {
+            "minimum": 0.0,
+            "title": "Refunds Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "orders_placed",
+          "orders_delivered",
+          "orders_cancelled",
+          "order_value_minor",
+          "refunds_minor",
+          "kitchen_payouts_minor",
+          "active_kitchens",
+          "active_delivery_partners",
+          "new_customers"
+        ],
+        "title": "CountryTotals",
         "type": "object"
       },
       "CountryUpdate": {
@@ -15730,13 +15879,19 @@
       "SocialLoginRequest": {
         "properties": {
           "country": {
-            "default": "US",
-            "examples": [
-              "IN"
+            "anyOf": [
+              {
+                "examples": [
+                  "IN"
+                ],
+                "pattern": "^[A-Z]{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "pattern": "^[A-Z]{2}$",
-            "title": "Country",
-            "type": "string"
+            "title": "Country"
           },
           "provider": {
             "enum": [
@@ -17410,6 +17565,68 @@
         "summary": "Jwks",
         "tags": [
           "Authentication"
+        ]
+      }
+    },
+    "/api/v1/admin/all-countries/totals": {
+      "get": {
+        "operationId": "all_countries_totals_api_v1_admin_all_countries_totals_get",
+        "parameters": [
+          {
+            "description": "First day, on the deployment's own clock",
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "description": "First day, on the deployment's own clock",
+              "format": "date",
+              "title": "From",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day (included)",
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "description": "Last day (included)",
+              "format": "date",
+              "title": "To",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllCountriesTotals"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "All Countries Totals",
+        "tags": [
+          "Finance"
         ]
       }
     },

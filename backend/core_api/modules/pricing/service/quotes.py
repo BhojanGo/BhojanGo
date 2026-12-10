@@ -182,6 +182,11 @@ class QuoteService:
     # ── customer quotes ──────────────────────────────────────────────────────
     async def quote(self, user_id: uuid.UUID, req: QuoteRequest, now: datetime | None = None) -> QuoteOut:
         now = now or datetime.now(UTC)
+        from core_api.modules.catalog.service.lookup import restaurant_country
+        from core_api.modules.markets.service.countries import ensure_own_country
+
+        # Spec 03: another country's restaurant -> 409 wrong_country (unreachable once sign-up is guarded).
+        ensure_own_country(await restaurant_country(self.db, req.restaurant_id))
         items = [i.model_dump(mode="json") for i in req.items]
         if req.fulfillment == "pickup":  # R32: said first, whatever is in the bag
             from core_api.modules.catalog.models.restaurant import Restaurant
