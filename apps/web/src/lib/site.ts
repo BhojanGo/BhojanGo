@@ -19,8 +19,12 @@ export async function coreBase(): Promise<string> {
   return internalCoreUrl(site.code, process.env, site.api);
 }
 
-/** This site's own address (canonical links, the sitemap, robots.txt). */
+/**
+ * This site's own address (canonical links, the sitemap, robots.txt): the request's country's `web` address.
+ * A local environment keeps NEXT_PUBLIC_APP_URL (the local stack's tests and `make dev` expect it).
+ */
 export async function siteUrl(): Promise<string> {
   const site = await currentSite();
+  if (site.env === "local" && process.env.NEXT_PUBLIC_APP_URL) return process.env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
   return site.web.replace(/\/+$/, "");
 }
