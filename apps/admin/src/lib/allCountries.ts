@@ -32,8 +32,8 @@ export const COLUMNS: { key: keyof CountryTotals; label: string; money: boolean 
   { key: "orders_cancelled", label: "Cancelled", money: false },
   { key: "order_value_minor", label: "Order value", money: true },
   { key: "refunds_minor", label: "Refunds", money: true },
-  { key: "kitchen_payouts_minor", label: "Kitchen payouts", money: true },
-  { key: "active_kitchens", label: "Active kitchens", money: false },
+  { key: "kitchen_payouts_minor", label: "Restaurant payouts", money: true },
+  { key: "active_kitchens", label: "Active restaurants", money: false },
   { key: "active_delivery_partners", label: "Active delivery partners", money: false },
   { key: "new_customers", label: "New customers", money: false },
 ];
