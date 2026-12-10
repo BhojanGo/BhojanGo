@@ -88,10 +88,12 @@ jobs:
           cd backend
           uv export --frozen --no-dev --no-hashes | safety check --stdin || true
 
+      # Blocking for high and critical (10 Dec: a critical cross-spawn advisory sat on dev while this step ended
+      # in `|| true`). Fix one with a pnpm override in package.json, as the others there.
       - name: JavaScript dependency check
         run: |
-          pnpm install --frozen-lockfile || pnpm install
-          pnpm audit --audit-level=high || true
+          pnpm install --frozen-lockfile
+          pnpm audit --audit-level=high
 
   semgrep:
     name: Semgrep SAST
