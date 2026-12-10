@@ -386,7 +386,11 @@ class WaitlistIn(BaseModel):
 @router.post("/waitlist", status_code=status.HTTP_202_ACCEPTED)
 async def join_waitlist(data: WaitlistIn, db: DB) -> dict:
     """"Notify me": the demand data Markets shows per city. Signing up twice for the
-    same place updates the first sign-up."""
+    same place updates the first sign-up. Spec 03: another country's city or phone number -> 409 wrong_country."""
+    from core_api.modules.markets.service.countries import ensure_own_country, ensure_own_phone
+
+    ensure_own_country(data.city_code)
+    ensure_own_phone(data.phone)
     city_code = data.city_code
     country = None
     if city_code:

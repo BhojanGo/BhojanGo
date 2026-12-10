@@ -80,6 +80,9 @@ async def initiate_payment(
     order = await order_for_payment(db, data.order_id, current_user.id)
     if order is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+    from core_api.modules.markets.service.countries import ensure_own_country
+
+    ensure_own_country(order["country"])  # spec 03: another country's order -> 409 wrong_country
     if order["status"] != "pending_payment":
         raise HTTPException(status_code=status.HTTP_409_CONFLICT,
                             detail={"code": "ORDER_NOT_PAYABLE", "message": f"This order is {order['status'].replace('_', ' ')}"})

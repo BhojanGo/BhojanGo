@@ -9,11 +9,12 @@ import { ChooseCity, CitiesDirectory } from "@/components/discover/DirectoryBrow
 import { flatCities, totalsLine } from "@/components/discover/places";
 import { NotifyMe } from "@/components/NotifyMe";
 import { getContext } from "@/lib/prefs";
-import { discover, SITE } from "@/lib/server";
+import { discover, siteUrl } from "@/lib/server";
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
 export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
+  const SITE = await siteUrl();
   const { t } = await getContext();
   const choosing = (await searchParams).choose === "1";
   return { title: choosing ? t("cities.choose_title") : t("cities.title"), description: t("meta.cities_description"), alternates: { canonical: `${SITE}/cities` } };

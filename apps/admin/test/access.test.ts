@@ -17,7 +17,7 @@ const ROLE_PERMS: Record<string, string[]> = {
   country_manager: [...VIEW, "markets.edit", "rules.edit", "admins.grant", "content.edit", "legal.edit"],
   city_ops: ["markets.view", "rules.view", "partners.view", "riders.view", "orders.view", "customers.view", "reports.view", "legal.view"],
   support_agent: ["orders.view", "customers.view", "partners.view", "riders.view", "legal.view", "content.view"],
-  finance: ["finance.view", "rules.view", "orders.view", "reports.view", "partners.view", "riders.view", "legal.view"],
+  finance: ["finance.view", "finance.all_countries", "rules.view", "orders.view", "reports.view", "partners.view", "riders.view", "legal.view"],  // spec 03 section 6
   viewer: VIEW.filter((p) => p !== "admins.view"),
 };
 // Each role's seeded scope per country (tools/seed/data.py ADMINS): city ops and support are city admins.
@@ -51,6 +51,7 @@ const PAGES: Record<string, string | null> = {
   "markets/[country]/[city]/page.tsx": "Markets",
   "finance/page.tsx": "Finance",
   "finance/statements/[id]/page.tsx": "Finance",
+  "finance/all-countries/page.tsx": "All countries",
   "settings/page.tsx": "Settings",
   "content/help/page.tsx": "Help",
   "content/help/new/page.tsx": "Help",
@@ -100,7 +101,7 @@ for (const { role, country, section } of CASES) {
 }
 
 test("a super admin opens everything everywhere", () => {
-  const perms = Object.fromEntries([...VIEW, "admins.grant"].map((p) => [p, ["*"]]));
+  const perms = Object.fromEntries([...VIEW, "admins.grant", "finance.all_countries"].map((p) => [p, ["*"]]));
   for (const section of SECTIONS) for (const scope of ["IN", "US-ID-BOI", null]) assert.equal(sectionAccess(perms, section, scope), "ok");
 });
 

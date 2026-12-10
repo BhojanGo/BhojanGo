@@ -2641,7 +2641,9 @@
     "reset_done": "எல்லாச் சாதனங்களிலிருந்தும் வெளியேற்றப்பட்டீர்கள். புதிய கடவுச்சொல்லுடன் உள்நுழையுங்கள்.",
     "reset_invalid": "இந்த இணைப்பு காலாவதியானது அல்லது ஏற்கனவே பயன்படுத்தப்பட்டது. புதியதைக் கேளுங்கள்.",
     "ask_new_link": "புதிய இணைப்பைக் கேளுங்கள்",
-    "checking_link": "உங்கள் இணைப்பைச் சரிபார்க்கிறது…"
+    "checking_link": "உங்கள் இணைப்பைச் சரிபார்க்கிறது…",
+    "err_wrong_country": "That number belongs to another country's BhojanGo. Choose the number's country and try again.",
+    "wrong_country_site": "That account is on BhojanGo {country}. Sign in there instead:"
   },
   "legal": {
     "draft_banner": "வரைவு: சட்ட மதிப்பாய்வு நிலுவையில் உள்ளது",
@@ -2777,5 +2779,11 @@
     "thai": "தாய்",
     "thali": "தாலி",
     "tiffins": "டிஃபன்"
+  },
+  "other_site": {
+    "banner": "You look to be in {country}. Visit BhojanGo {country}?",
+    "go": "Go to BhojanGo {country}",
+    "dismiss": "Dismiss",
+    "footer": "BhojanGo {country}"
   }
 }

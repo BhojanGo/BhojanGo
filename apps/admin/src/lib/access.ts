@@ -17,6 +17,7 @@ export const SECTIONS = [
   { href: "/pricing", label: "Pricing & Rules", perm: "rules.view" },
   { href: "/markets", label: "Markets", perm: "markets.view" },
   { href: "/finance", label: "Finance", perm: "finance.view" },
+  { href: "/finance/all-countries", label: "All countries", perm: "finance.all_countries" },  // spec 03 section 6: totals per country
   { href: "/settings", label: "Settings", perm: "admins.view" },
 ] as const;
 

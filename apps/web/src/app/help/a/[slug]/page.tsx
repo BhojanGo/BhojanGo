@@ -3,7 +3,8 @@
 import { notFound, redirect } from "next/navigation";
 
 import { HelpUnavailable, PageWidth } from "@/components/help/states";
-import { articleHref, helpArticle } from "@/lib/help";
+import { articleHref } from "@/lib/help";
+import { helpArticle } from "@/lib/helpServer";
 import { getContext } from "@/lib/prefs";
 
 export default async function ShortArticleLink({ params }: { params: Promise<{ slug: string }> }) {

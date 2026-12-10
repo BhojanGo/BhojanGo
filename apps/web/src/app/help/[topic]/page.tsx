@@ -6,7 +6,8 @@ import { HelpContact } from "@/components/help/HelpContact";
 import { HelpSearch } from "@/components/help/HelpSearch";
 import { ArticleList, Breadcrumbs, TopicIcon } from "@/components/help/parts";
 import { HelpUnavailable, PageWidth } from "@/components/help/states";
-import { helpTopic, isTopic } from "@/lib/help";
+import { isTopic } from "@/lib/help";
+import { helpTopic } from "@/lib/helpServer";
 import { getContext } from "@/lib/prefs";
 
 type Params = { params: Promise<{ topic: string }> };

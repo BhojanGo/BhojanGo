@@ -9,11 +9,15 @@
 import { contentSecurityPolicy, newNonce } from "@bhojango/ui/security-headers";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { WEB_CSP } from "@/lib/csp";
+import { webCsp } from "@/lib/csp";
+import { requestHost, siteOfHost } from "@/lib/siteHost";
 
 export function proxy(request: NextRequest) {
+  // Spec 03 section 5: the host picks the country; a host that is not in config/markets.json is a 404.
+  const site = siteOfHost(requestHost(request.headers));
+  if (!site) return new NextResponse("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
   const nonce = newNonce();
-  const csp = contentSecurityPolicy(WEB_CSP, nonce);
+  const csp = contentSecurityPolicy(webCsp(site), nonce);
   const headers = new Headers(request.headers);
   headers.set("x-bg-path", request.nextUrl.pathname);
   headers.set("x-nonce", nonce);

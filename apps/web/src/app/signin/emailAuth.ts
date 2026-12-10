@@ -78,6 +78,7 @@ export function authError(err: unknown, t: T): string {
   const code = err instanceof ApiError ? err.code : undefined;
   const body = err instanceof ApiError ? (err.body as { detail?: { retry_after?: number; message?: string } } | undefined) : undefined;
   switch (code) {
+    case "wrong_country": return t("auth.err_wrong_country");
     case "INVALID_CREDENTIALS": return t("auth.err_invalid");
     case "ACCOUNT_LOCKED": return t("auth.err_locked", { minutes: Math.max(1, Math.ceil((body?.detail?.retry_after ?? 900) / 60)) });
     case "PASSWORD_TOO_SHORT": return t("auth.err_too_short");

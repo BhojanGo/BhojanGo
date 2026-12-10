@@ -12,7 +12,7 @@ import { flatCities } from "@/components/discover/places";
 import { capitalize, defaultCity, distance, orList, percent, unitName, weekday } from "@/lib/deliver";
 import { libraryPhoto, money } from "@/lib/format";
 import { getContext } from "@/lib/prefs";
-import { deliverySignUp, deliveryTerms, SITE, type DeliveryTerms } from "@/lib/server";
+import { deliverySignUp, deliveryTerms, siteUrl, type DeliveryTerms } from "@/lib/server";
 import { CityPicker } from "./CityPicker";
 import { GetStarted } from "./GetStarted";
 
@@ -20,6 +20,7 @@ const HERO = "delivery-partner-scooter"; // the photo library (docs/design/photo
 const WRAP = "container-page";
 
 export async function generateMetadata(): Promise<Metadata> {
+  const SITE = await siteUrl();
   const { t } = await getContext();
   return { title: t("deliver_page.meta_title"), description: t("deliver_page.meta_description"), alternates: { canonical: `${SITE}/deliver` } };
 }

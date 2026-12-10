@@ -100,6 +100,7 @@ class AuthService:
         """Sign in with an SMS code; creates a customer account for a new number."""
         country = await countries.require_open(self.db, data.country)
         data.phone = countries.require_phone_in(country, data.phone) or data.phone  # R38: E.164
+        countries.ensure_own_phone(data.phone)  # spec 03: another country's number -> 409 wrong_country
         if not await verify_otp(data.phone, data.otp):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -169,6 +170,7 @@ class AuthService:
     async def send_otp(self, data: OtpSendRequest) -> bool:
         country = await countries.require_open(self.db, data.country)
         data.phone = countries.require_phone_in(country, data.phone) or data.phone  # R38: E.164
+        countries.ensure_own_phone(data.phone)  # spec 03: another country's number -> 409 wrong_country
         return await send_otp(data.phone, country.code, await self._otp_language(data, country))
 
     async def _otp_language(self, data: OtpSendRequest, country: countries.CountryInfo) -> str:
@@ -183,6 +185,7 @@ class AuthService:
 
     async def reset_password(self, data: ResetPasswordRequest) -> None:
         """Choose a new password by proving the phone with its code; ends every session."""
+        countries.ensure_own_phone(data.phone)  # spec 03
         user = await self.repo.get_by_phone(data.phone)
         try:
             await passwords.validate_new_password(data.new_password, email=user.email if user else None)
@@ -202,6 +205,7 @@ class AuthService:
         logger.info("password_reset", user_id=str(user.id), method="phone")
 
     async def verify_otp_and_update(self, data: OtpVerifyRequest) -> bool:
+        countries.ensure_own_phone(data.phone)  # spec 03
         verified = await verify_otp(data.phone, data.otp)
         if verified:
             user = await self.repo.get_by_phone(data.phone)
@@ -237,7 +241,8 @@ class AuthService:
                     await events.record(self.db, user.id, "auth.email_verified", method=data.provider)
                 user = await self.repo.update(user.id, **changes) or user
         if user is None:
-            country = await countries.require_open(self.db, data.country)
+            # Spec 03: a new account is the deployment's country unless the app says which (another -> 409).
+            country = await countries.require_open(self.db, data.country or countries.own_country() or "US")
             user = await self.repo.create(
                 email=ident.email.lower() if ident.email and ident.email_verified else None,
                 full_name=ident.name or ("Apple user" if data.provider == "apple" else "Google user"),

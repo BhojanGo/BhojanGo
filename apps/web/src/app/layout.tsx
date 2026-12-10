@@ -3,12 +3,14 @@ import type { Metadata, Viewport } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TabBar } from "@/components/TabBar";
+import { OtherSiteBanner } from "@/components/OtherSiteBanner";
 import { OrderingPauseBanner } from "@/components/OrderingPauseBanner";
 import { TestSiteBanner } from "@/components/TestSiteBanner";
 import { UpdatedTermsNotice } from "@/components/legal/UpdatedTermsNotice";
 import { I18nProvider } from "@/lib/i18n";
 import { getContext } from "@/lib/prefs";
-import { INDEXABLE, orderingPauses, SITE } from "@/lib/server";
+import { currentSite } from "@/lib/site";
+import { INDEXABLE, orderingPauses, siteUrl } from "@/lib/server";
 import { fontVariables } from "./fonts";
 import "./globals.css";
 
@@ -16,7 +18,7 @@ import "./globals.css";
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getContext();
   return {
-    metadataBase: new URL(SITE),
+    metadataBase: new URL(await siteUrl()),
     title: { default: `${t("common.brand")} — ${t("common.tagline")}`, template: `%s · ${t("common.brand")}` },
     description: t("meta.description"),
     openGraph: { type: "website", siteName: t("common.brand") },
@@ -30,6 +32,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const ctx = await getContext();
+  const site = await currentSite();
   const country = ctx.country
     ? {
         code: ctx.country.code,
@@ -59,6 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           }}
         >
           <TestSiteBanner text={ctx.t("common.test_site_banner")} />
+          <OtherSiteBanner others={site.others.map(({ code, label, web }) => ({ code, label, web }))} />
           <OrderingPauseBanner pauses={await orderingPauses()} />
           <SiteHeader />
           <UpdatedTermsNotice />

@@ -3,10 +3,12 @@
 import Link from "next/link";
 
 import { getContext } from "@/lib/prefs";
+import { currentSite } from "@/lib/site";
 import { LogoMark } from "./Icons";
 
 export async function SiteFooter() {
   const { t, country } = await getContext();
+  const site = await currentSite();
   const operator = country?.legal?.name;  // R15: per detected country, from Markets
   const col = "flex min-w-0 flex-col gap-[10px] [overflow-wrap:anywhere]"; // R27: long Tamil words wrap in the 2-column phone footer
   return (
@@ -38,6 +40,16 @@ export async function SiteFooter() {
           <Link href="/credits">{t("footer.photo_credits")}</Link>
         </div>
       </div>
+      {/* Spec 03 section 5: the other country's site, by name. */}
+      {site.others.length ? (
+        <p data-testid="footer-other-sites" className="container-page flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-[#E2E7E8] py-4 text-small">
+          {site.others.map((o) => (
+            <a key={o.code} href={o.web} className="inline-flex min-h-11 items-center font-bold text-[#0B5D66] underline">
+              {t("other_site.footer", { country: o.label })}
+            </a>
+          ))}
+        </p>
+      ) : null}
       {operator ? (
         <p data-testid="footer-operator" className="container-page border-t border-[#E2E7E8] py-4 text-small text-muted">
           {t("common.operated_by", { name: operator })}
