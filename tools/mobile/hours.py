@@ -26,7 +26,8 @@ CITIES = [
 
 def zone(tz):
     """The city's zone; fixed offsets where the host has no tz database (Windows Python
-    without tzdata). Today and tomorrow are both opened, so an hour of DST can't matter."""
+    without tzdata). Today and tomorrow are both opened (and yesterday to tomorrow closed), so an hour of DST
+    can't matter."""
     try:
         return ZoneInfo(tz)
     except ZoneInfoNotFoundError:
@@ -58,7 +59,10 @@ for code, name, tz, cm_email, partner_email, usual in CITIES:
                 c.put(f"{API}/restaurants/{rid}/hours/overrides/{d}", headers=cm,
                       json={"closed": False, "opens": "00:00", "closes": "00:00", "note": None})  # R55: no test label on screen
     else:
-        for d in (today, today + timedelta(days=1)):
+        # Yesterday too: a run that crosses the city's midnight opened yesterday and today, and "today" has moved on
+        # since (R56: a CI run from 23:52 to 00:36 Boise time left Dec 9 open in all 21 Boise kitchens). A past day's
+        # override changes nothing, so removing one this run didn't make is harmless.
+        for d in (today - timedelta(days=1), today, today + timedelta(days=1)):
             for rid in ids:
                 c.delete(f"{API}/restaurants/{rid}/hours/overrides/{d}", headers=cm)
         c.patch(f"{API}/markets/cities/{code}", headers=cm, json={"service_hours": usual})
