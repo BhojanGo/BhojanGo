@@ -1,0 +1,31 @@
+#!/bin/bash
+# Boot one BhojanGo production instance (arm64 AL2023): Docker, configuration from SSM Parameter Store, the
+# database address from the RDS-managed secret, then each container at the digest the release recorded in
+# ${ssm_prefix}/deploy/<image>, on the host network. Logs go to CloudWatch (awslogs). A release is an
+# instance refresh; nothing here is edited on a running host.
+set -euo pipefail
+dnf install -y docker jq
+systemctl enable --now docker
+
+aws ecr get-login-password --region ${region} | docker login --username AWS --password-stdin ${registry}
+
+umask 077
+mkdir -p /etc/bhojango
+for kind in backend web; do
+  aws ssm get-parameters-by-path --region ${region} --path "${ssm_prefix}/$kind/" --with-decryption --recursive \
+    --query 'Parameters[*].[Name,Value]' --output text \
+    | while IFS=$'\t' read -r name value; do echo "$${name##*/}=$value"; done > "/etc/bhojango/$kind.env"
+done
+PASSWORD=$(aws secretsmanager get-secret-value --region ${region} --secret-id "${db_secret}" \
+  --query SecretString --output text | jq -r '.password | @uri')
+echo "DATABASE_URL=postgresql+asyncpg://bhojango:$PASSWORD@${db_host}:5432/${db_name}?ssl=require" >> /etc/bhojango/backend.env
+
+%{ for c in containers ~}
+IMAGE=$(aws ssm get-parameter --region ${region} --name "${ssm_prefix}/deploy/${c.image}" --query Parameter.Value --output text)
+docker pull "$IMAGE"
+docker run -d --name bhojango-${c.name} --restart unless-stopped --network host \
+  --env-file /etc/bhojango/${c.env}.env%{ for k, v in c.vars } -e '${k}=${v}'%{ endfor } \
+  --log-driver awslogs --log-opt awslogs-region=${region} \
+  --log-opt awslogs-group=${log_root}/${c.name} --log-opt awslogs-create-group=true \
+  "$IMAGE" ${c.command}
+%{ endfor ~}

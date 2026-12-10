@@ -1,5 +1,8 @@
 # Infrastructure
-infra/terraform/ @deeptricsllc/devops-team
+infra/qa/ @deeptricsllc/devops-team
+infra/production/ @deeptricsllc/devops-team
+infra/bootstrap/ @deeptricsllc/devops-team
+infra/scripts/ @deeptricsllc/devops-team
 infra/docker/ @deeptricsllc/devops-team
 .github/ @deeptricsllc/devops-team
 

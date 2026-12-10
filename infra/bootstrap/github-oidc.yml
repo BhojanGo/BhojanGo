@@ -1,0 +1,1003 @@
+# BhojanGo: GitHub Actions deploy roles and the monthly budget. One-time, by Srini, in the AWS console:
+# CloudFormation > Create stack > Upload this file, region us-west-2, stack name bhojango-github-deploy
+# (docs/runbooks/aws-qa.md). IAM is global; the region only decides where the stack lives.
+#
+# The account is shared with SaaradhiGo (docs/launch/aws-plan.md, "Approved with changes", 10 Dec), so:
+#   - this stack NEVER creates the GitHub OIDC provider: the account has exactly one, made by SaaradhiGo's
+#     stack, and its ARN is a required parameter;
+#   - every resource a BhojanGo role may change is named bhojango-* (or bhojango/* for images,
+#     /bhojango/... for parameters) or, where AWS gives random ids (EC2, ACM, KMS), tagged project=bhojango;
+#   - explicit denies refuse any resource tagged with another project, re-tagging, and every
+#     account-wide setting (ECR registry replication, EBS defaults, S3 account block, the OIDC provider...);
+#   - each role may only create instance roles named for its own environment, and only with its own
+#     permissions boundary, so it can never mint a role stronger than its servers need.
+#
+# Roles:
+#   bhojango-github-deploy-qa    GitHub environment `qa` of BhojanGo/BhojanGo; us-west-2 only.
+#   bhojango-github-deploy-prod  GitHub environments `production-us` (us-west-2, DR copies to us-east-2) and
+#                                `production-in` (ap-south-1, DR copies to ap-south-2). One role for both:
+#                                IAM cannot bind a region to the GitHub environment inside one role, so
+#                                both environments need Srini as required reviewer (runbook step 4).
+#                                Phase 1 only plans production; nothing applies it.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: BhojanGo - GitHub Actions OIDC deploy roles (qa, production) and the bhojango-monthly budget
+
+Parameters:
+  GitHubOidcProviderArn:
+    Type: String
+    Description: ARN of the account's existing GitHub OIDC provider (IAM > Identity providers > token.actions.githubusercontent.com). This stack never creates one.
+    AllowedPattern: '^arn:aws:iam::[0-9]{12}:oidc-provider/token\.actions\.githubusercontent\.com$'
+  GitHubRepo:
+    Type: String
+    Default: BhojanGo/BhojanGo
+    AllowedPattern: '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
+  BudgetAmountUsd:
+    Type: Number
+    Default: 50
+    MinValue: 1
+    Description: Monthly budget in USD for everything tagged project=bhojango. Phase 2 (QA only) is the us-west-2 QA estimate in docs/launch/aws-plan.md section 3.
+  BudgetEmail:
+    Type: String
+    Description: Who gets the budget emails at 50%, 80% and 100% of the amount (actual spend).
+    AllowedPattern: '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+
+Resources:
+  # ---- Permissions boundaries: the most a server (instance) role of each environment can ever do ----
+  QaBoundary:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: bhojango-qa-boundary
+      Description: Ceiling for every role the QA deploy role creates (the QA server role).
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: SsmAgentAndCloudWatchAgent
+            Effect: Allow
+            Action:
+              - ssm:UpdateInstanceInformation
+              - ssm:ListAssociations
+              - ssm:ListInstanceAssociations
+              - ssm:DescribeAssociation
+              - ssm:GetDocument
+              - ssm:DescribeDocument
+              - ssm:UpdateAssociationStatus
+              - ssm:UpdateInstanceAssociationStatus
+              - ssm:PutInventory
+              - ssm:PutComplianceItems
+              - ssm:GetManifest
+              - ssmmessages:CreateControlChannel
+              - ssmmessages:CreateDataChannel
+              - ssmmessages:OpenControlChannel
+              - ssmmessages:OpenDataChannel
+              - ec2messages:AcknowledgeMessage
+              - ec2messages:DeleteMessage
+              - ec2messages:FailMessage
+              - ec2messages:GetEndpoint
+              - ec2messages:GetMessages
+              - ec2messages:SendReply
+              - cloudwatch:PutMetricData
+              - ec2:DescribeVolumes
+              - ec2:DescribeTags
+              - ec2:DescribeInstanceStatus
+              - ecr:GetAuthorizationToken
+            Resource: '*'
+          - Sid: OwnLogs
+            Effect: Allow
+            Action: [logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents, logs:DescribeLogStreams, logs:PutRetentionPolicy]
+            Resource:
+              - !Sub arn:aws:logs:us-west-2:${AWS::AccountId}:log-group:/bhojango/qa*
+              - !Sub arn:aws:logs:us-west-2:${AWS::AccountId}:log-group:/bhojango/qa*:*
+          - Sid: OwnImages
+            Effect: Allow
+            Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer, ecr:BatchCheckLayerAvailability]
+            Resource: !Sub arn:aws:ecr:us-west-2:${AWS::AccountId}:repository/bhojango/*
+          - Sid: OwnConfiguration
+            Effect: Allow
+            Action: [ssm:GetParameter, ssm:GetParameters, ssm:GetParametersByPath]
+            Resource: !Sub arn:aws:ssm:us-west-2:${AWS::AccountId}:parameter/bhojango/qa/*
+          - Sid: OwnUploads
+            Effect: Allow
+            Action: [s3:GetObject, s3:PutObject, s3:DeleteObject, s3:ListBucket]
+            Resource:
+              - arn:aws:s3:::bhojango-qa-*
+              - arn:aws:s3:::bhojango-qa-*/*
+
+  ProductionBoundary:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: bhojango-prod-boundary
+      Description: Ceiling for every role the production deploy role creates (app and worker instances).
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: SsmAgentAndCloudWatchAgent
+            Effect: Allow
+            Action:
+              - ssm:UpdateInstanceInformation
+              - ssm:ListAssociations
+              - ssm:ListInstanceAssociations
+              - ssm:DescribeAssociation
+              - ssm:GetDocument
+              - ssm:DescribeDocument
+              - ssm:UpdateAssociationStatus
+              - ssm:UpdateInstanceAssociationStatus
+              - ssm:PutInventory
+              - ssm:PutComplianceItems
+              - ssm:GetManifest
+              - ssmmessages:CreateControlChannel
+              - ssmmessages:CreateDataChannel
+              - ssmmessages:OpenControlChannel
+              - ssmmessages:OpenDataChannel
+              - ec2messages:AcknowledgeMessage
+              - ec2messages:DeleteMessage
+              - ec2messages:FailMessage
+              - ec2messages:GetEndpoint
+              - ec2messages:GetMessages
+              - ec2messages:SendReply
+              - cloudwatch:PutMetricData
+              - ec2:DescribeVolumes
+              - ec2:DescribeTags
+              - ec2:DescribeInstanceStatus
+              - ecr:GetAuthorizationToken
+            Resource: '*'
+          - Sid: OwnLogs
+            Effect: Allow
+            Action: [logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents, logs:DescribeLogStreams, logs:PutRetentionPolicy]
+            Resource:
+              - !Sub arn:aws:logs:*:${AWS::AccountId}:log-group:/bhojango/production-*
+              - !Sub arn:aws:logs:*:${AWS::AccountId}:log-group:/bhojango/production-*:*
+          - Sid: OwnImages
+            Effect: Allow
+            Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer, ecr:BatchCheckLayerAvailability]
+            Resource: !Sub arn:aws:ecr:*:${AWS::AccountId}:repository/bhojango/*
+          - Sid: OwnConfiguration
+            Effect: Allow
+            Action: [ssm:GetParameter, ssm:GetParameters, ssm:GetParametersByPath]
+            Resource: !Sub arn:aws:ssm:*:${AWS::AccountId}:parameter/bhojango/production-*
+          - Sid: OwnDatabasePassword
+            # RDS-managed master secrets (rds!db-...) of BhojanGo's databases only: RDS tags each one with
+            # the database it belongs to, and SaaradhiGo's databases are not named bhojango-prod-*.
+            Effect: Allow
+            Action: secretsmanager:GetSecretValue
+            Resource: !Sub arn:aws:secretsmanager:*:${AWS::AccountId}:secret:rds!*
+            Condition:
+              StringLike:
+                secretsmanager:ResourceTag/aws:rds:primaryDBInstanceArn: !Sub arn:aws:rds:*:${AWS::AccountId}:db:bhojango-prod-*
+          - Sid: OwnUploads
+            Effect: Allow
+            Action: [s3:GetObject, s3:PutObject, s3:DeleteObject, s3:ListBucket]
+            Resource:
+              - arn:aws:s3:::bhojango-prod-*
+              - arn:aws:s3:::bhojango-prod-*/*
+          - Sid: OwnEmail
+            Effect: Allow
+            Action: [ses:SendEmail, ses:SendRawEmail]
+            Resource:
+              - !Sub arn:aws:ses:*:${AWS::AccountId}:identity/bhojango.com
+              - !Sub arn:aws:ses:*:${AWS::AccountId}:identity/bhojango.in
+              - !Sub arn:aws:ses:*:${AWS::AccountId}:configuration-set/bhojango-*
+
+  # ---- Shared by both deploy roles: what is never allowed, whatever the allow statements say ----------
+  GuardRails:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: bhojango-deploy-guardrails
+      Description: Explicit denies for both BhojanGo deploy roles (other projects, re-tagging, account-wide settings).
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: NeverTouchAnotherProjectsResources
+            # SaaradhiGo (and anything else) tags its resources with its own project.
+            Effect: Deny
+            Action: '*'
+            Resource: '*'
+            Condition:
+              'Null':
+                aws:ResourceTag/project: 'false'
+              StringNotEquals:
+                aws:ResourceTag/project: bhojango
+          - Sid: NeverTagForAnotherProject
+            Effect: Deny
+            Action: '*'
+            Resource: '*'
+            Condition:
+              'Null':
+                aws:RequestTag/project: 'false'
+              StringNotEquals:
+                aws:RequestTag/project: bhojango
+          - Sid: NeverRemoveTheProjectTag
+            Effect: Deny
+            Action:
+              - ec2:DeleteTags
+              - rds:RemoveTagsFromResource
+              - elasticache:RemoveTagsFromResource
+              - elasticloadbalancing:RemoveTags
+              - autoscaling:DeleteTags
+              - acm:RemoveTagsFromCertificate
+              - kms:UntagResource
+              - ssm:RemoveTagsFromResource
+              - sns:UntagResource
+              - logs:UntagResource
+              - logs:UntagLogGroup
+              - cloudwatch:UntagResource
+              - wafv2:UntagResource
+              - ecr:UntagResource
+              - dynamodb:UntagResource
+              - ses:UntagResource
+              - iam:UntagRole
+              - iam:UntagInstanceProfile
+            Resource: '*'
+            Condition:
+              ForAnyValue:StringEquals:
+                aws:TagKeys: [project]
+          - Sid: NeverChangeAccountWideSettings
+            # ECR registry replication and policies, EBS and IMDS account defaults, the S3 account block,
+            # SES account settings, the OIDC provider and identity settings belong to the account, not to
+            # BhojanGo. Images are pushed to each region instead of replicated.
+            Effect: Deny
+            Action:
+              - ecr:PutReplicationConfiguration
+              - ecr:PutRegistryPolicy
+              - ecr:DeleteRegistryPolicy
+              - ecr:PutRegistryScanningConfiguration
+              - ecr:CreatePullThroughCacheRule
+              - ecr:DeletePullThroughCacheRule
+              - ecr:UpdatePullThroughCacheRule
+              - ecr:PutAccountSetting
+              - ec2:EnableEbsEncryptionByDefault
+              - ec2:DisableEbsEncryptionByDefault
+              - ec2:ModifyEbsDefaultKmsKeyId
+              - ec2:ResetEbsDefaultKmsKeyId
+              - ec2:ModifyInstanceMetadataDefaults
+              - ec2:EnableImageBlockPublicAccess
+              - ec2:DisableImageBlockPublicAccess
+              - ec2:EnableSnapshotBlockPublicAccess
+              - ec2:DisableSnapshotBlockPublicAccess
+              - ec2:EnableSerialConsoleAccess
+              - ec2:DisableSerialConsoleAccess
+              - s3:PutAccountPublicAccessBlock
+              - ses:PutAccountDetails
+              - ses:PutAccountSendingAttributes
+              - ses:PutAccountSuppressionAttributes
+              - ses:PutAccountDedicatedIpWarmupAttributes
+              - ses:PutAccountVdmAttributes
+              - iam:CreateOpenIDConnectProvider
+              - iam:DeleteOpenIDConnectProvider
+              - iam:UpdateOpenIDConnectProviderThumbprint
+              - iam:AddClientIDToOpenIDConnectProvider
+              - iam:RemoveClientIDFromOpenIDConnectProvider
+              - iam:TagOpenIDConnectProvider
+              - iam:UntagOpenIDConnectProvider
+              - iam:CreateUser
+              - iam:CreateAccessKey
+              - iam:UpdateAccountPasswordPolicy
+              - iam:DeleteAccountPasswordPolicy
+              - iam:CreateAccountAlias
+              - iam:DeleteAccountAlias
+              - organizations:*
+              - account:*
+              - budgets:*
+              - cloudtrail:*
+            Resource: '*'
+          - Sid: NeverLoosenABoundaryOrTheseRoles
+            Effect: Deny
+            Action:
+              - iam:DeleteRolePermissionsBoundary
+              - iam:PutRolePermissionsBoundary
+              - iam:CreatePolicy
+              - iam:CreatePolicyVersion
+              - iam:SetDefaultPolicyVersion
+              - iam:DeletePolicyVersion
+              - iam:DeletePolicy
+            Resource: '*'
+          - Sid: NeverChangeTheDeployRolesThemselves
+            Effect: Deny
+            NotAction: [iam:GetRole, iam:ListRolePolicies, iam:ListAttachedRolePolicies, iam:GetRolePolicy]
+            Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/bhojango-github-deploy-*
+
+  # ---- qa: us-west-2 only ----------------------------------------------------------------------------
+  QaDeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: bhojango-github-deploy-qa
+      Description: BhojanGo QA (us-west-2) deploys from GitHub environment qa.
+      MaxSessionDuration: 3600
+      ManagedPolicyArns: [!Ref GuardRails]
+      Tags:
+        - {Key: project, Value: bhojango}
+        - {Key: env, Value: qa}
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref GitHubOidcProviderArn
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                # GitHub environment names are case-insensitive and the repo already has a `QA`
+                # environment (Railway's deployments); the token carries the name as the job writes it.
+                token.actions.githubusercontent.com:sub:
+                  - !Sub repo:${GitHubRepo}:environment:qa
+                  - !Sub repo:${GitHubRepo}:environment:QA
+      Policies:
+        - PolicyName: bhojango-qa-deploy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ReadToPlan
+                Effect: Allow
+                Action:
+                  - ec2:Describe*
+                  - ec2:GetSecurityGroupsForVpc
+                  - rds:Describe*
+                  - rds:ListTagsForResource
+                  - ssm:DescribeParameters
+                  - ssm:ListCommands
+                  - ssm:ListCommandInvocations
+                  - ssm:GetCommandInvocation
+                  - ecr:GetAuthorizationToken
+                  - ecr:DescribeRepositories
+                  - cloudwatch:DescribeAlarms
+                  - logs:DescribeLogGroups
+                  - sns:ListTopics
+                  - iam:GetPolicy
+                  - iam:GetPolicyVersion
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: [us-west-2]
+              - Sid: WhoAmI
+                Effect: Allow
+                Action: sts:GetCallerIdentity
+                Resource: '*'
+              - Sid: TheAmazonLinuxAmiId
+                Effect: Allow
+                Action: [ssm:GetParameter, ssm:GetParameters]
+                Resource: arn:aws:ssm:us-west-2::parameter/aws/service/ami-amazon-linux-latest/*
+              # EC2 gives random ids, so EC2 is scoped by tag: create only with project=bhojango, change
+              # only what carries it (the guard rails deny every other project's tag).
+              - Sid: Ec2CreateOnlyTaggedBhojango
+                Effect: Allow
+                Action:
+                  - ec2:CreateVpc
+                  - ec2:CreateSubnet
+                  - ec2:CreateInternetGateway
+                  - ec2:CreateRouteTable
+                  - ec2:CreateSecurityGroup
+                  - ec2:AllocateAddress
+                  - ec2:RunInstances
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: [us-west-2]
+                    aws:RequestTag/project: bhojango
+              - Sid: Ec2TagOnCreate
+                Effect: Allow
+                Action: ec2:CreateTags
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: [us-west-2]
+                    ec2:CreateAction: [CreateVpc, CreateSubnet, CreateInternetGateway, CreateRouteTable, CreateSecurityGroup, AllocateAddress, RunInstances]
+              - Sid: Ec2ChangeOnlyBhojangoQa
+                Effect: Allow
+                Action: ec2:*
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: [us-west-2]
+                    aws:ResourceTag/project: bhojango
+                    aws:ResourceTag/env: qa
+              - Sid: Ec2LaunchFromThePublicAmiIntoOwnNetwork
+                # The parts of RunInstances that carry no tag: the public AL2023 image and the new
+                # instance's own network interface and disk.
+                Effect: Allow
+                Action: ec2:RunInstances
+                Resource:
+                  - arn:aws:ec2:us-west-2::image/*
+                  - !Sub arn:aws:ec2:us-west-2:${AWS::AccountId}:network-interface/*
+                  - !Sub arn:aws:ec2:us-west-2:${AWS::AccountId}:volume/*
+              - Sid: Ec2RulesAndAddressOfOwnResources
+                Effect: Allow
+                Action:
+                  - ec2:AuthorizeSecurityGroupIngress
+                  - ec2:AuthorizeSecurityGroupEgress
+                  - ec2:RevokeSecurityGroupIngress
+                  - ec2:RevokeSecurityGroupEgress
+                  - ec2:AssociateAddress
+                  - ec2:DisassociateAddress
+                Resource:
+                  - !Sub arn:aws:ec2:us-west-2:${AWS::AccountId}:security-group-rule/*
+                  - !Sub arn:aws:ec2:us-west-2:${AWS::AccountId}:network-interface/*
+              - Sid: AwsManagedKeysThroughServices
+                # Encrypted RDS storage, EBS disks and SecureString parameters with the AWS-managed keys.
+                Effect: Allow
+                Action: [kms:DescribeKey, kms:CreateGrant, kms:Encrypt, kms:Decrypt, kms:GenerateDataKey*]
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    kms:ViaService: [rds.us-west-2.amazonaws.com, ec2.us-west-2.amazonaws.com, ssm.us-west-2.amazonaws.com]
+              - Sid: QaDatabaseOnly
+                Effect: Allow
+                Action: rds:*
+                Resource:
+                  - !Sub arn:aws:rds:us-west-2:${AWS::AccountId}:db:bhojango-qa-*
+                  - !Sub arn:aws:rds:us-west-2:${AWS::AccountId}:subgrp:bhojango-qa-*
+                  - !Sub arn:aws:rds:us-west-2:${AWS::AccountId}:snapshot:bhojango-qa-*
+                  # The shared default option and parameter groups CreateDBInstance refers to.
+                  - !Sub arn:aws:rds:us-west-2:${AWS::AccountId}:og:default*
+                  - !Sub arn:aws:rds:us-west-2:${AWS::AccountId}:pg:default*
+              - Sid: QaBuckets
+                Effect: Allow
+                Action: s3:*
+                Resource:
+                  - arn:aws:s3:::bhojango-qa-*
+                  - arn:aws:s3:::bhojango-qa-*/*
+              - Sid: StateBucket
+                # One state bucket per region, shared by the environments of that region; each has its own
+                # key (qa/terraform.tfstate) and its own lock table.
+                Effect: Allow
+                Action:
+                  - s3:CreateBucket
+                  - s3:ListBucket
+                  - s3:GetBucketLocation
+                  - s3:GetBucketVersioning
+                  - s3:PutBucketVersioning
+                  - s3:GetEncryptionConfiguration
+                  - s3:PutEncryptionConfiguration
+                  - s3:GetBucketPublicAccessBlock
+                  - s3:PutBucketPublicAccessBlock
+                  - s3:GetBucketTagging
+                  - s3:PutBucketTagging
+                  - s3:GetBucketPolicy
+                  - s3:PutBucketPolicy
+                Resource: arn:aws:s3:::bhojango-tfstate-us-west-2-*
+              - Sid: QaStateObjects
+                Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource: arn:aws:s3:::bhojango-tfstate-us-west-2-*/qa/*
+              - Sid: QaLockTable
+                Effect: Allow
+                Action:
+                  - dynamodb:CreateTable
+                  - dynamodb:DescribeTable
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:TagResource
+                  - dynamodb:ListTagsOfResource
+                Resource: !Sub arn:aws:dynamodb:us-west-2:${AWS::AccountId}:table/bhojango-tflock-qa
+              - Sid: QaConfigurationOnly
+                Effect: Allow
+                Action: ssm:*
+                Resource: !Sub arn:aws:ssm:us-west-2:${AWS::AccountId}:parameter/bhojango/qa/*
+              - Sid: RunCommandOnTheQaServerOnly
+                Effect: Allow
+                Action: ssm:SendCommand
+                Resource: !Sub arn:aws:ec2:us-west-2:${AWS::AccountId}:instance/*
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/project: bhojango
+                    aws:ResourceTag/env: qa
+              - Sid: RunCommandDocument
+                Effect: Allow
+                Action: ssm:SendCommand
+                Resource: arn:aws:ssm:us-west-2::document/AWS-RunShellScript
+              - Sid: Images
+                # The five images (and QA's OSRM) in us-west-2. Production promotes the same digests.
+                Effect: Allow
+                Action: ecr:*
+                Resource: !Sub arn:aws:ecr:us-west-2:${AWS::AccountId}:repository/bhojango/*
+              - Sid: AlarmsTopicsAndLogs
+                Effect: Allow
+                Action: [cloudwatch:*, sns:*, logs:*]
+                Resource:
+                  - !Sub arn:aws:cloudwatch:us-west-2:${AWS::AccountId}:alarm:bhojango-qa-*
+                  - !Sub arn:aws:sns:us-west-2:${AWS::AccountId}:bhojango-qa-*
+                  - !Sub arn:aws:logs:us-west-2:${AWS::AccountId}:log-group:/bhojango/qa*
+              - Sid: CreateQaRolesOnlyWithTheBoundary
+                Effect: Allow
+                Action: [iam:CreateRole, iam:PutRolePolicy, iam:DeleteRolePolicy, iam:AttachRolePolicy, iam:DetachRolePolicy]
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/bhojango-qa-*
+                Condition:
+                  StringEquals:
+                    iam:PermissionsBoundary: !Ref QaBoundary
+              - Sid: AttachOnlyTheTwoAgentPolicies
+                Effect: Deny
+                Action: [iam:AttachRolePolicy, iam:DetachRolePolicy]
+                Resource: '*'
+                Condition:
+                  ArnNotEquals:
+                    iam:PolicyARN:
+                      - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+                      - arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy
+              - Sid: ManageQaRolesAndProfiles
+                Effect: Allow
+                Action:
+                  - iam:DeleteRole
+                  - iam:GetRole
+                  - iam:TagRole
+                  - iam:UntagRole
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:GetRolePolicy
+                  - iam:ListRolePolicies
+                  - iam:ListAttachedRolePolicies
+                  - iam:ListInstanceProfilesForRole
+                  - iam:CreateInstanceProfile
+                  - iam:DeleteInstanceProfile
+                  - iam:GetInstanceProfile
+                  - iam:AddRoleToInstanceProfile
+                  - iam:RemoveRoleFromInstanceProfile
+                  - iam:TagInstanceProfile
+                  - iam:UntagInstanceProfile
+                Resource:
+                  - !Sub arn:aws:iam::${AWS::AccountId}:role/bhojango-qa-*
+                  - !Sub arn:aws:iam::${AWS::AccountId}:instance-profile/bhojango-qa-*
+              - Sid: PassQaRolesToEc2Only
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/bhojango-qa-*
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: ec2.amazonaws.com
+              - Sid: ServerOnlyWithAQaInstanceProfile
+                Effect: Deny
+                Action: [ec2:RunInstances, ec2:AssociateIamInstanceProfile, ec2:ReplaceIamInstanceProfileAssociation]
+                Resource: arn:aws:ec2:*:*:instance/*
+                Condition:
+                  ArnNotLike:
+                    ec2:InstanceProfile: !Sub arn:aws:iam::${AWS::AccountId}:instance-profile/bhojango-qa-*
+              - Sid: RdsServiceLinkedRole
+                Effect: Allow
+                Action: iam:CreateServiceLinkedRole
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    iam:AWSServiceName: [rds.amazonaws.com]
+              - Sid: NeverTouchProduction
+                Effect: Deny
+                Action: '*'
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/env: [production-us, production-in]
+              - Sid: NeverTouchProductionByName
+                Effect: Deny
+                Action: '*'
+                Resource:
+                  - arn:aws:s3:::bhojango-prod-*
+                  - arn:aws:s3:::bhojango-tfstate-*/production-*
+                  - !Sub arn:aws:ssm:*:${AWS::AccountId}:parameter/bhojango/production-*
+                  - !Sub arn:aws:rds:*:${AWS::AccountId}:db:bhojango-prod-*
+                  - !Sub arn:aws:rds:*:${AWS::AccountId}:snapshot:bhojango-prod-*
+                  - !Sub arn:aws:iam::${AWS::AccountId}:role/bhojango-prod-*
+                  - !Sub arn:aws:dynamodb:*:${AWS::AccountId}:table/bhojango-tflock-production-*
+              - Sid: NoSecretsManager
+                # QA keeps its secrets in SSM SecureString; production's RDS-managed secrets stay unreadable.
+                Effect: Deny
+                Action: secretsmanager:*
+                Resource: '*'
+
+  # ---- production-us (us-west-2) and production-in (ap-south-1); plan only in Phase 1 -----------------
+  ProdDeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: bhojango-github-deploy-prod
+      Description: BhojanGo production (us-west-2 and ap-south-1) from GitHub environments production-us and production-in.
+      MaxSessionDuration: 3600
+      ManagedPolicyArns: [!Ref GuardRails]
+      Tags:
+        - {Key: project, Value: bhojango}
+        - {Key: env, Value: production}
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref GitHubOidcProviderArn
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub:
+                  - !Sub repo:${GitHubRepo}:environment:production-us
+                  - !Sub repo:${GitHubRepo}:environment:production-in
+      Policies:
+        - PolicyName: bhojango-production-deploy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ReadToPlan
+                Effect: Allow
+                Action:
+                  - ec2:Describe*
+                  - ec2:GetSecurityGroupsForVpc
+                  - ec2:GetLaunchTemplateData
+                  - elasticloadbalancing:Describe*
+                  - autoscaling:Describe*
+                  - rds:Describe*
+                  - rds:ListTagsForResource
+                  - elasticache:Describe*
+                  - elasticache:ListTagsForResource
+                  - wafv2:Get*
+                  - wafv2:List*
+                  - acm:DescribeCertificate
+                  - acm:ListCertificates
+                  - acm:ListTagsForCertificate
+                  - ses:Get*
+                  - ses:List*
+                  - ssm:DescribeParameters
+                  - ssm:ListCommands
+                  - ssm:ListCommandInvocations
+                  - ssm:GetCommandInvocation
+                  - ecr:GetAuthorizationToken
+                  - ecr:DescribeRepositories
+                  - cloudwatch:DescribeAlarms
+                  - logs:DescribeLogGroups
+                  - sns:ListTopics
+                  - kms:DescribeKey
+                  - kms:ListAliases
+                  - kms:ListResourceTags
+                  - kms:GetKeyPolicy
+                  - kms:GetKeyRotationStatus
+                  - iam:GetPolicy
+                  - iam:GetPolicyVersion
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: [us-west-2, ap-south-1, us-east-2, ap-south-2]
+              - Sid: WhoAmI
+                Effect: Allow
+                Action: sts:GetCallerIdentity
+                Resource: '*'
+              - Sid: TheAmazonLinuxAmiId
+                Effect: Allow
+                Action: [ssm:GetParameter, ssm:GetParameters]
+                Resource:
+                  - arn:aws:ssm:us-west-2::parameter/aws/service/ami-amazon-linux-latest/*
+                  - arn:aws:ssm:ap-south-1::parameter/aws/service/ami-amazon-linux-latest/*
+              - Sid: Ec2CreateOnlyTaggedBhojango
+                Effect: Allow
+                Action:
+                  - ec2:CreateVpc
+                  - ec2:CreateSubnet
+                  - ec2:CreateInternetGateway
+                  - ec2:CreateRouteTable
+                  - ec2:CreateSecurityGroup
+                  - ec2:CreateLaunchTemplate
+                  - ec2:RunInstances
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: [us-west-2, ap-south-1]
+                    aws:RequestTag/project: bhojango
+              - Sid: Ec2TagOnCreate
+                Effect: Allow
+                Action: ec2:CreateTags
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: [us-west-2, ap-south-1]
+                    ec2:CreateAction: [CreateVpc, CreateSubnet, CreateInternetGateway, CreateRouteTable, CreateSecurityGroup, CreateLaunchTemplate, RunInstances]
+              - Sid: Ec2ChangeOnlyBhojangoProduction
+                Effect: Allow
+                Action: ec2:*
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: [us-west-2, ap-south-1]
+                    aws:ResourceTag/project: bhojango
+                    aws:ResourceTag/env: [production-us, production-in]
+              - Sid: Ec2LaunchFromThePublicAmiIntoOwnNetwork
+                Effect: Allow
+                Action: ec2:RunInstances
+                Resource:
+                  - arn:aws:ec2:us-west-2::image/*
+                  - arn:aws:ec2:ap-south-1::image/*
+                  - !Sub arn:aws:ec2:*:${AWS::AccountId}:network-interface/*
+                  - !Sub arn:aws:ec2:*:${AWS::AccountId}:volume/*
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: [us-west-2, ap-south-1]
+              - Sid: Ec2RulesOfOwnSecurityGroups
+                Effect: Allow
+                Action:
+                  - ec2:AuthorizeSecurityGroupIngress
+                  - ec2:AuthorizeSecurityGroupEgress
+                  - ec2:RevokeSecurityGroupIngress
+                  - ec2:RevokeSecurityGroupEgress
+                Resource: !Sub arn:aws:ec2:*:${AWS::AccountId}:security-group-rule/*
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: [us-west-2, ap-south-1]
+              - Sid: LoadBalancerAndAutoScalingByName
+                Effect: Allow
+                Action: [elasticloadbalancing:*, autoscaling:*]
+                Resource:
+                  - !Sub arn:aws:elasticloadbalancing:*:${AWS::AccountId}:loadbalancer/app/bhojango-prod-*/*
+                  - !Sub arn:aws:elasticloadbalancing:*:${AWS::AccountId}:targetgroup/bhojango-prod-*/*
+                  - !Sub arn:aws:elasticloadbalancing:*:${AWS::AccountId}:listener/app/bhojango-prod-*/*
+                  - !Sub arn:aws:elasticloadbalancing:*:${AWS::AccountId}:listener-rule/app/bhojango-prod-*/*
+                  - !Sub arn:aws:autoscaling:*:${AWS::AccountId}:autoScalingGroup:*:autoScalingGroupName/bhojango-prod-*
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: [us-west-2, ap-south-1]
+              - Sid: AwsManagedKeysThroughServices
+                Effect: Allow
+                Action: [kms:DescribeKey, kms:CreateGrant, kms:Encrypt, kms:Decrypt, kms:GenerateDataKey*]
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    kms:ViaService:
+                      - rds.us-west-2.amazonaws.com
+                      - ec2.us-west-2.amazonaws.com
+                      - ssm.us-west-2.amazonaws.com
+                      - rds.ap-south-1.amazonaws.com
+                      - ec2.ap-south-1.amazonaws.com
+                      - ssm.ap-south-1.amazonaws.com
+              - Sid: RdsManagedMasterPassword
+                # manage_master_user_password: RDS creates the rds!db-... secret as the caller.
+                Effect: Allow
+                Action: [secretsmanager:CreateSecret, secretsmanager:TagResource, secretsmanager:DescribeSecret, secretsmanager:RotateSecret]
+                Resource: !Sub arn:aws:secretsmanager:*:${AWS::AccountId}:secret:rds!*
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: [us-west-2, ap-south-1]
+              - Sid: CertificatesAndKmsByTag
+                Effect: Allow
+                Action: [acm:*, kms:*]
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: [us-west-2, ap-south-1, us-east-2, ap-south-2]
+                    aws:ResourceTag/project: bhojango
+              - Sid: CreateCertificatesAndKeysTagged
+                Effect: Allow
+                Action: [acm:RequestCertificate, acm:AddTagsToCertificate, kms:CreateKey, kms:TagResource]
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: [us-west-2, ap-south-1, us-east-2, ap-south-2]
+                    aws:RequestTag/project: bhojango
+              - Sid: KmsAliasesByName
+                Effect: Allow
+                Action: [kms:CreateAlias, kms:DeleteAlias, kms:UpdateAlias]
+                Resource:
+                  - !Sub arn:aws:kms:*:${AWS::AccountId}:alias/bhojango-*
+                  - !Sub arn:aws:kms:*:${AWS::AccountId}:key/*
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: [us-east-2, ap-south-2]
+              - Sid: WafByName
+                Effect: Allow
+                Action: wafv2:*
+                Resource:
+                  - !Sub arn:aws:wafv2:*:${AWS::AccountId}:regional/webacl/bhojango-prod-*/*
+                  - !Sub arn:aws:wafv2:*:${AWS::AccountId}:regional/managedruleset/*/*
+                  - !Sub arn:aws:elasticloadbalancing:*:${AWS::AccountId}:loadbalancer/app/bhojango-prod-*/*
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: [us-west-2, ap-south-1]
+              - Sid: DatabaseCacheByName
+                Effect: Allow
+                Action: [rds:*, elasticache:*]
+                Resource:
+                  - !Sub arn:aws:rds:*:${AWS::AccountId}:db:bhojango-prod-*
+                  - !Sub arn:aws:rds:*:${AWS::AccountId}:subgrp:bhojango-prod-*
+                  - !Sub arn:aws:rds:*:${AWS::AccountId}:snapshot:bhojango-prod-*
+                  - !Sub arn:aws:rds:*:${AWS::AccountId}:og:default*
+                  - !Sub arn:aws:rds:*:${AWS::AccountId}:pg:default*
+                  - !Sub arn:aws:elasticache:*:${AWS::AccountId}:replicationgroup:bhojango-prod-*
+                  - !Sub arn:aws:elasticache:*:${AWS::AccountId}:cluster:bhojango-prod-*
+                  - !Sub arn:aws:elasticache:*:${AWS::AccountId}:subnetgroup:bhojango-prod-*
+                  - !Sub arn:aws:elasticache:*:${AWS::AccountId}:parametergroup:default*
+                  - !Sub arn:aws:elasticache:*:${AWS::AccountId}:user:default
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: [us-west-2, ap-south-1]
+              - Sid: BackupCopiesInTheSameCountryOnly
+                # RDS automated-backup replication: the US copies to us-east-2, India to ap-south-2.
+                Effect: Allow
+                Action:
+                  - rds:StartDBInstanceAutomatedBackupsReplication
+                  - rds:StopDBInstanceAutomatedBackupsReplication
+                  - rds:DeleteDBInstanceAutomatedBackup
+                  - rds:DescribeDBInstanceAutomatedBackups
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: [us-east-2, ap-south-2]
+              - Sid: BucketsByName
+                Effect: Allow
+                Action: s3:*
+                Resource:
+                  - arn:aws:s3:::bhojango-prod-*
+                  - arn:aws:s3:::bhojango-prod-*/*
+              - Sid: StateBuckets
+                Effect: Allow
+                Action:
+                  - s3:CreateBucket
+                  - s3:ListBucket
+                  - s3:GetBucketLocation
+                  - s3:GetBucketVersioning
+                  - s3:PutBucketVersioning
+                  - s3:GetEncryptionConfiguration
+                  - s3:PutEncryptionConfiguration
+                  - s3:GetBucketPublicAccessBlock
+                  - s3:PutBucketPublicAccessBlock
+                  - s3:GetBucketTagging
+                  - s3:PutBucketTagging
+                  - s3:GetBucketPolicy
+                  - s3:PutBucketPolicy
+                Resource:
+                  - arn:aws:s3:::bhojango-tfstate-us-west-2-*
+                  - arn:aws:s3:::bhojango-tfstate-ap-south-1-*
+              - Sid: ProductionStateObjects
+                Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource:
+                  - arn:aws:s3:::bhojango-tfstate-us-west-2-*/production-us/*
+                  - arn:aws:s3:::bhojango-tfstate-ap-south-1-*/production-in/*
+              - Sid: ProductionLockTables
+                Effect: Allow
+                Action:
+                  - dynamodb:CreateTable
+                  - dynamodb:DescribeTable
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:TagResource
+                  - dynamodb:ListTagsOfResource
+                Resource:
+                  - !Sub arn:aws:dynamodb:us-west-2:${AWS::AccountId}:table/bhojango-tflock-production-us
+                  - !Sub arn:aws:dynamodb:ap-south-1:${AWS::AccountId}:table/bhojango-tflock-production-in
+              - Sid: ConfigurationImagesEmailAlarmsByName
+                Effect: Allow
+                Action: [ssm:*, ecr:*, ses:*, cloudwatch:*, sns:*, logs:*]
+                Resource:
+                  - !Sub arn:aws:ssm:*:${AWS::AccountId}:parameter/bhojango/production-*
+                  - !Sub arn:aws:ecr:*:${AWS::AccountId}:repository/bhojango/*
+                  - !Sub arn:aws:ses:*:${AWS::AccountId}:identity/bhojango.com
+                  - !Sub arn:aws:ses:*:${AWS::AccountId}:identity/bhojango.in
+                  - !Sub arn:aws:ses:*:${AWS::AccountId}:configuration-set/bhojango-*
+                  - !Sub arn:aws:cloudwatch:*:${AWS::AccountId}:alarm:bhojango-prod-*
+                  - !Sub arn:aws:sns:*:${AWS::AccountId}:bhojango-prod-*
+                  - !Sub arn:aws:logs:*:${AWS::AccountId}:log-group:/bhojango/production-*
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: [us-west-2, ap-south-1]
+              - Sid: RunCommandOnProductionInstancesOnly
+                Effect: Allow
+                Action: ssm:SendCommand
+                Resource: !Sub arn:aws:ec2:*:${AWS::AccountId}:instance/*
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/project: bhojango
+                    aws:ResourceTag/env: [production-us, production-in]
+              - Sid: RunCommandDocument
+                Effect: Allow
+                Action: ssm:SendCommand
+                Resource:
+                  - arn:aws:ssm:us-west-2::document/AWS-RunShellScript
+                  - arn:aws:ssm:ap-south-1::document/AWS-RunShellScript
+              - Sid: CreateProductionRolesOnlyWithTheBoundary
+                Effect: Allow
+                Action: [iam:CreateRole, iam:PutRolePolicy, iam:DeleteRolePolicy, iam:AttachRolePolicy, iam:DetachRolePolicy]
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/bhojango-prod-*
+                Condition:
+                  StringEquals:
+                    iam:PermissionsBoundary: !Ref ProductionBoundary
+              - Sid: AttachOnlyTheTwoAgentPolicies
+                Effect: Deny
+                Action: [iam:AttachRolePolicy, iam:DetachRolePolicy]
+                Resource: '*'
+                Condition:
+                  ArnNotEquals:
+                    iam:PolicyARN:
+                      - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+                      - arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy
+              - Sid: ManageProductionRolesAndProfiles
+                Effect: Allow
+                Action:
+                  - iam:DeleteRole
+                  - iam:GetRole
+                  - iam:TagRole
+                  - iam:UntagRole
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:GetRolePolicy
+                  - iam:ListRolePolicies
+                  - iam:ListAttachedRolePolicies
+                  - iam:ListInstanceProfilesForRole
+                  - iam:CreateInstanceProfile
+                  - iam:DeleteInstanceProfile
+                  - iam:GetInstanceProfile
+                  - iam:AddRoleToInstanceProfile
+                  - iam:RemoveRoleFromInstanceProfile
+                  - iam:TagInstanceProfile
+                  - iam:UntagInstanceProfile
+                Resource:
+                  - !Sub arn:aws:iam::${AWS::AccountId}:role/bhojango-prod-*
+                  - !Sub arn:aws:iam::${AWS::AccountId}:instance-profile/bhojango-prod-*
+              - Sid: PassProductionRolesToEc2Only
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/bhojango-prod-*
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: ec2.amazonaws.com
+              - Sid: InstancesOnlyWithAProductionInstanceProfile
+                Effect: Deny
+                Action: [ec2:RunInstances, ec2:AssociateIamInstanceProfile, ec2:ReplaceIamInstanceProfileAssociation]
+                Resource: arn:aws:ec2:*:*:instance/*
+                Condition:
+                  ArnNotLike:
+                    ec2:InstanceProfile: !Sub arn:aws:iam::${AWS::AccountId}:instance-profile/bhojango-prod-*
+              - Sid: ServiceLinkedRoles
+                Effect: Allow
+                Action: iam:CreateServiceLinkedRole
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    iam:AWSServiceName:
+                      - autoscaling.amazonaws.com
+                      - elasticloadbalancing.amazonaws.com
+                      - rds.amazonaws.com
+                      - elasticache.amazonaws.com
+                      - ses.amazonaws.com
+              - Sid: NeverTouchQa
+                Effect: Deny
+                Action: '*'
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/env: qa
+
+  # ---- The budget: everything tagged project=bhojango (activate the tag first: runbook step 1) ---------
+  MonthlyBudget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: bhojango-monthly
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: !Ref BudgetAmountUsd
+          Unit: USD
+        CostFilters:
+          TagKeyValue:
+            - user:project$bhojango
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 50
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BudgetEmail
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 80
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BudgetEmail
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BudgetEmail
+
+Outputs:
+  QaRoleArn:
+    Description: GitHub environment qa, variable AWS_DEPLOY_ROLE_ARN.
+    Value: !GetAtt QaDeployRole.Arn
+  ProdRoleArn:
+    Description: GitHub environments production-us and production-in, variable AWS_DEPLOY_ROLE_ARN.
+    Value: !GetAtt ProdDeployRole.Arn

@@ -7,7 +7,7 @@ Railway hosts BhojanGo. Project **BhojanGo** has three environments:
 - **production** (from `main`): not created yet.
 
 Everything is described as code in [`.railway/railway.ts`](../../.railway/railway.ts) (Railway Infrastructure as Code).
-The AWS Terraform (`infra/terraform`, [aws-setup.md](aws-setup.md)) stays as the path to scale up later.
+The move to AWS (one deployment per country) is planned in `docs/launch/aws-plan.md`; QA steps: [aws-qa.md](aws-qa.md). Railway stays until Phase 6.
 
 This runbook was checked against Railway's docs and CLI 5.54.1 on 2026-11-14, while QA was built. Steps that differed
 from the first draft are marked **(corrected)**. Lessons 45–55 in the [PLAYBOOK](../PLAYBOOK.md) explain why.

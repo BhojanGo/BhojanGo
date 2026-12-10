@@ -182,10 +182,11 @@ ci-docker:
 	for svc in core_api realtime worker; do docker build -q -f backend/$$svc/Dockerfile -t bhojango-$$svc:ci backend || exit 1; done
 
 # Providers go to a cache inside the container, not the bind mount (which
-# fails on OneDrive/Windows paths) and never into the repo.
-TF := docker run --rm -v "$(CURDIR)/infra/terraform:/tf" -w /tf -e TF_DATA_DIR=/tmp/tfdata --entrypoint sh hashicorp/terraform:1.17.2 -c
+# fails on OneDrive/Windows paths) and never into the repo. AWS (docs/launch/aws-plan.md): fmt, validate
+# and `terraform test` (AWS provider mocked, no credentials) for infra/qa and infra/production (both regions).
+TF := docker run --rm -v "$(CURDIR)/infra:/tf" -w /tf -e TF_DATA_DIR=/tmp/tfdata --entrypoint sh hashicorp/terraform:1.17.3 -c
 ci-terraform:
-	MSYS_NO_PATHCONV=1 $(TF) 'terraform fmt -recursive -check -diff && for d in envs/staging envs/prod bootstrap; do echo "validate $$d"; (cd $$d && rm -rf /tmp/tfdata && terraform init -backend=false -input=false -lockfile=readonly >/dev/null && terraform validate) || exit 1; done'
+	MSYS_NO_PATHCONV=1 $(TF) 'set -e; terraform fmt -recursive -check -diff; cd qa; rm -rf /tmp/tfdata; terraform init -backend=false -input=false >/dev/null; terraform validate; terraform test; cd ../production; rm -rf /tmp/tfdata; terraform init -backend=false -input=false >/dev/null; terraform validate; for c in us in; do terraform test -var-file=regions/$$c.tfvars -filter=tests/$$c.tftest.hcl; done'
 
 down:
 	$(COMPOSE) --profile all --profile routing down

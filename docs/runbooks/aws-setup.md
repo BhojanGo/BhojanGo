@@ -1,4 +1,7 @@
-# AWS setup (one time)
+# AWS setup (one time) - SUPERSEDED
+
+> **Superseded (10 Dec 2026).** This described the ECS Terraform in us-east-1, which was never applied and is
+> now in `archive/infra-terraform-ecs/`. AWS QA: [aws-qa.md](aws-qa.md); the plan: `docs/launch/aws-plan.md`.
 
 What this sets up: the Terraform state bucket, its lock table, and the GitHub
 OIDC roles that let GitHub Actions deploy without stored AWS keys. After this,

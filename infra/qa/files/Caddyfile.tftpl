@@ -1,0 +1,33 @@
+# The 8 QA hosts (spec 03 §3 "qa"), routed by host as the production ALB does. Caddy gets a Let's Encrypt
+# certificate for each once its A record points at the Elastic IP. X-Real-IP is the client's address and
+# replaces any a client sends (core-api CLIENT_IP_HEADER, for rate limits).
+(proxy_headers) {
+	header_up X-Real-IP {remote_host}
+}
+%{ for c, h in hosts ~}
+
+# ${upper(c)}
+${h.web} {
+	reverse_proxy web:3000 {
+		import proxy_headers
+	}
+}
+
+${h.admin} {
+	reverse_proxy admin:3000 {
+		import proxy_headers
+	}
+}
+
+${h.api} {
+	reverse_proxy core-api-${c}:8001 {
+		import proxy_headers
+	}
+}
+
+${h.realtime} {
+	reverse_proxy realtime-${c}:8004 {
+		import proxy_headers
+	}
+}
+%{ endfor ~}

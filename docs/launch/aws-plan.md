@@ -76,7 +76,7 @@ Outside providers still receive what they need to do their job. These are open d
 BhojanGo has five long-running processes: core-api (port 8001), realtime (websockets, 8004), worker (background
 jobs and timers), web and admin (Next.js). Production routing uses straight-line distances, so OSRM runs in QA only.
 
-| | Production, per country | QA (one, ap-south-1) |
+| | Production, per country | QA (one, us-west-2) |
 |---|---|---|
 | App | 2 x **t4g.medium** (4 GiB), each running core-api, realtime, web and admin as containers; scales to 4 | **One t4g.medium** running both country stacks (`qa-in`, `qa-us`: core-api, realtime, worker, web, admin each), one Valkey, OSRM, and Caddy for TLS |
 | Worker | 1 x t4g.small | on the one server |
@@ -89,8 +89,10 @@ jobs and timers), web and admin (Next.js). Production routing uses straight-line
 QA peaks measured on Railway (30 Nov) add up to about 1.6 GB per country stack, so two stacks fit on 4 GiB with room
 to spare. If they don't, QA moves to a t4g.large (price checked before the change).
 
-**One build path.** CI builds each image once per commit for `linux/amd64` and `linux/arm64`, and pushes to ECR in
-ap-south-1, replicated to us-west-2. QA deploys from `dev`. Production deploys from `main` by the same image
+**One build path.** CI builds each image once per commit for `linux/amd64` and `linux/arm64`, and pushes it to ECR in
+us-west-2 by digest. India's production copies the same digests to ECR in ap-south-1 (pushed to each region, not
+replicated: registry replication is an account-wide setting, and the account is shared with SaaradhiGo). QA deploys
+from `dev`. Production deploys from `main` by the same image
 digest, so what passed QA is what ships. The release rules stay as they are: Srini approves, a snapshot is taken
 before migrating, there is a smoke test, and rollback means going back to the previous digest.
 
@@ -103,26 +105,54 @@ Assumptions per month, as SaaradhiGo: 730 hours; 1 ALB LCU; 20 GB uploads and 5 
 3 GB in QA); 30 GB internet egress in production; 2 million WAF requests; 5 GB of daily DR changes. RDS backups up to
 the storage size are free.
 
-| Item | India production | US production | QA |
+| Item | India production | US production | QA (us-west-2) |
 |---|---|---|---|
-| EC2 app 2 x t4g.medium | 32.70 | 49.06 | 16.35 (1 server) |
+| EC2 app 2 x t4g.medium | 32.70 | 49.06 | 24.53 (1 server) |
 | EC2 worker 1 x t4g.small | 8.18 | 12.26 | — |
-| EBS gp3 (3 x 20 GB; QA 30 GB) | 5.47 | 4.80 | 2.74 |
+| EBS gp3 (3 x 20 GB; QA 30 GB) | 5.47 | 4.80 | 2.40 |
 | Public IPv4 (5 in production: 3 instances, 2 ALB; QA 1) | 18.25 | 18.25 | 3.65 |
 | ALB hours and 1 LCU | 23.29 | 22.27 | — |
-| RDS db.t4g.small (QA micro), 20 GB, pre-migration snapshots | 33.75 | 26.13 | 17.95 |
+| RDS db.t4g.small (QA micro), 20 GB, pre-migration snapshots | 33.75 | 26.13 | 13.98 |
 | Valkey cache.t4g.micro | 11.68 | 9.34 | — |
-| S3 uploads and requests | 1.40 | 1.36 | 1.02 |
+| S3 uploads and requests | 1.40 | 1.36 | 0.95 |
 | WAF (ACL, 3 managed groups, requests) | 9.20 | 9.20 | — |
-| CloudWatch alarms and logs | 4.50 | 3.65 | 2.60 |
-| Secrets Manager (database password) | 0.40 | 0.40 | 0.40 |
-| ECR (five images, two architectures, last 10) | 0.80 | 0.80 | — |
-| Internet egress | 3.28 | 2.70 | 0.55 |
+| CloudWatch alarms, logs and 2 agent metrics | 4.50 | 3.65 | 2.69 |
+| Secrets Manager (database password; QA keeps it in SSM) | 0.40 | 0.40 | — |
+| ECR (five images, two architectures, last 10; QA holds the shared us-west-2 copies) | 0.80 | 0.80 | 0.60 |
+| Internet egress | 3.28 | 2.70 | 0.54 |
 | DR snapshot copy, transfer and storage | 2.33 | 2.00 | — |
-| **Month** | **155.23** | **162.22** | **45.26** |
+| **Month** | **155.23** | **162.22** | **49.34** |
 
-**All three: $362.71 a month.** The budget alert is **$440** (plus 20%, rounded up). Before the first production
-country is built, the budget is QA only: **$55**.
+**All three: $366.79 a month.** The budget alert for all three is **$445** (plus 20%, rounded up). Until the first
+production country is built, the `bhojango-monthly` budget is the QA estimate, **$50**, with emails at 50%, 80% and
+100% of actual spend (`infra/bootstrap/github-oidc.yml`, parameter `BudgetAmountUsd`).
+
+**QA moved to us-west-2 (10 Dec): the line items.** Public AWS Price List, us-west-2 offer files fetched
+10 Dec 2026 (on-demand, USD, no tax, no free tier), 730 hours:
+
+| QA item | SKU | Price | Quantity | Month |
+|---|---|---|---|---|
+| EC2 t4g.medium, Linux, shared (`USW2-BoxUsage:t4g.medium`) | 38UAGGZF2TPDQSYB | $0.0336/h | 730 h | 24.53 |
+| EBS gp3 (`USW2-EBS:VolumeUsage.gp3`) | BB8UJWJ4XPFJB95G | $0.08/GB-month | 30 GB | 2.40 |
+| Public IPv4 in use (the Elastic IP) | NBHXEKTE88TJDDQF | $0.005/h | 730 h | 3.65 |
+| RDS db.t4g.micro PostgreSQL Single-AZ (`USW2-InstanceUsage:db.t4g.micro`) | CT79XNCJJGH56FA8 | $0.016/h | 730 h | 11.68 |
+| RDS gp3 storage, PostgreSQL (`USW2-RDS:GP3-Storage`) | W2B5U7TQ8BTUD7C8 | $0.115/GB-month | 20 GB | 2.30 |
+| RDS backups up to 20 GB (7-day PITR) | K6337BXDXM2J8JYF | $0.095/GB-month above the free allowance | 0 GB | 0.00 |
+| S3 Standard storage | Z3FQZG73HYSPVABR | $0.023/GB-month | 2 GB | 0.05 |
+| S3 PUT, COPY, POST, LIST | D4PMUVH6F64HK2D6 | $0.005 per 1,000 | 100,000 | 0.50 |
+| S3 GET and other requests | E77AQEM2DC4VV3FC | $0.0004 per 1,000 | 1,000,000 | 0.40 |
+| CloudWatch alarms, standard resolution | SJTFAZNHSW2WVZB2 | $0.10/alarm-month | 5 | 0.50 |
+| CloudWatch Logs ingestion, standard class | CWY7X4MZ4F3MP5SD | $0.50/GB | 3 GB | 1.50 |
+| CloudWatch Logs storage (14-day retention) | MN45SJANDTCPR9QA | $0.03/GB-month | 3 GB | 0.09 |
+| CloudWatch custom metrics (agent: memory, disk) | CN6TP6ZEVS58RK7M | $0.30/metric-month | 2 | 0.60 |
+| ECR storage (layers shared across tags) | 2BSQ677HKG6WUUKA | $0.10/GB-month | 6 GB | 0.60 |
+| Internet egress | 5M4327XEUKBBTWAT | $0.09/GB | 6 GB | 0.54 |
+| **QA month** | | | | **49.34** |
+
+Free or rounding to zero, so not in the total: SSM standard parameters and SecureString with the AWS-managed key,
+the Terraform state (a few KB in S3) and its DynamoDB lock table (on-demand, a few hundred requests: $0.625 per
+million writes, SKU 4G4G98VBTENWGY5R), and EC2-to-RDS traffic (same Availability Zone). If the two stacks outgrow
+4 GiB, a t4g.large is the next step (price checked before the change).
 
 Compared with SaaradhiGo, the app servers are t4g.medium rather than t4g.small. Each BhojanGo app server runs
 four containers instead of two. The cheaper upgrades in SaaradhiGo's §6 (Multi-AZ, a third app server) apply here
@@ -137,8 +167,8 @@ replaced, not changed:
 - There is no staging. QA is the only test environment, as today.
 
 Phase 1 moves to SaaradhiGo's layout: `infra/production` with `regions/in.tfvars` and `regions/us.tfvars`, plus
-`infra/qa` for the single server. Each environment gets its own state in its own region. The old modules go to
-`archive/` in the same PR. Railway files (`.railway/`, `infra/railway/`, `tools/railway/`) stay until Phase 6.
+`infra/qa` for the single server. Each environment gets its own state in its own region. The old modules went to
+`archive/infra-terraform-ecs/` in the Phase 1 PR. Railway files (`.railway/`, `infra/railway/`, `tools/railway/`) stay until Phase 6.
 
 ## 5. Phases and effort (hours)
 
@@ -166,13 +196,15 @@ can run in parallel once this plan is approved.
 4. **India sign-in codes:** MSG91 (stays in India) or Twilio Verify (as in the US).
 
 **AWS steps for Phase 1** (as SaaradhiGo §9, in the BhojanGo account):
-- **A. Billing:** turn on IAM access to billing, billing alerts, and a monthly budget `bhojango-monthly` of $55 with
-  alerts at 80% actual and 100% forecast. Open Cost Explorer once.
+- **A. Billing:** activate the cost allocation tag `project` and open Cost Explorer once. The budget
+  `bhojango-monthly` ($50, emails at 50/80/100%) is created by the bootstrap stack in step C
+  (`docs/runbooks/aws-qa.md`).
 - **B. Regions:** enable **Asia Pacific (Hyderabad) ap-south-2**, an opt-in region, for India's DR copies.
   Ohio is on by default.
 - **C. Deploy roles:** after the Phase 1 PR merges, create the stack `bhojango-github-deploy` from
-  `infra/bootstrap/github-oidc.yml` in CloudFormation. Then send Claude the role ARNs from its Outputs tab. They
-  are not secrets.
+  `infra/bootstrap/github-oidc.yml` in CloudFormation, us-west-2, with the existing GitHub OIDC provider's ARN
+  (SaaradhiGo's; this stack never creates one). Then send Claude the role ARNs from its Outputs tab. They are not
+  secrets. Exact steps: `docs/runbooks/aws-qa.md`.
 - **D. GitHub:** add yourself as the required reviewer on the `production-in` and `production-us` environments.
 
 No AWS access keys are created at any point: CI signs in with the roles.
