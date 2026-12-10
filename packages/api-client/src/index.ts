@@ -25,10 +25,18 @@ export type BaseUrl = string | (() => string);
 /** The address in front of every path of a service whose address can change (see `rebaseTo`). */
 const PLACEHOLDER = { core: "http://core.bhojango.invalid", realtime: "http://realtime.bhojango.invalid", worker: "http://worker.bhojango.invalid" };
 
-/** `request` with its placeholder address replaced by the current one (a request that has none is returned as it is). */
-export function rebaseTo(request: Request, placeholder: string, current: string): Request {
+/**
+ * `request` with its placeholder address replaced by the current one (a request that has none is returned as it is).
+ * Built field by field with the body read out: a browser refuses a new Request from a Request whose body is a stream
+ * unless it says `duplex: "half"`, which breaks every POST.
+ */
+export async function rebaseTo(request: Request, placeholder: string, current: string): Promise<Request> {
   if (!request.url.startsWith(placeholder)) return request;
-  return new Request(current.replace(/\/+$/, "") + request.url.slice(placeholder.length), request as RequestInit);
+  const url = current.replace(/\/+$/, "") + request.url.slice(placeholder.length);
+  const body = request.method === "GET" || request.method === "HEAD" ? undefined : await request.arrayBuffer();
+  return new Request(url, {
+    method: request.method, headers: request.headers, body, credentials: request.credentials, signal: request.signal,
+  });
 }
 
 export interface ApiConfig {
@@ -324,7 +332,7 @@ export function createApi(config: ApiConfig): Api {
   // it, including the retries, already has the current one.
   const base = (u: BaseUrl, placeholder: string) => (typeof u === "string" ? u : placeholder);
   const where = (u: BaseUrl, placeholder: string): Middleware => ({
-    onRequest: ({ request }) => (typeof u === "string" ? request : rebaseTo(request, placeholder, u())),
+    onRequest: async ({ request }) => (typeof u === "string" ? request : rebaseTo(request, placeholder, u())),
   });
   const core = createClient<CorePaths>({ baseUrl: base(config.coreUrl, PLACEHOLDER.core), ...custom });
   const realtime = createClient<RealtimePaths>({ baseUrl: base(config.realtimeUrl, PLACEHOLDER.realtime), ...custom });
