@@ -1,0 +1,22 @@
+{
+  "rules": [
+    {
+      "rulePriority": 1,
+      "description": "Keep the last 10 images promoted to production (prod- tags): a rollback needs the previous ones.",
+      "selection": { "tagStatus": "tagged", "tagPrefixList": ["prod-"], "countType": "imageCountMoreThan", "countNumber": 10 },
+      "action": { "type": "expire" }
+    },
+    {
+      "rulePriority": 2,
+      "description": "Keep the last 10 commit builds (sha- tags).",
+      "selection": { "tagStatus": "tagged", "tagPrefixList": ["sha-"], "countType": "imageCountMoreThan", "countNumber": 10 },
+      "action": { "type": "expire" }
+    },
+    {
+      "rulePriority": 3,
+      "description": "Keep the last 3 road-map builds (osrm- tags, QA only).",
+      "selection": { "tagStatus": "tagged", "tagPrefixList": ["osrm-"], "countType": "imageCountMoreThan", "countNumber": 3 },
+      "action": { "type": "expire" }
+    }
+  ]
+}

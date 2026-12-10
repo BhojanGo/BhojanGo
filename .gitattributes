@@ -5,3 +5,9 @@ Dockerfile  text eol=lf
 *.Dockerfile text eol=lf
 *.sql       text eol=lf
 *.ttf       binary
+# AWS (infra/qa, infra/production): templates and files that land on Linux servers, byte-for-byte as tested.
+*.tftpl     text eol=lf
+*.tf        text eol=lf
+*.tfvars    text eol=lf
+*.hcl       text eol=lf
+infra/qa/files/* text eol=lf

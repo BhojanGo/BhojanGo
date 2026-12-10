@@ -1,15 +1,13 @@
 name: CI/CD Pipeline
 
-# Merge to dev: full checks, then build, push, migrate and deploy to staging.
-# The deploy is skipped (not failed) until AWS is connected, i.e. until the
-# repository variable AWS_STAGING_DEPLOY_ROLE_ARN exists (docs/runbooks/aws-setup.md).
+# Merge to dev: full checks. AWS images and the QA deploy are .github/workflows/deploy.yml
+# (docs/launch/aws-plan.md); the old ECS staging deploy is archived in archive/infra-terraform-ecs/.
 on:
   push:
     branches: [dev]
   workflow_dispatch:
 
 permissions:
-  id-token: write
   contents: read
 
 jobs:
@@ -97,17 +95,3 @@ jobs:
     name: Backend checks
     needs: [frontend, backend-test]
     uses: ./.github/workflows/backend-checks.yml
-
-  # ──────────────────────────────────────────
-  # Deploy to staging (GitHub OIDC; skipped until AWS is connected)
-  # ──────────────────────────────────────────
-  deploy-staging:
-    name: Staging
-    needs: [backend-checks]
-    if: github.ref == 'refs/heads/dev' && vars.AWS_STAGING_DEPLOY_ROLE_ARN != ''
-    uses: ./.github/workflows/deploy.yml
-    with:
-      environment: staging
-      github_environment: staging
-      aws_role_arn: ${{ vars.AWS_STAGING_DEPLOY_ROLE_ARN }}
-      aws_region: ${{ vars.AWS_REGION || 'us-east-1' }}

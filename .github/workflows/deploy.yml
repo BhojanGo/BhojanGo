@@ -1,88 +1,401 @@
-name: Deploy (reusable)
+name: AWS
 
-# Called by ci.yml (dev -> staging) and release.yml (v* tag -> prod).
-# Runs in a GitHub environment, so environment protection rules (required
-# reviewers for production) apply before any AWS credentials are issued.
+# AWS for both countries (docs/launch/aws-plan.md, spec docs/specs/03-two-country.md). Replaces the old ECS
+# deploy (archive/infra-terraform-ecs/). Railway's QA and deploy workflows are untouched until Phase 6.
+#
+#   infra          PRs touching infra/** (and pushes to dev): terraform fmt, validate and test (AWS mocked) for
+#                  infra/qa and infra/production with both regions' tfvars; cfn-lint; shellcheck; actionlint.
+#   arm64          the backend and web images built for linux/arm64 (QEMU), migrated and started inside.
+#   images         every commit on dev: the five images (and QA's OSRM) for linux/amd64 + linux/arm64, pushed
+#                  to ECR us-west-2 by digest. Skips cleanly while environment `qa` has no AWS_DEPLOY_ROLE_ARN.
+#   deploy-qa      after images, when environment `qa` has DEPLOY_ENABLED=true: record the digests in SSM and
+#                  run the QA server's deploy.sh (migrate both countries, then swap) through SSM Run Command.
+#   terraform-plan manual (Actions > AWS > Run workflow): plan qa, production-us or production-in with that
+#                  environment's role. Plan only: there is no apply job for production at all.
+# No AWS keys anywhere: every AWS step signs in through GitHub OIDC (infra/bootstrap/github-oidc.yml).
 on:
-  workflow_call:
+  pull_request:
+    branches: [dev, main]
+    paths:
+      - 'infra/**'
+      - '.github/workflows/deploy.yml'
+      - 'backend/uv.lock'
+      - 'backend/*/Dockerfile'
+      - 'pnpm-lock.yaml'
+  push:
+    branches: [dev]
+  workflow_dispatch:
     inputs:
-      environment:
-        description: "Terraform environment: staging or prod"
-        type: string
+      target:
+        description: "Terraform plan for"
+        type: choice
+        options: [qa, production-us, production-in]
         required: true
-      github_environment:
-        description: "GitHub environment holding the protection rules: staging or production"
-        type: string
-        required: true
-      aws_role_arn:
-        description: "Deploy role to assume via GitHub OIDC (from bootstrap)"
-        type: string
-        required: true
-      aws_region:
-        type: string
-        default: us-east-1
 
 permissions:
-  id-token: write   # GitHub OIDC -> AWS; no long-lived keys
   contents: read
 
+concurrency:
+  group: aws-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TF_VERSION: "1.17.3"
+
 jobs:
-  deploy:
-    name: Deploy to ${{ inputs.environment }}
+  infra:
+    name: AWS infra check
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
-    environment:
-      name: ${{ inputs.github_environment }}
-    concurrency:
-      group: deploy-${{ inputs.environment }}
-      cancel-in-progress: false
-    env:
-      NAME: bhojango-${{ inputs.environment }}
-      TAG: ${{ github.sha }}
-      # Inputs reach shell steps as environment variables, never pasted into the
-      # script (no shell injection from a crafted input; semgrep run-shell-injection).
-      DEPLOY_ENV: ${{ inputs.environment }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+      - uses: hashicorp/setup-terraform@v3
         with:
-          role-to-assume: ${{ inputs.aws_role_arn }}
-          aws-region: ${{ inputs.aws_region }}
-          role-session-name: gh-${{ github.run_id }}
-
-      - name: Log in to ECR
-        id: ecr
-        uses: aws-actions/amazon-ecr-login@v2
-
-      - uses: docker/setup-buildx-action@v3
-
-      - name: Build and push images
-        env:
-          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: terraform fmt
+        run: terraform fmt -check -recursive -diff infra
+      - name: QA (us-west-2) validate and test
+        working-directory: infra/qa
         run: |
-          for pair in core_api:core-api realtime:realtime worker:worker; do
-            dir="${pair%%:*}"; svc="${pair##*:}"
-            echo "::group::${svc}"
-            docker buildx build backend \
-              --file "backend/${dir}/Dockerfile" \
-              --platform linux/amd64 \
-              --tag "${REGISTRY}/${NAME}/${svc}:${TAG}" \
-              --tag "${REGISTRY}/${NAME}/${svc}:${DEPLOY_ENV}-latest" \
-              --cache-from "type=gha,scope=${svc}" \
-              --cache-to "type=gha,scope=${svc},mode=max" \
-              --push
-            echo "::endgroup::"
+          terraform init -backend=false -input=false
+          terraform validate
+          terraform test
+      - name: Production validate, then test with each country's tfvars (us-west-2, ap-south-1)
+        working-directory: infra/production
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+          for c in us in; do
+            terraform test -var-file="regions/$c.tfvars" -filter="tests/$c.tftest.hcl"
           done
-
-      - name: Migrate and roll out (ECS)
-        run: bash .github/scripts/deploy-ecs.sh "$DEPLOY_ENV" "$TAG"
-
-      - name: Summary
-        if: always()
+      - name: cfn-lint (deploy roles and budget)
         run: |
+          pip install --quiet "cfn-lint==1.*"
+          cfn-lint infra/bootstrap/github-oidc.yml
+      - name: shellcheck
+        run: shellcheck infra/scripts/*.sh infra/qa/files/deploy.sh
+      - name: actionlint
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
+          ./actionlint -color .github/workflows/deploy.yml .github/workflows/main-source.yml
+
+  arm64:
+    name: arm64 images (QEMU)
+    # QA and production run on Graviton (t4g). Proves both image kinds build for linux/arm64 and that the
+    # backend migrates a real PostGIS database and answers /health/ready from inside the arm64 image.
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: bhojango
+          POSTGRES_PASSWORD: bhojango_test
+          POSTGRES_DB: bhojango_arm64
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bhojango"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: valkey/valkey:8.0-alpine
+        ports:
+          - 6379:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+      - name: Build core-api for linux/arm64
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/core_api/Dockerfile
+          platforms: linux/arm64
+          load: true
+          tags: bhojango-core-api:arm64
+          cache-from: type=gha,scope=arm64-core-api
+          cache-to: type=gha,scope=arm64-core-api,mode=max
+      - name: Inside the arm64 backend image - compiled packages, migrations, start
+        env:
+          SMOKE_ENV: >-
+            -e APP_ENV=test
+            -e DATABASE_URL=postgresql+asyncpg://bhojango:bhojango_test@127.0.0.1:5432/bhojango_arm64
+            -e REDIS_URL=redis://127.0.0.1:6379/0
+            -e JWT_SECRET=test_jwt_secret_for_ci_minimum_32_characters
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2086
+          run() { docker run --rm --platform linux/arm64 --network host $SMOKE_ENV bhojango-core-api:arm64 "$@"; }
+          run sh -c 'test "$(uname -m)" = aarch64 && echo "machine: $(uname -m)"'
+          run python -c "import asyncpg, cryptography, pydantic_core, sqlalchemy, uvloop, httptools, hiredis, PIL, grpc, maxminddb, argon2, bcrypt, uharfbuzz, fontTools, msgpack, yaml, websockets; print('compiled packages load')"
+          run alembic upgrade head
+          # shellcheck disable=SC2086
+          docker run -d --name core-api --platform linux/arm64 --network host $SMOKE_ENV -e WEB_CONCURRENCY=1 bhojango-core-api:arm64 sh core_api/start.sh
+          for _ in $(seq 1 60); do
+            if curl -fsS --max-time 5 http://127.0.0.1:8001/health/ready; then echo; echo "core-api ready on arm64"; exit 0; fi
+            sleep 5
+          done
+          docker logs core-api | tail -60
+          exit 1
+      - name: Build web (Next.js) for linux/arm64
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/next-app.Dockerfile
+          platforms: linux/arm64
+          load: true
+          tags: bhojango-web:arm64
+          build-args: |
+            APP=@bhojango/web
+            APP_DIR=apps/web
+            APP_ENV=qa
+          cache-from: type=gha,scope=arm64-web
+          cache-to: type=gha,scope=arm64-web,mode=max
+      - name: Inside the arm64 web image - Next starts and answers
+        run: |
+          set -euo pipefail
+          docker run -d --name web --platform linux/arm64 --network host -e PORT=3000 bhojango-web:arm64
+          for _ in $(seq 1 60); do
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1:3000/robots.txt || true)
+            if [ "$CODE" = "200" ]; then
+              docker exec web node -p '"node " + process.version + " on " + process.arch'
+              echo "web answers on arm64"; exit 0
+            fi
+            sleep 5
+          done
+          docker logs web | tail -60
+          exit 1
+
+  images:
+    name: images ${{ matrix.name }} (amd64 + arm64)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    environment: qa
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      id-token: write
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: core-api, context: backend, file: backend/core_api/Dockerfile, args: "GEOIP=1" }
+          - { name: realtime, context: backend, file: backend/realtime/Dockerfile, args: "" }
+          - { name: worker, context: backend, file: backend/worker/Dockerfile, args: "" }
+          # One web and one admin image for both countries (spec 03 §5: the host picks the country). Until the
+          # apps read markets.json (Phase 3) the browser bundle is built with the US QA addresses.
+          - { name: web, context: ., file: infra/docker/next-app.Dockerfile, args: "APP=@bhojango/web\nAPP_DIR=apps/web\nAPP_ENV=qa\nNEXT_PUBLIC_CORE_URL=https://api.qa.bhojango.com\nNEXT_PUBLIC_REALTIME_URL=https://rt.qa.bhojango.com\nNEXT_PUBLIC_APP_URL=https://qa.bhojango.com" }
+          - { name: admin, context: ., file: infra/docker/next-app.Dockerfile, args: "APP=@bhojango/admin\nAPP_DIR=apps/admin\nAPP_ENV=qa\nNEXT_PUBLIC_CORE_URL=https://api.qa.bhojango.com\nNEXT_PUBLIC_REALTIME_URL=https://rt.qa.bhojango.com\nNEXT_PUBLIC_APP_URL=https://qa.bhojango.com" }
+          # QA's road map (infra/docker/osrm), rebuilt only when its Dockerfile changes.
+          - { name: osrm, context: infra/docker/osrm, file: infra/docker/osrm/Dockerfile, args: "" }
+    env:
+      AWS_REGION: us-west-2
+      REPO: bhojango/${{ matrix.name }}
+    steps:
+      - name: Is AWS connected?
+        id: preflight
+        env:
+          ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+        run: |
+          if [ -n "$ROLE" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=AWS images skipped::environment qa has no AWS_DEPLOY_ROLE_ARN yet (docs/runbooks/aws-qa.md). Nothing was built or pushed."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.preflight.outputs.configured == 'true'
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.preflight.outputs.configured == 'true'
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: gh-images-${{ github.run_id }}
+      - name: Repository, tag, and the digest if this tag is already in ECR
+        id: tag
+        if: steps.preflight.outputs.configured == 'true'
+        env:
+          NAME: ${{ matrix.name }}
+        run: |
+          set -euo pipefail
+          if ! aws ecr describe-repositories --repository-names "$REPO" >/dev/null 2>&1; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=AWS images skipped::$REPO does not exist yet (created by the QA apply, infra/qa/ecr.tf)."
+            exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          if [ "$NAME" = osrm ]; then
+            TAG="osrm-$(sha256sum infra/docker/osrm/Dockerfile | cut -c1-12)"
+          else
+            TAG="sha-$GITHUB_SHA"
+          fi
+          DIGEST=$(aws ecr describe-images --repository-name "$REPO" --image-ids "imageTag=$TAG" \
+            --query 'imageDetails[0].imageDigest' --output text 2>/dev/null || true)
+          [ "$DIGEST" = "None" ] && DIGEST=""
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+      - id: ecr
+        if: steps.tag.outputs.ready == 'true' && steps.tag.outputs.digest == ''
+        uses: aws-actions/amazon-ecr-login@v2
+      - uses: docker/setup-qemu-action@v3
+        if: steps.tag.outputs.ready == 'true' && steps.tag.outputs.digest == ''
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+        if: steps.tag.outputs.ready == 'true' && steps.tag.outputs.digest == ''
+      - name: Build and push (linux/amd64 + linux/arm64)
+        id: build
+        if: steps.tag.outputs.ready == 'true' && steps.tag.outputs.digest == ''
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: false
+          tags: ${{ steps.ecr.outputs.registry }}/${{ env.REPO }}:${{ steps.tag.outputs.tag }}
+          build-args: ${{ matrix.args }}
+          cache-from: type=gha,scope=img-${{ matrix.name }}
+          cache-to: type=gha,scope=img-${{ matrix.name }},mode=max
+      - name: Record the digest for deploy-qa
+        if: steps.tag.outputs.ready == 'true'
+        env:
+          NAME: ${{ matrix.name }}
+          DIGEST: ${{ steps.build.outputs.digest || steps.tag.outputs.digest }}
+        run: |
+          set -euo pipefail
+          ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+          IMAGE="$ACCOUNT.dkr.ecr.$AWS_REGION.amazonaws.com/$REPO@$DIGEST"
+          mkdir -p digests && echo "$IMAGE" > "digests/$NAME"
+          echo "- $NAME: \`$IMAGE\`" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: steps.tag.outputs.ready == 'true'
+        with:
+          name: digest-${{ matrix.name }}
+          path: digests/${{ matrix.name }}
+          retention-days: 7
+
+  deploy-qa:
+    name: deploy QA (us-west-2)
+    needs: [infra, images]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    environment: qa
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      id-token: write
+      contents: read
+    concurrency:
+      group: aws-qa-deploy
+      cancel-in-progress: false
+    env:
+      AWS_REGION: us-west-2
+    steps:
+      - name: Is AWS QA switched on?
+        id: preflight
+        env:
+          ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          ENABLED: ${{ vars.DEPLOY_ENABLED }}
+        run: |
+          if [ "$ENABLED" = "true" ] && [ -n "$ROLE" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=AWS QA deploy skipped::environment qa needs DEPLOY_ENABLED=true and AWS_DEPLOY_ROLE_ARN. Nothing was deployed."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.preflight.outputs.configured == 'true'
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.preflight.outputs.configured == 'true'
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: gh-deploy-qa-${{ github.run_id }}
+      - uses: actions/download-artifact@v4
+        if: steps.preflight.outputs.configured == 'true'
+        with:
+          pattern: digest-*
+          path: digests
+          merge-multiple: true
+      - name: Record the digests (/bhojango/qa/deploy/<image>)
+        if: steps.preflight.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          for name in core-api realtime worker web admin osrm; do
+            IMAGE=$(cat "digests/$name")
+            aws ssm put-parameter --name "/bhojango/qa/deploy/$name" --type String --value "$IMAGE" --overwrite >/dev/null
+            echo "- $name: \`$IMAGE\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Migrate both countries, then swap (SSM Run Command)
+        if: steps.preflight.outputs.configured == 'true'
+        run: infra/scripts/qa-deploy.sh "$AWS_REGION"
+
+  terraform-plan:
+    name: terraform plan ${{ inputs.target }}
+    if: github.event_name == 'workflow_dispatch'
+    environment: ${{ inputs.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      id-token: write
+      contents: read
+    concurrency:
+      group: aws-terraform-${{ inputs.target }}
+      cancel-in-progress: false
+    env:
+      TARGET: ${{ inputs.target }}
+      AWS_REGION: ${{ inputs.target == 'production-in' && 'ap-south-1' || 'us-west-2' }}
+    steps:
+      - name: Is this environment connected?
+        id: preflight
+        env:
+          ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+        run: |
+          if [ -n "$ROLE" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Plan skipped::environment $TARGET has no AWS_DEPLOY_ROLE_ARN yet (docs/runbooks/aws-qa.md)."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.preflight.outputs.configured == 'true'
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.preflight.outputs.configured == 'true'
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: gh-plan-${{ github.run_id }}
+      - uses: hashicorp/setup-terraform@v3
+        if: steps.preflight.outputs.configured == 'true'
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: terraform plan (no apply)
+        if: steps.preflight.outputs.configured == 'true'
+        env:
+          TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}
+        run: |
+          set -euo pipefail
+          FLAGS=$(infra/scripts/ensure-state.sh "$TARGET" "$AWS_REGION")
+          read -r -a BACKEND <<< "$FLAGS"
+          case "$TARGET" in
+            qa) DIR=infra/qa; VARS=() ;;
+            production-us) DIR=infra/production; VARS=(-var-file=regions/us.tfvars) ;;
+            production-in) DIR=infra/production; VARS=(-var-file=regions/in.tfvars) ;;
+          esac
+          cd "$DIR"
+          terraform init -input=false "${BACKEND[@]}"
+          terraform plan -input=false -no-color -lock-timeout=5m "${VARS[@]}" | tee plan.txt
           {
-            echo "### ${DEPLOY_ENV} · \`${TAG::7}\`"
-            echo "Services: core-api, realtime, worker in cluster \`${NAME}-cluster\`."
-            echo "Logs: CloudWatch \`/${NAME}/<service>\`."
+            echo "### terraform plan: $TARGET ($AWS_REGION)"
+            echo '```'
+            grep -E "^Plan:|^No changes|will be (created|destroyed|replaced)|must be replaced" plan.txt | head -200 || true
+            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"

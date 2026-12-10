@@ -1,0 +1,161 @@
+# The QA server's stack (infra/qa): both country stacks on one t4g.medium (spec 03). files/deploy.sh
+# exports the image digests CI recorded (CORE_API_IMAGE, REALTIME_IMAGE, WORKER_IMAGE, WEB_IMAGE,
+# ADMIN_IMAGE, OSRM_IMAGE) and AWS_REGION, and writes /etc/bhojango/{us,in,web}.env from SSM.
+# Only Caddy publishes ports. Memory limits are about Railway QA's caps (.railway/railway.ts): the two
+# stacks must fit 4 GiB (the `memory` alarm says when they no longer do).
+name: bhojango
+
+x-logging: &logging
+  driver: awslogs
+  options:
+    awslogs-region: ${AWS_REGION}
+    awslogs-group: /bhojango/qa
+    tag: "{{.Name}}"
+
+x-backend: &backend
+  restart: unless-stopped
+  depends_on: [valkey]
+  logging: *logging
+
+services:
+  valkey:
+    # Cache and event bus (Redis Streams) for both countries, each on its own database numbers.
+    # Nothing is kept across restarts (QA only).
+    image: valkey/valkey:8.0-alpine
+    restart: unless-stopped
+    command: ["valkey-server", "--save", "", "--appendonly", "no", "--maxmemory", "200mb"]
+    mem_limit: 256m
+    logging: *logging
+
+  osrm:
+    # Road distances (Boise and Hyderabad roads; infra/docker/osrm), built by CI into bhojango/osrm.
+    image: ${OSRM_IMAGE}
+    restart: unless-stopped
+    mem_limit: 480m
+    logging: *logging
+
+  # ── United States: database bhojango_us, Valkey 0 (core), 3 (realtime), 5 (bus) ──────────────
+  core-api-us:
+    <<: *backend
+    image: ${CORE_API_IMAGE}
+    env_file: /etc/bhojango/us.env
+    command: ["sh", "core_api/start.sh"] # deploy.sh migrates first
+    environment:
+      SERVICE_NAME: core-api
+      PORT: "8001"
+      REDIS_URL: redis://valkey:6379/0
+      EVENT_BUS_REDIS_URL: redis://valkey:6379/5
+      JWKS_URL: "" # core-api signs; it publishes the JWKS itself
+      WEB_CONCURRENCY: "1"
+      DB_POOL_SIZE: "5"
+      DB_MAX_OVERFLOW: "3"
+    mem_limit: 580m
+    networks:
+      default:
+        # Until web and admin pick the country by host (spec 03 §5, Phase 3), their build-time rewrites
+        # call core-api:8001 and realtime:8004: the US stack answers to those names.
+        aliases: [core-api]
+
+  realtime-us:
+    <<: *backend
+    image: ${REALTIME_IMAGE}
+    env_file: /etc/bhojango/us.env
+    environment:
+      SERVICE_NAME: realtime
+      PORT: "8004"
+      REDIS_URL: redis://valkey:6379/3
+      KITCHEN_LIVE_REDIS_URL: redis://valkey:6379/0
+      EVENT_BUS_REDIS_URL: redis://valkey:6379/5
+    mem_limit: 290m
+    networks:
+      default:
+        aliases: [realtime]
+
+  worker-us:
+    <<: *backend
+    image: ${WORKER_IMAGE}
+    env_file: /etc/bhojango/us.env
+    environment:
+      SERVICE_NAME: worker
+      PORT: "8006"
+      REDIS_URL: redis://valkey:6379/0
+      EVENT_BUS_REDIS_URL: redis://valkey:6379/5
+      REALTIME_INTERNAL_URL: http://realtime-us:8004
+      DB_POOL_SIZE: "5"
+      DEMO_RIDER_SIM: "1" # QA only (worker/app/demo_sim)
+    mem_limit: 300m
+
+  # ── India: database bhojango_in, Valkey 1 (core), 4 (realtime), 6 (bus) ─────────────────────
+  core-api-in:
+    <<: *backend
+    image: ${CORE_API_IMAGE}
+    env_file: /etc/bhojango/in.env
+    command: ["sh", "core_api/start.sh"]
+    environment:
+      SERVICE_NAME: core-api
+      PORT: "8001"
+      REDIS_URL: redis://valkey:6379/1
+      EVENT_BUS_REDIS_URL: redis://valkey:6379/6
+      JWKS_URL: ""
+      WEB_CONCURRENCY: "1"
+      DB_POOL_SIZE: "5"
+      DB_MAX_OVERFLOW: "3"
+    mem_limit: 580m
+
+  realtime-in:
+    <<: *backend
+    image: ${REALTIME_IMAGE}
+    env_file: /etc/bhojango/in.env
+    environment:
+      SERVICE_NAME: realtime
+      PORT: "8004"
+      REDIS_URL: redis://valkey:6379/4
+      KITCHEN_LIVE_REDIS_URL: redis://valkey:6379/1
+      EVENT_BUS_REDIS_URL: redis://valkey:6379/6
+    mem_limit: 290m
+
+  worker-in:
+    <<: *backend
+    image: ${WORKER_IMAGE}
+    env_file: /etc/bhojango/in.env
+    environment:
+      SERVICE_NAME: worker
+      PORT: "8006"
+      REDIS_URL: redis://valkey:6379/1
+      EVENT_BUS_REDIS_URL: redis://valkey:6379/6
+      REALTIME_INTERNAL_URL: http://realtime-in:8004
+      DB_POOL_SIZE: "5"
+      DEMO_RIDER_SIM: "1"
+    mem_limit: 300m
+
+  # ── One web and one admin for both countries: the host decides (spec 03 §5, CORE_INTERNAL_URLS) ──
+  web:
+    image: ${WEB_IMAGE}
+    restart: unless-stopped
+    env_file: /etc/bhojango/web.env
+    depends_on: [core-api-us, core-api-in]
+    mem_limit: 400m
+    logging: *logging
+
+  admin:
+    image: ${ADMIN_IMAGE}
+    restart: unless-stopped
+    env_file: /etc/bhojango/web.env
+    depends_on: [core-api-us, core-api-in]
+    mem_limit: 310m
+    logging: *logging
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    mem_limit: 128m
+    logging: *logging
+
+volumes:
+  caddy-data:
+  caddy-config:

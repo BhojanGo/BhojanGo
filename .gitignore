@@ -61,12 +61,11 @@ Thumbs.db
 .docker/
 
 # Terraform
-infra/terraform/**/.terraform/
-infra/terraform/**/*.tfstate
-infra/terraform/**/*.tfstate.*
-infra/terraform/**/*.tfplan
-infra/terraform/**/*.tfvars
-!infra/terraform/**/*.tfvars.example
+# AWS (infra/qa, infra/production). regions/*.tfvars hold no secrets and ARE committed.
+infra/**/.terraform/
+infra/**/*.tfstate
+infra/**/*.tfstate.*
+infra/**/*.tfplan
 # .terraform.lock.hcl files ARE committed (they pin provider builds).
 
 # Expo

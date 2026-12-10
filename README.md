@@ -357,28 +357,19 @@ RUN_MIGRATED_DB_TESTS=1 uv run pytest core_api/integration
 
 ## Infrastructure (Terraform)
 
-AWS per ADR-011, in `infra/terraform/`:
+Today BhojanGo runs on Railway (`.railway/railway.ts`). The move to AWS, one deployment per country, is
+planned in [docs/launch/aws-plan.md](docs/launch/aws-plan.md) and [docs/specs/03-two-country.md](docs/specs/03-two-country.md):
 
 ```
-envs/staging, envs/prod   one root per environment (S3 state + DynamoDB lock)
-modules/platform          everything an environment needs, built from:
-  vpc · security_groups · kms · ecr · rds · redis · sqs_sns · s3
-  secrets · iam · alb (+ WAF) · ecs · cloudwatch
-bootstrap/                one-time: state bucket, lock table, GitHub OIDC roles
+infra/bootstrap/github-oidc.yml   CloudFormation, once by hand: GitHub OIDC deploy roles (qa, prod) + the budget
+infra/qa/                         QA, us-west-2: one t4g.medium running both country stacks, RDS, S3
+infra/production/                 production per country: regions/us.tfvars (us-west-2), regions/in.tfvars (ap-south-1)
+infra/scripts/                    state bucket and lock table, QA deploy, pre-migration snapshot
 ```
 
-| Piece | What |
-|--------|-----------|
-| Compute | ECS Fargate: core-api :8001, realtime :8004, worker :8006 |
-| Edge | ALB + AWS WAF; `/ws`, `/api/v1/delivery`, `/api/v1/drivers`, `/api/v1/riders`, `/api/v1/offers`, `/api/v1/dispatch` → realtime, `/api/v1/notifications` → worker, everything else → core-api |
-| Data | RDS PostgreSQL 16 + PostGIS (Multi-AZ in prod), ElastiCache Redis 7 (TLS + AUTH) |
-| Messaging / storage | SQS + SNS, S3 (+ CloudFront for assets) |
-| Secrets | Secrets Manager; third-party keys are set by hand, never in Terraform state |
-| Observability | CloudWatch logs, dashboard, alarms |
-
-First-time setup (accounts, state bucket, OIDC roles, GitHub variables) is in
-[docs/runbooks/aws-setup.md](docs/runbooks/aws-setup.md). Infrastructure changes go through
-a PR (`terraform plan` runs on it) and the **Terraform apply** workflow.
+Every environment has its own state (S3 key and DynamoDB lock table) in its own region. Nothing has been
+applied yet; the steps for QA are in [docs/runbooks/aws-qa.md](docs/runbooks/aws-qa.md). The old ECS
+Terraform (us-east-1, never applied) is in `archive/infra-terraform-ecs/`.
 
 ## CI/CD
 
@@ -386,12 +377,12 @@ GitHub Actions in `.github/workflows/`, authenticating to AWS with GitHub OIDC (
 
 | When | What runs |
 | --- | --- |
-| Pull request | Only the areas that changed: frontend lint/typecheck/test, backend tests, migrations + Docker builds (`backend-checks.yml`), Terraform fmt/validate, and `terraform plan` per environment |
-| Merge to `dev` | All checks, then build and push images to ECR, run migrations as a one-off ECS task, deploy to **staging** (`ci.yml` → `deploy.yml`) |
-| Tag `v*` | Deploy that commit to **prod** after a manual approval in the `production` environment (`release.yml`) |
-| Manual | **Terraform apply** for staging or prod (`terraform-apply.yml`) |
+| Pull request | Only the areas that changed: frontend lint/typecheck/test, backend tests, migrations + Docker builds (`backend-checks.yml`); for `infra/**`, Terraform fmt/validate/test and the arm64 image proof (`deploy.yml`) |
+| Pull request into `main` | `source branch`: only from `dev` (`main-source.yml`) |
+| Merge to `dev` | All checks (`ci.yml`); the AWS images for amd64 + arm64 and the AWS QA deploy (`deploy.yml`), skipped until AWS is connected |
+| Manual | **AWS > Run workflow**: `terraform plan` for qa, production-us or production-in (plan only) |
 
-Until AWS is connected (runbook steps 1–4), the AWS jobs are skipped, not failed.
+Railway deploys QA from `dev` and production from `main` until the move (Phase 6).
 
 ## E2E Flow
 
