@@ -119,8 +119,8 @@ run "usa_us_west_2" {
   }
 
   assert {
-    condition     = local.default_tags == { project = "bhojango", env = "production-us", country = "US", managed_by = "terraform" }
-    error_message = "Tagged project=bhojango, env=production-us"
+    condition     = local.default_tags == { project = "bhojango", environment = "production", market = "us", managed_by = "terraform" }
+    error_message = "Tagged project=bhojango, environment=production, market=us (SaaradhiGo's keys)"
   }
   assert {
     condition     = var.region == "us-west-2" && var.dr_region == "us-east-2"
@@ -151,8 +151,8 @@ run "usa_us_west_2" {
     error_message = "Production web and admin reach only their own country's core-api (spec 03 §5)"
   }
   assert {
-    condition     = length(aws_ecr_repository.image) == 0
-    error_message = "us-west-2 repositories are QA's: production-us does not own them"
+    condition     = toset(keys(aws_cloudwatch_metric_alarm.disk)) == toset(["app", "worker"]) && alltrue([for a in aws_cloudwatch_metric_alarm.disk : a.threshold == 80])
+    error_message = "Each group has a root-disk alarm at 80% (as SaaradhiGo)"
   }
   assert {
     condition     = aws_ssm_parameter.backend["OTP_PROVIDER"].value == "twilio_verify"

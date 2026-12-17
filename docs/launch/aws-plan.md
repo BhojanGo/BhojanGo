@@ -1,210 +1,190 @@
-# AWS for both countries: Phase 0 plan and price (9 Dec 2026)
+# AWS for both countries: plan and price (16 Dec 2026)
 
-**Decision (Srini, 9 Dec):** BhojanGo moves completely to AWS. Railway is no longer the production plan, and Railway QA
-is turned off once QA runs on AWS (Phase 6). **Data stays in its country:** Indian customers', kitchens' and delivery
-partners' data lives only in **ap-south-1 Mumbai**, US data only in **us-west-2 Oregon**. QA holds test data only.
+**Decisions (Srini).** 9 Dec: BhojanGo runs on AWS only; Railway is gone. 10 Dec: QA in us-west-2. 16 Dec: aligned
+with SaaradhiGo's live AWS setup; India and US production launch together, applied only when Srini says go.
 
-**Approved with changes (Srini, 10 Dec).** These win over anything below:
-1. **Same AWS account as SaaradhiGo, kept apart:**
-   - Every resource is named `bhojango-*` and tagged `project=bhojango` and `env=<qa|production-us|production-in>`.
-   - Each environment has its own Terraform state: its own S3 key and its own lock table.
-   - BhojanGo has its own GitHub deploy roles, allowed to touch `bhojango-*` only. They reuse the account's one
-     GitHub OIDC provider, which SaaradhiGo's stack created.
-   - Nothing touches SaaradhiGo resources.
-   - An AWS Budget is filtered on the tag `project=bhojango`, with email alerts at 50%, 80% and 100% of the QA
-     estimate.
-2. **QA is in us-west-2 Oregon** (not ap-south-1). It holds test data only and serves both countries:
-   - US: `qa.`, `admin.qa.`, `api.qa.` and `rt.qa.bhojango.com`;
-   - India: the same four hosts on `bhojango.in`.
-3. **Two-country code is ready now:** `docs/specs/03-two-country.md`. Production Terraform for us-west-2 and
-   ap-south-1 (DR copies to Hyderabad) is written and checked with `terraform validate`, `terraform test` and
-   `terraform plan`. It is **never applied** in this stage.
-4. **India sign-in codes go through MSG91** behind the existing SMS interface (keys later). The US stays on Twilio
-   Verify. QA uses test senders and fakes.
+- **Same AWS account as SaaradhiGo (668506406280), BhojanGo kept apart.** Every resource is named `bhojango-*` and
+  tagged in SaaradhiGo's keys: `project=bhojango`, `environment=qa|production`, `market=us|in` (production),
+  `managed_by`. Each environment has its own Terraform state bucket. BhojanGo has its own deploy roles, which reuse
+  the account's one GitHub OIDC provider and can touch only `bhojango-*` / `project=bhojango` resources
+  (`infra/bootstrap/github-oidc.yml`).
+- **Data stays in its country.** India only in ap-south-1 Mumbai (DR copies ap-south-2 Hyderabad); US only in
+  us-west-2 Oregon (DR copies us-east-2 Ohio). QA (us-west-2) holds test data only and serves both countries.
+- **Domains:** `bhojango.com` (US), `bhojango.in` (India). **Reviewer:** GitHub account `deeptricsllc` on the
+  `production-us` and `production-in` environments (main only); `qa` deploys from dev.
 
-**Order:**
-- Phase 1 (foundation) and Phase 3 (two-country code) now, with no spend.
-- Phase 2 (QA on AWS) after Phase 1 merges. The Terraform plan summary and the monthly cost go to Srini before the
-  first apply.
-- Then a full fresh functional run against AWS QA for both countries.
-- Then switch the QA domains to AWS, keep Railway QA 7 days as a fallback, back up its Postgres, and remove the
-  BhojanGo services from Railway.
+Srini's steps are in `docs/runbooks/aws-qa.md`. The two-country rules are in `docs/specs/03-two-country.md`.
 
-This follows the SaaradhiGo plan (`saaradhigo-internal-docs/reports/launch-readiness/AWS-BOTH-COUNTRIES-PLAN.md`,
-8–9 Dec), so both products run on the same pattern and the same CI shape. This document changes nothing in AWS.
-Prices are the public AWS Price List figures SaaradhiGo fetched on 3 Dec 2026 (on-demand, USD, no tax, no free
-tier), for the same SKUs in the same regions.
+## 1. What runs where
 
-## 1. The shape: one deployment per country
-
-Today BhojanGo is one deployment holding every country: the `countries` table (Markets) decides who can sign up,
-and US and India rows sit in the same database. To keep data in its country, that becomes **two independent
-deployments with the same code and images**:
-
-| | India deployment | US deployment |
+| | QA (one, us-west-2) | Production, per country |
 |---|---|---|
-| Region | ap-south-1 Mumbai | us-west-2 Oregon |
-| Database rows | India only | US only |
-| Domains | `bhojango.in`: www., admin., api., rt. | `bhojango.com`: www., admin., api., rt. |
-| DR copy (stays in country) | ap-south-2 Hyderabad | us-east-2 Ohio |
-| Email (SES) | identity in ap-south-1 | identity in us-west-2 (as today) |
-| Payments | Razorpay (provider already in `finance/service/providers.py`) | Stripe (as today) |
+| Servers | **One t4g.medium**: both country stacks (core-api, realtime, worker per country; one web and one admin that pick the country by host), Valkey, OSRM, Caddy (Let's Encrypt) for the 8 hosts | App group 2 x **t4g.medium** (core-api, realtime, web, admin; scales to 4) and 1 x **t4g.small** worker |
+| Edge | Caddy routes by host | ALB with host rules, WAF (3 AWS managed rule groups), ACM certificate |
+| Database | RDS PostgreSQL 16 **db.t4g.micro**, 20 GB, two databases (`bhojango_us`, `bhojango_in`), 7-day PITR | RDS PostgreSQL 16 + PostGIS **db.t4g.small** Single-AZ, 20 GB gp3, 7-day PITR, deletion protection, backups copied to the DR region |
+| Cache, event bus | Valkey container | ElastiCache Valkey **cache.t4g.micro** |
+| Uploads | one private bucket, a prefix per country | private bucket in the country's region |
+| Email | none (`EMAIL_PROVIDER=log`) | SES in the country's own region (`bhojango.com` in us-west-2, `bhojango.in` in ap-south-1) |
+| Images | `bhojango-qa/*` in us-west-2, built on every dev commit (amd64 + arm64) | `bhojango/*` in the country's region: backend digests copied from QA byte for byte; web and admin built for production |
+| Alarms | server status, memory, disk 80%, database CPU and storage | ALB 5xx, unhealthy hosts, database CPU and storage, worker running, disk 80% per group, SES |
+| Money brake | the budget's 100% action stops the QA server | never stopped by the budget |
 
-What has to be true in code (Phase 3):
-- **Each deployment serves one country.** A new setting `DEPLOYMENT_COUNTRY` (`IN` or `US`). core-api refuses to
-  start if the `countries` table has a live country other than its own. Sign-up, phone sign-in, new kitchens and
-  orders for any other country are refused. Tests prove each rule.
-- **The apps pick the server by country, before sign-in.** Today a build has one API address. The customer, partner
-  and rider apps get both countries' addresses in the build (`markets.json`). The phone country chosen on the
-  sign-in screen picks the server, and the choice is remembered. Riders and kitchens never see a server address.
-- **Websites:** `bhojango.in` and `bhojango.com` are separate deployments of the same web app, each talking to its
-  own API. A visitor on the wrong site gets a link to the other one.
-- **Admin:** one admin console per country, each with its own staff accounts. An "all countries" view shows only
-  totals (orders, GMV, payouts), fetched from the other deployment over a signed internal endpoint. No personal
-  data crosses.
-- **Data already in the database:** there are no real customers yet, so nothing is moved. QA is reseeded per
-  country (the Boise demo city in US QA, the Hyderabad demo city in India QA).
+**Release rules (as SaaradhiGo):** QA deploys from `dev` after the checks (`deploy-qa`). Production deploys from `main`
+only (`main` takes merges from `dev` only), per country, after `deeptricsllc` approves the environment
+(`deploy-production`): copy the digests that passed QA, Terraform apply, snapshot before migrating (last 7 kept),
+migrate, roll the worker then the app group, smoke test `https://api.<domain>/health/ready`, and roll back to the
+previous digests if the rollout or the smoke test fails. Until an environment has `DEPLOY_ENABLED=true` its jobs skip.
 
-Outside providers still receive what they need to do their job. These are open decisions for Srini, not blockers:
-- **Sign-in codes:** Twilio Verify processes Indian phone numbers in the US. MSG91 keeps them in India (the SMS
-  provider already supports it; DLT registration needed).
-- **Error reports (Sentry):** US or EU hosting only. Phase 3 adds a test that no personal data reaches it.
-- **Push (Expo, Apple, Google):** outside both countries by design. Push texts carry no personal data.
+## 2. Taken from SaaradhiGo, and the deliberate differences
 
-## 2. What each environment runs
+Reused (SaaradhiGo `origin/dev`, 8–16 Dec): the bootstrap template's shape (permissions boundaries, QA denied
+production by tag and by name, no Secrets Manager for QA); **size caps** (t4g.micro/small/medium only, no spot, no
+resizing to a larger type, small databases and caches, at most 8 servers per group, QA without load balancer, cache,
+WAF or NAT); the **budget stop action** on QA; tag keys `project/environment/market/managed_by`; **state bucket per
+environment with the S3 lock file** (`ensure-state.sh`, no DynamoDB); registries created by script
+(`ensure-registry.sh`) with QA and production apart; QA applied by CI from dev; the production release job
+(snapshot, migrate on the worker, `roll-group.sh`, smoke, rollback); disk alarms at 80%; per-country tfvars.
 
-BhojanGo has five long-running processes: core-api (port 8001), realtime (websockets, 8004), worker (background
-jobs and timers), web and admin (Next.js). Production routing uses straight-line distances, so OSRM runs in QA only.
+Deliberate differences:
+- **SES per country region.** SaaradhiGo sends all mail through SES Mumbai; BhojanGo keeps US mail in us-west-2 and
+  India mail in ap-south-1, so US addresses never pass through India (and the reverse).
+- **No OIDC provider and no account-wide settings.** SaaradhiGo's stack created the provider; BhojanGo's takes its
+  ARN as a parameter and its guard rails deny the provider, users and keys, registry replication, EBS/IMDS defaults,
+  the S3 account block, SES account settings, CloudTrail and Organizations, and every resource tagged with another
+  project.
+- **QA keeps RDS (db.t4g.micro).** SaaradhiGo runs Postgres in a container; BhojanGo's two country stacks already use
+  the QA server's 4 GiB, and a micro RDS ($13.98) costs less than the next server size.
+- **One QA for two countries, production for both at once**, with one production role for both environments (IAM
+  cannot tie a region to a GitHub environment inside one role, so both need the reviewer).
+- **Lock files committed** (`.terraform.lock.hcl`); SaaradhiGo ignores them.
 
-| | Production, per country | QA (one, us-west-2) |
+## 3. Plan summary (mocked `terraform plan`, 16 Dec)
+
+`terraform validate` and `terraform test` (AWS mocked) pass for all three; CI runs them on every infra change.
+
+| Environment | Resources | Main ones |
 |---|---|---|
-| App | 2 x **t4g.medium** (4 GiB), each running core-api, realtime, web and admin as containers; scales to 4 | **One t4g.medium** running both country stacks (`qa-in`, `qa-us`: core-api, realtime, worker, web, admin each), one Valkey, OSRM, and Caddy for TLS |
-| Worker | 1 x t4g.small | on the one server |
-| Edge | ALB with host rules: `api.` → core-api, `rt.` → realtime (websockets), `www.` → web, `admin.` → admin; WAF with 3 AWS managed rule groups | No ALB or WAF. Caddy gets Let's Encrypt certificates and routes by host the same way |
-| Database | RDS PostgreSQL 16 with PostGIS, **db.t4g.small** Single-AZ, 20 GB gp3, encrypted, 7-day point-in-time restore, deletion protection | RDS **db.t4g.micro**, two databases (`bhojango_in`, `bhojango_us`) |
-| Cache and event bus | ElastiCache **Valkey** cache.t4g.micro (Redis Streams work unchanged) | Valkey container |
-| Uploads | Private S3 bucket in the country's region | one bucket, a prefix per country |
-| Backups | as SaaradhiGo: PITR, daily snapshot copy to the in-country DR region, snapshot before every migration | PITR only |
+| QA us-west-2 | 118 | 1 EC2 t4g.medium (30 GB gp3) + Elastic IP; RDS db.t4g.micro; VPC, 4 subnets, 2 security groups; 1 S3 bucket; 5 alarms, 1 SNS topic, 1 log group; 2 IAM roles (server, budget stop); 1 budget action; 69 SSM parameters (both countries); random secrets and 2 JWT keys |
+| production-us | 90 | 2 auto-scaling groups and launch templates (t4g.medium app, t4g.small worker); ALB, 4 target groups, 5 host rules, WAF; ACM certificate; RDS db.t4g.small + DR backup replication + KMS key (us-east-2); Valkey cache.t4g.micro; 1 S3 bucket; SES identity and configuration set; 10 alarms; 25 SSM parameters |
+| production-in | 90 | the same in ap-south-1, DR in ap-south-2 |
 
-QA peaks measured on Railway (30 Nov) add up to about 1.6 GB per country stack, so two stacks fit on 4 GiB with room
-to spare. If they don't, QA moves to a t4g.large (price checked before the change).
+## 4. Monthly price
 
-**One build path.** CI builds each image once per commit for `linux/amd64` and `linux/arm64`, and pushes it to ECR in
-us-west-2 by digest. India's production copies the same digests to ECR in ap-south-1 (pushed to each region, not
-replicated: registry replication is an account-wide setting, and the account is shared with SaaradhiGo). QA deploys
-from `dev`. Production deploys from `main` by the same image
-digest, so what passed QA is what ships. The release rules stay as they are: Srini approves, a snapshot is taken
-before migrating, there is a smoke test, and rollback means going back to the previous digest.
+Public AWS Price List (`pricing.us-east-1.amazonaws.com/offers/v1.0/aws/<service>/current/<region>/index.csv`),
+fetched 16 Dec 2026: on-demand, USD, 730 hours, no tax, no free tier.
 
-**Branches:** `dev` deploys to QA, `main` deploys to production. `main` takes pull requests from `dev` only: a
-required `source branch` check refuses any other branch, as in SaaradhiGo.
+| Environment | Month (USD) |
+|---|---|
+| QA (us-west-2) | **49.36** |
+| production-us (us-west-2, DR us-east-2) | **168.20** |
+| production-in (ap-south-1, DR ap-south-2) | **170.78** |
+| **All three** | **388.34** |
 
-## 3. Monthly price
+**Budget `bhojango-monthly`** (filtered on `project=bhojango`; emails at 50/80/100% actual and 100% forecast; QA
+stopped at 100% actual): **$60** while only QA runs (QA x1.2), **$470** from the month production is applied (all three
+x1.2). If AWS India (AISPL) bills the account, 18% GST comes on top.
 
-Assumptions per month, as SaaradhiGo: 730 hours; 1 ALB LCU; 20 GB uploads and 5 GB logs in production (2 GB and
-3 GB in QA); 30 GB internet egress in production; 2 million WAF requests; 5 GB of daily DR changes. RDS backups up to
-the storage size are free.
+Assumptions: 1 ALB LCU; production 20 GB uploads, 5 GB logs, 30 GB internet egress, 2 million WAF requests,
+10,000 emails, 150 GB a month of backup replication to the DR region and 20 GB of backup storage there; QA 3 GB S3,
+3 GB logs, 6 GB egress. Free or near zero and left out: SSM standard parameters, SNS email, Budgets actions,
+Performance Insights (7-day free tier), state buckets (a few KB), same-AZ traffic.
 
-| Item | India production | US production | QA (us-west-2) |
-|---|---|---|---|
-| EC2 app 2 x t4g.medium | 32.70 | 49.06 | 24.53 (1 server) |
-| EC2 worker 1 x t4g.small | 8.18 | 12.26 | — |
-| EBS gp3 (3 x 20 GB; QA 30 GB) | 5.47 | 4.80 | 2.40 |
-| Public IPv4 (5 in production: 3 instances, 2 ALB; QA 1) | 18.25 | 18.25 | 3.65 |
-| ALB hours and 1 LCU | 23.29 | 22.27 | — |
-| RDS db.t4g.small (QA micro), 20 GB, pre-migration snapshots | 33.75 | 26.13 | 13.98 |
-| Valkey cache.t4g.micro | 11.68 | 9.34 | — |
-| S3 uploads and requests | 1.40 | 1.36 | 0.95 |
-| WAF (ACL, 3 managed groups, requests) | 9.20 | 9.20 | — |
-| CloudWatch alarms, logs and 2 agent metrics | 4.50 | 3.65 | 2.69 |
-| Secrets Manager (database password; QA keeps it in SSM) | 0.40 | 0.40 | — |
-| ECR (five images, two architectures, last 10; QA holds the shared us-west-2 copies) | 0.80 | 0.80 | 0.60 |
-| Internet egress | 3.28 | 2.70 | 0.54 |
-| DR snapshot copy, transfer and storage | 2.33 | 2.00 | — |
-| **Month** | **155.23** | **162.22** | **49.34** |
+### QA, us-west-2
 
-**All three: $366.79 a month.** The budget alert for all three is **$445** (plus 20%, rounded up). Until the first
-production country is built, the `bhojango-monthly` budget is the QA estimate, **$50**, with emails at 50%, 80% and
-100% of actual spend (`infra/bootstrap/github-oidc.yml`, parameter `BudgetAmountUsd`).
+| Item | SKU | Usage type | Price | Quantity | Month |
+|---|---|---|---|---|---|
+| EC2 t4g.medium Linux on-demand x1 | 38UAGGZF2TPDQSYB | USW2-BoxUsage:t4g.medium | $0.0336/hr | 730 hr | $24.53 |
+| EBS gp3 storage | BB8UJWJ4XPFJB95G | USW2-EBS:VolumeUsage.gp3 | $0.08/GB-mo | 30 GB-mo | $2.40 |
+| Public IPv4 in use | NBHXEKTE88TJDDQF | USW2-PublicIPv4:InUseAddress | $0.005/addr-hr | 730 addr-hr | $3.65 |
+| RDS PostgreSQL db.t4g.micro Single-AZ | CT79XNCJJGH56FA8 | USW2-InstanceUsage:db.t4g.micro | $0.016/hr | 730 hr | $11.68 |
+| RDS gp3 storage (PostgreSQL) | W2B5U7TQ8BTUD7C8 | USW2-RDS:GP3-Storage | $0.115/GB-mo | 20 GB-mo | $2.30 |
+| RDS backup storage above free | PAHDKG6EF4XSHYXC | USW2-RDS:ChargedBackupUsage | $0.095/GB-mo | 0 GB-mo | $0.00 |
+| S3 Standard storage | Z3FQZG73HYSPVABR | USW2-TimedStorage-ByteHrs | $0.023/GB-mo | 3 GB-mo | $0.07 |
+| S3 PUT/COPY/POST/LIST requests | D4PMUVH6F64HK2D6 | USW2-Requests-Tier1 | $0.000005/req | 100000 req | $0.50 |
+| S3 GET and other requests | E77AQEM2DC4VV3FC | USW2-Requests-Tier2 | $0.0000004/req | 1e+06 req | $0.40 |
+| CloudWatch standard alarms | SJTFAZNHSW2WVZB2 | USW2-CW:AlarmMonitorUsage | $0.1/alarm | 5 alarm | $0.50 |
+| CloudWatch Logs ingestion | CWY7X4MZ4F3MP5SD | USW2-DataProcessing-Bytes | $0.5/GB | 3 GB | $1.50 |
+| CloudWatch Logs storage | MN45SJANDTCPR9QA | USW2-TimedStorage-ByteHrs | $0.03/GB-mo | 3 GB-mo | $0.09 |
+| CloudWatch custom metrics | CN6TP6ZEVS58RK7M | USW2-CW:MetricMonitorUsage | $0.3/metric | 2 metric | $0.60 |
+| ECR storage | 2BSQ677HKG6WUUKA | USW2-TimedStorage-ByteHrs | $0.1/GB-mo | 6 GB-mo | $0.60 |
+| Internet egress (first tier) | 5M4327XEUKBBTWAT | USW2-DataTransfer-Out-Bytes | $0.09/GB | 6 GB | $0.54 |
+| **Month** | | | | | **$49.36** |
 
-**QA moved to us-west-2 (10 Dec): the line items.** Public AWS Price List, us-west-2 offer files fetched
-10 Dec 2026 (on-demand, USD, no tax, no free tier), 730 hours:
+### production-us, us-west-2 (DR us-east-2)
 
-| QA item | SKU | Price | Quantity | Month |
-|---|---|---|---|---|
-| EC2 t4g.medium, Linux, shared (`USW2-BoxUsage:t4g.medium`) | 38UAGGZF2TPDQSYB | $0.0336/h | 730 h | 24.53 |
-| EBS gp3 (`USW2-EBS:VolumeUsage.gp3`) | BB8UJWJ4XPFJB95G | $0.08/GB-month | 30 GB | 2.40 |
-| Public IPv4 in use (the Elastic IP) | NBHXEKTE88TJDDQF | $0.005/h | 730 h | 3.65 |
-| RDS db.t4g.micro PostgreSQL Single-AZ (`USW2-InstanceUsage:db.t4g.micro`) | CT79XNCJJGH56FA8 | $0.016/h | 730 h | 11.68 |
-| RDS gp3 storage, PostgreSQL (`USW2-RDS:GP3-Storage`) | W2B5U7TQ8BTUD7C8 | $0.115/GB-month | 20 GB | 2.30 |
-| RDS backups up to 20 GB (7-day PITR) | K6337BXDXM2J8JYF | $0.095/GB-month above the free allowance | 0 GB | 0.00 |
-| S3 Standard storage | Z3FQZG73HYSPVABR | $0.023/GB-month | 2 GB | 0.05 |
-| S3 PUT, COPY, POST, LIST | D4PMUVH6F64HK2D6 | $0.005 per 1,000 | 100,000 | 0.50 |
-| S3 GET and other requests | E77AQEM2DC4VV3FC | $0.0004 per 1,000 | 1,000,000 | 0.40 |
-| CloudWatch alarms, standard resolution | SJTFAZNHSW2WVZB2 | $0.10/alarm-month | 5 | 0.50 |
-| CloudWatch Logs ingestion, standard class | CWY7X4MZ4F3MP5SD | $0.50/GB | 3 GB | 1.50 |
-| CloudWatch Logs storage (14-day retention) | MN45SJANDTCPR9QA | $0.03/GB-month | 3 GB | 0.09 |
-| CloudWatch custom metrics (agent: memory, disk) | CN6TP6ZEVS58RK7M | $0.30/metric-month | 2 | 0.60 |
-| ECR storage (layers shared across tags) | 2BSQ677HKG6WUUKA | $0.10/GB-month | 6 GB | 0.60 |
-| Internet egress | 5M4327XEUKBBTWAT | $0.09/GB | 6 GB | 0.54 |
-| **QA month** | | | | **49.34** |
+| Item | SKU | Usage type | Price | Quantity | Month |
+|---|---|---|---|---|---|
+| EC2 t4g.medium Linux on-demand x2 | 38UAGGZF2TPDQSYB | USW2-BoxUsage:t4g.medium | $0.0336/hr | 1460 hr | $49.06 |
+| EC2 t4g.small Linux on-demand x1 | NTSJZ6S2KD2YFRVB | USW2-BoxUsage:t4g.small | $0.0168/hr | 730 hr | $12.26 |
+| EBS gp3 storage | BB8UJWJ4XPFJB95G | USW2-EBS:VolumeUsage.gp3 | $0.08/GB-mo | 60 GB-mo | $4.80 |
+| Public IPv4 in use | NBHXEKTE88TJDDQF | USW2-PublicIPv4:InUseAddress | $0.005/addr-hr | 3650 addr-hr | $18.25 |
+| ALB hours | 7AKU6NT3G9ZEJTB5 | USW2-LoadBalancerUsage | $0.0225/hr | 730 hr | $16.43 |
+| ALB LCU (1 LCU) | 2ETY8Y426S4237JU | USW2-LCUUsage | $0.008/LCU-hr | 730 LCU-hr | $5.84 |
+| RDS PostgreSQL db.t4g.small Single-AZ | VNDRBDV7GJ67Z9MK | USW2-InstanceUsage:db.t4g.small | $0.032/hr | 730 hr | $23.36 |
+| RDS gp3 storage (PostgreSQL) | W2B5U7TQ8BTUD7C8 | USW2-RDS:GP3-Storage | $0.115/GB-mo | 20 GB-mo | $2.30 |
+| ElastiCache Valkey cache.t4g.micro | X5WHBDYWUZSHWBHU | USW2-NodeUsage:cache.t4g.micro | $0.0128/hr | 730 hr | $9.34 |
+| S3 Standard storage | Z3FQZG73HYSPVABR | USW2-TimedStorage-ByteHrs | $0.023/GB-mo | 20 GB-mo | $0.46 |
+| S3 PUT/COPY/POST/LIST requests | D4PMUVH6F64HK2D6 | USW2-Requests-Tier1 | $0.000005/req | 200000 req | $1.00 |
+| S3 GET and other requests | E77AQEM2DC4VV3FC | USW2-Requests-Tier2 | $0.0000004/req | 2e+06 req | $0.80 |
+| WAF web ACL | P8U9MVA785NR2FUT | USW2-WebACLV2 | $5/ACL-mo | 1 ACL-mo | $5.00 |
+| WAF rules | 73K9RZT9KZG9E9XH | USW2-RuleV2 | $1/rule-mo | 3 rule-mo | $3.00 |
+| WAF requests (Tier1) | 93YRDG35W885ZZ7A | USW2-RequestV2-Tier1 | $0.0000006/req | 2e+06 req | $1.20 |
+| CloudWatch standard alarms | SJTFAZNHSW2WVZB2 | USW2-CW:AlarmMonitorUsage | $0.1/alarm | 10 alarms | $1.00 |
+| CloudWatch Logs ingestion | CWY7X4MZ4F3MP5SD | USW2-DataProcessing-Bytes | $0.5/GB | 5 GB | $2.50 |
+| CloudWatch Logs storage | MN45SJANDTCPR9QA | USW2-TimedStorage-ByteHrs | $0.03/GB-mo | 5 GB-mo | $0.15 |
+| CloudWatch custom metrics | CN6TP6ZEVS58RK7M | USW2-CW:MetricMonitorUsage | $0.3/metric | 2 metric | $0.60 |
+| Secrets Manager secret | DWJP9S4V3HP98UNC | USW2-AWSSecretsManager-Secrets | $0.4/secret | 1 secret | $0.40 |
+| Secrets Manager API calls | AEBQHWFEG8Q4Y7AT | USW2-AWSSecretsManagerAPIRequest | $0.000005/req | 10000 req | $0.05 |
+| ECR storage | 2BSQ677HKG6WUUKA | USW2-TimedStorage-ByteHrs | $0.1/GB-mo | 8 GB-mo | $0.80 |
+| Internet egress (first tier) | 5M4327XEUKBBTWAT | USW2-DataTransfer-Out-Bytes | $0.09/GB | 30 GB | $2.70 |
+| SES outbound email | 77JYSDZS6S87V5VK | USW2-Recipients-EC2 | $0.0001/email | 10000 email | $1.00 |
+| KMS CMK in DR region us-east-2 | FEMX7ZQ4DJ6QE2KP | us-east-2-KMS-Keys | $1/key | 1 key | $1.00 |
+| Inter-region transfer us-west-2 to us-east-2 (RDS backup replication) | 6NWTCSQZSRK6ZHTN | USW2-USE2-AWS-Out-Bytes | $0.02/GB | 150 GB | $3.00 |
+| RDS backup storage in DR us-east-2 (ChargedBackupUsage) | HQRQUXJ6DAN3XS6X | USE2-RDS:ChargedBackupUsage | $0.095/GB-mo | 20 GB-mo | $1.90 |
+| **Month** | | | | | **$168.20** |
 
-Free or rounding to zero, so not in the total: SSM standard parameters and SecureString with the AWS-managed key,
-the Terraform state (a few KB in S3) and its DynamoDB lock table (on-demand, a few hundred requests: $0.625 per
-million writes, SKU 4G4G98VBTENWGY5R), and EC2-to-RDS traffic (same Availability Zone). If the two stacks outgrow
-4 GiB, a t4g.large is the next step (price checked before the change).
+### production-in, ap-south-1 (DR ap-south-2)
 
-Compared with SaaradhiGo, the app servers are t4g.medium rather than t4g.small. Each BhojanGo app server runs
-four containers instead of two. The cheaper upgrades in SaaradhiGo's §6 (Multi-AZ, a third app server) apply here
-unchanged.
+| Item | SKU | Usage type | Price | Quantity | Month |
+|---|---|---|---|---|---|
+| EC2 t4g.medium Linux on-demand x2 | CZCTHCVW44E95CJ5 | APS3-BoxUsage:t4g.medium | $0.0224/hr | 1460 hr | $32.70 |
+| EC2 t4g.small Linux on-demand x1 | QC5GYPK39D34P95P | APS3-BoxUsage:t4g.small | $0.0112/hr | 730 hr | $8.18 |
+| EBS gp3 storage | D7RMW443YWTMZ4V5 | APS3-EBS:VolumeUsage.gp3 | $0.0912/GB-mo | 60 GB-mo | $5.47 |
+| Public IPv4 in use | H6SHSM3KDNNZRM9E | APS3-PublicIPv4:InUseAddress | $0.005/addr-hr | 3650 addr-hr | $18.25 |
+| ALB hours | WJ2MHASNP2ZNKFXX | APS3-LoadBalancerUsage | $0.0239/hr | 730 hr | $17.45 |
+| ALB LCU (1 LCU) | HFFD75W4GFXQPHZR | APS3-LCUUsage | $0.008/LCU-hr | 730 LCU-hr | $5.84 |
+| RDS PostgreSQL db.t4g.small Single-AZ | YA9RJG9UAYJKR7G8 | APS3-InstanceUsage:db.t4g.small | $0.042/hr | 730 hr | $30.66 |
+| RDS gp3 storage (PostgreSQL) | 7Z4F2SQPHDHNHDBP | APS3-RDS:GP3-Storage | $0.131/GB-mo | 20 GB-mo | $2.62 |
+| ElastiCache Valkey cache.t4g.micro | E68VEE3CY86GR977 | APS3-NodeUsage:cache.t4g.micro | $0.016/hr | 730 hr | $11.68 |
+| S3 Standard storage | USGUTP2JY23N9GH2 | APS3-TimedStorage-ByteHrs | $0.025/GB-mo | 20 GB-mo | $0.50 |
+| S3 PUT/COPY/POST/LIST requests | UJ844B8DVMQUFJQP | APS3-Requests-Tier1 | $0.000005/req | 200000 req | $1.00 |
+| S3 GET and other requests | SF3QQQMZGA3PPF33 | APS3-Requests-Tier2 | $0.0000004/req | 2e+06 req | $0.80 |
+| WAF web ACL | TRJYTKTETA9WUKK7 | APS3-WebACLV2 | $5/ACL-mo | 1 ACL-mo | $5.00 |
+| WAF rules | 48J4NPVJFBA6562W | APS3-RuleV2 | $1/rule-mo | 3 rule-mo | $3.00 |
+| WAF requests (Tier1) | GN9XURKGE95YGPNF | APS3-RequestV2-Tier1 | $0.0000006/req | 2e+06 req | $1.20 |
+| CloudWatch standard alarms | MBFPHE42AKJWSCZH | APS3-CW:AlarmMonitorUsage | $0.1/alarm | 10 alarms | $1.00 |
+| CloudWatch Logs ingestion | JBQP6QEETS2BK5DQ | APS3-DataProcessing-Bytes | $0.67/GB | 5 GB | $3.35 |
+| CloudWatch Logs storage | M9PG5USRE2QBB6FU | APS3-TimedStorage-ByteHrs | $0.03/GB-mo | 5 GB-mo | $0.15 |
+| CloudWatch custom metrics | WJAN9NR7AQ8KWB2U | APS3-CW:MetricMonitorUsage | $0.3/metric | 2 metric | $0.60 |
+| Secrets Manager secret | AET58EC77HZBS8AB | APS3-AWSSecretsManager-Secrets | $0.4/secret | 1 secret | $0.40 |
+| Secrets Manager API calls | MU5JA4VMFRFD3S2W | APS3-AWSSecretsManagerAPIRequest | $0.000005/req | 10000 req | $0.05 |
+| ECR storage | WRGBK4S2T45GRPMB | APS3-TimedStorage-ByteHrs | $0.1/GB-mo | 8 GB-mo | $0.80 |
+| Internet egress (first tier) | UKQ34C8EAAJUUK8Q | APS3-DataTransfer-Out-Bytes | $0.1093/GB | 30 GB | $3.28 |
+| SES outbound email | UZ7FV2X9TEDY6Z82 | APS3-Recipients-EC2 | $0.0001/email | 10000 email | $1.00 |
+| KMS CMK in DR region ap-south-2 | S5B9SZ8YXV74GJYV | ap-south-2-KMS-Keys | $1/key | 1 key | $1.00 |
+| Inter-region transfer ap-south-1 to ap-south-2 (RDS backup replication) | ND48V2C39XARMPZH | APS3-APS5-AWS-Out-Bytes | $0.086/GB | 150 GB | $12.90 |
+| RDS backup storage in DR ap-south-2 (ChargedBackupUsage) | 66GRV2WD2KWDYEYN | APS5-RDS:ChargedBackupUsage | $0.095/GB-mo | 20 GB-mo | $1.90 |
+| **Month** | | | | | **$170.78** |
 
-## 4. What happens to the existing `infra/terraform`
+India's replication transfer ($0.086/GB to Hyderabad) is the main reason India costs more than the US despite cheaper
+servers. Cheapest later upgrades: Multi-AZ database, a third app server.
 
-The current Terraform (ECS Fargate, staging and prod, both in us-east-1, one state bucket) was never applied. It is
-replaced, not changed:
-- us-east-1 is neither country's region, and one state for both countries mixes them.
-- Fargate costs more than EC2 at this size, and SaaradhiGo's EC2 modules are already reviewed.
-- There is no staging. QA is the only test environment, as today.
+## 5. Before production goes live (open items)
 
-Phase 1 moves to SaaradhiGo's layout: `infra/production` with `regions/in.tfvars` and `regions/us.tfvars`, plus
-`infra/qa` for the single server. Each environment gets its own state in its own region. The old modules went to
-`archive/infra-terraform-ecs/` in the Phase 1 PR. Railway files (`.railway/`, `infra/railway/`, `tools/railway/`) stay until Phase 6.
-
-## 5. Phases and effort (hours)
-
-| Phase | Hours | Main work | Costs money |
-|---|---|---|---|
-| 0 Plan and price | 3 | this document | no |
-| 1 AWS foundation (code only) | 12–15 | Terraform for both countries and QA; GitHub OIDC deploy roles with permission boundaries (QA, production-in, production-us); multi-arch image builds with an arm64 test run; deploy workflows by digest; `source branch` check; ECR lifecycle; budget | no |
-| 2 QA on AWS | 12–16 | apply QA; Caddy and DNS for both country hosts; reseed both stacks; tester app builds; full regression with screenshots | from here, about $45 a month |
-| 3 Two-country code | 30–40 | `DEPLOYMENT_COUNTRY` guards and start-up check; country picks the server in the three apps; per-country websites and admin; totals-only "all countries" view; per-country providers (SES region, OTP, payments); PII test for Sentry | no |
-| 4 First production country | 10–12 | apply; configuration; staff invites; health, storage, alarm and restore-drill proofs; DNS; go-live checklist moved off Railway | about $155–162 a month |
-| 5 Second production country | 6–8 | as Phase 4, that country's configuration only | about $155–162 a month |
-| 6 Leave Railway | 3–4 | final QA backup; stop services; delete the database after 7 days; remove Railway files, workflows and tokens | saves about $10 a month |
-| **Total** | **76–98** | | |
-
-Each phase starts only after Srini has reviewed the one before it. Phases 1 and 3 change no AWS resources, so they
-can run in parallel once this plan is approved.
-
-## 6. What Srini decides or does
-
-**Decisions before Phase 1:**
-1. **Which country launches first**, India or the US (Boise)? Phase 4 builds that one.
-2. **`bhojango.in`:** is the domain registered? If not, register it (GoDaddy, where `bhojango.com` is).
-3. **AWS account:** a new account just for BhojanGo, under the same AWS Organization as SaaradhiGo (recommended:
-   separate bills, budgets and permissions), or SaaradhiGo's account.
-4. **India sign-in codes:** MSG91 (stays in India) or Twilio Verify (as in the US).
-
-**AWS steps for Phase 1** (as SaaradhiGo §9, in the BhojanGo account):
-- **A. Billing:** activate the cost allocation tag `project` and open Cost Explorer once. The budget
-  `bhojango-monthly` ($50, emails at 50/80/100%) is created by the bootstrap stack in step C
-  (`docs/runbooks/aws-qa.md`).
-- **B. Regions:** enable **Asia Pacific (Hyderabad) ap-south-2**, an opt-in region, for India's DR copies.
-  Ohio is on by default.
-- **C. Deploy roles:** after the Phase 1 PR merges, create the stack `bhojango-github-deploy` from
-  `infra/bootstrap/github-oidc.yml` in CloudFormation, us-west-2, with the existing GitHub OIDC provider's ARN
-  (SaaradhiGo's; this stack never creates one). Then send Claude the role ARNs from its Outputs tab. They are not
-  secrets. Exact steps: `docs/runbooks/aws-qa.md`.
-- **D. GitHub:** add yourself as the required reviewer on the `production-in` and `production-us` environments.
-
-No AWS access keys are created at any point: CI signs in with the roles.
+- **SES without keys:** the worker still requires `SES_ACCESS_KEY_ID`/`SES_SECRET_ACCESS_KEY` for `EMAIL_PROVIDER=ses`
+  (`backend/worker/app/main.py`, `shared/providers/email.py`). On AWS it should send with the instance role (the guard
+  rails forbid IAM users and keys): a small backend change before the first production release.
+- **Database password rotation:** RDS rotates its managed master password (7 days by default); the instances read it
+  at boot. Either refresh it on rotation or set a long rotation schedule before go-live.
+- **Web images:** QA's web and admin bundles are still built with the US QA addresses (`images` job); production builds
+  its own with the country's addresses.

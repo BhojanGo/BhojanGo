@@ -7,6 +7,9 @@
 #   4. only then the containers are swapped to the new digests.
 # A failed migration stops at 3: the running containers keep the old images.
 set -euo pipefail
+# One deploy at a time: the first boot's run and CI's Run Command can overlap on a new server.
+exec 9>/var/lock/bhojango-deploy.lock
+flock 9
 # shellcheck source=/dev/null
 source /opt/bhojango/qa.conf # REGION, PREFIX (written by user data)
 umask 077

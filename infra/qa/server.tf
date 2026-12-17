@@ -28,7 +28,7 @@ resource "aws_iam_role_policy" "server" {
     Statement = [
       { Effect = "Allow", Action = ["ecr:GetAuthorizationToken"], Resource = "*" },
       { Effect = "Allow", Action = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:BatchCheckLayerAvailability"],
-      Resource = [for r in aws_ecr_repository.image : r.arn] },
+      Resource = "arn:aws:ecr:${var.region}:${data.aws_caller_identity.me.account_id}:repository/bhojango-qa/*" },
       { Effect = "Allow", Action = ["ssm:GetParametersByPath", "ssm:GetParameter", "ssm:GetParameters"],
       Resource = "arn:aws:ssm:${var.region}:${data.aws_caller_identity.me.account_id}:parameter${local.ssm_prefix}/*" },
       { Effect = "Allow", Action = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:ListBucket"],
@@ -90,7 +90,7 @@ resource "aws_instance" "server" {
     ignore_changes = [ami]
   }
   tags        = { Name = "${local.name}-server", role = "qa-server" }
-  volume_tags = { Name = "${local.name}-server", project = "bhojango", env = "qa" }
+  volume_tags = { Name = "${local.name}-server", project = "bhojango", environment = "qa" }
 }
 
 # Fixed address: the 8 A records survive a replaced server.

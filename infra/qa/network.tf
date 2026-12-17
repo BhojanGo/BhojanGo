@@ -8,7 +8,7 @@ locals {
   azs        = slice(data.aws_availability_zones.available.names, 0, 2)
 
   # The two country stacks on the one server (spec 03 §1, §3). Valkey database numbers per country:
-  # core-api (also the worker and kitchen heartbeats), realtime, and the event bus, as compose and Railway
+  # core-api (also the worker and kitchen heartbeats), realtime, and the event bus, as compose and production
   # use 0/3/5 for one country.
   countries = {
     us = { code = "US", other = "IN", domain = "bhojango.com", db = "bhojango_us", valkey = { core = 0, realtime = 3, bus = 5 } }

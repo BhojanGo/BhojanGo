@@ -1,4 +1,4 @@
-# Five alarms, emailed to alert_email when set.
+# Five alarms, emailed to alert_email when set. The budget's stop action (budget.tf) posts here too.
 resource "aws_sns_topic" "alerts" {
   name = "${local.name}-alerts"
 }
@@ -18,7 +18,7 @@ locals {
     instance-status = { ns = "AWS/EC2", metric = "StatusCheckFailed", dims = local.server_dims, stat = "Maximum", op = "GreaterThanThreshold", threshold = 0 }
     # Two country stacks share 4 GiB (files/compose.yml memory limits): the first sign they no longer fit.
     memory = { ns = "CWAgent", metric = "mem_used_percent", dims = local.server_dims, stat = "Average", op = "GreaterThanThreshold", threshold = 90 }
-    disk   = { ns = "CWAgent", metric = "disk_used_percent", dims = local.server_dims, stat = "Maximum", op = "GreaterThanThreshold", threshold = 85 }
+    disk   = { ns = "CWAgent", metric = "disk_used_percent", dims = local.server_dims, stat = "Maximum", op = "GreaterThanOrEqualToThreshold", threshold = 80 }
     db-cpu = { ns = "AWS/RDS", metric = "CPUUtilization", dims = local.db_dims, stat = "Average", op = "GreaterThanThreshold", threshold = 80 }
     # 2 GB left of 20.
     db-free-storage = { ns = "AWS/RDS", metric = "FreeStorageSpace", dims = local.db_dims, stat = "Minimum", op = "LessThanThreshold", threshold = 2147483648 }
