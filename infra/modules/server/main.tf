@@ -1,6 +1,6 @@
 # One BhojanGo server (docs/launch/aws-plan.md): one EC2 Graviton instance with an Elastic IP running the whole
 # environment under docker compose: core-api, realtime and worker per country, one web and one admin (the host
-# picks the country, spec 03 §5), Postgres with PostGIS, Valkey, OSRM (QA), and Caddy with Let's Encrypt for
+# picks the country, spec 03 §5), Postgres with PostGIS, Valkey, OSRM, and Caddy with Let's Encrypt for
 # HTTPS. No RDS, load balancer, NAT, ElastiCache, multi-AZ or cross-region copies. Postgres is dumped to S3 in
 # the same region every day (30 days) and a restore is tested every week (files/backup.sh, restore-test.sh).
 #

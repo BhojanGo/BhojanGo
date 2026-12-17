@@ -84,7 +84,7 @@ variable "swap_mb" {
 }
 
 variable "osrm" {
-  description = "Run the OSRM road-distance container (ROUTING_PROVIDER=osrm). QA yes; production uses straight_line."
+  description = "Run the OSRM road-distance container (ROUTING_PROVIDER=osrm). QA (both maps) and production (its own country's map only)."
   type        = bool
   default     = false
 }
