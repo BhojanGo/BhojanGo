@@ -20,7 +20,7 @@ there is real order volume.
 | Server | **t4g.medium Spot** (4 GiB, arm64), 20 GB gp3, 2 GB swap, Elastic IP | **t4g.medium on-demand**, 20 GB gp3, 1 GB swap, Elastic IP | same as US |
 | Containers | core-api, realtime, worker **per country** (us, in); one web and one admin (the host picks the country); Postgres + PostGIS (`bhojango_us`, `bhojango_in`); Valkey; OSRM; Caddy | core-api, realtime, worker, web, admin, Postgres + PostGIS (`bhojango_us`), Valkey (append-only), Caddy | same, `bhojango_in` |
 | Hosts (Caddy, Let's Encrypt) | `qa.`, `admin.qa.`, `api.qa.`, `rt.qa.` on both domains (8) | `www.`, `admin.`, `api.`, `rt.bhojango.com`; the bare domain redirects to www | same on `bhojango.in` |
-| Routing | OSRM (Boise and Hyderabad roads) | straight line x 1.3 (`ROUTING_PROVIDER=straight_line`, as the previous AWS plan; Railway R32 ran OSRM in production too; switch with `routing_provider = "osrm"`: +320 MB, fits) | same |
+| Routing | OSRM (Boise and Hyderabad roads, image `osrm-<hash>`) | OSRM, **Boise roads only** (`osrm-us-<hash>`; Srini 17 Dec; +320 MB, fits; `routing_provider = "straight_line"` turns it off) | OSRM, **Hyderabad roads only** (`osrm-in-<hash>`) |
 | E-mail | none (`EMAIL_PROVIDER=log`) | SES us-west-2 | SES ap-south-1 |
 | Backups | daily `pg_dump` per database to `bhojango-<env>-backups` (same region), 30-day lifecycle; a dump before every migration; **weekly restore test** | same | same |
 | Alerts (e-mail) | server down, memory > 90%, disk >= 80% (3 alarms per server, 9 in all: inside the 10 free); backup or restore-test failure (the server e-mails itself); hourly outside ping (`uptime.yml`, opens an issue) | same | same |
@@ -41,7 +41,8 @@ Measured memory peaks per country stack on the old QA (MB): core-api 386, realti
   Caddy ~30 = **about 2.85 GB**, plus about 0.35 GB for the OS, Docker, SSM and CloudWatch agents: **4 GiB needed**.
   A t4g.small (2 GiB) would live in swap.
 - **Production** = 386 + 191 + 198 + 262 + 207 + 369 + 29 + 30 = **about 1.67 GB** + 0.35 GB = **about 2.0 GB**:
-  a t4g.small (2 GiB) has no headroom, so t4g.medium, with about 1.7 GB spare (OSRM would fit).
+  a t4g.small (2 GiB) has no headroom, so t4g.medium, with about 1.7 GB spare. With OSRM (chosen 17 Dec, one
+  city's roads, under the 320 MB of both) about 2.3 GB, 1.4 GB spare. Cost unchanged.
 - **EC2 vs Lightsail at 4 GiB:** Lightsail's 4 GB bundle (2 vCPU x86, 80 GB, public IPv4 included) is USD 23.54 a
   month in both regions. EC2 t4g.medium + 20 GB + IPv4 is 29.78 (us-west-2) and 21.82 (ap-south-1) on-demand, and
   14.74 as Spot (QA). Lightsail is cheaper only for US production (by 6.24), and it **does not fit the method**: a
@@ -137,7 +138,7 @@ est.); SNS 1,000 e-mails; 2 budgets; SSM standard parameters. Beyond them: data 
 
 | Option | QA | Production US | Production India | Note |
 |---|---|---|---|---|
-| **Chosen**: QA Spot, production on-demand | 14.81 | 30.16 | 22.37 | Spot QA stops on an interruption (t4g.medium us-west-2: 15-20% a month in AWS's Spot advisor) and starts again by itself; disk and data stay |
+| **Chosen** (Srini, 17 Dec): QA Spot, production on-demand, no commitment | 14.81 | 30.16 | 22.37 | Spot QA stops on an interruption (t4g.medium us-west-2: 15-20% a month in AWS's Spot advisor) and starts again by itself; disk and data stay |
 | On-demand QA, stopped 8 h every night | ~21.7 | - | - | 16 h a day x 0.0336; the IPv4 and disk are still paid |
 | On-demand QA all day | 29.85 | - | - | |
 | 1-year Reserved Instance / Savings Plan, no upfront (t4g.medium 0.0211/h US, 0.0142/h India) | - | **21.03** | **16.39** | a commitment; recommended once real orders show the server stays |

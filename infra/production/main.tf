@@ -58,9 +58,9 @@ variable "instance_type" {
 }
 
 variable "routing_provider" {
-  description = "straight_line (x ROAD_FACTOR) as the AWS plan; osrm would add the OSRM container (+320 MB) - aws-plan.md."
+  description = "osrm (Srini, 17 Dec: road distances in production, each country only its own map, image osrm-<c>-*; +320 MB, fits) or straight_line (x ROAD_FACTOR)."
   type        = string
-  default     = "straight_line"
+  default     = "osrm"
 }
 
 variable "alert_email" {

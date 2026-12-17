@@ -116,7 +116,7 @@ locals {
     }
     }, var.osrm ? {
     osrm = {
-      # Road distances (Boise and Hyderabad roads; infra/docker/osrm), built by CI into bhojango/osrm.
+      # Road distances (infra/docker/osrm), built by CI into bhojango/osrm: QA both maps, production its own.
       image     = "$${OSRM_IMAGE}"
       restart   = "unless-stopped"
       mem_limit = "480m"

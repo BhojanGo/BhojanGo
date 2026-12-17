@@ -211,11 +211,14 @@ jobs:
           - { name: web, context: ., file: infra/docker/next-app.Dockerfile, args: "APP=@bhojango/web\nAPP_DIR=apps/web\nAPP_ENV=qa\nNEXT_PUBLIC_CORE_URL=https://api.qa.bhojango.com\nNEXT_PUBLIC_REALTIME_URL=https://rt.qa.bhojango.com\nNEXT_PUBLIC_APP_URL=https://qa.bhojango.com" }
           - { name: admin, context: ., file: infra/docker/next-app.Dockerfile, args: "APP=@bhojango/admin\nAPP_DIR=apps/admin\nAPP_ENV=qa\nNEXT_PUBLIC_CORE_URL=https://api.qa.bhojango.com\nNEXT_PUBLIC_REALTIME_URL=https://rt.qa.bhojango.com\nNEXT_PUBLIC_APP_URL=https://qa.bhojango.com" }
           # Rebuilt only when their Dockerfile changes (tag = hash of the Dockerfile).
-          - { name: osrm, context: infra/docker/osrm, file: infra/docker/osrm/Dockerfile, args: "" }
+          - { name: osrm, context: infra/docker/osrm, file: infra/docker/osrm/Dockerfile, args: "MAP=all" }
+          # Production: each country only its own roads (same repo bhojango/osrm, tag osrm-<c>-<hash>).
+          - { name: osrm-us, repo: osrm, context: infra/docker/osrm, file: infra/docker/osrm/Dockerfile, args: "MAP=us" }
+          - { name: osrm-in, repo: osrm, context: infra/docker/osrm, file: infra/docker/osrm/Dockerfile, args: "MAP=in" }
           - { name: postgres, context: infra/docker/postgres, file: infra/docker/postgres/Dockerfile, args: "" }
     env:
       AWS_REGION: us-west-2
-      REPO: bhojango/${{ matrix.name }}
+      REPO: bhojango/${{ matrix.repo || matrix.name }}
     steps:
       - name: Is AWS QA switched on?
         id: preflight
@@ -246,7 +249,7 @@ jobs:
         run: |
           set -euo pipefail
           case "$NAME" in
-            osrm | postgres) TAG="$NAME-$(sha256sum "$FILE" | cut -c1-12)" ;;
+            osrm* | postgres) TAG="$NAME-$(sha256sum "$FILE" | cut -c1-12)" ;;
             *) TAG="sha-$GITHUB_SHA" ;;
           esac
           DIGEST=$(aws ecr describe-images --repository-name "$REPO" --image-ids "imageTag=$TAG" \
@@ -406,7 +409,7 @@ jobs:
           REGISTRY="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.us-west-2.amazonaws.com"
           for name in core-api realtime worker osrm postgres; do
             case "$name" in
-              osrm) TAG="osrm-$(sha256sum infra/docker/osrm/Dockerfile | cut -c1-12)" ;;
+              osrm) TAG="osrm-$C-$(sha256sum infra/docker/osrm/Dockerfile | cut -c1-12)" ;; # its own map only
               postgres) TAG="postgres-$(sha256sum infra/docker/postgres/Dockerfile | cut -c1-12)" ;;
               *) TAG="sha-$DEV_SHA" ;;
             esac
