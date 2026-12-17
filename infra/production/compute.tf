@@ -23,7 +23,7 @@ locals {
     admin    = { port = 3001, health = "/login", host = "admin", priority = 40 }
   }
 
-  # Valkey databases as on Railway: core-api 0, realtime 3, the event bus 5.
+  # Valkey databases as in QA: core-api 0, realtime 3, the event bus 5.
   valkey = "redis://${aws_elasticache_replication_group.main.primary_endpoint_address}:6379"
   roles = {
     app = {

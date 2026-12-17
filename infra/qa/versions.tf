@@ -2,7 +2,8 @@
 # ONE t4g.medium with an Elastic IP running BOTH country stacks under docker compose (core-api, realtime and
 # worker per country, one web and one admin that pick the country by host), Valkey, OSRM, and Caddy on
 # 80/443 with Let's Encrypt for the 8 hosts. RDS PostgreSQL 16 db.t4g.micro holds bhojango_us and
-# bhojango_in. Test data only. Phase 1 writes this; Phase 2 applies it after Srini has seen the plan.
+# bhojango_in. Test data only. Applied only by CI from dev (deploy.yml, job deploy-qa) through the QA OIDC role,
+# once environment qa has DEPLOY_ENABLED=true; never by hand.
 terraform {
   required_version = ">= 1.11.0" # terraform test: override_during
   required_providers {
@@ -19,16 +20,18 @@ terraform {
       version = "~> 4.0"
     }
   }
-  # Own state: bucket bhojango-tfstate-us-west-2-<account>, key qa/terraform.tfstate, lock table
-  # bhojango-tflock-qa. All three come from -backend-config (infra/scripts/ensure-state.sh qa us-west-2).
+  # Own state: bucket bhojango-tfstate-qa-<account> in us-west-2, key qa/terraform.tfstate, locked by the S3
+  # lock file. Bucket, key and region come from -backend-config (infra/scripts/ensure-state.sh qa us-west-2).
   backend "s3" {
-    encrypt = true
+    encrypt      = true
+    use_lockfile = true
   }
 }
 
-# Every resource: project=bhojango (the budget's filter and the deploy roles' scope) and env=qa.
+# Every resource, in SaaradhiGo's tag keys: project=bhojango (the budget's filter and the deploy roles' scope),
+# environment=qa. QA serves both markets, so it has no market tag.
 locals {
-  default_tags = { project = "bhojango", env = "qa", managed_by = "terraform" }
+  default_tags = { project = "bhojango", environment = "qa", managed_by = "terraform" }
 }
 
 provider "aws" {

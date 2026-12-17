@@ -20,8 +20,8 @@ mock_provider "aws" {
   mock_resource "aws_cloudwatch_log_group" {
     defaults = { arn = "arn:aws:logs:us-west-2:123456789012:log-group:/bhojango/qa" }
   }
-  mock_resource "aws_ecr_repository" {
-    defaults = { arn = "arn:aws:ecr:us-west-2:123456789012:repository/bhojango/x" }
+  mock_resource "aws_instance" {
+    defaults = { id = "i-0123456789abcdef0", arn = "arn:aws:ec2:us-west-2:123456789012:instance/i-0123456789abcdef0" }
   }
   mock_resource "aws_sns_topic" {
     defaults = { arn = "arn:aws:sns:us-west-2:123456789012:bhojango-qa-alerts" }
@@ -83,8 +83,29 @@ run "qa_server_sizes_and_privacy" {
     error_message = "The server role is bhojango-qa-* and carries the QA permissions boundary"
   }
   assert {
-    condition     = toset([for r in aws_ecr_repository.image : r.name]) == toset(["bhojango/core-api", "bhojango/realtime", "bhojango/worker", "bhojango/web", "bhojango/admin", "bhojango/osrm"]) && alltrue([for r in aws_ecr_repository.image : r.image_tag_mutability == "IMMUTABLE"])
-    error_message = "Image repositories bhojango/* with immutable tags"
+    condition     = strcontains(aws_iam_role_policy.server.policy, "repository/bhojango-qa/*") && !strcontains(aws_iam_role_policy.server.policy, "repository/bhojango/")
+    error_message = "The server pulls QA's images (bhojango-qa/*) only, never production's (bhojango/*)"
+  }
+}
+
+run "qa_budget_stop" {
+  command = plan
+
+  assert {
+    condition     = aws_budgets_budget_action.stop_qa.budget_name == "bhojango-monthly" && aws_budgets_budget_action.stop_qa.approval_model == "AUTOMATIC" && aws_budgets_budget_action.stop_qa.action_threshold[0].action_threshold_value == 100 && aws_budgets_budget_action.stop_qa.notification_type == "ACTUAL"
+    error_message = "At 100% of actual spend the bhojango-monthly budget stops QA on its own"
+  }
+  assert {
+    condition     = aws_budgets_budget_action.stop_qa.definition[0].ssm_action_definition[0].action_sub_type == "STOP_EC2_INSTANCES" && aws_budgets_budget_action.stop_qa.definition[0].ssm_action_definition[0].region == "us-west-2"
+    error_message = "The action stops EC2 instances in us-west-2"
+  }
+  assert {
+    condition     = aws_iam_role.budget_stop.name == "bhojango-qa-budget-stop" && aws_iam_role.budget_stop.permissions_boundary == "arn:aws:iam::123456789012:policy/bhojango-qa-boundary" && strcontains(aws_iam_role.budget_stop.assume_role_policy, "budgets.amazonaws.com")
+    error_message = "The stop role is bhojango-qa-budget-stop (the name the QA deploy role may pass), under the QA boundary, trusted by Budgets only"
+  }
+  assert {
+    condition     = jsondecode(aws_iam_role_policy.budget_stop.policy).Statement[0].Action == "ec2:StopInstances" && jsondecode(aws_iam_role_policy.budget_stop.policy).Statement[0].Resource == "arn:aws:ec2:us-west-2:123456789012:instance/i-0123456789abcdef0" && length(jsondecode(aws_iam_role_policy.budget_stop.policy).Statement) == 2
+    error_message = "The stop role may stop the QA server (and look it up), nothing else"
   }
 }
 
@@ -100,11 +121,11 @@ run "qa_names_and_tags" {
     error_message = "Alarms are named bhojango-qa-*"
   }
   assert {
-    condition     = local.default_tags == { project = "bhojango", env = "qa", managed_by = "terraform" }
-    error_message = "The provider tags every resource project=bhojango, env=qa (default_tags)"
+    condition     = local.default_tags == { project = "bhojango", environment = "qa", managed_by = "terraform" }
+    error_message = "The provider tags every resource project=bhojango, environment=qa (default_tags; SaaradhiGo's keys)"
   }
   assert {
-    condition     = aws_instance.server.volume_tags["project"] == "bhojango" && aws_instance.server.volume_tags["env"] == "qa"
+    condition     = aws_instance.server.volume_tags["project"] == "bhojango" && aws_instance.server.volume_tags["environment"] == "qa"
     error_message = "The server's disk is tagged too"
   }
   assert {

@@ -1,8 +1,8 @@
 # The QA server's stack (infra/qa): both country stacks on one t4g.medium (spec 03). files/deploy.sh
 # exports the image digests CI recorded (CORE_API_IMAGE, REALTIME_IMAGE, WORKER_IMAGE, WEB_IMAGE,
 # ADMIN_IMAGE, OSRM_IMAGE) and AWS_REGION, and writes /etc/bhojango/{us,in,web}.env from SSM.
-# Only Caddy publishes ports. Memory limits are about Railway QA's caps (.railway/railway.ts): the two
-# stacks must fit 4 GiB (the `memory` alarm says when they no longer do).
+# Only Caddy publishes ports. Memory limits follow the measured QA peaks (about 1.6 GB per country stack):
+# the two stacks must fit 4 GiB (the `memory` alarm says when they no longer do).
 name: bhojango
 
 x-logging: &logging

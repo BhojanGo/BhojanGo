@@ -19,7 +19,3 @@ output "db_identifier" {
 output "uploads_bucket" {
   value = aws_s3_bucket.uploads.bucket
 }
-
-output "ecr_repositories" {
-  value = { for k, r in aws_ecr_repository.image : k => r.repository_url }
-}

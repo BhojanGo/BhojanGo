@@ -11,6 +11,13 @@ if [ "$ID" = "None" ] || [ -z "$ID" ]; then
   echo "::error::No running QA server (apply infra/qa first)"
   exit 1
 fi
+# A new server registers with SSM a minute or two after boot: wait up to 10 minutes.
+for _ in $(seq 1 60); do
+  PING=$(aws ssm describe-instance-information --region "$REGION" --filters "Key=InstanceIds,Values=$ID" \
+    --query 'InstanceInformationList[0].PingStatus' --output text 2>/dev/null || true)
+  [ "$PING" = "Online" ] && break
+  sleep 10
+done
 CMD=$(aws ssm send-command --region "$REGION" --instance-ids "$ID" --document-name AWS-RunShellScript \
   --comment "bhojango qa deploy ${GITHUB_SHA:-manual}" \
   --parameters 'commands=["/opt/bhojango/deploy.sh"]' --timeout-seconds 1200 \

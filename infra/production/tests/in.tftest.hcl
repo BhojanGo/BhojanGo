@@ -119,8 +119,8 @@ run "india_ap_south_1" {
   }
 
   assert {
-    condition     = local.default_tags == { project = "bhojango", env = "production-in", country = "IN", managed_by = "terraform" }
-    error_message = "Tagged project=bhojango, env=production-in"
+    condition     = local.default_tags == { project = "bhojango", environment = "production", market = "in", managed_by = "terraform" }
+    error_message = "Tagged project=bhojango, environment=production, market=in (SaaradhiGo's keys)"
   }
   assert {
     condition     = var.region == "ap-south-1" && var.dr_region == "ap-south-2"
@@ -151,8 +151,8 @@ run "india_ap_south_1" {
     error_message = "Production web and admin reach only their own country's core-api (spec 03 §5)"
   }
   assert {
-    condition     = toset([for r in aws_ecr_repository.image : r.name]) == toset(["bhojango/core-api", "bhojango/realtime", "bhojango/worker", "bhojango/web", "bhojango/admin"]) && length(aws_ecr_lifecycle_policy.image) == 5
-    error_message = "ap-south-1 has its own five repositories with the keep-last-10 rule"
+    condition     = toset(keys(aws_cloudwatch_metric_alarm.disk)) == toset(["app", "worker"]) && alltrue([for a in aws_cloudwatch_metric_alarm.disk : a.threshold == 80])
+    error_message = "Each group has a root-disk alarm at 80% (as SaaradhiGo)"
   }
   assert {
     condition     = aws_ssm_parameter.backend["OTP_PROVIDER"].value == "local" && aws_ssm_parameter.backend["SMS_PROVIDER"].value == "live"

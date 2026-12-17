@@ -1,18 +1,21 @@
 name: AWS
 
-# AWS for both countries (docs/launch/aws-plan.md, spec docs/specs/03-two-country.md). Replaces the old ECS
-# deploy (archive/infra-terraform-ecs/). Railway's QA and deploy workflows are untouched until Phase 6.
+# AWS for both countries (docs/launch/aws-plan.md, spec docs/specs/03-two-country.md), in SaaradhiGo's shape:
 #
-#   infra          PRs touching infra/** (and pushes to dev): terraform fmt, validate and test (AWS mocked) for
-#                  infra/qa and infra/production with both regions' tfvars; cfn-lint; shellcheck; actionlint.
-#   arm64          the backend and web images built for linux/arm64 (QEMU), migrated and started inside.
-#   images         every commit on dev: the five images (and QA's OSRM) for linux/amd64 + linux/arm64, pushed
-#                  to ECR us-west-2 by digest. Skips cleanly while environment `qa` has no AWS_DEPLOY_ROLE_ARN.
-#   deploy-qa      after images, when environment `qa` has DEPLOY_ENABLED=true: record the digests in SSM and
-#                  run the QA server's deploy.sh (migrate both countries, then swap) through SSM Run Command.
-#   terraform-plan manual (Actions > AWS > Run workflow): plan qa, production-us or production-in with that
-#                  environment's role. Plan only: there is no apply job for production at all.
-# No AWS keys anywhere: every AWS step signs in through GitHub OIDC (infra/bootstrap/github-oidc.yml).
+#   infra             PRs touching infra/** (and pushes): terraform fmt, validate and test (AWS mocked) for infra/qa
+#                     and infra/production with both countries' tfvars; cfn-lint; shellcheck; actionlint.
+#   arm64             the backend and web images built for linux/arm64 (QEMU), migrated and started inside.
+#   images            every commit on dev, once environment `qa` has DEPLOY_ENABLED=true: the five images (and QA's
+#                     OSRM) for linux/amd64 + linux/arm64, pushed by digest to QA's registries bhojango-qa/* (us-west-2).
+#   deploy-qa         then: QA's state and Terraform apply (us-west-2), record the digests in SSM, and run the QA
+#                     server's deploy.sh (migrate both countries, then swap) through SSM Run Command.
+#   deploy-production every push to main (merges from dev only), per country, after deeptricsllc approves the
+#                     environment, once that environment has DEPLOY_ENABLED=true: copy the digests that passed QA
+#                     into the country's registries, Terraform apply, snapshot, migrate, roll out, smoke test, and
+#                     roll back to the previous digests if the rollout or the smoke test fails.
+#   terraform-plan    manual (Actions > AWS > Run workflow): plan qa, production-us or production-in. Plan only.
+# No AWS keys anywhere: every AWS step signs in through GitHub OIDC (infra/bootstrap/github-oidc.yml). Until an
+# environment has DEPLOY_ENABLED=true and AWS_DEPLOY_ROLE_ARN, its jobs skip with a notice and stay green.
 on:
   pull_request:
     branches: [dev, main]
@@ -23,7 +26,7 @@ on:
       - 'backend/*/Dockerfile'
       - 'pnpm-lock.yaml'
   push:
-    branches: [dev]
+    branches: [dev, main]
   workflow_dispatch:
     inputs:
       target:
@@ -178,7 +181,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
     environment: qa
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150 # two arm64 Next.js builds under QEMU, then the release
     permissions:
       id-token: write
       contents: read
@@ -197,18 +200,19 @@ jobs:
           - { name: osrm, context: infra/docker/osrm, file: infra/docker/osrm/Dockerfile, args: "" }
     env:
       AWS_REGION: us-west-2
-      REPO: bhojango/${{ matrix.name }}
+      REPO: bhojango-qa/${{ matrix.name }}
     steps:
-      - name: Is AWS connected?
+      - name: Is AWS QA switched on?
         id: preflight
         env:
           ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          ENABLED: ${{ vars.DEPLOY_ENABLED }}
         run: |
-          if [ -n "$ROLE" ]; then
+          if [ "$ENABLED" = "true" ] && [ -n "$ROLE" ]; then
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice title=AWS images skipped::environment qa has no AWS_DEPLOY_ROLE_ARN yet (docs/runbooks/aws-qa.md). Nothing was built or pushed."
+            echo "::notice title=AWS images skipped::environment qa needs DEPLOY_ENABLED=true and AWS_DEPLOY_ROLE_ARN (docs/runbooks/aws-qa.md). Nothing was built or pushed."
           fi
       - uses: actions/checkout@v4
         if: steps.preflight.outputs.configured == 'true'
@@ -225,11 +229,7 @@ jobs:
           NAME: ${{ matrix.name }}
         run: |
           set -euo pipefail
-          if ! aws ecr describe-repositories --repository-names "$REPO" >/dev/null 2>&1; then
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice title=AWS images skipped::$REPO does not exist yet (created by the QA apply, infra/qa/ecr.tf)."
-            exit 0
-          fi
+          infra/scripts/ensure-registry.sh "$AWS_REGION" bhojango-qa "$NAME"
           echo "ready=true" >> "$GITHUB_OUTPUT"
           if [ "$NAME" = osrm ]; then
             TAG="osrm-$(sha256sum infra/docker/osrm/Dockerfile | cut -c1-12)"
@@ -288,7 +288,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
     environment: qa
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       id-token: write
       contents: read
@@ -297,6 +297,7 @@ jobs:
       cancel-in-progress: false
     env:
       AWS_REGION: us-west-2
+      TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}
     steps:
       - name: Is AWS QA switched on?
         id: preflight
@@ -318,6 +319,23 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: gh-deploy-qa-${{ github.run_id }}
+      - uses: hashicorp/setup-terraform@v3
+        if: steps.preflight.outputs.configured == 'true'
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: State, then the QA server (Terraform apply)
+        if: steps.preflight.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          read -r -a BACKEND < <(infra/scripts/ensure-state.sh qa "$AWS_REGION")
+          cd infra/qa
+          terraform init -input=false "${BACKEND[@]}"
+          terraform apply -input=false -auto-approve -lock-timeout=5m
+          {
+            echo "### QA DNS: A records, TTL 600, to the Elastic IP"
+            terraform output -json dns_records | jq -r '.[] | "- \(.domain): \(.name) A \(.value)"'
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/download-artifact@v4
         if: steps.preflight.outputs.configured == 'true'
         with:
@@ -336,6 +354,241 @@ jobs:
       - name: Migrate both countries, then swap (SSM Run Command)
         if: steps.preflight.outputs.configured == 'true'
         run: infra/scripts/qa-deploy.sh "$AWS_REGION"
+
+  deploy-production:
+    name: deploy production-${{ matrix.country }}
+    needs: [infra, arm64]
+    # Production only from main (main takes merges from dev only: main-source.yml), only through the GitHub
+    # environment production-<country> (main only, deeptricsllc as required reviewer), only once that environment
+    # has DEPLOY_ENABLED=true and AWS_DEPLOY_ROLE_ARN. Release rules as SaaradhiGo: the digests that passed QA,
+    # a snapshot before migrating, a smoke test, and a rollback to the previous digests if either fails.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: production-${{ matrix.country }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150 # two arm64 Next.js builds under QEMU, then the release
+    permissions:
+      id-token: write
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { country: us, region: us-west-2, domain: bhojango.com, payments: stripe }
+          - { country: in, region: ap-south-1, domain: bhojango.in, payments: razorpay }
+    concurrency:
+      group: aws-production-${{ matrix.country }}
+      cancel-in-progress: false
+    env:
+      C: ${{ matrix.country }}
+      AWS_REGION: ${{ matrix.region }}
+      SSM: /bhojango/production-${{ matrix.country }}
+      NAME: bhojango-prod-${{ matrix.country }}
+      TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}
+      TF_VAR_certificate_validated: ${{ vars.CERT_VALIDATED == 'true' }}
+    steps:
+      - name: Is production-${{ matrix.country }} switched on?
+        id: preflight
+        env:
+          ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          ENABLED: ${{ vars.DEPLOY_ENABLED }}
+        run: |
+          if [ "$ENABLED" = "true" ] && [ -n "$ROLE" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Production deploy skipped::environment production-$C needs DEPLOY_ENABLED=true and AWS_DEPLOY_ROLE_ARN. Nothing was deployed."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.preflight.outputs.configured == 'true'
+        with:
+          fetch-depth: 2 # the merge commit's dev parent names the images QA ran
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.preflight.outputs.configured == 'true'
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ matrix.region }}
+          role-session-name: gh-deploy-prod-${{ matrix.country }}-${{ github.run_id }}
+      - uses: hashicorp/setup-terraform@v3
+        if: steps.preflight.outputs.configured == 'true'
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: Promote the backend digests that passed QA into this country's registries
+        id: images
+        if: steps.preflight.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          # A dev -> main merge commit: its second parent is the dev commit QA built and ran.
+          DEV_SHA=$(git rev-parse HEAD^2 2>/dev/null || git rev-parse HEAD)
+          infra/scripts/ensure-registry.sh "$AWS_REGION" bhojango
+          infra/scripts/promote-images.sh "$AWS_REGION" "$DEV_SHA" > images.txt
+          {
+            echo "registry=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com"
+            echo "tag=prod-${GITHUB_SHA:0:12}-${GITHUB_RUN_ATTEMPT}" # tags are immutable; a re-run builds anew
+            echo "dev_sha=$DEV_SHA"
+          } >> "$GITHUB_OUTPUT"
+      - uses: aws-actions/amazon-ecr-login@v2
+        if: steps.preflight.outputs.configured == 'true'
+      - uses: docker/setup-qemu-action@v3
+        if: steps.preflight.outputs.configured == 'true'
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+        if: steps.preflight.outputs.configured == 'true'
+      - name: Build web for production (linux/arm64)
+        id: web
+        if: steps.preflight.outputs.configured == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/next-app.Dockerfile
+          platforms: linux/arm64
+          push: true
+          provenance: false
+          tags: ${{ steps.images.outputs.registry }}/bhojango/web:${{ steps.images.outputs.tag }}
+          build-args: |
+            APP=@bhojango/web
+            APP_DIR=apps/web
+            APP_ENV=production
+            NEXT_PUBLIC_CORE_URL=https://api.${{ matrix.domain }}
+            NEXT_PUBLIC_REALTIME_URL=https://rt.${{ matrix.domain }}
+            NEXT_PUBLIC_APP_URL=https://www.${{ matrix.domain }}
+            NEXT_PUBLIC_PAYMENTS_PROVIDER=${{ matrix.payments }}
+            NEXT_PUBLIC_SENTRY_DSN=${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
+          cache-from: type=gha,scope=prod-web
+          cache-to: type=gha,scope=prod-web,mode=max
+      - name: Build admin for production (linux/arm64)
+        id: admin
+        if: steps.preflight.outputs.configured == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/next-app.Dockerfile
+          platforms: linux/arm64
+          push: true
+          provenance: false
+          tags: ${{ steps.images.outputs.registry }}/bhojango/admin:${{ steps.images.outputs.tag }}
+          build-args: |
+            APP=@bhojango/admin
+            APP_DIR=apps/admin
+            APP_ENV=production
+            NEXT_PUBLIC_CORE_URL=https://api.${{ matrix.domain }}
+            NEXT_PUBLIC_REALTIME_URL=https://rt.${{ matrix.domain }}
+            NEXT_PUBLIC_APP_URL=https://admin.${{ matrix.domain }}
+            NEXT_PUBLIC_SENTRY_DSN=${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
+          cache-from: type=gha,scope=prod-admin
+          cache-to: type=gha,scope=prod-admin,mode=max
+      - name: Previous digests, and the first release's
+        if: steps.preflight.outputs.configured == 'true'
+        env:
+          REGISTRY: ${{ steps.images.outputs.registry }}
+          WEB: ${{ steps.web.outputs.digest }}
+          ADMIN: ${{ steps.admin.outputs.digest }}
+          DEV_SHA: ${{ steps.images.outputs.dev_sha }}
+        run: |
+          set -euo pipefail
+          echo "web=$REGISTRY/bhojango/web@$WEB" >> images.txt
+          echo "admin=$REGISTRY/bhojango/admin@$ADMIN" >> images.txt
+          PREVIOUS=$(aws ssm get-parameter --name "$SSM/deploy/core-api" --query Parameter.Value --output text 2>/dev/null || echo "")
+          for image in core-api realtime worker web admin; do
+            OLD=$(aws ssm get-parameter --name "$SSM/deploy/$image" --query Parameter.Value --output text 2>/dev/null || echo "")
+            echo "$image=$OLD" >> previous.txt
+          done
+          # First release: the groups must have images to boot with.
+          if [ -z "$PREVIOUS" ]; then
+            while IFS='=' read -r image ref; do
+              aws ssm put-parameter --name "$SSM/deploy/$image" --type String --value "$ref" --overwrite >/dev/null
+            done < images.txt
+          fi
+          {
+            echo "### production-$C images (dev commit $DEV_SHA)"
+            sed 's/^/- /' images.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Terraform apply (state bhojango-tfstate-production-${{ matrix.country }})
+        if: steps.preflight.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          read -r -a BACKEND < <(infra/scripts/ensure-state.sh "production-$C" "$AWS_REGION")
+          cd infra/production
+          terraform init -input=false "${BACKEND[@]}"
+          terraform apply -input=false -auto-approve -lock-timeout=5m "-var-file=regions/$C.tfvars" -var images_ready=true
+          {
+            echo "### DNS records for ${{ matrix.domain }}"
+            terraform output -json dns_records | jq -r '.[] | "- \(.type) \(.name) -> \(.value) (\(.why))"'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Snapshot before migrating (last 7 kept)
+        if: steps.preflight.outputs.configured == 'true'
+        run: infra/scripts/pre-migration-snapshot.sh "$C" "$GITHUB_SHA"
+      - name: Migrate (one-shot on the worker instance, with the new core-api image)
+        if: steps.preflight.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          IMAGE=$(sed -n 's/^core-api=//p' images.txt)
+          ID=None
+          for _ in $(seq 1 40); do
+            # shellcheck disable=SC2016 # a JMESPath literal, not a shell expansion
+            ID=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$NAME-worker" \
+              --query 'AutoScalingGroups[0].Instances[?LifecycleState==`InService`].InstanceId | [0]' --output text)
+            [ "$ID" != "None" ] && [ -n "$ID" ] && break
+            sleep 15
+          done
+          [ "$ID" != "None" ] || { echo "::error::no worker instance in service"; exit 1; }
+          # The database password (RDS-managed, rotated) is read fresh here, not from the file written at boot.
+          read -r SECRET HOST < <(aws rds describe-db-instances --db-instance-identifier "$NAME-db" \
+            --query 'DBInstances[0].[MasterUserSecret.SecretArn, Endpoint.Address]' --output text)
+          cat > migrate.sh <<EOF
+          set -e
+          umask 077
+          M=/etc/bhojango/migrate.env
+          trap 'rm -f \$M' EXIT
+          grep -v '^DATABASE_URL=' /etc/bhojango/backend.env > \$M
+          PW=\$(aws secretsmanager get-secret-value --region $AWS_REGION --secret-id "$SECRET" --query SecretString --output text | jq -r '.password | @uri')
+          echo "DATABASE_URL=postgresql+asyncpg://bhojango:\$PW@$HOST:5432/bhojango_$C?ssl=require" >> \$M
+          aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin ${IMAGE%%/*}
+          docker run --rm --env-file \$M $IMAGE alembic upgrade head
+          EOF
+          jq -R -s '{commands: (split("\n") | map(sub("^ +"; "")) | map(select(length > 0)))}' migrate.sh > migrate.json
+          CMD=$(aws ssm send-command --instance-ids "$ID" --document-name AWS-RunShellScript --timeout-seconds 1800 \
+            --comment "bhojango production-$C migrate $GITHUB_SHA" --parameters file://migrate.json \
+            --query Command.CommandId --output text)
+          STATUS=Pending
+          for _ in $(seq 1 180); do
+            sleep 10
+            STATUS=$(aws ssm get-command-invocation --command-id "$CMD" --instance-id "$ID" --query Status --output text 2>/dev/null || echo Pending)
+            case "$STATUS" in Pending | InProgress | Delayed) ;; *) break ;; esac
+          done
+          aws ssm get-command-invocation --command-id "$CMD" --instance-id "$ID" \
+            --query '[StandardOutputContent, StandardErrorContent]' --output text | tail -40 || true
+          [ "$STATUS" = "Success" ] || { echo "::error::migration $STATUS; nothing was rolled out (snapshot kept)"; exit 1; }
+      - name: Roll out by digest, smoke test, roll back on failure
+        if: steps.preflight.outputs.configured == 'true'
+        env:
+          SMOKE: ${{ vars.CERT_VALIDATED == 'true' }}
+          API: https://api.${{ matrix.domain }}/health/ready
+        run: |
+          set -uo pipefail
+          record() { while IFS='=' read -r image ref; do
+            [ -n "$ref" ] && aws ssm put-parameter --name "$SSM/deploy/$image" --type String --value "$ref" --overwrite >/dev/null
+          done < "$1"; }
+          rollout() {
+            record "$1" &&
+            infra/scripts/roll-group.sh "$AWS_REGION" "$NAME-worker" 0 &&
+            infra/scripts/roll-group.sh "$AWS_REGION" "$NAME-app" 50
+          }
+          smoke() {
+            [ "$SMOKE" != "true" ] && return 0
+            for _ in 1 2 3 4 5; do curl -fsS --max-time 10 "$API" && return 0; sleep 15; done
+            return 1
+          }
+          if rollout images.txt && smoke; then
+            echo "production-$C is on the digests above" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::error::rollout or smoke test failed; rolling back to the previous digests"
+          if grep -q '=.' previous.txt; then
+            rollout previous.txt && echo "rolled back to the previous digests" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit 1
 
   terraform-plan:
     name: terraform plan ${{ inputs.target }}

@@ -20,11 +20,6 @@ variable "vpc_cidr" {
   type = string
 }
 
-variable "manage_ecr" {
-  description = "Whether this state owns the image repositories of its region. us-west-2's are QA's (infra/qa/ecr.tf): CI pushes there and production-us promotes the same digests. ap-south-1's belong to production-in."
-  type        = bool
-}
-
 variable "images_ready" {
   description = "True once the release images are recorded in <ssm_prefix>/deploy/. Until then both groups stay at 0 instances."
   type        = bool
