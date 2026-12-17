@@ -1,0 +1,436 @@
+// The design system for the Expo apps (P16): the same components as
+// @bhojango/ui on the web, in React Native, from the same tokens.
+import { billTotal, payeeOf, shownLines, type BillLine } from "@bhojango/ui/bill";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  ActivityIndicator, Animated, Image, Modal, Pressable, StyleSheet, Text, TextInput, View,
+  type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
+} from "react-native";
+import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";
+
+import { billLineLabel } from "@bhojango/i18n";
+
+import { useI18n, useLocaleStore } from "../i18n";
+import { TAB_BAR_HEIGHT } from "../tabbar";
+import { color, dark, elevation, radius, space, textFont, touch } from "./theme";
+import { DENSE_FONT_SCALE, field, num, textStyles, type, type TypeRole } from "./type";
+
+// ── text ──────────────────────────────────────────────────────────────────────
+
+/**
+ * Text in a role of the type scale (./type.ts), in Kohl unless `style` says otherwise.
+ *   <T variant="h2" accessibilityRole="header">…</T>   <T variant="label" style={num}>{money(x)}</T>
+ * Never give it a fontSize: pick the role.
+ */
+export function T({ variant = "body", style, children, ...rest }: {
+  variant?: TypeRole;
+  style?: StyleProp<TextStyle>;
+  children: ReactNode;
+  numberOfLines?: number;
+  accessibilityRole?: "header" | "text" | "link";
+  testID?: string;
+}) {
+  useLocaleStore((s) => s.script); // re-render when the language's faces arrive
+  return (
+    <Text style={[{ color: color.kohl }, type[variant], style]} {...rest}>
+      {children}
+    </Text>
+  );
+}
+
+/** The same as T (its older name). */
+export const Txt = T;
+
+// ── buttons ──────────────────────────────────────────────────────────────────
+
+type ButtonVariant = "primary" | "secondary" | "ghost" | "rider" | "danger";
+
+export function Button({ title, variant = "primary", size = "md", loading, disabled, block, style, ...rest }: PressableProps & {
+  title: string;
+  variant?: ButtonVariant;
+  /** md 48, lg 56 (main action), rider 64 */
+  size?: "md" | "lg";
+  loading?: boolean;
+  block?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const v = BUTTON[variant];
+  const height = variant === "rider" ? touch.rider : size === "lg" ? touch.primary : touch.min;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      // The title is the label unless the caller gives one: without a label Android kept a
+      // stale "busy" description after a loading press (R11). {...rest} below can override it.
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
+      disabled={disabled || loading}
+      style={({ pressed }) => [
+        styles.button,
+        { height, backgroundColor: v.bg, borderColor: v.border ?? v.bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
+        block ? { alignSelf: "stretch" } : { alignSelf: "flex-start" },
+        style,
+      ]}
+      {...rest}
+    >
+      {loading ? <ActivityIndicator color={v.fg} /> : null}
+      <Text numberOfLines={1} style={[variant === "rider" ? type.h3 : type.label, { color: v.fg, flexShrink: 1 }]}>{title}</Text>
+    </Pressable>
+  );
+}
+
+const BUTTON: Record<ButtonVariant, { bg: string; fg: string; border?: string }> = {
+  primary: { bg: color.peacock, fg: color.white },
+  secondary: { bg: color.white, fg: color.kohl, border: color.lineStrong },
+  ghost: { bg: "transparent", fg: color.peacock },
+  rider: { bg: color.kesarBright, fg: color.kohl },
+  danger: { bg: color.chili, fg: color.white },
+};
+
+export function Chip({ label, selected, count, onPress }: { label: string; selected?: boolean; count?: number; onPress?: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      hitSlop={4}
+      style={[styles.chip, selected ? { backgroundColor: color.peacockTint, borderColor: color.peacock } : null]}
+    >
+      <Text style={[type.label, { color: selected ? color.peacockDeep : color.kohl }]}>{label}</Text>
+      {count != null ? (
+        <View style={styles.count}>
+          <Text style={[type.caption, num, { color: color.kohl }]}>{count}</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+export function Segmented<T extends string>({ options, value, onChange, label, disabled = [] }: {
+  options: { value: T; label: string; testID?: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  label: string;
+  /** R36: options that can't be chosen right now (e.g. Delivery when the address is too far) */
+  disabled?: T[];
+}) {
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.segmented}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on, disabled: disabled.includes(o.value) }}
+            disabled={disabled.includes(o.value)}
+            testID={o.testID}
+            onPress={() => onChange(o.value)}
+            style={[styles.segment, on && { backgroundColor: color.white, ...elevation.float }, disabled.includes(o.value) && { opacity: 0.45 }]}
+          >
+            <Text numberOfLines={1} style={[type.label, { color: on ? color.kohl : color.muted }]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+// ── surfaces ─────────────────────────────────────────────────────────────────
+
+export function Card({ tone = "flat", padded = true, style, children }: {
+  tone?: "flat" | "outline" | "floating" | "dark";
+  padded?: boolean;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  return (
+    <View
+      style={[
+        styles.card,
+        padded && { padding: space[4] },
+        tone === "outline" && { borderWidth: 1, borderColor: color.line },
+        tone === "floating" && elevation.float,
+        tone === "dark" && { backgroundColor: dark.surface },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+// Who gets it, in the website's words (bill.*): the kitchen, BhojanGo, tax, the delivery partner.
+// R38: who gets a line, said under its label: "Restaurant", "BhojanGo", "Government", "100% to your delivery partner".
+const PAYEE_KEY: Record<string, string> = { KITCHEN: "bill.kitchen", BHOJANGO: "bill.bhojango", TAX: "bill.government", "DELIVERY PARTNER": "bill.to_rider_full" };
+
+interface FairRow { label: string; payee: string; amount: string; accent?: boolean; struck?: string }
+
+/**
+ * The fair bill: every line with who gets the money, then the total. Amounts are
+ * formatted by the country (useI18n().money), payees and headings translated.
+ * - discounts show who funded them (BHOJANGO or KITCHEN) in Peacock
+ * - free delivery (a delivery fee plus an offer of minus that fee) is one row:
+ *   the usual fee struck through, then 0, paid by the kitchen or by us
+ */
+export function FairBill({ lines, currency, totalLabel }: { lines: BillLine[]; currency: string; totalLabel?: string }) {
+  const { t, bill: money } = useI18n();  // R37: the bill to the cent: its lines add up to the total
+  const payee = (code: string) => t(PAYEE_KEY[code] ?? code);
+  const delivery = lines.find((ln) => ln.code === "delivery_fee");
+  const free = delivery && lines.find((ln) => ln.code === "promotion" && Number(delivery.amount) > 0 &&
+    Math.abs(Number(ln.amount) + Number(delivery.amount)) < 0.005);
+  const rows: FairRow[] = [];
+  for (const raw of shownLines(lines)) { // a line of 0 (a tax of 0.00) is not shown (R12)
+    if (raw === free) continue;
+    // R27: every line named in the person's language (Telugu showed "Food", "GST on food").
+    const ln = { ...raw, label: billLineLabel(t, raw) };
+    const amount = Number(ln.amount);
+    if (raw === delivery && free) {
+      rows.push({ label: ln.label, payee: t(free.funded_by === "restaurant" ? "app.bill.kitchens_treat" : "app.bill.on_us"),
+                  amount: money(0, currency), struck: money(amount, currency) });
+    } else if (ln.code === "promotion") {
+      rows.push({ label: ln.label, payee: t(ln.funded_by === "restaurant" ? "common.kitchen_pays_caps" : "common.bhojango_pays"),
+                  amount: money(amount, currency), accent: true });
+    } else {
+      const to = payeeOf(ln, lines);
+      rows.push({ label: ln.label, payee: payee(to), amount: money(amount, currency) });
+    }
+  }
+  return (
+    <View accessibilityLabel={t("checkout.fair_bill")} style={[styles.card, { padding: space[4] }]}>
+      <View style={styles.billHead}>
+        <T variant="h3">{t("checkout.fair_bill")}</T>
+        <Text style={[type.caption, { color: color.peacock }]}>{t("bill.who_gets")}</Text>
+      </View>
+      {rows.map((r, i) => (
+        // R38: two columns: the label (it may wrap) with who gets it under it, then the amount (never wraps)
+        <View key={i} style={styles.billRow} testID="bill-line">
+          <View style={{ flex: 1 }}>
+            <Text style={[text.billLabel, r.accent && { color: color.peacock }]}>{r.label}</Text>
+            <Text style={text.payee} testID="bill-payee">{r.payee}</Text>
+          </View>
+          <Text numberOfLines={1} style={[text.billAmount, { flexShrink: 0 }, r.accent && { color: color.peacock }]} testID="bill-amount">
+            {r.struck ? <Text style={{ color: color.faint, textDecorationLine: "line-through" }}>{r.struck} </Text> : null}
+            {r.struck ? <Text style={textFont("700")}>{r.amount}</Text> : r.amount}
+          </Text>
+        </View>
+      ))}
+      <View style={styles.billTotal}>
+        <Text style={[type.h3, { color: color.kohl }]}>{totalLabel ?? t("checkout.you_pay")}</Text>
+        <Text style={[type.h3, num, { color: color.kohl }]}>{money(billTotal(lines), currency)}</Text>
+      </View>
+    </View>
+  );
+}
+
+export function PlateArt({ size = 96, label }: { size?: number; label?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 120 120" accessibilityLabel={label} accessible={!!label}>
+      <Circle cx="60" cy="60" r="56" fill="#FFFFFF" stroke="#D5DEDF" strokeWidth="2" />
+      <Circle cx="60" cy="60" r="44" fill="#FBFAF7" />
+      <Ellipse cx="64" cy="66" rx="27" ry="21" fill="#E2B866" />
+      <Circle cx="56" cy="60" r="3" fill="#8A4B2A" />
+      <Circle cx="70" cy="70" r="3" fill="#8A4B2A" />
+      <Circle cx="66" cy="58" r="2.5" fill="#4F7F52" />
+      <Circle cx="35" cy="38" r="13" fill="#FFFFFF" stroke="#D5DEDF" strokeWidth="2" />
+      <Circle cx="35" cy="38" r="9" fill="#F1EFE8" />
+    </Svg>
+  );
+}
+
+/** The plate frame: a dish on a round plate on a soft tinted ground. */
+export function PlateImage({ uri, label, height = 118, ground = color.plate, size = 96 }: {
+  uri?: string | null;
+  label: string;
+  height?: number;
+  ground?: string;
+  size?: number;
+}) {
+  return (
+    <View style={{ height, backgroundColor: ground, alignItems: "center", justifyContent: "center" }}>
+      {uri ? (
+        <Image source={{ uri }} accessibilityLabel={label} style={{ width: size, height: size, borderRadius: size / 2 }} />
+      ) : (
+        <PlateArt size={size} label={label} />
+      )}
+    </View>
+  );
+}
+
+const STATUS: Record<string, { label: string; bg: string; fg: string; border?: string }> = {
+  pending_payment: { label: "Waiting for payment", bg: color.porcelain, fg: color.kohl, border: color.line },
+  placed: { label: "Placed", bg: color.porcelain, fg: color.kohl, border: color.line },
+  accepted: { label: "Accepted", bg: color.peacockTint, fg: color.peacockDeep },
+  preparing: { label: "Cooking", bg: color.peacockTint, fg: color.peacockDeep },
+  almost_ready: { label: "Almost ready", bg: color.peacockTint, fg: color.peacockDeep },
+  ready: { label: "Ready for pickup", bg: color.peacockTint, fg: color.peacockDeep },
+  picked_up: { label: "On the way", bg: color.peacockTint, fg: color.peacockDeep },
+  delivered: { label: "Delivered", bg: color.kohl, fg: color.white },
+  cancelled: { label: "Cancelled", bg: color.white, fg: color.chili, border: color.chili },
+};
+
+export function StatusPill({ status, label }: { status: string; label?: string }) {
+  const s = STATUS[status] ?? { label: status, bg: color.porcelain, fg: color.kohl };
+  return (
+    <View style={[styles.pill, { backgroundColor: s.bg, borderColor: s.border ?? s.bg }]}>
+      <Text style={[type.caption, { color: s.fg }]}>{label ?? s.label}</Text>
+    </View>
+  );
+}
+
+// ── input ────────────────────────────────────────────────────────────────────
+
+export function Input({ label, hint, error, shape = "field", dark: onDark, ...rest }: TextInputProps & {
+  label?: string;
+  hint?: string;
+  error?: string;
+  shape?: "field" | "pill";
+  dark?: boolean;
+}) {
+  return (
+    <View style={{ gap: space[2] }}>
+      {label ? <Text style={[type.label, { color: onDark ? dark.text : color.kohl }]}>{label}</Text> : null}
+      <TextInput disableFullscreenUI
+        accessibilityLabel={label ?? rest.placeholder}
+        placeholderTextColor={onDark ? dark.muted : color.muted}
+        style={[
+          field.body,
+          styles.input,
+          shape === "pill" ? { borderRadius: radius.pill, height: 54, borderWidth: 0, ...elevation.float } : null,
+          error ? { borderColor: color.chili } : null,
+          onDark ? { backgroundColor: dark.raised, borderColor: dark.lineStrong, color: dark.text } : null,
+        ]}
+        {...rest}
+      />
+      {error || hint ? (
+        <Text style={[type.small, { color: error ? color.chili : onDark ? dark.muted : color.muted }]}>
+          {error ?? hint}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+// ── sheet ────────────────────────────────────────────────────────────────────
+
+/** Bottom sheet (24 px top radius) over a dimmed screen. */
+export function Sheet({ visible, onClose, title, children, footer }: {
+  visible: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  const [slide] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    Animated.timing(slide, { toValue: visible ? 1 : 0, duration: 220, useNativeDriver: true }).start();
+  }, [visible, slide]);
+  return (
+    <Modal transparent visible={visible} onRequestClose={onClose} animationType="fade">
+      <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Close" />
+      <Animated.View
+        accessibilityViewIsModal
+        style={[styles.sheet, { transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [400, 0] }) }] }]}
+      >
+        <View style={styles.grabber} />
+        <Txt variant="h2" accessibilityRole="header">{title}</Txt>
+        {children}
+        {footer}
+      </Animated.View>
+    </Modal>
+  );
+}
+
+// ── tab bar ──────────────────────────────────────────────────────────────────
+
+export interface TabItem {
+  key: string;
+  label: string;
+  icon: (color: string) => ReactNode;
+}
+
+/** The floating dark pill: the current tab shows its label on Peacock. */
+export function TabBar({ items, current, onSelect, testID = "tab-bar" }: {
+  items: TabItem[]; current: string; onSelect: (key: string) => void; testID?: string;
+}) {
+  return (
+    <View testID={testID} collapsable={false} accessibilityRole="tablist" style={styles.tabBar}>
+      {items.map((t) => {
+        const on = t.key === current;
+        return (
+          <Pressable
+            key={t.key}
+            testID={`tab-${t.key}`}
+            accessibilityRole="tab"
+            accessibilityLabel={t.label}
+            accessibilityState={{ selected: on }}
+            onPress={() => onSelect(t.key)}
+            style={[styles.tab, on && styles.tabOn]}
+          >
+            {t.icon(on ? color.white : color.lineStrong)}
+            {on ? <Text numberOfLines={1} maxFontSizeMultiplier={DENSE_FONT_SCALE} style={[type.label, { color: color.white }]}>{t.label}</Text> : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+// ── logo ─────────────────────────────────────────────────────────────────────
+
+export function LogoMark({ size = 40, tone = "teal" }: { size?: number; tone?: "teal" | "white" }) {
+  const stroke = tone === "white" ? "#FFFFFF" : color.peacock;
+  const steam = tone === "white" ? color.kesarBright : color.kesar;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 40 40" accessibilityLabel="BhojanGo" accessible>
+      <Rect width="40" height="40" fill="transparent" />
+      <Path d="M11 5.5v24" stroke={stroke} strokeWidth={5} strokeLinecap="round" fill="none" />
+      <Circle cx="20.5" cy="25" r="8.5" fill="none" stroke={stroke} strokeWidth={5} />
+      <Path d="M18.5 13.5c-1.6-1.8 1.6-3.4 0-5.6M24.5 13.5c-1.6-1.8 1.6-3.4 0-5.6" stroke={steam} strokeWidth={2.2} strokeLinecap="round" fill="none" />
+    </Svg>
+  );
+}
+
+// The fair bill's rows: label, who gets it (a caption), amount (tabular figures).
+const text = textStyles({
+  billLabel: ["small", { flex: 1, color: color.kohl }],
+  payee: ["small", { color: color.muted }], // R38: under the label; not the uppercase caption: the wordmark reads "BhojanGo" (R12)
+  billAmount: ["small", { color: color.kohl, textAlign: "right", fontVariant: ["tabular-nums"] }],
+});
+
+const styles = StyleSheet.create({
+  button: {
+    minHeight: touch.min, borderRadius: radius.pill, borderWidth: 1.5, paddingHorizontal: space[6],
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[2],
+  },
+  chip: {
+    height: 40, borderRadius: radius.chip, borderWidth: 1, borderColor: color.line, backgroundColor: color.white,
+    paddingHorizontal: space[3], flexDirection: "row", alignItems: "center", gap: space[2],
+  },
+  count: { minWidth: 20, height: 20, borderRadius: radius.pill, backgroundColor: color.kesar, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+  segmented: { flexDirection: "row", padding: 4, borderRadius: radius.pill, backgroundColor: color.porcelain },
+  segment: { flex: 1, height: 42, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  card: { backgroundColor: color.white, borderRadius: radius.card, overflow: "hidden" },
+  billHead: { flexDirection: "row", flexWrap: "wrap", columnGap: 12, justifyContent: "space-between", alignItems: "baseline", marginBottom: 10 }, // wraps at the largest font (R9)
+  billRow: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 4 },
+  billTotal: {
+    marginTop: space[3], paddingTop: space[3], borderTopWidth: 1.5, borderStyle: "dashed", borderTopColor: color.lineStrong,
+    flexDirection: "row", justifyContent: "space-between",
+  },
+  pill: { height: 28, borderRadius: radius.pill, paddingHorizontal: space[3], borderWidth: 1, alignSelf: "flex-start", justifyContent: "center" },
+  input: {
+    height: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong,
+    backgroundColor: color.white, paddingHorizontal: space[4], color: color.kohl,
+  },
+  scrim: { flex: 1, backgroundColor: "rgba(17, 20, 24, 0.4)" },
+  sheet: {
+    position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: color.white,
+    borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, padding: space[6], gap: space[4], ...elevation.sheet,
+  },
+  grabber: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: color.lineStrong },
+  tabBar: {
+    flexDirection: "row", alignItems: "center", gap: 4, height: TAB_BAR_HEIGHT, paddingHorizontal: 8,
+    borderRadius: radius.pill, backgroundColor: color.kohl, alignSelf: "center", ...elevation.bar,
+  },
+  tab: { height: 48, minWidth: 52, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 },
+  tabOn: { backgroundColor: color.peacock, paddingHorizontal: 18 },
+});

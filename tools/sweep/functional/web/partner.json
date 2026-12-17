@@ -1,0 +1,80 @@
+{
+ "app": "web",
+ "route": "/partner",
+ "functions": [
+  {
+   "id": "apply-form",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Fill the restaurant sign-up: name, your name, city, phone, email, password, terms; Create account",
+   "expected": "A short password and an unticked terms box are refused; a full form creates the account and goes to step 2",
+   "verify": "UI: messages, partner-next; API: the new partner signs in",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/partner#apply-form"
+  },
+  {
+   "id": "bill-example",
+   "kind": "number",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Read the example bill",
+   "expected": "The amounts are the pricing example's",
+   "verify": "UI: partner-bill; API: GET /pricing/example?city=",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/partner#bill-example"
+  },
+  {
+   "id": "api-down",
+   "kind": "error",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open the page with core-api stopped",
+   "expected": "It still renders: its last good copy (the server's page cache) or a message that it couldn't load; in under 4 s (R43)",
+   "verify": "UI: body text, no Next.js error page; the page's navigation timing (DOMContentLoaded < 4 s)",
+   "run": "playwright: tools/sweep/functional/run_web.py, phase down (core-api stopped)",
+   "test": "web/partner#api-down"
+  },
+  {
+   "id": "code-after-reload",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Fill the restaurant sign-up and Create account; reload the page at 'Check your email' (as when leaving to read it)",
+   "expected": "After the reload the code screen is still there for that email; the code creates the account and opens the application",
+   "verify": "UI: partner-code after reload, partner-application; API: the new partner signs in (deleted afterwards)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/partner#code-after-reload"
+  },
+  {
+   "id": "gstin-hint-and-pan",
+   "kind": "form",
+   "users": [
+    "in"
+   ],
+   "action": "A new restaurant signs up (Hyderabad); GST and bank: look at the GSTIN field, type a short GSTIN and leave the field; then a PAN, Save PAN",
+   "expected": "Before typing: a grey hint ('15 characters, e.g. …'), no error; after leaving with a wrong one: the error; the PAN is saved",
+   "verify": "UI: gstin-hint, gstin-error; API: GET /restaurants/{id}/application pan (account deleted afterwards)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/partner#gstin-hint-and-pan"
+  },
+  {
+   "id": "na-permission",
+   "kind": "permission",
+   "na": "public page"
+  },
+  {
+   "id": "na-empty",
+   "kind": "empty",
+   "na": "a form; nothing to list"
+  }
+ ]
+}

@@ -1,0 +1,50 @@
+# R54 (the r53 review: a phone sign-up was "BhojanGo customer" and greeted as "Good afternoon, BhojanGo."): a brand-new
+# customer (MARKET) is asked "What should we call you?" after the code. NAME given: Home greets them by it and the API
+# has it. NAME empty: Skip; Home greets them without a name and the question isn't asked again (needs_name false).
+appId: com.bhojango.app
+---
+- runScript:
+    file: ../scripts/r54_name.js
+    env: { STEP: phone, MARKET: "${MARKET}" }
+- runFlow:
+    file: ../sign-in.yaml
+    env:
+      PHONE: ${output.phone}
+      COUNTRY: "${MARKET == 'us' ? 'US' : 'IN'}"
+      ASK_NAME: "yes"
+- extendedWaitUntil:
+    visible:
+      id: "name-screen"
+    timeout: 30000
+- assertVisible: 'What should we call you\?'
+- takeScreenshot: docs/screenshots/customer/r54-name-${MARKET}-ask
+- runFlow:
+    when:
+      true: ${NAME != ''}
+    commands:
+      - tapOn:
+          id: "first-name"
+      - inputText: "${NAME}"
+      - pressKey: Enter
+      - extendedWaitUntil:
+          visible: '.*, ${NAME}\..*'
+          timeout: 30000
+      - takeScreenshot: docs/screenshots/customer/r54-name-${MARKET}-greeted
+      - runScript:
+          file: ../scripts/r54_name.js
+          env: { STEP: named, MARKET: "${MARKET}", PHONE: "${output.phone}", NAME: "${NAME}" }
+- runFlow:
+    when:
+      true: ${NAME == ''}
+    commands:
+      - tapOn:
+          id: "name-skip"
+      - extendedWaitUntil:
+          visible:
+            id: "home"
+          timeout: 30000
+      - assertNotVisible: '.*BhojanGo customer.*'
+      - takeScreenshot: docs/screenshots/customer/r54-name-${MARKET}-skipped
+      - runScript:
+          file: ../scripts/r54_name.js
+          env: { STEP: skipped, MARKET: "${MARKET}", PHONE: "${output.phone}" }

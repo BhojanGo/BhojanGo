@@ -1,0 +1,21 @@
+# P16: the design-system gallery renders on a phone with the brand components.
+appId: com.bhojango.app
+---
+- stopApp
+- openLink: bhojango://gallery
+- extendedWaitUntil:
+    visible: "Design system"
+    timeout: 30000
+# Amounts are in the current country's currency (Markets), so match the number only.
+- assertVisible: 'Pay .*(596\.92|597)'  # R36: rupees are whole (597), other currencies keep cents
+- tapOn: "Dosa"
+- assertVisible: "Dosa"
+- scrollUntilVisible:
+    element: "(?i)restaurant's treat"
+- assertVisible: "(?i)restaurant's treat"
+- scrollUntilVisible:
+    element: "Open the customise sheet"
+- tapOn: "Open the customise sheet"
+- assertVisible: "Add to cart · .*340.*"
+- tapOn: "Add to cart · .*340.*"
+- assertNotVisible: "Add to cart · .*340.*"

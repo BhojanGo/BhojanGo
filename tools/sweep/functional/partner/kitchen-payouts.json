@@ -1,0 +1,100 @@
+{
+ "app": "partner",
+ "route": "(kitchen)/payouts",
+ "functions": [
+  {
+   "id": "statements",
+   "kind": "number",
+   "users": [
+    "in"
+   ],
+   "action": "Open Payouts",
+   "expected": "Each weekly statement's amount = the restaurant's statement in the API",
+   "verify": "UI vs GET /finance/statements/me (scripts/r42_partner.js)",
+   "run": "maestro: apps/partner/.maestro/r42-payouts.yaml",
+   "maestro": "r42-payouts"
+  },
+  {
+   "id": "none-yet",
+   "kind": "empty",
+   "users": [
+    "in"
+   ],
+   "action": "Before the first payout",
+   "expected": "'Your first statement shows here…'",
+   "verify": "UI",
+   "run": "maestro: apps/partner/.maestro/r42-payouts.yaml",
+   "maestro": "r42-payouts"
+  },
+  {
+   "id": "week-so-far",
+   "kind": "number",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open Payouts",
+   "expected": "'Week so far' marked 'Not final', the amount GET /restaurants/{id}/week-so-far gives",
+   "verify": "UI vs GET /restaurants/{id}/week-so-far (scripts/r49_tablet.js)",
+   "run": "maestro: apps/partner/.maestro/r49-tablet-{user}.yaml",
+   "maestro": "r49-tablet-{user}"
+  },
+  {
+   "id": "week-breakdown",
+   "kind": "number",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open Payouts",
+   "expected": "Week so far: Food sales, − Card fees, − Refunds, − Held for disputes, ± Carried from last week, = Week so far; each line the API's, adding up to the amount shown",
+   "verify": "UI vs GET /restaurants/{id}/week-so-far breakdown (scripts/r50_tablet.js)",
+   "run": "maestro: apps/partner/.maestro/r50-tablet-{user}.yaml",
+   "maestro": "r50-tablet-{user}"
+  },
+  {
+   "id": "set-up",
+   "kind": "button",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "A restaurant without a payout account: Set up payouts",
+   "expected": "A payout account with the market's provider (a real one opens its set-up page; the local test provider is ready at once)",
+   "verify": "UI; API: GET /finance/payout-accounts/me/setup",
+   "run": "maestro: apps/partner/.maestro/r43-payouts-setup-{user}.yaml",
+   "maestro": "r43-payouts-setup-{user}"
+  },
+  {
+   "id": "api-down",
+   "kind": "error",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open it with core-api stopped",
+   "expected": "Still renders and says it can't reach BhojanGo; no crash",
+   "verify": "UI text",
+   "run": "maestro: apps/partner/.maestro/r42-api-down.yaml",
+   "maestro": "r42-api-down"
+  },
+  {
+   "id": "statements-equal-admin",
+   "kind": "number",
+   "users": [
+    "in",
+    "us"
+   ],
+   "action": "Read the restaurant's statements (as the app does) and admin Finance's for the same ids",
+   "expected": "Each amount, its week and its orders are the same in both",
+   "verify": "API: GET /finance/statements/me (owner) vs GET /finance/statements/{id} (finance admin)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "partner(kitchen)/payouts#statements-equal-admin"
+  },
+  {
+   "id": "na-permission",
+   "kind": "permission",
+   "na": "own statements only (API refuses others)"
+  }
+ ]
+}

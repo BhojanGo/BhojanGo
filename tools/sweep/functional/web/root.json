@@ -1,0 +1,102 @@
+{
+ "app": "web",
+ "route": "/",
+ "functions": [
+  {
+   "id": "find-food",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Type the city's address and Find food",
+   "expected": "Lands on the city's restaurants",
+   "verify": "UI: URL is the city page and lists its restaurants; API: /discover has them",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/#find-food"
+  },
+  {
+   "id": "who-gets-amounts",
+   "kind": "number",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Read the example bill (who gets your money)",
+   "expected": "Each amount is the pricing example's",
+   "verify": "UI: the money split; API: GET /pricing/example?city=",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/#who-gets-amounts"
+  },
+  {
+   "id": "notify-me",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Type a city we're not in and an email, tick Email me, and Notify me",
+   "expected": "Thanks; a sign-up is stored once",
+   "verify": "UI: confirmation; API: 2xx from the notify endpoint",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/#notify-me"
+  },
+  {
+   "id": "city-search-empty",
+   "kind": "empty",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Search the city list for a place we don't serve",
+   "expected": "No cities and a 'not there yet' line",
+   "verify": "UI: city list",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/#city-search-empty"
+  },
+  {
+   "id": "api-down",
+   "kind": "error",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open the page with core-api stopped",
+   "expected": "It still renders: its last good copy (the server's page cache) or a message that it couldn't load; in under 4 s (R43)",
+   "verify": "UI: body text, no Next.js error page; the page's navigation timing (DOMContentLoaded < 4 s)",
+   "run": "playwright: tools/sweep/functional/run_web.py, phase down (core-api stopped)",
+   "test": "web/#api-down"
+  },
+  {
+   "id": "street-search",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Type a street with its number in the address box (US '800 W Main St', India 'Road No 36'); pick the street",
+   "expected": "The street is offered in its delivery area ('800 West Main Street, Boise'), with '© OpenStreetMap contributors'; the address cookie keeps the street and postcode",
+   "verify": "UI: the option, address-osm; API: GET /markets/areas?q= (kind street, postal_code); the bg_addr cookie",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/#street-search"
+  },
+  {
+   "id": "r55-text-size",
+   "kind": "display",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Measure every visible text on the home, city, restaurant, checkout, tracking, orders and help pages at 1280 and 1440 px",
+   "expected": "Body text at least 15 px; every other text (prices, bill lines, descriptions) at least 14 px; only uppercase tags may be 12 px",
+   "verify": "UI: computed font sizes of every visible text node",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web*#r55-text-size"
+  },
+  {
+   "id": "na-permission",
+   "kind": "permission",
+   "na": "the public home page: anyone may open it"
+  }
+ ]
+}

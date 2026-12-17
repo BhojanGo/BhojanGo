@@ -1,44 +1,77 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
-import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getMessages } from "next-intl/server";
+import type { Metadata, Viewport } from "next";
 
-import { Providers } from "@/components/providers";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { TabBar } from "@/components/TabBar";
+import { OtherSiteBanner } from "@/components/OtherSiteBanner";
+import { OrderingPauseBanner } from "@/components/OrderingPauseBanner";
+import { TestSiteBanner } from "@/components/TestSiteBanner";
+import { UpdatedTermsNotice } from "@/components/legal/UpdatedTermsNotice";
+import { I18nProvider } from "@/lib/i18n";
+import { getContext } from "@/lib/prefs";
+import { currentSite } from "@/lib/site";
+import { INDEXABLE, orderingPauses, siteUrl } from "@/lib/server";
+import { fontVariables } from "./fonts";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
-export const metadata: Metadata = {
-  title: { default: "BhojanGo — Order Food Online", template: "%s | BhojanGo" },
-  description: "Order from the best restaurants near you. Fast delivery, great food.",
-  keywords: ["food delivery", "order food online", "restaurants", "BhojanGo"],
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: process.env.NEXT_PUBLIC_APP_URL,
-    siteName: "BhojanGo",
-    title: "BhojanGo — Order Food Online",
-    description: "Order from the best restaurants near you.",
-  },
-  robots: { index: true, follow: true },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getContext();
+  return {
+    metadataBase: new URL(await siteUrl()),
+    title: { default: `${t("common.brand")} — ${t("common.tagline")}`, template: `%s · ${t("common.brand")}` },
+    description: t("meta.description"),
+    openGraph: { type: "website", siteName: t("common.brand") },
+    // Only production is for search engines (QA and staging: noindex, also in robots.txt and a header).
+    robots: INDEXABLE ? { index: true, follow: true } : { index: false, follow: false },
+  };
+}
+
+// viewport-fit=cover: the phone tab bar pads itself for the home indicator (safe area).
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0B5D66", viewportFit: "cover" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const locale = await getLocale();
-  const messages = await getMessages();
-
+  const ctx = await getContext();
+  const site = await currentSite();
+  const country = ctx.country
+    ? {
+        code: ctx.country.code,
+        name: ctx.country.name,
+        currency: ctx.country.currency,
+        timezone: ctx.country.timezone,
+        distance_unit: ctx.country.distance_unit,
+        phone_code: ctx.country.phone_code,
+        legal: ctx.country.legal ?? {},  // R15: who operates BhojanGo here (Markets)
+      }
+    : null;
   return (
-    <html lang={locale} suppressHydrationWarning>
-      <body className={`${inter.variable} font-sans antialiased bg-gray-50 dark:bg-gray-950`}>
-        <NextIntlClientProvider messages={messages}>
-          <Providers>
-            <Navbar />
-            <div className="min-h-screen">{children}</div>
-            <Footer />
-          </Providers>
-        </NextIntlClientProvider>
+    <html lang={ctx.language}>
+      <body className={`${fontVariables} bg-white font-sans text-[#111418] antialiased`}>
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-white focus:px-4 focus:py-2">
+          {ctx.t("common.skip_to_content")}
+        </a>
+        <I18nProvider
+          value={{
+            language: ctx.language,
+            languages: ctx.languages,
+            formatLocale: ctx.formatLocale,
+            dateLocale: ctx.dateLocale,
+            country,
+            messages: ctx.messages,
+            fallback: ctx.fallback,
+          }}
+        >
+          <TestSiteBanner text={ctx.t("common.test_site_banner")} />
+          <OtherSiteBanner others={site.others.map(({ code, label, web }) => ({ code, label, web }))} />
+          <OrderingPauseBanner pauses={await orderingPauses()} />
+          <SiteHeader />
+          <UpdatedTermsNotice />
+          <main id="main" className="min-h-[60vh]">
+            {children}
+          </main>
+          <SiteFooter />
+          <TabBar cityPath={ctx.place && ctx.place.served !== false ? (ctx.place.city_path ?? null) : null} />
+        </I18nProvider>
       </body>
     </html>
   );

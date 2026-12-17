@@ -1,0 +1,68 @@
+import {
+  FontAudit, fontAuditEnabled, I18nProvider, UnreachableScreen, useBrandFonts, useKnownCountry, usePushRegistration, useSession, WithTestBanner,
+} from "@bhojango/mobile-core";
+import Constants from "expo-constants";
+import * as Sentry from "@sentry/react-native";
+import * as Notifications from "expo-notifications";
+import { Stack, usePathname } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
+
+import { stopTracking } from "../lib/location"; // also defines the background location task at start-up
+import { night } from "../lib/theme";
+
+void SplashScreen.preventAutoHideAsync();
+
+// Error reports to Sentry (R19, the free plan), only when the build sets EXPO_PUBLIC_SENTRY_DSN
+// (without it: no init, no network).
+if (process.env.EXPO_PUBLIC_SENTRY_DSN) {
+  Sentry.init({ dsn: process.env.EXPO_PUBLIC_SENTRY_DSN, environment: process.env.EXPO_PUBLIC_APP_ENV || "development", tracesSampleRate: 0 });
+}
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+});
+
+export default function RootLayout() {
+  const fontsReady = useBrandFonts();
+  const status = useSession((s) => s.status);
+  const initialize = useSession((s) => s.initialize);
+  const failure = useSession((s) => s.failure);
+  usePushRegistration(Notifications, Constants.expoConfig?.extra?.eas?.projectId); // R19: after sign-in
+  // The delivery partner's account country (Markets): its languages (R20: I18nProvider rule "partner";
+  // signed out, the phone's region, else the first live country).
+  useKnownCountry(useSession((s) => s.user?.country));
+
+  useEffect(() => {
+    void initialize();
+  }, [initialize]);
+
+  // Signed out (here, or everywhere from another phone: the API then refuses this
+  // phone's token): this phone stops sharing its location.
+  useEffect(() => {
+    if (status === "signed-out") void stopTracking();
+  }, [status]);
+
+  useEffect(() => {
+    if (fontsReady && status !== "loading") void SplashScreen.hideAsync();
+  }, [fontsReady, status]);
+
+  if (!fontsReady || status === "loading") return null;
+
+  return (
+    <I18nProvider rule="partner">
+      <StatusBar style="light" />
+      {fontAuditEnabled ? <FontAudit usePathname={usePathname} /> : null}
+      <WithTestBanner tone="dark">
+        {/* Signed in, but the API didn't answer at start: say so, Retry (the person stays signed in). */}
+        {status === "unreachable" ? <UnreachableScreen error={failure} onRetry={initialize} tone="dark" /> : (
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: night.ground } }}>
+            <Stack.Screen name="sos" options={{ presentation: "modal" }} />
+            <Stack.Screen name="document" options={{ presentation: "modal" }} />
+          </Stack>
+        )}
+      </WithTestBanner>
+    </I18nProvider>
+  );
+}

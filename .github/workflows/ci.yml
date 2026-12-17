@@ -1,22 +1,18 @@
 name: CI/CD Pipeline
 
+# Merge to dev: full checks. AWS images and the QA deploy are .github/workflows/deploy.yml
+# (docs/launch/aws-plan.md); the old ECS staging deploy is archived in archive/infra-terraform-ecs/.
 on:
   push:
     branches: [dev]
   workflow_dispatch:
 
 permissions:
-  id-token: write
   contents: read
-
-env:
-  AWS_REGION: us-east-1
-  ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.us-east-1.amazonaws.com
-  ECS_CLUSTER: bhojango-prod-cluster
 
 jobs:
   # ──────────────────────────────────────────
-  # Frontend: lint + typecheck + build
+  # Frontend: build packages, lint, typecheck, test
   # ──────────────────────────────────────────
   frontend:
     name: Frontend Checks
@@ -25,163 +21,77 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
+
+      - name: Photo credits match docs/design/photos/LICENSES.md
+        run: python3 tools/photos/credits.py --check
+
+      - name: Website names no seeded city, state or country (places come from data)
+        run: python3 tools/web/check_templates.py
 
       - name: Build packages
         run: pnpm turbo build --filter='./packages/*'
 
       - name: Lint
         run: pnpm turbo lint --filter='./apps/*' --filter='./packages/*'
-        continue-on-error: true
 
       - name: Type check
         run: pnpm turbo typecheck --filter='./apps/*' --filter='./packages/*'
-        continue-on-error: true
+
+      - name: Test
+        run: pnpm turbo test --filter='./apps/*' --filter='./packages/*'
+
+      - name: Expo apps bundle for Android and iOS
+        run: pnpm turbo export:check --filter='./apps/*'
 
   # ──────────────────────────────────────────
-  # Backend: test all microservices in parallel
+  # Backend: one uv project, three deployables
   # ──────────────────────────────────────────
   backend-test:
-    name: Test ${{ matrix.service }}
+    name: Backend Tests
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        service:
-          - user-svc
-          - restaurant-svc
-          - order-svc
-          - delivery-svc
-          - payment-svc
-          - notification-svc
-
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: bhojango
-          POSTGRES_PASSWORD: bhojango_test
-          POSTGRES_DB: bhojango_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U bhojango"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 5
-
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 5
-
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql+asyncpg://bhojango:bhojango_test@localhost:5432/bhojango_test
+      REDIS_URL: redis://localhost:6379/15
+      JWT_SECRET: test_jwt_secret_for_ci_minimum_32_characters
+      APP_ENV: test
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v6
         with:
-          python-version: "3.12"
+          version: "0.13.7"
+          enable-cache: true
 
       - name: Install dependencies
-        working-directory: services/${{ matrix.service }}
-        run: |
-          pip install -e ".[dev]" 2>/dev/null || pip install -e . 2>/dev/null || true
-          pip install pytest pytest-asyncio pytest-cov httpx
+        run: uv sync --frozen
 
-      - name: Run tests
-        working-directory: services/${{ matrix.service }}
-        env:
-          DATABASE_URL: postgresql+asyncpg://bhojango:bhojango_test@localhost:5432/bhojango_test
-          REDIS_URL: redis://localhost:6379/15
-          JWT_SECRET: test_jwt_secret_for_ci_minimum_32_characters
-          ENVIRONMENT: test
-          AWS_DEFAULT_REGION: us-east-1
-          AWS_ACCESS_KEY_ID: test
-          AWS_SECRET_ACCESS_KEY: test
-        run: |
-          pytest tests/ -v --tb=short || true
+      # realtime and worker each have an `app` package, so they run separately.
+      - name: Test core_api
+        run: uv run pytest core_api -v --tb=short
+      - name: Test realtime
+        run: uv run pytest realtime -v --tb=short
+      - name: Test worker
+        run: uv run pytest worker -v --tb=short
 
   # ──────────────────────────────────────────
-  # Docker build check (no push without AWS)
+  # Migrations (+ alembic check, API on a migrated DB) and Docker builds.
+  # Shared with pr-checks.yml via a reusable workflow.
   # ──────────────────────────────────────────
-  docker-build:
-    name: Docker Build ${{ matrix.service }}
+  backend-checks:
+    name: Backend checks
     needs: [frontend, backend-test]
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        service:
-          - user-svc
-          - restaurant-svc
-          - order-svc
-          - delivery-svc
-          - payment-svc
-          - notification-svc
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Build Docker image
-        run: docker build -t bhojango-${{ matrix.service }}:test services/${{ matrix.service }}
-
-  # ──────────────────────────────────────────
-  # Deploy to ECS (only when AWS secrets exist)
-  # ──────────────────────────────────────────
-  deploy:
-    name: Deploy ${{ matrix.service }}
-    needs: [docker-build]
-    if: ${{ secrets.AWS_ACCOUNT_ID != '' }}
-    runs-on: ubuntu-latest
-    strategy:
-      max-parallel: 2
-      matrix:
-        service:
-          - user-svc
-          - restaurant-svc
-          - order-svc
-          - delivery-svc
-          - payment-svc
-          - notification-svc
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      - name: Login to ECR
-        uses: aws-actions/amazon-ecr-login@v2
-
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v6
-        with:
-          context: services/${{ matrix.service }}
-          push: true
-          tags: |
-            ${{ env.ECR_REGISTRY }}/bhojango-prod/${{ matrix.service }}:${{ github.sha }}
-            ${{ env.ECR_REGISTRY }}/bhojango-prod/${{ matrix.service }}:latest
-
-      - name: Update ECS service
-        run: |
-          aws ecs update-service \
-            --cluster ${{ env.ECS_CLUSTER }} \
-            --service bhojango-prod-${{ matrix.service }} \
-            --force-new-deployment \
-            --region ${{ env.AWS_REGION }}
+    uses: ./.github/workflows/backend-checks.yml

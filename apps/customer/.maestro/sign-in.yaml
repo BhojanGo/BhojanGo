@@ -1,0 +1,51 @@
+# Sign in with a phone number and the code (seed phones always get 123456). Phone is the
+# first of the two equal tabs (Phone | Email, round 8); sign-in-email.yaml does the Email tab.
+appId: com.bhojango.app
+---
+- launchApp:
+    clearState: true
+# A cold start with cleared state (the first bundle from Metro, fonts, Markets) can take over a minute on an emulator.
+- extendedWaitUntil:
+    visible: "Sign in or create an account"
+    timeout: 120000
+- takeScreenshot: docs/screenshots/customer/01-sign-in
+- assertVisible:
+    id: "way-email"
+- tapOn:
+    id: "way-phone"
+# The phone's country starts from the device's region (Markets countries); step to
+# ${COUNTRY || "IN"} (the seed phones are Indian unless COUNTRY says otherwise).
+- repeat:
+    while:
+      notVisible:
+        id: 'phone-country-${COUNTRY || "IN"}'
+    times: 6
+    commands:
+      - tapOn:
+          id: "phone-country-.*"
+- tapOn:
+    id: "phone"
+- inputText: ${PHONE || "9000000101"}
+- hideKeyboard
+- tapOn: "Send code"
+- extendedWaitUntil:
+    visible: "Enter the 6-digit code"
+    timeout: 15000
+- takeScreenshot: docs/screenshots/customer/02-code
+- inputText: "123456"
+# Signed in: the code screen goes; where it lands depends on the address.
+- extendedWaitUntil:
+    notVisible: "Enter the 6-digit code"
+    timeout: 60000
+# R54: a new account is asked "What should we call you?" after the code; flows about something else skip it
+# (the r54 name flows keep it: ASK_NAME=yes)
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: "name-screen"
+      true: ${ASK_NAME != 'yes'}
+    commands:
+      - tapOn:
+          id: "name-skip"

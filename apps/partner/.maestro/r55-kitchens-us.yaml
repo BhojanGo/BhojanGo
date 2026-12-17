@@ -1,0 +1,12 @@
+# R55 (the r54 review): a partner with 16 restaurants (partner.demo.boi) chooses the one this tablet runs: the list is
+# A–Z and a search finds theirs. Scripted check: scripts/r55_kitchens.js (the API's list, sorted, and what's shown).
+appId: com.bhojango.partner
+env:
+  PHONE: "2085550910"
+  COUNTRY: "US"
+  FIRST: "Basil Leaf Thai"
+  SEARCH: "saw"
+  FOUND: "Sawtooth Smash Burgers"
+  OTHER: "Kawa Sushi"
+---
+- runFlow: r55/kitchens.yaml

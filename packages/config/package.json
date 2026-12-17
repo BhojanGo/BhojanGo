@@ -9,12 +9,19 @@
     "./prettier": "./prettier.config.js",
     "./tsconfig": "./tsconfig.base.json",
     "./tsconfig/nextjs": "./tsconfig.nextjs.json",
-    "./tsconfig/react-native": "./tsconfig.react-native.json"
+    "./tsconfig/react-native": "./tsconfig.react-native.json",
+    "./eslint/react-native": "./eslint-react-native.js",
+    "./eslint/expo": "./eslint-expo.js",
+    "./eslint-rules": "./eslint-rules/index.js"
+  },
+  "scripts": {
+    "test": "node --test test/no-raw-font-size.test.js"
   },
   "devDependencies": {
     "@typescript-eslint/eslint-plugin": "^7.8.0",
     "@typescript-eslint/parser": "^7.8.0",
-    "eslint": "^8.57.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~58.0.4",
     "eslint-config-next": "14.2.3",
     "eslint-plugin-import": "^2.29.1",
     "eslint-plugin-jsx-a11y": "^6.8.0",

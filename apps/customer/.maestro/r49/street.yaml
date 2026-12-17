@@ -1,0 +1,59 @@
+# R49 (the R48 rehearsal's S2): the address search finds a street (MARKET: QUERY -> STREET, with its POSTAL code),
+# credits OpenStreetMap, and picking it fills the street and postcode of the new address. Nothing is saved.
+appId: com.bhojango.app
+---
+- runFlow:
+    file: ../sign-in.yaml
+    env:
+      PHONE: ${PHONE}
+      COUNTRY: ${COUNTRY}
+- tapOn: "Account"
+- extendedWaitUntil:
+    visible:
+      id: "account-profile"
+    timeout: 20000
+- tapOn:
+    id: "account-addresses"
+- extendedWaitUntil:
+    visible:
+      id: "add-address"
+    timeout: 20000
+- tapOn:
+    id: "add-address"
+- extendedWaitUntil:
+    visible:
+      id: "pin-picker"
+    timeout: 10000
+- takeScreenshot: docs/screenshots/customer/r49-street-${MARKET}-before
+- tapOn:
+    id: "area-search"
+- inputText: ${QUERY}
+- extendedWaitUntil:
+    visible: "${STREET}.*"
+    timeout: 20000
+- assertVisible:
+    id: "address-osm"
+- takeScreenshot: docs/screenshots/customer/r49-street-${MARKET}-found
+- tapOn:
+    id: "area-0"
+- scrollUntilVisible:
+    element:
+      id: "address-street"
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    id: "address-street"
+    text: "${STREET}"
+- scrollUntilVisible:
+    element:
+      id: "address-postal"
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    id: "address-postal"
+    text: "${POSTAL}"
+- takeScreenshot: docs/screenshots/customer/r49-street-${MARKET}-after
+- tapOn:
+    id: "back"
+- tapOn:
+    id: "back"

@@ -1,0 +1,100 @@
+{
+ "app": "web",
+ "route": "/[country]/[city]",
+ "functions": [
+  {
+   "id": "cards-and-fees",
+   "kind": "number",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Read every restaurant card (fee, time, distance) at the customer's address",
+   "expected": "Each card's delivery fee, minimum and times are the discover API's for that location",
+   "verify": "UI: every amount on the page; API: GET /discover?lat&lng, GET /pricing/example",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/[country]/[city]#cards-and-fees"
+  },
+  {
+   "id": "search-and-open",
+   "kind": "filter",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Search for a cuisine, open the first card",
+   "expected": "Only matching restaurants; the card opens its menu",
+   "verify": "UI: cards, URL",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/[country]/[city]#search-and-open"
+  },
+  {
+   "id": "no-match",
+   "kind": "empty",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Search for something no restaurant has",
+   "expected": "No cards and a line saying so",
+   "verify": "UI: cards and the empty line",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/[country]/[city]#no-match"
+  },
+  {
+   "id": "unknown-city",
+   "kind": "error",
+   "users": [
+    "us"
+   ],
+   "action": "Open a city that doesn't exist",
+   "expected": "Not found, with a way to the city list",
+   "verify": "UI: 404 page",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/[country]/[city]#unknown-city"
+  },
+  {
+   "id": "uncached-api-down",
+   "kind": "error",
+   "users": [
+    "in"
+   ],
+   "action": "Open a city page the website hasn't cached (a coming-soon city) with core-api stopped",
+   "expected": "The error page ('Try again') or the page's last good copy, never 'We can't find that page' for a real city",
+   "verify": "UI: the page's heading and text",
+   "run": "playwright: tools/sweep/functional/run_web.py, phase down (core-api stopped)",
+   "test": "web/[country]/[city]#uncached-api-down"
+  },
+  {
+   "id": "api-down",
+   "kind": "error",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open the page with core-api stopped",
+   "expected": "It still renders: its last good copy (the server's page cache) or a message that it couldn't load; in under 4 s (R43)",
+   "verify": "UI: body text, no Next.js error page; the page's navigation timing (DOMContentLoaded < 4 s)",
+   "run": "playwright: tools/sweep/functional/run_web.py, phase down (core-api stopped)",
+   "test": "web/[country]/[city]#api-down"
+  },
+  {
+   "id": "dish-search-hidden",
+   "kind": "filter",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Seven dishes: shown; outside its own hours; in a category outside its hours; in a hidden category; sold out; hidden; deleted. Search the city page for them; then the timed dish's and the category's hours become now",
+   "expected": "Only the shown dish (with Add) and the sold-out one ('Sold out', no Add); never a hidden one. Inside their hours the timed dish and the category's dish are found too, with Add",
+   "verify": "UI: the city page's Dishes results; API: GET /discover/search (each hidden dish also by its own name), GET /restaurants/{id}/menu (the same dishes)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/[country]/[city]#dish-search-hidden"
+  },
+  {
+   "id": "na-permission",
+   "kind": "permission",
+   "na": "public page"
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+  "expo": {
+    "name": "BhojanGo Delivery",
+    "slug": "bhojango-rider",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.bhojango.rider",
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "location"
+        ],
+        "NSCameraUsageDescription": "BhojanGo Delivery uses the camera for photos at the door and of your documents.",
+        "NSPhotoLibraryUsageDescription": "BhojanGo Delivery lets you choose a photo of your documents."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#E8A93C"
+      },
+      "package": "com.bhojango.rider",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "CAMERA",
+        "RECEIVE_BOOT_COMPLETED",
+        "VIBRATE"
+      ],
+      "googleServicesFile": "./google-services.json"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "BhojanGo Delivery uses your location while you are online, to offer you nearby deliveries and show customers where their order is.",
+          "locationAlwaysAndWhenInUsePermission": "BhojanGo Delivery uses your location while you are online, even when the app is closed or not in use, to offer you nearby deliveries and show customers where their order is. Going offline stops it.",
+          "locationAlwaysPermission": "BhojanGo Delivery uses your location while you are online, even when the app is closed or not in use, to offer you nearby deliveries and show customers where their order is. Going offline stops it.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#E8A93C"
+        }
+      ],
+      "expo-secure-store",
+      "expo-font",
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#0C1416"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "BhojanGo Delivery uses the camera for photos at the door and of your documents.",
+          "photosPermission": "BhojanGo Delivery lets you choose a photo of your documents.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "scheme": "bhojango-rider",
+    "extra": {
+      "eas": {
+        "projectId": "your-eas-project-id"
+      }
+    },
+    "backgroundColor": "#0C1416"
+  }
+}

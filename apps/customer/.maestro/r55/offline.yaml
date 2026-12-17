@@ -1,0 +1,110 @@
+# R55 (the r54 review): BhojanGo unreachable in the app. PART=before: the cart with Pay ready. PART=down (core-api
+# stopped by tools/mobile/r55_app.py): a slim "You're offline — showing saved info" bar and Pay waits. PART=back
+# (core-api started again): the bar goes away by itself and Pay is back.
+appId: com.bhojango.app
+---
+- runFlow:
+    when:
+      true: ${PART == 'before'}
+    commands:
+      - runFlow:
+          file: ../sign-in.yaml
+          env:
+            PHONE: ${PHONE}
+            COUNTRY: ${COUNTRY}
+      - openLink: bhojango://restaurant/${REST_ID}
+      - extendedWaitUntil:
+          visible:
+            id: "kitchen"
+          timeout: 30000
+      - scrollUntilVisible:
+          element:
+            text: "${DISH}"
+          direction: DOWN
+          timeout: 30000
+      - tapOn: "${DISH}"
+      - extendedWaitUntil:
+          visible:
+            id: "add-to-bag"
+          timeout: 20000
+      - tapOn:
+          id: "add-to-bag"
+      # the cart may hold another restaurant's dishes from an earlier flow: start a new one
+      - runFlow:
+          when:
+            visible: "Start a new cart"
+          commands:
+            - tapOn: "Start a new cart"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      # two of it (Boise Bowl Co.'s minimum is $15; one bowl is $14.50)
+      - runFlow:
+          when:
+            visible: "One more ${DISH}"
+          commands:
+            - tapOn: "One more ${DISH}"
+      - runFlow:
+          when:
+            notVisible: "One more ${DISH}"
+          commands:
+            - tapOn: "${DISH}"
+            - extendedWaitUntil:
+                visible:
+                  id: "add-to-bag"
+                timeout: 20000
+            - tapOn:
+                id: "add-to-bag"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - tapOn:
+          id: "view-bag"
+      - extendedWaitUntil:
+          visible:
+            id: "pay"
+            enabled: true
+          timeout: 40000
+      - assertNotVisible:
+          id: "offline-bar"
+      - takeScreenshot: r55-${MARKET}-offline-1-before
+- runFlow:
+    when:
+      true: ${PART == 'down'}
+    commands:
+      # a new price (another tip) asks BhojanGo, which doesn't answer
+      - scrollUntilVisible:
+          element:
+            id: "tip-0"
+          direction: DOWN
+          timeout: 20000
+      - tapOn:
+          id: "tip-0"
+      - extendedWaitUntil:
+          visible:
+            id: "offline-bar"
+          timeout: 60000
+      - assertVisible: "You're offline — showing saved info"
+      - scrollUntilVisible:
+          element:
+            id: "pay-offline"
+          direction: DOWN
+          timeout: 20000
+      - assertVisible:
+          id: "pay"
+          enabled: false
+      - takeScreenshot: r55-${MARKET}-offline-2-down
+- runFlow:
+    when:
+      true: ${PART == 'back'}
+    commands:
+      - extendedWaitUntil:
+          notVisible:
+            id: "offline-bar"
+          timeout: 90000
+      - tapOn:
+          id: "tip-${DEFAULT}"
+      - extendedWaitUntil:
+          visible:
+            id: "pay"
+            enabled: true
+          timeout: 60000
+      - takeScreenshot: r55-${MARKET}-offline-3-back

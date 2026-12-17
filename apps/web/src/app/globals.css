@@ -10,6 +10,14 @@
   body {
     @apply bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-50;
   }
+
+  /* R27: Tamil and Telugu words are long single words ("ரத்துசெய்யப்பட்டது"). Let a word break where it would
+     otherwise run out of its box; "anywhere" also lowers the min-content width, so a flex or grid
+     child never pushes the page wider than a 360 px phone (tools/web/i18n_layout.py checks this). */
+  html:lang(ta) body,
+  html:lang(te) body {
+    overflow-wrap: anywhere;
+  }
 }
 
 @layer utilities {
@@ -23,6 +31,31 @@
   }
 
   .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* The map library draws its controls at 12 px; on the type scale they are small text. */
+:root .maplibregl-map,
+:root .maplibregl-ctrl-attrib {
+  @apply text-small;
+}
+
+/* Print / Save as PDF (R8 F10: Terms and Privacy). The page chrome hides itself with
+   print:hidden; this keeps the document readable on paper. */
+@media print {
+  @page { margin: 16mm 14mm; }
+  html, body { background: #fff !important; }
+  main { min-height: 0 !important; }
+  .legal-body a { color: inherit; }
+  .legal-body h2, .legal-body h3 { break-after: avoid; page-break-after: avoid; }
+  .legal-body li, .legal-body tr, .legal-body p { break-inside: avoid; page-break-inside: avoid; }
+}
+
+/* R39: checkout on a phone is one screen: its content scrolls inside and the Pay bar sits under it. No footer
+   below it, so the page itself never scrolls and the bar never slides under the sticky header. */
+@media (max-width: 767.98px) {
+  body:has([data-testid="checkout-shell"]) [data-site-footer] {
     display: none;
   }
 }

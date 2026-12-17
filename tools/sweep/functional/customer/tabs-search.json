@@ -1,0 +1,76 @@
+{
+ "app": "customer",
+ "route": "(tabs)/search",
+ "functions": [
+  {
+   "id": "search",
+   "kind": "filter",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Search 'curry'",
+   "expected": "Restaurants and dishes matching",
+   "verify": "UI vs /search",
+   "run": "maestro: apps/customer/.maestro/r36-search-curry.yaml",
+   "maestro": "r36-search-curry"
+  },
+  {
+   "id": "search-hidden",
+   "kind": "filter",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Seven dishes: shown; outside its own hours; in a category outside its hours; in a hidden category; sold out; hidden; deleted. Search them; then the timed dish's and the category's hours become now",
+   "expected": "Only the shown dish (add) and the sold-out one ('Sold out', no add); inside their hours the timed ones too, with add",
+   "verify": "UI vs GET /discover/search (scripts/r43_customer.js)",
+   "run": "maestro: apps/customer/.maestro/r47-search-hidden-{user}.yaml",
+   "maestro": "r47-search-hidden-{user}"
+  },
+  {
+   "id": "tabbar",
+   "kind": "navigation",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Tab bar clears the content",
+   "expected": "Nothing under the tab bar",
+   "verify": "UI",
+   "run": "maestro: apps/customer/.maestro/tabbar-clearance.yaml",
+   "maestro": "tabbar-clearance"
+  },
+  {
+   "id": "nothing-found",
+   "kind": "empty",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Search nonsense",
+   "expected": "'Nothing matches “…” nearby'",
+   "verify": "UI",
+   "run": "maestro: apps/customer/.maestro/r43-new-account-{user}.yaml",
+   "maestro": "r43-new-account-{user}"
+  },
+  {
+   "id": "api-down",
+   "kind": "error",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open it with core-api stopped",
+   "expected": "Still renders and says it can't reach BhojanGo; no crash",
+   "verify": "UI text",
+   "run": "maestro: apps/customer/.maestro/r42-api-down.yaml",
+   "maestro": "r42-api-down"
+  },
+  {
+   "id": "na-permission",
+   "kind": "permission",
+   "na": "any signed-in customer"
+  }
+ ]
+}

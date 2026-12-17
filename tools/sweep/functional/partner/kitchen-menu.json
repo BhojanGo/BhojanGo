@@ -1,0 +1,256 @@
+{
+ "app": "partner",
+ "route": "(kitchen)/menu",
+ "functions": [
+  {
+   "id": "stock-to-web",
+   "kind": "toggle",
+   "users": [
+    "in"
+   ],
+   "action": "Mark a dish sold out, then back in stock",
+   "expected": "The website's menu shows 'Sold out' and clears it, each within 90 s (measured)",
+   "verify": "UI; website page; API menu",
+   "run": "maestro: apps/partner/.maestro/r42-stock-web.yaml",
+   "maestro": "r42-stock-web"
+  },
+  {
+   "id": "offers-hours",
+   "kind": "form",
+   "users": [
+    "in"
+   ],
+   "action": "Create and end an offer; search",
+   "expected": "Offer live then ended",
+   "verify": "UI",
+   "run": "maestro: apps/partner/.maestro/menu.yaml",
+   "maestro": "menu"
+  },
+  {
+   "id": "add-edit-delete",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Add a dish (name, description, price, category, veg/non-veg in India, spice); edit every field; delete it",
+   "expected": "Saved as typed (API equal field by field); deleted: off the menu, kept on past orders",
+   "verify": "UI; API GET /menu/manage, /menu",
+   "run": "maestro: apps/partner/.maestro/r43-menu-edit-{user}.yaml",
+   "maestro": "r43-menu-edit-{user}"
+  },
+  {
+   "id": "price-rules",
+   "kind": "error",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "A price of 0, ₹120.50 (India) / $12.999 (US), then a change of more than 50%",
+   "expected": "Refused with the rule in words; the big change asks 'Change the price by N%?' and saves only on Change price",
+   "verify": "UI; API price unchanged until confirmed",
+   "run": "maestro: apps/partner/.maestro/r43-menu-edit-{user}.yaml",
+   "maestro": "r43-menu-edit-{user}"
+  },
+  {
+   "id": "photo",
+   "kind": "button",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open a dish's photo from the editor (camera or gallery)",
+   "expected": "The photo screen with the preview",
+   "verify": "UI",
+   "run": "maestro: apps/partner/.maestro/r43-menu-edit-{user}.yaml",
+   "maestro": "r43-menu-edit-{user}"
+  },
+  {
+   "id": "price-message",
+   "kind": "error",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "New dish: 12.505 and Save, then 12.50, 12.5, 12, 0.99, then 12.505, 0, -1, empty (US); 120.50 and Save, then 120, 120.50, 0, 120 (India)",
+   "expected": "The rule's message for each invalid price; none for a valid one, as soon as it is typed (no stale message)",
+   "verify": "UI (dish-editor-error); the same rule unit-tested (packages/mobile-core/test/price-rule.test.ts)",
+   "run": "maestro: apps/partner/.maestro/r44-price-rule-{user}.yaml",
+   "maestro": "r44-price-rule-{user}"
+  },
+  {
+   "id": "categories",
+   "kind": "button",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Add a category, rename it, set its hours, hide it, drag it to the top",
+   "expected": "Each saved; the order customers see follows",
+   "verify": "UI; API GET /menu/manage, /menu (order, names, hidden)",
+   "run": "maestro: apps/partner/.maestro/r43-categories-{user}.yaml",
+   "maestro": "r43-categories-{user}"
+  },
+  {
+   "id": "category-delete",
+   "kind": "button",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Delete category: on one with a dish, then (its dish deleted) Keep, then Delete",
+   "expected": "With a dish: off, '1 dish · Move or delete its dish first', nothing deleted; empty: asks 'Delete …?', Keep leaves it, Delete removes it; gone from the website within 60 s; History 'Category … · deleted'",
+   "verify": "UI; API /menu/manage, /menu, /menu/history; the website page (scripts/r43_menu.js)",
+   "run": "maestro: apps/partner/.maestro/r45-category-delete-{user}.yaml",
+   "maestro": "r45-category-delete-{user}"
+  },
+  {
+   "id": "category-hours",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Categories: a seed category; then a test category's hours 07:00-11:00; then Clear (all day)",
+   "expected": "No hours: '✓ All day', empty time fields (no example times), no Clear; with hours: '07:00 – 11:00' and 'Clear (all day)' and (R50) 'Outside these hours customers don't see this category's dishes.'; cleared: All day again, no note",
+   "verify": "UI; API /menu/manage hours, /menu lists it only inside them (scripts/r43_menu.js)",
+   "run": "maestro: apps/partner/.maestro/r46-category-hours-{user}.yaml",
+   "maestro": "r46-category-hours-{user}"
+  },
+  {
+   "id": "dish-hours-note",
+   "kind": "display",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open a dish, When it's served: Set hours; cancel",
+   "expected": "'Outside these hours customers don't see it.' (never the old 'see it with its hours but can't order it'); nothing saved",
+   "verify": "UI",
+   "run": "maestro: apps/partner/.maestro/r50-tablet-{user}.yaml",
+   "maestro": "r50-tablet-{user}"
+  },
+  {
+   "id": "served-while-closed",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open a dish, When it's served: 03:00-04:00 (the restaurant opens later); cancel",
+   "expected": "'Served while you're closed: customers never see it.'; nothing saved",
+   "verify": "UI",
+   "run": "maestro: apps/partner/.maestro/r49-tablet-{user}.yaml",
+   "maestro": "r49-tablet-{user}"
+  },
+  {
+   "id": "hours-keyboard",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Edit hours: tap Monday's opening time (the keyboard opens)",
+   "expected": "The sheet sits above the keyboard; Save in sight",
+   "verify": "UI",
+   "run": "maestro: apps/partner/.maestro/r49-tablet-{user}.yaml",
+   "maestro": "r49-tablet-{user}"
+  },
+  {
+   "id": "opening-hours",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Store hours > Edit hours: Monday 06:00-23:30, Same as Monday every day, Sunday closed, Save",
+   "expected": "The panel and GET /hours: Monday-Saturday 06:00-23:30, Sunday closed (then put back)",
+   "verify": "UI; API /hours (scripts/r43_menu.js)",
+   "run": "maestro: apps/partner/.maestro/r48-hours-{user}.yaml",
+   "maestro": "r48-hours-{user}"
+  },
+  {
+   "id": "bulk-dishes",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Select dishes: tick two, Move to… another category; tick one in each of two categories, Hide, then Show; Done",
+   "expected": "'Moved 2 dishes to …', '2 dishes hidden …', '2 dishes are back on the menu'; the API and customers' menu agree; one history row per dish (old → new, by you); the website follows each within 60 s (measured)",
+   "verify": "UI; API /menu/manage, /menu, /menu/history; the website page (scripts/r43_menu.js)",
+   "run": "maestro: apps/partner/.maestro/r48-bulk-{user}.yaml",
+   "maestro": "r48-bulk-{user}"
+  },
+  {
+   "id": "options",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "A new option group (required, at least 1 / at most 1, priced options) on a dish",
+   "expected": "Saved; the quote adds the option's price",
+   "verify": "UI; API POST /pricing/quote",
+   "run": "maestro: apps/partner/.maestro/r43-options-{user}.yaml",
+   "maestro": "r43-options-{user}"
+  },
+  {
+   "id": "schedule",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Serve a dish only at set hours",
+   "expected": "Saved; outside them customers' menu doesn't list it (R47) and the quote refuses it",
+   "verify": "UI; API /menu, POST /pricing/quote",
+   "run": "maestro: apps/partner/.maestro/r43-options-{user}.yaml",
+   "maestro": "r43-options-{user}"
+  },
+  {
+   "id": "history",
+   "kind": "display",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open History after the changes",
+   "expected": "Each change: who, when, old → new; as the API's history",
+   "verify": "UI vs GET /menu/history",
+   "run": "maestro: apps/partner/.maestro/r43-menu-edit-{user}.yaml",
+   "maestro": "r43-menu-edit-{user}"
+  },
+  {
+   "id": "wrong-role",
+   "kind": "permission",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "A customer's token on the restaurant's menu editing API",
+   "expected": "403",
+   "verify": "API",
+   "run": "maestro: apps/partner/.maestro/r43-menu-edit-{user}.yaml",
+   "maestro": "r43-menu-edit-{user}"
+  },
+  {
+   "id": "api-down",
+   "kind": "error",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open it with core-api stopped",
+   "expected": "Still renders and says it can't reach BhojanGo; no crash",
+   "verify": "UI text",
+   "run": "maestro: apps/partner/.maestro/r42-api-down.yaml",
+   "maestro": "r42-api-down"
+  },
+  {
+   "id": "na-empty",
+   "kind": "empty",
+   "na": "a restaurant's menu has dishes"
+  }
+ ]
+}

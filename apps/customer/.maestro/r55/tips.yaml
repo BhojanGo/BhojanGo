@@ -1,0 +1,58 @@
+# R55 (the r54 review): the cart's tip choices are the city's (No tip, three amounts, Other) with its default
+# preselected, before an address is set (a new number: WHO=new) and after (the market's customer: WHO=saved).
+appId: com.bhojango.app
+---
+- runFlow:
+    file: ../sign-in.yaml
+    env:
+      PHONE: ${PHONE}
+      COUNTRY: ${COUNTRY}
+- openLink: bhojango://restaurant/${REST_ID}
+- extendedWaitUntil:
+    visible:
+      id: "kitchen"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: "${DISH}"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "${DISH}"
+- extendedWaitUntil:
+    visible:
+      id: "add-to-bag"
+    timeout: 20000
+- tapOn:
+    id: "add-to-bag"
+- runFlow:
+    when:
+      visible: "Start a new cart"
+    commands:
+      - tapOn: "Start a new cart"
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: "view-bag"
+- extendedWaitUntil:
+    visible:
+      id: "bag"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "tip-other"
+    direction: DOWN
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: "tip-${DEFAULT}"
+      checked: true
+    timeout: 30000
+- assertVisible:
+    id: "tip-0"
+- assertVisible:
+    id: "tip-${A}"
+- assertVisible:
+    id: "tip-${B}"
+- assertVisible:
+    id: "tip-${C}"
+- takeScreenshot: r55-${MARKET}-tips-${WHO}

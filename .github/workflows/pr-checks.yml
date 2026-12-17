@@ -5,6 +5,10 @@ on:
     branches: [dev, main]
     types: [opened, synchronize, reopened]
 
+permissions:
+  contents: read
+  pull-requests: read
+
 concurrency:
   group: pr-${{ github.head_ref }}
   cancel-in-progress: true
@@ -18,8 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       frontend: ${{ steps.filter.outputs.frontend }}
-      services: ${{ steps.filter.outputs.services }}
-      terraform: ${{ steps.filter.outputs.terraform }}
+      backend: ${{ steps.filter.outputs.backend }}
+      infra: ${{ steps.filter.outputs.infra }}
+      payments: ${{ steps.filter.outputs.payments }}
     steps:
       - uses: actions/checkout@v4
 
@@ -30,10 +35,46 @@ jobs:
             frontend:
               - 'apps/**'
               - 'packages/**'
-            services:
-              - 'services/**'
-            terraform:
-              - 'infra/terraform/**'
+            backend:
+              - 'backend/**'
+              - 'infra/docker/**'
+              - 'tools/**'
+              - 'Makefile'
+            infra:
+              - 'infra/**'
+            # Code that takes or sends money through a provider: the real test-mode run below.
+            payments:
+              - 'backend/core_api/modules/payments/**'
+              - 'backend/core_api/modules/finance/**'
+              - 'backend/core_api/modules/orders/service/**'
+              - 'apps/web/src/app/checkout/**'
+              - 'apps/customer/src/**/pay*'
+              - 'tools/stripe_e2e/**'
+              - '.github/workflows/stripe-e2e.yml'
+
+  # ──────────────────────────────────────────
+  # Repo checks (always): the quick `make ci` stages that need no stack
+  # ──────────────────────────────────────────
+  repo-checks:
+    name: Repo checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: No JWTs in commits (hook self-test)
+        run: sh tools/git-hooks/no-jwt.sh --self-test
+      - name: Tests never write to QA, production or the dev database; every route has a functional spec; demo seed refuses production (make ci-guard)
+        run: make ci-guard
+      - name: Photo credits match LICENSES.md (make ci-photos)
+        run: make ci-photos
+      - name: Website names no seeded place (make ci-web-data)
+        run: make ci-web-data
+      - name: Every text in every language a live country lists; no "rider" in user text (make ci-i18n)
+        run: make ci-i18n
+      - name: Alert rules and their unit tests (make ci-observe)
+        run: make ci-observe
 
   # ──────────────────────────────────────────
   # Frontend checks
@@ -47,112 +88,76 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: pnpm
 
       - run: pnpm install
       - run: pnpm turbo build --filter='./packages/*'
       - run: pnpm turbo lint --filter='./apps/*' --filter='./packages/*'
-        continue-on-error: true
       - run: pnpm turbo typecheck --filter='./apps/*' --filter='./packages/*'
-        continue-on-error: true
+      - run: pnpm turbo test --filter='./apps/*' --filter='./packages/*'
 
   # ──────────────────────────────────────────
   # Backend tests
   # ──────────────────────────────────────────
   backend-test:
-    name: Test ${{ matrix.service }}
+    name: Backend Tests
     needs: changes
-    if: needs.changes.outputs.services == 'true'
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        service:
-          - user-svc
-          - restaurant-svc
-          - order-svc
-          - delivery-svc
-          - payment-svc
-          - notification-svc
-
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: bhojango
-          POSTGRES_PASSWORD: bhojango_test
-          POSTGRES_DB: bhojango_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U bhojango"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 5
-
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 5
-
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql+asyncpg://bhojango:bhojango_test@localhost:5432/bhojango_test
+      REDIS_URL: redis://localhost:6379/15
+      JWT_SECRET: test_jwt_secret_for_ci_minimum_32_characters
+      APP_ENV: test
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v6
         with:
-          python-version: "3.12"
+          version: "0.13.7"
+          enable-cache: true
 
-      - name: Install dependencies
-        working-directory: services/${{ matrix.service }}
-        run: |
-          pip install -e ".[dev]" 2>/dev/null || pip install -e . 2>/dev/null || true
-          pip install pytest pytest-asyncio pytest-cov httpx
-
-      - name: Run tests
-        working-directory: services/${{ matrix.service }}
-        env:
-          DATABASE_URL: postgresql+asyncpg://bhojango:bhojango_test@localhost:5432/bhojango_test
-          REDIS_URL: redis://localhost:6379/15
-          JWT_SECRET: test_jwt_secret_for_ci_minimum_32_characters
-          ENVIRONMENT: test
-          AWS_DEFAULT_REGION: us-east-1
-          AWS_ACCESS_KEY_ID: test
-          AWS_SECRET_ACCESS_KEY: test
-        run: pytest tests/ -v --tb=short || true
+      - run: uv sync --frozen
+      # realtime and worker each have an `app` package, so they run separately.
+      - run: uv run pytest core_api -v --tb=short
+      - run: uv run pytest realtime -v --tb=short
+      - run: uv run pytest worker -v --tb=short
 
   # ──────────────────────────────────────────
-  # Terraform validation
+  # Migrations + Docker builds (same jobs as ci.yml on dev)
   # ──────────────────────────────────────────
-  terraform-validate:
-    name: Terraform Validate
+  backend-checks:
+    name: Backend checks
     needs: changes
-    if: needs.changes.outputs.terraform == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.infra == 'true'
+    uses: ./.github/workflows/backend-checks.yml
 
-      - uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: "1.8"
+  # Terraform, CloudFormation and the arm64 image proof for AWS: .github/workflows/deploy.yml (job "AWS infra check").
 
-      - name: Terraform init
-        working-directory: infra/terraform
-        run: terraform init -backend=false
-
-      - name: Terraform validate
-        working-directory: infra/terraform
-        run: terraform validate
+  # ──────────────────────────────────────────
+  # Payments: every provider for real, in its TEST mode (PLAYBOOK rule 66)
+  # ──────────────────────────────────────────
+  # The Stripe test keys live in GitHub secrets (STRIPE_TEST_SECRET_KEY, STRIPE_TEST_PUBLISHABLE_KEY).
+  # .github/workflows/stripe-e2e.yml runs tools/stripe_e2e on this runner with Postgres and Redis service
+  # containers: a throwaway database, this PR's code, Stripe test mode with webhooks through the Stripe
+  # CLI, every case (cards, 3-D Secure, refunds, Stripe Tax, Connect payouts). Without the secrets it
+  # prints SKIPPED and passes.
+  stripe-e2e:
+    name: Payments e2e (Stripe test mode)
+    needs: changes
+    if: needs.changes.outputs.payments == 'true'
+    uses: ./.github/workflows/stripe-e2e.yml
+    secrets: inherit
 
   # ──────────────────────────────────────────
   # Status check gate
@@ -160,9 +165,18 @@ jobs:
   pr-status:
     name: PR Status
     if: always()
-    needs: [frontend-lint, backend-test, terraform-validate]
+    needs: [repo-checks, frontend-lint, backend-test, backend-checks, stripe-e2e]
     runs-on: ubuntu-latest
     steps:
+      # Skipped jobs (no matching changes) are fine; failed or cancelled ones are not.
       - name: Check results
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "All checks completed"
+          echo "Job results: $RESULTS"
+          for r in $RESULTS; do
+            if [ "$r" = "failure" ] || [ "$r" = "cancelled" ]; then
+              echo "A required check did not pass"; exit 1
+            fi
+          done
+          echo "All checks passed or were skipped"

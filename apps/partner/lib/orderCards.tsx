@@ -1,0 +1,135 @@
+// A new order's card (accept timer, items, "ready in", Reject / Accept), shared by the orders board
+// and the full-screen new-order takeover (lib/takeover.tsx).
+// R54 (the r53 review: a kitchen reads the tablet from across the counter): the board's text is at
+// least 18 dp, an order's number, items and countdown at least 24 dp (mobile-core KITCHEN_FLOOR),
+// and its buttons at least 56 dp tall.
+import { KITCHEN_FLOOR, kitchenStyles, num, type Translate, useI18n } from "@bhojango/mobile-core";
+import { useEffect, useState } from "react";
+import { Alert, Text, View } from "react-native";
+
+import { useBoard } from "./board";
+import { code, move, reject, useFormat, type Order } from "./data";
+import { acceptLeft, mmss } from "./liveness";
+import { Btn, Card, color, radius, Segmented, textFont, tone } from "./ui";
+
+export const PREP = [15, 20, 25, 30];
+/** The kitchen's touch targets (R54): never under 56 dp. */
+export const KITCHEN_BUTTON = 56;
+
+/** The board's text styles (R54 floors: 18 dp text, 24 dp for what a cook must read at a glance). */
+export const k = kitchenStyles({
+  text: ["bodyLg", KITCHEN_FLOOR.text, { color: color.kohl }],
+  muted: ["bodyLg", KITCHEN_FLOOR.text, { color: color.muted }],
+  label: ["label", KITCHEN_FLOOR.text, { color: color.kohl }],
+  code: ["h2", KITCHEN_FLOOR.big, { color: color.kohl }],
+  item: ["h3", KITCHEN_FLOOR.big, { color: color.kohl }],
+  timer: ["h1", KITCHEN_FLOOR.big, { color: color.chili }],
+  huge: ["display", KITCHEN_FLOOR.huge, { color: color.chili }],
+  caption: ["caption", KITCHEN_FLOOR.text, { color: color.muted }],
+});
+
+export function useNow(every = 1000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), every);
+    return () => clearInterval(id);
+  }, [every]);
+  return now;
+}
+
+export type Item = { name?: string; quantity?: number; options?: string[] };
+export type Act = (fn: () => Promise<unknown>) => Promise<void>;
+
+/**
+ * The accept timer's words (R27): "2:05" while there is time, "Accept now" once the server's
+ * deadline has passed (the order can still be accepted until the server's 10-second sweep
+ * cancels it), never "0:00". Seconds from acceptLeft (server time, lib/liveness.ts).
+ */
+export function acceptText(left: number | null, tr: Translate): string {
+  if (left == null) return "";
+  return left > 0 ? mmss(left) : tr("partner.orders.accept_now");
+}
+
+/**
+ * The customer as the kitchen sees them (R54: first name and last initial, "Priya S."; never a
+ * placeholder like "BhojanGo customer"), or "Customer ···1234" when the account has no name.
+ */
+export function name(o: Order, customer: string) {
+  const c = o.customer as { name?: string | null; phone_last4?: string | null } | null;
+  return c?.name || (c?.phone_last4 ? `${customer} ···${c.phone_last4}` : customer);
+}
+
+/** R32: "Customer pickup" on a pickup order's card (no delivery partner comes for it). */
+export function PickupBadge({ order: o }: { order: Order }) {
+  const { t: tr } = useI18n();
+  if (o.fulfillment !== "pickup") return null;
+  return (
+    <View testID="pickup-badge" style={{ alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: tone.kesarSoft }}>
+      <Text style={[k.label, { color: tone.kesarInk }]}>{tr("partner.orders.pickup_badge")}</Text>
+    </View>
+  );
+}
+
+/**
+ * A new order: who, when it was paid, the accept countdown, the items, "ready in", Reject and Accept.
+ * `big` (the takeover): the countdown at display size and the buttons taller still.
+ */
+export function NewCard({ order: o, first, defaultPrep, act, big = false }: { order: Order; first: boolean; defaultPrep: number; act: Act; big?: boolean }) {
+  const { cash, clock } = useFormat();
+  const { t: tr } = useI18n();
+  const now = useNow();
+  const skew = useBoard((s) => s.skew);
+  const [prep, setPrep] = useState(() => PREP.reduce((a, b) => (Math.abs(b - defaultPrep) < Math.abs(a - defaultPrep) ? b : a)));
+  const [busy, setBusy] = useState<string | null>(null);
+  const left = acceptLeft(o.accept_due_at, now, skew);
+  const items = (o.items ?? []) as Item[];
+  const run = (key: string, fn: () => Promise<unknown>) => async () => {
+    setBusy(key);
+    await act(fn);
+    setBusy(null);
+  };
+  const button = big ? 72 : KITCHEN_BUTTON;
+  return (
+    <Card highlight={first} style={big ? { padding: 28, gap: 20 } : undefined}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text testID="new-order-code" style={k.code}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
+          <Text style={[k.muted, { marginTop: 2 }]}>{tr(o.fulfillment === "pickup" ? "partner.orders.pickup_paid" : "partner.orders.delivery_paid", { time: clock(o.placed_at ?? o.created_at, o.time_zone) })}</Text>
+          <PickupBadge order={o} />
+        </View>
+        {left != null ? (
+          <View testID="accept-timer" style={{ alignItems: "flex-end" }}
+            accessibilityLabel={left > 0 ? tr("partner.orders.left_to_accept", { min: tr("common.n_minutes", { count: Math.floor(left / 60) }), sec: tr("common.n_seconds", { count: left % 60 }) }) : tr("partner.orders.accept_now")}>
+            <Text style={[big ? k.huge : k.timer, num]}>{acceptText(left, tr)}</Text>
+            {left > 0 ? <Text style={k.caption}>{tr("partner.orders.to_accept")}</Text> : null}
+          </View>
+        ) : null}
+      </View>
+      <View style={{ gap: 10 }}>
+        {items.map((it, i) => (
+          <View key={i}>
+            <Text style={k.item}><Text style={textFont("700")}>{it.quantity ?? 1}×</Text> {it.name}</Text>
+            {it.options?.length ? <Text style={[k.muted, { marginTop: 2 }]}>{it.options.join(" · ")}</Text> : null}
+          </View>
+        ))}
+        {o.special_instructions ? (
+          <View style={{ padding: 12, borderRadius: radius.chip, backgroundColor: tone.kesarSoft }}>
+            <Text style={[k.text, { color: tone.kesarInk }]}>{tr("partner.orders.note", { note: o.special_instructions })}</Text>
+          </View>
+        ) : null}
+      </View>
+      <View>
+        <Text style={[k.label, { marginBottom: 8 }]}>{tr("partner.orders.ready_in")}</Text>
+        <Segmented label={tr("partner.orders.ready_in")} value={prep} onChange={setPrep} height={KITCHEN_BUTTON} textStyle={k.label}
+          options={PREP.map((m) => ({ value: m, label: m === prep ? tr("partner.orders.minutes", { min: m }) : String(m) }))} />
+      </View>
+      <View style={{ flexDirection: "row", gap: 12 }}>
+        <Btn testID={first ? "reject" : undefined} title={tr("partner.orders.reject")} kind="danger" height={button} textStyle={k.label} busy={busy === "reject"}
+          onPress={() => Alert.alert(tr("partner.orders.reject_title"), tr("partner.orders.reject_body"), [
+            { text: tr("partner.orders.keep"), style: "cancel" }, { text: tr("partner.orders.reject"), style: "destructive", onPress: run("reject", () => reject(o.id)) }])} />
+        <Btn testID={first ? "accept" : undefined} title={tr("partner.orders.accept", { amount: cash(o.subtotal, o.currency) })} kind="primary" height={button} textStyle={k.label} grow
+          busy={busy === "accept"} onPress={run("accept", async () => { await move(o.id, "accepted", prep); await move(o.id, "preparing"); })} />
+      </View>
+    </Card>
+  );
+}

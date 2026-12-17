@@ -1,0 +1,127 @@
+# The main path: go online, a delivery offer with the full pay and a 30-second
+# timer, accept, pick up when the kitchen is ready, drop off with the
+# customer's PIN, see it in this week's earnings, go offline.
+# Needs the emulator's location near Spice Route Kitchen (tools/mobile/e2e.sh sets it).
+appId: com.bhojango.rider
+env:
+  PHONE: "9000000201"
+  INDIA: "true"
+---
+- runScript:
+    file: scripts/kitchen.js
+    env:
+      STEP: cleanup
+- runFlow: sign-in.yaml
+- extendedWaitUntil:
+    visible: "You're offline|Looking for deliveries"
+    timeout: 30000
+# Still online from an earlier run: start from offline.
+- runFlow:
+    when:
+      visible: "Go offline"
+    commands:
+      - tapOn: "Go offline"
+- extendedWaitUntil:
+    visible: "You're offline"
+    timeout: 30000
+- takeScreenshot: docs/screenshots/rider/05-offline
+# Waiting near Spice Route Kitchen, Madhapur.
+- setLocation:
+    latitude: 17.4495
+    longitude: 78.3925
+- tapOn: "Go online"
+- extendedWaitUntil:
+    visible: "Looking for deliveries"
+    timeout: 30000
+- runScript:
+    file: scripts/kitchen.js
+    env:
+      STEP: order
+- extendedWaitUntil:
+    visible: "NEW DELIVERY"
+    timeout: 45000
+- assertVisible: "Spice Route Kitchen"
+- assertVisible: "Near Jubilee Hills"
+- assertVisible: ".*address after pickup"
+- assertVisible:
+    id: "offer-pay"
+- takeScreenshot: docs/screenshots/rider/06-offer
+- tapOn: "Accept"
+- extendedWaitUntil:
+    visible: "Pickup . step 1 of 2"
+    timeout: 20000
+# Quick messages with the customer (B2): presets and short text, no phone numbers.
+- tapOn:
+    id: "chat-open"
+- extendedWaitUntil:
+    visible: "Message Priya"
+    timeout: 15000
+- tapOn: "I'm at the restaurant, waiting for your order."
+# Sent: the message now shows twice, as a bubble and as the quick-message chip.
+- extendedWaitUntil:
+    visible:
+      text: "I'm at the restaurant, waiting for your order."
+      index: 1
+    timeout: 15000
+- assertVisible: "Your number stays private.*"
+- takeScreenshot: docs/screenshots/rider/16-messages
+- tapOn: "Close"
+- runScript:
+    file: scripts/kitchen.js
+    env:
+      STEP: ready
+- extendedWaitUntil:
+    visible: "Ready for pickup.*"
+    timeout: 30000
+- takeScreenshot: docs/screenshots/rider/07-pickup
+- tapOn: "Picked up"
+- extendedWaitUntil:
+    visible: "Proof of delivery"
+    timeout: 20000
+- assertVisible: "Priya S."
+- assertVisible: ".*Ring the bell twice.*"
+- takeScreenshot: docs/screenshots/rider/08-dropoff
+- runScript:
+    file: scripts/kitchen.js
+    env:
+      STEP: pin
+- tapOn: "Hand over . PIN"
+- tapOn:
+    id: "pin"
+- inputText: ${output.pin}
+- hideKeyboard
+- takeScreenshot: docs/screenshots/rider/09-dropoff-pin
+- tapOn: "Complete delivery"
+- extendedWaitUntil:
+    visible: "Delivered"
+    timeout: 20000
+# R55 (the r54 review): "Delivered" says what the trip paid (delivery pay + tip), the API's own line for it
+- extendedWaitUntil:
+    visible:
+      id: "trip-paid"
+    timeout: 30000
+- runScript:
+    file: scripts/r55_trip.js
+    env:
+      RIDER: "rider1.hyd@example.com"
+- assertVisible: ${output.trip_re}
+- assertVisible: ${output.parts_re}
+- takeScreenshot: docs/screenshots/rider/r55-delivered-pay
+- tapOn: "Back to driving"
+- extendedWaitUntil:
+    visible: "Looking for deliveries"
+    timeout: 20000
+- tapOn: "Earnings"
+- extendedWaitUntil:
+    visible: "This week so far"
+    timeout: 20000
+- assertVisible: "Spice Route Kitchen . Jubilee Hills"  # "→"; Maestro on Windows mangles non-ASCII
+# Payouts are weekly only (B6): no cash-out button, the copy says so.
+- assertVisible: "Paid weekly .*"
+- assertNotVisible: "Cash out now"
+- takeScreenshot: docs/screenshots/rider/10-earnings
+- tapOn: "Drive"
+- tapOn: "Go offline"
+- extendedWaitUntil:
+    visible: "You're offline"
+    timeout: 20000

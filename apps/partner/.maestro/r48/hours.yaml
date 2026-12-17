@@ -1,0 +1,61 @@
+# R48 (launch rehearsal): no screen set a restaurant's opening hours. Menu & store > Store hours > Edit hours: Monday
+# 06:00-23:30, "Same as Monday, every day", Sunday closed, Save: the panel and the API's hours agree (the runner's
+# hours.py puts every restaurant back on its open hours before the next flow).
+appId: com.bhojango.partner
+---
+- runScript:
+    file: ../scripts/r43_menu.js
+    env: { STEP: hourssave, MARKET: "${MARKET}" }
+- runFlow: ../r43/open-menu.yaml
+- scrollUntilVisible:
+    element:
+      id: "hours-edit"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "hours-edit"
+- extendedWaitUntil:
+    visible:
+      id: "hours-sheet"
+    timeout: 10000
+- takeScreenshot: docs/screenshots/partner/r48-hours-${MARKET}-before
+- runFlow:
+    when:
+      notVisible:
+        id: "hours-from-0-0"
+    commands:
+      - tapOn:
+          id: "hours-open-0"
+- tapOn:
+    id: "hours-from-0-0"
+- eraseText: 6
+- inputText: "06:00"
+- pressKey: Enter
+- tapOn:
+    id: "hours-until-0-0"
+- eraseText: 6
+- inputText: "23:30"
+- pressKey: Enter
+- tapOn:
+    id: "hours-copy"
+- scrollUntilVisible:
+    element:
+      id: "hours-open-6"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "hours-open-6"
+- takeScreenshot: docs/screenshots/partner/r48-hours-${MARKET}-edited
+- tapOn:
+    id: "hours-save"
+- extendedWaitUntil:
+    notVisible:
+      id: "hours-sheet"
+    timeout: 15000
+- runScript:
+    file: ../scripts/r43_menu.js
+    env: { STEP: hourscheck, MARKET: "${MARKET}" }
+- takeScreenshot: docs/screenshots/partner/r48-hours-${MARKET}-saved
+- runScript:
+    file: ../scripts/r43_menu.js
+    env: { STEP: hoursrestore, MARKET: "${MARKET}", ORIG: "${output.orig}" }

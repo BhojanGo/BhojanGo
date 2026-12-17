@@ -61,17 +61,17 @@ Thumbs.db
 .docker/
 
 # Terraform
-infra/terraform/.terraform/
-infra/terraform/*.tfstate
-infra/terraform/*.tfstate.backup
-infra/terraform/*.tfvars
-!infra/terraform/*.tfvars.example
-infra/terraform/.terraform.lock.hcl
+# AWS (infra/qa, infra/production). regions/*.tfvars hold no secrets and ARE committed.
+infra/**/.terraform/
+infra/**/*.tfstate
+infra/**/*.tfstate.*
+infra/**/*.tfplan
+# .terraform.lock.hcl files ARE committed (they pin provider builds).
 
 # Expo
-apps/mobile/.expo/
-apps/mobile/android/
-apps/mobile/ios/
+apps/*/.expo/
+apps/*/android/
+apps/*/ios/
 
 # Claude Code
 .claude/
@@ -80,3 +80,22 @@ apps/mobile/ios/
 *.pem
 .vercel
 .cache/
+
+# Android debug builds (make apk)
+.apk/
+# tools/mobile/stack-screens.sh output (.github/workflows/app-screens.yml)
+stack-screens-out/
+
+# k6 results (P24): the report keeps the one that matters in docs/load
+tools/load/out/
+
+# Database dumps (tools/backup): never committed
+backups/
+tools/soak/out/
+tools/a11y/vendor/
+
+# R41: the validation sweep writes here (CI uploads it as an artifact)
+docs/screenshots/sweep/
+
+# Database copies: never committed
+qa-backups/

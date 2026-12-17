@@ -1,0 +1,79 @@
+name: Uptime
+
+# Hourly from outside AWS (free: no CloudWatch alarm, no Route 53 health check): do the AWS sites answer?
+# Checks what is switched on by repository variables: UPTIME_QA=true (the 8 QA hosts' api/realtime health, web,
+# admin) and UPTIME_PRODUCTION=true (both countries). On a failure it opens an issue labelled site-down (GitHub
+# e-mails the repository's watchers) or comments on the open one; when everything answers again it closes it.
+# Server-side alerts (down, memory, disk, backup, restore test) come by e-mail from AWS (docs/launch/aws-plan.md).
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      QA: ${{ vars.UPTIME_QA }}
+      PRODUCTION: ${{ vars.UPTIME_PRODUCTION }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Ping
+        id: ping
+        run: |
+          set -uo pipefail
+          urls=()
+          if [ "$QA" = "true" ]; then
+            for d in bhojango.com bhojango.in; do
+              urls+=("https://api.qa.$d/health/ready" "https://rt.qa.$d/health/ready" "https://qa.$d/robots.txt" "https://admin.qa.$d/login")
+            done
+          fi
+          if [ "$PRODUCTION" = "true" ]; then
+            for d in bhojango.com bhojango.in; do
+              urls+=("https://api.$d/health/ready" "https://rt.$d/health/ready" "https://www.$d/robots.txt" "https://admin.$d/login")
+            done
+          fi
+          [ ${#urls[@]} -eq 0 ] && { echo "Nothing switched on (UPTIME_QA / UPTIME_PRODUCTION)."; exit 0; }
+          : > down.txt
+          for url in "${urls[@]}"; do
+            code=0
+            for _ in 1 2 3; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$url" || echo 000)
+              [ "$code" = 200 ] && break
+              sleep 20
+            done
+            echo "$code $url"
+            [ "$code" = 200 ] || echo "- $url answered $code" >> down.txt
+          done
+          [ -s down.txt ] && echo "down=true" >> "$GITHUB_OUTPUT" || echo "down=false" >> "$GITHUB_OUTPUT"
+      - name: Open or update the site-down issue
+        if: steps.ping.outputs.down == 'true'
+        run: |
+          gh label create site-down --color B60205 --description "An AWS site does not answer (uptime.yml)" 2>/dev/null || true
+          open=$(gh issue list --label site-down --state open --json number --jq '.[0].number')
+          body="$(cat down.txt)
+
+          Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --label site-down --title "Site down: $(head -1 down.txt | cut -c3-)" --body "$body"
+          fi
+          exit 1
+      - name: Close the site-down issue
+        if: steps.ping.outputs.down == 'false'
+        run: |
+          for n in $(gh issue list --label site-down --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "Every checked site answers again."
+          done

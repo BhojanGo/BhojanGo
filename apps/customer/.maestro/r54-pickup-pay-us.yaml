@@ -1,0 +1,9 @@
+# R54: the pickup payment with no place chosen (us). See r54/pickup-pay.yaml.
+appId: com.bhojango.app
+env:
+  MARKET: "us"
+  PHONE: "2085550104"
+  DISH: "Teriyaki Chicken Bowl"
+  REST: "Boise Bowl Co."
+---
+- runFlow: r54/pickup-pay.yaml

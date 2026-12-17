@@ -1,0 +1,133 @@
+# QA on AWS us-west-2 (docs/launch/aws-plan.md; spec docs/specs/03-two-country.md): ONE t4g.medium Spot server
+# running BOTH country stacks (core-api, realtime and worker per country; one web and one admin that pick the
+# country by host), Postgres with bhojango_us and bhojango_in, Valkey, OSRM, and Caddy for the 8 hosts. Test data
+# only. Applied by .github/workflows/infra.yml (plan-qa / apply-qa) through bhojango-github-infra; the code is
+# deployed by deploy.yml from dev.
+terraform {
+  required_version = ">= 1.11.0" # terraform test: override_during
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = ">= 5.73, < 7.0"
+    }
+  }
+  # bucket bhojango-tfstate-<account> (us-west-2), key qa/terraform.tfstate: -backend-config in infra.yml.
+  backend "s3" {
+    encrypt      = true
+    use_lockfile = true
+  }
+}
+
+provider "aws" {
+  region = "us-west-2"
+  default_tags {
+    tags = { project = "bhojango", environment = "qa", managed_by = "terraform" }
+  }
+}
+
+variable "alert_email" {
+  description = "Where the QA alarms, backup and restore-test failures are e-mailed (infra secret ALERT_EMAIL)."
+  type        = string
+  default     = ""
+}
+
+variable "spot" {
+  description = "Spot (about USD 9.50 a month for the server instead of 24.53; aws-plan.md). false: on-demand."
+  type        = bool
+  default     = true
+}
+
+locals {
+  # spec 03 §3 markets.json "qa": web, admin, api and realtime per country: 8 hosts.
+  countries = {
+    us = { code = "US", other = "IN", domain = "bhojango.com", db = "bhojango_us", valkey = { core = 0, realtime = 3, bus = 5 } }
+    in = { code = "IN", other = "US", domain = "bhojango.in", db = "bhojango_in", valkey = { core = 1, realtime = 4, bus = 6 } }
+  }
+  hosts = { for c, v in local.countries : c => {
+    web = "qa.${v.domain}", admin = "admin.qa.${v.domain}", api = "api.qa.${v.domain}", realtime = "rt.qa.${v.domain}"
+  } }
+}
+
+module "server" {
+  source        = "../modules/server"
+  env           = "qa"
+  region        = "us-west-2"
+  vpc_cidr      = "10.60.0.0/16"
+  instance_type = "t4g.medium"
+  spot          = var.spot
+  cpu_credits   = "standard" # QA never pays for bursts
+  volume_gb     = 20
+  swap_mb       = 2048
+  osrm          = true
+  alert_email   = var.alert_email
+  # 10:00 UTC: 2-3 a.m. Pacific, 15:30 India (test data; either is fine).
+  backup_time_utc    = "10:00"
+  log_retention_days = 7
+
+  countries = { for c, v in local.countries : c => {
+    code   = v.code
+    domain = v.domain
+    db     = v.db
+    valkey = v.valkey
+    hosts  = local.hosts[c]
+    settings = {
+      APP_ENV            = "qa"
+      DEPLOYMENT_COUNTRY = v.code
+      PEER_COUNTRIES     = v.other
+      EVENT_BUS          = "redis"
+      CORE_API_URL       = "http://core-api-${c}:8001"
+      JWKS_URL           = "http://core-api-${c}:8001/.well-known/jwks.json"
+      CORS_ORIGINS       = jsonencode(["https://${local.hosts[c].web}", "https://${local.hosts[c].admin}"])
+      PUBLIC_WEB_URL     = "https://${local.hosts[c].web}"
+      PUBLIC_API_URL     = "https://${local.hosts[c].api}"
+      # Fakes and test senders only (spec 03 §7, QA row).
+      PAYMENT_PROVIDER                   = "fake"
+      PAYOUT_PROVIDER                    = "fake"
+      SMS_PROVIDER                       = "log"
+      PUSH_PROVIDER                      = "log"
+      EMAIL_PROVIDER                     = "log"
+      FAKE_PAYMENT_WEBHOOK_URL           = "http://core-api-${c}:8001/api/v1/payments/fake/webhook"
+      FAKE_PAYMENT_AUTO_COMPLETE_SECONDS = "2"
+      ROUTING_PROVIDER                   = "osrm"
+      OSRM_URL                           = "http://osrm:5000"
+      ROAD_FACTOR                        = "1.3"
+      LOG_FORMAT                         = "json"
+      # Caddy sets X-Real-IP to the client's address and overwrites one a client sends.
+      CLIENT_IP_HEADER = "X-Real-IP"
+      # Uploads through the server's instance role (no keys): one bucket, this country's prefix.
+      STORAGE_PROVIDER    = "s3"
+      UPLOADS_BUCKET      = "bhojango-qa-uploads"
+      UPLOADS_PREFIX      = "${c}/"
+      S3_ADDRESSING_STYLE = "virtual"
+      AWS_REGION          = "us-west-2"
+    }
+  } }
+
+  # spec 03 §5: one web and one admin for both countries; the host picks the country.
+  web_settings = {
+    APP_ENV                = "qa"
+    PORT                   = "3000"
+    CORE_INTERNAL_URLS     = jsonencode({ for c, v in local.countries : v.code => "http://core-api-${c}:8001" })
+    REALTIME_INTERNAL_URLS = jsonencode({ for c, v in local.countries : v.code => "http://realtime-${c}:8004" })
+  }
+
+  # Made on the server (deploy.sh). PEER_TOTALS_SECRET is shared by the two countries (spec 03 §6).
+  generated_secrets = {
+    us     = ["INTERNAL_SERVICE_SECRET", "FAKE_PAYMENT_WEBHOOK_SECRET", "ALERT_WEBHOOK_TOKEN", "JWT_PRIVATE_KEY"]
+    in     = ["INTERNAL_SERVICE_SECRET", "FAKE_PAYMENT_WEBHOOK_SECRET", "ALERT_WEBHOOK_TOKEN", "JWT_PRIVATE_KEY"]
+    shared = ["PEER_TOTALS_SECRET"]
+  }
+}
+
+output "dns_records" {
+  description = "A records Srini adds at each domain's registrar: the 8 QA hosts to the Elastic IP."
+  value       = module.server.dns_records
+}
+
+output "instance_id" {
+  value = module.server.instance_id
+}
+
+output "backups_bucket" {
+  value = module.server.backups_bucket
+}

@@ -1,0 +1,70 @@
+import {
+  color, FontAudit, fontAuditEnabled, I18nProvider, UnreachableScreen, useBrandFonts, useKnownCountry, usePushRegistration, useSession, WithOfflineBar, WithTestBanner,
+} from "@bhojango/mobile-core";
+import Constants from "expo-constants";
+import * as Sentry from "@sentry/react-native";
+import * as Notifications from "expo-notifications";
+import { Stack, usePathname } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
+
+import { PauseBanner } from "../components/PauseBanner";
+import { useWhere } from "../lib/where";
+
+void SplashScreen.preventAutoHideAsync();
+
+// Error reports to Sentry (R19, the free plan), only when the build sets EXPO_PUBLIC_SENTRY_DSN
+// (without it: no init, no network).
+if (process.env.EXPO_PUBLIC_SENTRY_DSN) {
+  Sentry.init({ dsn: process.env.EXPO_PUBLIC_SENTRY_DSN, environment: process.env.EXPO_PUBLIC_APP_ENV || "development", tracesSampleRate: 0 });
+}
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+});
+
+export default function RootLayout() {
+  const fontsReady = useBrandFonts();
+  const status = useSession((s) => s.status);
+  const initialize = useSession((s) => s.initialize);
+  const failure = useSession((s) => s.failure);
+  usePushRegistration(Notifications, Constants.expoConfig?.extra?.eas?.projectId); // R19: after sign-in
+  // The country (as on the website, no country selector): the delivery address's
+  // (its Markets city's country, else the address's own), else the IP hint, else
+  // the phone's region (detectCountry, in the locale store).
+  const addressCountry = useWhere((s) => s.market?.country_code || s.point?.country);
+  useKnownCountry(addressCountry);
+
+  useEffect(() => {
+    void initialize();
+  }, [initialize]);
+
+  useEffect(() => {
+    if (fontsReady && status !== "loading") void SplashScreen.hideAsync();
+  }, [fontsReady, status]);
+
+  if (!fontsReady || status === "loading") return null;
+
+  return (
+    <I18nProvider>
+      <StatusBar style="dark" />
+      {fontAuditEnabled ? <FontAudit usePathname={usePathname} /> : null}
+      <WithTestBanner>
+        {/* R55: "You're offline — showing saved info" while BhojanGo can't be reached */}
+        <WithOfflineBar>
+        {/* Signed in, but the API didn't answer at start: say so, Retry (the person stays signed in). */}
+        {status === "unreachable" ? null : <PauseBanner />}
+        {status === "unreachable" ? <UnreachableScreen error={failure} onRetry={initialize} /> : (
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.porcelain } }}>
+            <Stack.Screen name="item" options={{ presentation: "modal" }} />
+            {/* R20: the cart (route "bag") is a full screen, also when it opens over the dish modal (a link, View cart):
+                saying so removes Expo Router's dev warning that the route has no presentation option. */}
+            <Stack.Screen name="bag" options={{ presentation: "card" }} />
+          </Stack>
+        )}
+        </WithOfflineBar>
+      </WithTestBanner>
+    </I18nProvider>
+  );
+}

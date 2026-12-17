@@ -1,0 +1,153 @@
+name: Backend checks (migrations + Docker)
+
+# Reusable: called by ci.yml (push to dev) and pr-checks.yml (PRs that touch
+# backend/ or infra/), so both run exactly the same checks.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # ──────────────────────────────────────────
+  # Migrations: one history, no model drift,
+  # and the API works on a migrated database
+  # ──────────────────────────────────────────
+  migrations:
+    name: Migrations
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: bhojango
+          POSTGRES_PASSWORD: bhojango_test
+          POSTGRES_DB: bhojango_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bhojango"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+asyncpg://bhojango:bhojango_test@localhost:5432/bhojango_test
+      PSQL_URL: postgresql://bhojango:bhojango_test@localhost:5432/bhojango_test
+      REDIS_URL: redis://localhost:6379/0
+      JWT_SECRET: test_jwt_secret_for_ci_minimum_32_characters
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.7"
+          enable-cache: true
+
+      - name: Create schemas and extensions
+        run: psql "$PSQL_URL" -f infra/docker/db/init.sql
+
+      - name: Upgrade, downgrade, upgrade
+        working-directory: backend
+        run: |
+          uv sync --frozen
+          uv run alembic upgrade head
+          uv run alembic downgrade base
+          uv run alembic upgrade head
+
+      - name: Models and migrations match (alembic check)
+        working-directory: backend
+        run: uv run alembic check
+
+      # R19: production's base data on a database of its own (fresh, migrated), with production's
+      # settings, twice (idempotent); the full seed refuses production.
+      - name: Markets-only seed on a fresh database (as production)
+        working-directory: backend
+        run: |
+          psql "$PSQL_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE bhojango_markets"
+          psql "${PSQL_URL%/*}/bhojango_markets" -v ON_ERROR_STOP=1 -q -f ../infra/docker/db/init.sql
+          export DATABASE_URL="${DATABASE_URL%/*}/bhojango_markets"
+          uv run alembic upgrade head
+          for run in 1 2; do
+            APP_ENV=production PAYMENT_PROVIDER=live PAYOUT_PROVIDER=live OTP_FIXED_CODE= \
+              uv run python ../tools/seed/markets.py
+          done
+          if APP_ENV=production uv run python ../tools/seed/seed.py; then echo "the full seed ran in production"; exit 1; fi
+          RUN_MARKETS_ONLY_DB_TESTS=1 uv run pytest core_api/integration/test_markets_only_seed.py -v --tb=short
+
+      - name: Seed test data
+        working-directory: backend
+        run: |
+          uv run python ../tools/seed/seed.py
+          uv run python ../tools/seed/seed.py   # must be idempotent
+
+      - name: API works on the migrated database
+        working-directory: backend
+        env:
+          RUN_MIGRATED_DB_TESTS: "1"
+        # The markets-only seed tests need their own database: they run in the step above, not here (R31).
+        # R42: on a database of their own (bhojango_test_<id>, made, migrated, seeded and dropped by tools/test_db.py);
+        # the job's seeded database stands in for the dev one and must come out untouched.
+        run: uv run python ../tools/test_db.py --prove-untouched -- python -m pytest core_api/integration -v --tb=short --ignore=core_api/integration/test_markets_only_seed.py
+
+      - name: API contract (generated client matches OpenAPI)
+        working-directory: backend
+        run: uv run python tools/dump_openapi.py --check
+
+      - name: Worker messages on the migrated database
+        working-directory: backend
+        env:
+          RUN_MIGRATED_DB_TESTS: "1"
+        run: uv run python ../tools/test_db.py --prove-untouched -- python -m pytest worker/tests/integration -v --tb=short
+
+      # R27: QA requires a kitchen's live tablet to take orders, and its reset job runs the demo seed
+      # with no tablet open. The seed's order history (priced at past times) must still be written,
+      # and the demo rider simulator must have kitchens to play. Last: it adds the demo cities.
+      - name: Demo seed with the live-tablet rule on (as on QA)
+        working-directory: backend
+        env:
+          KITCHEN_TABLET_REQUIRED: "1"
+        run: |
+          uv run python ../tools/seed/demo.py > /tmp/demo-seed.log || { tail -40 /tmp/demo-seed.log; exit 1; }
+          grep -E "order history written|skipped a past order" /tmp/demo-seed.log | head -20
+          uv run python ../tools/seed/demo_rule_check.py
+
+  # ──────────────────────────────────────────
+  # Docker build check (no push)
+  # ──────────────────────────────────────────
+  docker-build:
+    name: Docker Build ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - core_api
+          - realtime
+          - worker
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -f backend/${{ matrix.image }}/Dockerfile --build-context config=config -t bhojango-${{ matrix.image }}:test backend
+
+  # ──────────────────────────────────────────
+  # G1, the Phase 1 gate: the whole backend on a throwaway stack; an order
+  # from payment to payouts and messages with no admin action (backend/e2e)
+  # ──────────────────────────────────────────
+  e2e-g1:
+    name: G1 end to end
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Order to payout on a throwaway stack
+        run: make ci-e2e

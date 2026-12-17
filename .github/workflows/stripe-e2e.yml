@@ -1,0 +1,89 @@
+name: Stripe e2e
+
+# The Stripe test-mode end-to-end run (tools/stripe_e2e/run.sh, PLAYBOOK rule 66): real Stripe in TEST
+# mode against a throwaway stack on this runner: Postgres with PostGIS and Redis as service containers,
+# core-api on localhost, the pinned and checksum-verified Stripe CLI forwarding webhooks, and every case
+# (cards, 3-D Secure, refunds, Stripe Tax, Connect payouts). Nothing here touches QA or production.
+#
+# Runs: by hand (Run workflow), weekly (Mondays 06:41 UTC), and from PR Checks (job "Payments e2e")
+# when a PR touches payments, finance, orders/service, checkout or tools/stripe_e2e.
+#
+# Keys come from two GitHub repository secrets (Stripe test mode keys only; live keys are refused):
+#   STRIPE_TEST_SECRET_KEY        sk_test_... (or rk_test_...)
+#   STRIPE_TEST_PUBLISHABLE_KEY   pk_test_...
+# Without them the run prints "SKIPPED: no Stripe test keys" and passes, so CI stays green until
+# they are added. (A pull request from a fork never gets secrets: it skips the same way.)
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  schedule:
+    - cron: "41 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  stripe-e2e:
+    name: Stripe test mode (13 cases)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: stripe-e2e-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: false
+    services:
+      postgres:
+        image: postgis/postgis:16-3.7
+        env:
+          POSTGRES_USER: bhojango
+          POSTGRES_PASSWORD: bhojango_e2e
+          POSTGRES_DB: bhojango_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U bhojango"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    env:
+      DATABASE_URL: postgresql+asyncpg://bhojango:bhojango_e2e@localhost:5432/bhojango_test
+      REDIS_URL: redis://localhost:6379/0
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+      STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_TEST_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stripe test keys present?
+        id: keys
+        run: |
+          if [ -n "$STRIPE_SECRET_KEY" ] && [ -n "$STRIPE_PUBLISHABLE_KEY" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "stripe-e2e: SKIPPED: no Stripe test keys (add the repository secrets STRIPE_TEST_SECRET_KEY and STRIPE_TEST_PUBLISHABLE_KEY)"
+            echo "### Stripe e2e: SKIPPED" >> "$GITHUB_STEP_SUMMARY"
+            echo "No Stripe test keys: add the repository secrets \`STRIPE_TEST_SECRET_KEY\` and \`STRIPE_TEST_PUBLISHABLE_KEY\`." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: astral-sh/setup-uv@v6
+        if: steps.keys.outputs.present == 'true'
+        with:
+          version: "0.13.7"
+          enable-cache: true
+
+      - name: Backend dependencies
+        if: steps.keys.outputs.present == 'true'
+        working-directory: backend
+        run: uv sync --frozen
+
+      - name: Real Stripe test mode, this code (tools/stripe_e2e/run.sh)
+        if: steps.keys.outputs.present == 'true'
+        env:
+          JWT_SECRET: test_jwt_secret_for_ci_minimum_32_characters
+        run: |
+          set -o pipefail
+          sh tools/stripe_e2e/run.sh | tee stripe-e2e.log
+          # The harness exits 1 on any failed case; also insist on its RESULT line.
+          grep -q "stripe-e2e: RESULT PASS" stripe-e2e.log || { echo "::error::payments e2e failed (see the log above)"; exit 1; }

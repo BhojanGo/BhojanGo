@@ -1,0 +1,11 @@
+# R47: "Use my current location" in Hyderabad; see r47/where-here.yaml.
+appId: com.bhojango.app
+env:
+  MARKET: "in"
+  PHONE: "9000000101"
+  COUNTRY: "IN"
+  LAT: "17.3620"
+  LNG: "78.4750"
+  CITY: "Hyderabad"
+---
+- runFlow: r47/where-here.yaml

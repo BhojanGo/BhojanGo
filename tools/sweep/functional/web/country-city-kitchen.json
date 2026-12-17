@@ -1,0 +1,178 @@
+{
+ "app": "web",
+ "route": "/[country]/[city]/[kitchen]",
+ "functions": [
+  {
+   "id": "add-stepper-remove",
+   "kind": "button",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Add the dish (+), One more (+) twice, One less (−) once; add a second dish and take it back out (− to 0)",
+   "expected": "The stepper reads 1, 2, 3, 2; the cart lists exactly the dish ×2 and the second dish is gone; the cart's food equals the menu price × 2",
+   "verify": "UI: dish stepper and cart lines; API: menu price (GET /restaurants/{id}/menu)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/[country]/[city]/[kitchen]#add-stepper-remove"
+  },
+  {
+   "id": "delivery-pickup-switch",
+   "kind": "toggle",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Read the Delivery / Pickup switch with no address, then with the customer's address; choose Pickup, then Delivery",
+   "expected": "No address: 'from <the city's lowest band> delivery'; with the address: the engine's fee to it; Pickup shows its fee %; the choice sticks",
+   "verify": "UI: how-delivery / how-pickup; API: GET /markets/cities/{cc}/{city} (delivery_from), GET /discover?lat&lng (delivery_fee)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/[country]/[city]/[kitchen]#delivery-pickup-switch"
+  },
+  {
+   "id": "menu-prices",
+   "kind": "number",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Read every price on the menu",
+   "expected": "Each dish's price is the menu API's",
+   "verify": "UI: every amount on the page; API: GET /restaurants/{id}/menu and /discover",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/[country]/[city]/[kitchen]#menu-prices"
+  },
+  {
+   "id": "menu-search-empty",
+   "kind": "empty",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Search the menu for a dish it doesn't have",
+   "expected": "No dishes listed and a 'nothing matches' line",
+   "verify": "UI: dish rows and the empty line",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/[country]/[city]/[kitchen]#menu-search-empty"
+  },
+  {
+   "id": "save-share",
+   "kind": "button",
+   "users": [
+    "us"
+   ],
+   "action": "Save the restaurant (heart), then unsave; open Share",
+   "expected": "Saved shows on the account (favourites API) and goes again; Share offers the link",
+   "verify": "UI: aria-pressed; API: GET /me/favourites",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/[country]/[city]/[kitchen]#save-share"
+  },
+  {
+   "id": "unknown-restaurant",
+   "kind": "error",
+   "users": [
+    "in"
+   ],
+   "action": "Open a restaurant that doesn't exist",
+   "expected": "Not found",
+   "verify": "UI: 404 page",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/[country]/[city]/[kitchen]#unknown-restaurant"
+  },
+  {
+   "id": "api-down",
+   "kind": "error",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open the page with core-api stopped",
+   "expected": "It still renders: its last good copy (the server's page cache) or a message that it couldn't load; in under 4 s (R43)",
+   "verify": "UI: body text, no Next.js error page; the page's navigation timing (DOMContentLoaded < 4 s)",
+   "run": "playwright: tools/sweep/functional/run_web.py, phase down (core-api stopped)",
+   "test": "web/[country]/[city]/[kitchen]#api-down"
+  },
+  {
+   "id": "menu-change-reaches-page",
+   "kind": "number",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "The restaurant changes a dish's price (BhojanGo Kitchen's API call); the customer reloads the restaurant page",
+   "expected": "The new price shows within 60 s (measured); the menu API says the same price",
+   "verify": "UI: the dish's price on the page, reloaded every 2 s; API: GET /restaurants/{id}/menu; the time from the change",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/[country]/[city]/[kitchen]#menu-change-reaches-page"
+  },
+  {
+   "id": "dish-search-new-renamed",
+   "kind": "filter",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Add a dish, search the restaurant's menu for it; rename it and search the new name; delete it and search again",
+   "expected": "Found by its name, then by its new name (not the old); not found once deleted",
+   "verify": "UI: the menu search results; API: GET /discover/search (dishes) for the city",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/[country]/[city]/[kitchen]#dish-search-new-renamed"
+  },
+  {
+   "id": "dish-hours-and-spice",
+   "kind": "display",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "A dish served only at another time of day, with spice 'Medium'; open the restaurant page; then its hours become the hour around now (the restaurant's clock)",
+   "expected": "R47: outside its hours the dish isn't on the page; inside them it shows with Add and '🌶🌶 Medium'",
+   "verify": "UI: the page's dish rows; API: the menu lists it only inside its hours (spice_level); the quote refuses it outside them",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/[country]/[city]/[kitchen]#dish-hours-and-spice"
+  },
+  {
+   "id": "category-hours",
+   "kind": "display",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Three categories of the restaurant: one with a dish and hours that aren't now (the restaurant's clock), one with a dish and no hours (all day), one with no dishes; then the first one's hours become the hour around now",
+   "expected": "Outside its hours the category isn't on the page; the all-day one is; the empty one never is; inside its hours it shows with its dish",
+   "verify": "UI: the page's category headings; API: the menu's categories at the restaurant's local time",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/[country]/[city]/[kitchen]#category-hours"
+  },
+  {
+   "id": "menu-search-hidden",
+   "kind": "filter",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "The same seven dishes; search the restaurant page's menu for them; then the timed dish's and the category's hours become now",
+   "expected": "Only the shown dish (with Add) and the sold-out one ('Sold out', no Add); inside their hours the timed dish and the category's dish too, with Add",
+   "verify": "UI: the menu search's dish rows; API: GET /restaurants/{id}/menu",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/[country]/[city]/[kitchen]#menu-search-hidden"
+  },
+  {
+   "id": "veg-marks-by-market",
+   "kind": "display",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open the market's restaurant page",
+   "expected": "India: every dish has its veg / non-veg mark; US: no mark at all (the API sends no is_veg)",
+   "verify": "UI: the marks (role img 'Veg' / 'Non-veg'); API: GET /restaurants/{id}/menu (is_veg present only in India)",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/{country}/{city}/{kitchen}#veg-marks-by-market"
+  },
+  {
+   "id": "na-permission",
+   "kind": "permission",
+   "na": "public page (paying needs sign-in: see /checkout signed-out)"
+  }
+ ]
+}

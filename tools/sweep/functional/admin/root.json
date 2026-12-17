@@ -1,0 +1,62 @@
+{
+ "app": "admin",
+ "route": "/",
+ "functions": [
+  {
+   "id": "home",
+   "kind": "navigation",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open the console's root",
+   "expected": "Goes to the overview of the admin's own scope",
+   "verify": "UI: URL /overview",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin/#home"
+  },
+  {
+   "id": "signed-out",
+   "kind": "permission",
+   "users": [
+    "us"
+   ],
+   "action": "Open it signed out",
+   "expected": "The login page",
+   "verify": "UI: /login",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin/#signed-out"
+  },
+  {
+   "id": "api-down",
+   "kind": "error",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open the page with core-api stopped",
+   "expected": "It renders (no crash, no blank) and says it couldn't load",
+   "verify": "UI: body text",
+   "run": "playwright: tools/sweep/functional/run_web.py, phase down (core-api stopped)",
+   "test": "admin/#api-down"
+  },
+  {
+   "id": "r55-admin-text-size",
+   "kind": "display",
+   "users": [
+    "cm_us",
+    "cm_in"
+   ],
+   "action": "Measure every visible text on Overview, Operations, Partners, Pricing & Rules, Finance and Settings at 1280 and 1440 px",
+   "expected": "No text under 14 px (tags and table headings included)",
+   "verify": "UI: computed font sizes of every visible text node",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin*#r55-admin-text-size"
+  },
+  {
+   "id": "na-empty",
+   "kind": "empty",
+   "na": "a redirect"
+  }
+ ]
+}

@@ -1,16 +1,9 @@
 import type { MetadataRoute } from "next";
 
-export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://bhojango.com";
+import { robotsRules } from "@/lib/indexing";
+import { siteUrl } from "@/lib/server";
 
-  return {
-    rules: [
-      {
-        userAgent: "*",
-        allow: ["/", "/restaurants"],
-        disallow: ["/cart", "/checkout", "/orders", "/profile", "/wallet", "/api/"],
-      },
-    ],
-    sitemap: `${baseUrl}/sitemap.xml`,
-  };
+// Outside production (QA, staging, local) robots.txt blocks everything (lib/indexing.ts).
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  return robotsRules(process.env.APP_ENV, await siteUrl());
 }

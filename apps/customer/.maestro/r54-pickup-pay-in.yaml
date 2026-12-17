@@ -1,0 +1,9 @@
+# R54: the pickup payment with no place chosen (in). See r54/pickup-pay.yaml.
+appId: com.bhojango.app
+env:
+  MARKET: "in"
+  PHONE: "9000000104"
+  DISH: "Veg Dum Biryani"
+  REST: "Spice Route Kitchen"
+---
+- runFlow: r54/pickup-pay.yaml

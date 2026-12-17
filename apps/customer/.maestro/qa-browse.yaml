@@ -1,0 +1,117 @@
+# READ-ONLY (safe on QA): sign in as the demo customer, home shows kitchens and
+# the order on its way, open a kitchen, open a dish, add it to the bag (the bag
+# is on the phone), open the bag and the fair bill, and stop before paying.
+# Nothing is ordered or saved. the QA Maestro runner runs only flows tagged
+# qa-readonly against QA. PHONE: the demo seed's customer with an order on its
+# way (demo1, +91 90000 00301; set PHONE and COUNTRY for another city's demo).
+appId: com.bhojango.app
+tags:
+  - qa-readonly
+---
+- runFlow:
+    file: sign-in.yaml
+    env:
+      PHONE: ${PHONE || "9000000301"}
+# Home loads with the order on its way at the top; the kitchens are further down.
+- extendedWaitUntil:
+    visible:
+      id: "home"
+    timeout: 60000
+# The demo order on its way shows here when there is one (qa-track requires it; browsing doesn't).
+- scrollUntilVisible:
+    element:
+      id: "active-order"
+    direction: UP
+    timeout: 20000
+    optional: true
+- takeScreenshot: docs/screenshots/customer/qa-01-home
+- scrollUntilVisible:
+    element:
+      id: "kitchens"
+    direction: DOWN
+    timeout: 30000
+# The first kitchen on the list (open kitchens come first).
+- scrollUntilVisible:
+    element:
+      id: "kitchen-card-.*"
+    direction: DOWN
+    centerElement: true  # a card's middle can sit under the floating tab bar
+    timeout: 30000
+- tapOn:
+    id: "kitchen-card-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "kitchen"
+    timeout: 30000
+- assertVisible:
+    id: "kitchen-meta"  # R36: rating · distance · time under the name
+- takeScreenshot: docs/screenshots/customer/qa-02-kitchen
+- scrollUntilVisible:
+    element:
+      id: "dish-.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "dish-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "item"
+    timeout: 20000
+- takeScreenshot: docs/screenshots/customer/qa-03-dish
+- tapOn:
+    id: "add-to-bag"
+- extendedWaitUntil:
+    visible:
+      id: "view-bag"
+    timeout: 10000
+- tapOn:
+    id: "view-bag"
+- extendedWaitUntil:
+    visible:
+      id: "fair-bill"
+    timeout: 30000
+    optional: true
+# One dish can be under the city's minimum (Boise: $15). The bag then says so, with the
+# amount in the country's format, and shows no bill: keep that screen, go back, add
+# three more of the dish, and open the bag again.
+- runFlow:
+    when:
+      visible: "The minimum order in .*"
+    commands:
+      - assertNotVisible: ".*USD.*"
+      - takeScreenshot: docs/screenshots/customer/qa-04-bag-minimum
+      - back
+      # Back on the kitchen (the dish closes when added) or still on the dish.
+      - runFlow:
+          when:
+            notVisible:
+              id: "item"
+          commands:
+            - tapOn:
+                id: "dish-.*"
+                index: 0
+      - extendedWaitUntil:
+          visible:
+            id: "item"
+          timeout: 20000
+      - tapOn: "One more"
+      - tapOn: "One more"
+      - tapOn: "One more"
+      - tapOn:
+          id: "add-to-bag"
+      - extendedWaitUntil:
+          visible:
+            id: "view-bag"
+          timeout: 10000
+      - tapOn:
+          id: "view-bag"
+- extendedWaitUntil:
+    visible:
+      id: "fair-bill"
+    timeout: 30000
+- assertVisible:
+    id: "pay"
+- takeScreenshot: docs/screenshots/customer/qa-04-bag
+# Stop here: never "Pay" on QA.

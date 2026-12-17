@@ -1,0 +1,8 @@
+# R48 (launch rehearsal): opening hours on the tablet (in). See r48/hours.yaml.
+appId: com.bhojango.partner
+env:
+  MARKET: "in"
+  EMAIL: "partner.hyd@example.com"
+  REST: "Spice Route Kitchen"
+---
+- runFlow: r48/hours.yaml

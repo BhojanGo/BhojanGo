@@ -1,0 +1,39 @@
+# The R21 load test's throwaway stack (.github/workflows/load-test.yml), on top of
+# compose.yaml. Never QA or production. What changes, and why:
+#   - CLIENT_IP_HEADER: each simulated person signs in from their own address (k6
+#     sends X-Real-IP, as Caddy on AWS QA does), so the per-address sign-in limit
+#     doesn't see 140 sign-ins from one load generator.
+#   - Access tokens last 2 hours, so the 40-minute run needs no refresh logic.
+#   - The fake gateway doesn't pay by itself: k6 confirms each payment, the way the
+#     app's checkout does, and times it.
+#   - No demo rider: the load test's riders deliver everything.
+#   - realtime's WebSocket caps (R22 S10) are off: one load generator holds every socket.
+#   - core-api runs CORE_API_WORKERS uvicorn processes (default 1; WEB_CONCURRENCY for
+#     core_api/start.sh), each with a pool of 10 + CORE_API_DB_OVERFLOW connections
+#     (default 20, the app's default).
+#   - tools/soak and target_guard.py in core-api, for tools/soak/setup.py (riders and
+#     customers on top of the seed).
+services:
+  core-api:
+    # R22: the image's own start (core_api/start.sh), with the process count given.
+    command: ["sh", "-c", "alembic upgrade head && exec sh core_api/start.sh"]
+    environment:
+      WEB_CONCURRENCY: "${CORE_API_WORKERS:-1}"
+      DB_POOL_SIZE: "10"
+      DB_MAX_OVERFLOW: "${CORE_API_DB_OVERFLOW:-20}"
+      CLIENT_IP_HEADER: X-Real-IP
+      JWT_ACCESS_TOKEN_EXPIRE_MINUTES: "120"
+      FAKE_PAYMENT_AUTO_COMPLETE_SECONDS: "0"
+    volumes:
+      - ../../tools/soak:/srv/tools/soak:ro
+      - ../../tools/target_guard.py:/srv/tools/target_guard.py:ro
+  realtime:
+    environment:
+      JWT_ACCESS_TOKEN_EXPIRE_MINUTES: "120"
+      # R22 S10: the socket caps per account and per address are off: every simulated
+      # person's sockets come from the one load generator, and seed accounts are shared.
+      WS_MAX_PER_USER: "0"
+      WS_MAX_PER_IP: "0"
+  worker:
+    environment:
+      DEMO_RIDER_SIM: "0"

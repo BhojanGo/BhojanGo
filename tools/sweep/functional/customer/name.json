@@ -1,0 +1,47 @@
+{
+ "app": "customer",
+ "route": "name",
+ "functions": [
+  {
+   "id": "first-name",
+   "kind": "form",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "A new phone number signs in and types a first name",
+   "expected": "Asked after the code; Home greets them by it; API full_name has it",
+   "verify": "UI; API GET /users/me (scripts/r54_name.js)",
+   "run": "maestro: apps/customer/.maestro/r54-name-{user}.yaml",
+   "maestro": "r54-name-{user}"
+  },
+  {
+   "id": "skip",
+   "kind": "button",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "A new phone number signs in and skips",
+   "expected": "Home greets them without a name; no placeholder; not asked again",
+   "verify": "UI; API: full_name \"\", needs_name false",
+   "run": "maestro: apps/customer/.maestro/r54-skip-{user}.yaml",
+   "maestro": "r54-skip-{user}"
+  },
+  {
+   "id": "na-permission",
+   "kind": "permission",
+   "na": "a customer who just signed in, about their own name"
+  },
+  {
+   "id": "na-empty",
+   "kind": "empty",
+   "na": "a form"
+  },
+  {
+   "id": "na-error",
+   "kind": "error",
+   "na": "a save that fails says so on the screen (a form; the API-down screens are r42-api-down's)"
+  }
+ ]
+}

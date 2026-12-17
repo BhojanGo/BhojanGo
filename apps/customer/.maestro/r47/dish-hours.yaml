@@ -1,0 +1,46 @@
+# R47: a dish's own hours where customers see them (MARKET), on the restaurant's clock (Boise or Hyderabad). The
+# restaurant has "R47 Plain" (all day) and "R47 Timed" (its hours aren't now) in one category (API, as the tablet
+# does). The app and the website show only Plain. Timed's hours then become the hour around now: it shows, with Add
+# (website: R47_WEB_SECONDS; app: R43_SECONDS, limit 60 s).
+appId: com.bhojango.app
+---
+- runScript:
+    file: ../scripts/r43_customer.js
+    env: { STEP: dhsetup, MARKET: "${MARKET}" }
+- runFlow:
+    file: ../sign-in.yaml
+    env:
+      PHONE: ${PHONE}
+      COUNTRY: ${COUNTRY}
+- openLink: bhojango://restaurant/${output.rid}
+- scrollUntilVisible:
+    element: ${output.plain}
+    direction: DOWN
+    timeout: 40000
+# Timed sorts right after Plain: it would be on screen
+- assertNotVisible: ${output.timed}
+- takeScreenshot: docs/screenshots/customer/r47-dish-hours-${MARKET}-outside
+- runScript:
+    file: ../scripts/r43_customer.js
+    env: { STEP: dhnow, MARKET: "${MARKET}", TIMED_ID: "${output.timedId}", TIMED: "${output.timed}" }
+- repeat:
+    while:
+      notVisible: ${output.timed}
+    times: 30
+    commands:
+      - openLink: bhojango://search
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - openLink: bhojango://restaurant/${output.rid}
+      - scrollUntilVisible:
+          element: ${output.plain}
+          direction: DOWN
+          timeout: 20000
+- assertVisible: ${output.timed}
+- assertVisible:
+    id: "dish-add-${output.timedId}"
+    enabled: true
+- runScript:
+    file: ../scripts/r43_customer.js
+    env: { STEP: elapsed, MARKET: "${MARKET}", T0: "${output.t0}" }
+- takeScreenshot: docs/screenshots/customer/r47-dish-hours-${MARKET}-inside

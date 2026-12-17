@@ -1,0 +1,11 @@
+# R47: "Use my current location" in Boise; see r47/where-here.yaml.
+appId: com.bhojango.app
+env:
+  MARKET: "us"
+  PHONE: "2085550101"
+  COUNTRY: "US"
+  LAT: "43.6150"
+  LNG: "-116.2023"
+  CITY: "Boise"
+---
+- runFlow: r47/where-here.yaml

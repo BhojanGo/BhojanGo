@@ -1,0 +1,22 @@
+# R55 (the r54 review): a cancelled order says "Cancelled", why and what happens to the money; no progress bar, no
+# steps, no live map. tools/mobile/r55_app.py cancels a paid order over the API first.
+appId: com.bhojango.app
+---
+- openLink: bhojango://order/${ORDER_ID}
+- extendedWaitUntil:
+    visible:
+      id: "cancelled-card"
+    timeout: 60000
+- assertVisible:
+    id: "eta"
+    text: "Cancelled"
+- assertVisible:
+    id: "cancel-reason"
+    text: "You cancelled this order."
+- assertVisible:
+    id: "refund-line"
+- assertNotVisible:
+    id: "delivery-steps"
+- assertNotVisible:
+    id: "track-headline"
+- takeScreenshot: r55-${MARKET}-cancelled

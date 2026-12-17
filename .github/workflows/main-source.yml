@@ -1,0 +1,23 @@
+# main takes pull requests from dev only (docs/launch/aws-plan.md §2): dev deploys to QA, main to production.
+# Make `source branch` a required check on main; it fails any other source branch.
+name: main source
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  source-branch:
+    name: source branch
+    runs-on: ubuntu-latest
+    steps:
+      - name: The pull request comes from dev
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REF" != "dev" ] || [ "$HEAD_REPO" != "$BASE_REPO" ]; then
+            echo "main takes pull requests from this repository's dev only, not $HEAD_REPO:$HEAD_REF"; exit 1
+          fi
+          echo "from dev: ok"

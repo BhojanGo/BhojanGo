@@ -1,0 +1,33 @@
+{
+ "app": "rider",
+ "route": "document",
+ "functions": [
+  {
+   "id": "upload",
+   "kind": "form",
+   "users": [
+    "in"
+   ],
+   "action": "A new delivery partner: Upload licence, Choose photo, Send for review",
+   "expected": "Sent: the checklist says 'We're checking it' (it failed: 'Unsupported FormDataPart implementation')",
+   "verify": "UI",
+   "run": "maestro: apps/rider/.maestro/r48-documents-in.yaml",
+   "maestro": "r48-documents-in"
+  },
+  {
+   "id": "na-permission",
+   "kind": "permission",
+   "na": "own documents"
+  },
+  {
+   "id": "na-empty",
+   "kind": "empty",
+   "na": "a form"
+  },
+  {
+   "id": "na-error",
+   "kind": "error",
+   "na": "upload refused: message"
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+# READ-ONLY (safe on QA): sign in as the demo customer and open the demo order
+# that is on its way from home's active-order bar: the live map (kitchen, home,
+# rider), the minutes, the rider and the door PIN. Nothing is changed (the map
+# and the tracking socket only read). PHONE: the demo seed's customer with an
+# order on its way (demo1, +91 90000 00301).
+appId: com.bhojango.app
+tags:
+  - qa-readonly
+---
+- runFlow:
+    file: sign-in.yaml
+    env:
+      PHONE: ${PHONE || "9000000301"}
+- scrollUntilVisible:
+    element:
+      id: "active-order"
+    direction: UP
+    timeout: 60000
+- tapOn:
+    id: "active-order"
+- extendedWaitUntil:
+    visible:
+      id: "tracking"
+    timeout: 30000
+- assertVisible:
+    id: "track-map"
+- assertVisible:
+    id: "eta"
+# The door PIN shows once the rider has picked the order up (R27); the demo order may still be cooking.
+- assertVisible:
+    id: "delivery-pin"
+    optional: true
+# The rider's name shows once a rider has the order (the demo order may still be cooking).
+- assertVisible:
+    id: "rider-name"
+    optional: true
+- takeScreenshot: docs/screenshots/customer/qa-05-tracking
