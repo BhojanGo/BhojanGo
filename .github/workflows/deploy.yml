@@ -116,6 +116,7 @@ jobs:
         with:
           context: backend
           file: backend/core_api/Dockerfile
+          build-contexts: config=config # config/markets.json (PR #260)
           platforms: linux/arm64
           load: true
           tags: bhojango-core-api:arm64
@@ -203,9 +204,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: core-api, context: backend, file: backend/core_api/Dockerfile, args: "GEOIP=1" }
-          - { name: realtime, context: backend, file: backend/realtime/Dockerfile, args: "" }
-          - { name: worker, context: backend, file: backend/worker/Dockerfile, args: "" }
+          - { name: core-api, context: backend, file: backend/core_api/Dockerfile, args: "GEOIP=1", contexts: "config=config" }
+          - { name: realtime, context: backend, file: backend/realtime/Dockerfile, args: "", contexts: "config=config" }
+          - { name: worker, context: backend, file: backend/worker/Dockerfile, args: "", contexts: "config=config" }
           # One web and one admin image for both countries (spec 03 §5: the host picks the country).
           - { name: web, context: ., file: infra/docker/next-app.Dockerfile, args: "APP=@bhojango/web\nAPP_DIR=apps/web\nAPP_ENV=qa\nNEXT_PUBLIC_CORE_URL=https://api.qa.bhojango.com\nNEXT_PUBLIC_REALTIME_URL=https://rt.qa.bhojango.com\nNEXT_PUBLIC_APP_URL=https://qa.bhojango.com" }
           - { name: admin, context: ., file: infra/docker/next-app.Dockerfile, args: "APP=@bhojango/admin\nAPP_DIR=apps/admin\nAPP_ENV=qa\nNEXT_PUBLIC_CORE_URL=https://api.qa.bhojango.com\nNEXT_PUBLIC_REALTIME_URL=https://rt.qa.bhojango.com\nNEXT_PUBLIC_APP_URL=https://qa.bhojango.com" }
@@ -273,6 +274,7 @@ jobs:
           provenance: false
           tags: ${{ steps.ecr.outputs.registry }}/${{ env.REPO }}:${{ steps.tag.outputs.tag }}
           build-args: ${{ matrix.args }}
+          build-contexts: ${{ matrix.contexts }} # backend images read config/markets.json (PR #260)
           cache-from: type=gha,scope=img-${{ matrix.name }}
           cache-to: type=gha,scope=img-${{ matrix.name }},mode=max
       - name: Record the digest for deploy-qa
