@@ -4,7 +4,7 @@
 publishes to SNS topics, which fan out to SQS queues for the worker
 (notifications) and realtime (dispatch, tracking).
 
-``EVENT_BUS=redis`` (Railway, or anywhere without SNS/SQS): one Redis stream
+``EVENT_BUS=redis`` (anywhere without SNS/SQS): one Redis stream
 holds every event, and each consumer is a Redis consumer group with the same
 behaviour the SQS queues had:
 

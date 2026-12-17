@@ -7,7 +7,7 @@ already there are kept, and the order on its way is moved to "now" again.
 
     make seed                                        # base seed, then this
     docker compose ... exec core-api python /srv/tools/seed/demo.py
-    tools/railway/qa-runner.sh job demo              # QA (random passwords)
+    (QA: run it inside the QA core-api task with SEED_PASSWORDS=random)
 
 Orders are priced by the real quote engine (QuoteService) for the time they were
 placed, so the bill, the pricing snapshot and the receipt agree, then written

@@ -21,7 +21,7 @@ ARG APP_DIR
 ARG CORE_API_URL=http://core-api:8001
 ARG REALTIME_URL=http://realtime:8004
 # The browser's URLs, baked into the bundle at build time (the defaults are
-# local; Railway passes the public domains as build variables).
+# local; hosted builds pass the public domains as build variables).
 ARG NEXT_PUBLIC_CORE_URL=http://localhost:8001
 ARG NEXT_PUBLIC_REALTIME_URL=http://localhost:8004
 ARG NEXT_PUBLIC_WORKER_URL=http://localhost:8006
@@ -53,6 +53,9 @@ COPY --from=prune /repo/out/json/ .
 COPY .npmrc ./
 RUN pnpm install --frozen-lockfile
 COPY --from=prune /repo/out/full/ .
+# config/markets.json is the one copy of where each country lives (packages/ui/sites.js reads it);
+# `turbo prune` leaves the repo-root config/ out.
+COPY config config
 RUN pnpm turbo build --filter="${APP}..."
 
 FROM ${NODE_IMAGE} AS run

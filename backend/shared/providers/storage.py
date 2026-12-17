@@ -73,7 +73,7 @@ class S3Storage:
         if s.AWS_ENDPOINT_URL:
             kwargs["endpoint_url"] = s.AWS_ENDPOINT_URL
         style = s.providers.S3_ADDRESSING_STYLE
-        if style in ("path", "virtual"):  # S3-compatible buckets (Railway) say which they need
+        if style in ("path", "virtual"):  # S3-compatible buckets say which they need
             from botocore.config import Config
 
             kwargs["config"] = Config(s3={"addressing_style": style})

@@ -378,7 +378,7 @@ The accounts are made by one command, run **once, in production, at go-live**
 (it may also be tried on a dev stack; it refuses on QA):
 
 ```sh
-# inside the production core-api container (Railway: the core-api service's shell)
+# inside the production core-api container (a shell in the core-api task)
 python tools/review_accounts.py --email-domain <a domain the team owns>
 # options: --country US (default) --region US-ID --code US-ID-REV
 #          --centre LAT,LNG (open sea; required outside the US) --postal-code 83702
@@ -441,7 +441,7 @@ paying and without anyone working the review kitchen:
   refuses every other order. The demo rider simulator (`DEMO_RIDER_SIM`) is still
   refused in production.
 - **Turn it on and off.** `REVIEW_SIM` on the production worker is `"0"` in
-  `.railway/railway.ts`. Set it to `"1"` there and apply before you submit a build
+  the worker's environment. Set it to `"1"` there and redeploy before you submit a build
   (each new version of an app is reviewed again, so on for every submission), and back
   to `"0"` once the stores have approved it. With it off, a review order still costs
   nothing, but nobody accepts it: the kitchen's accept timeout cancels it after 3

@@ -99,5 +99,5 @@ def test_the_cleanup_script_finds_what_the_api_refuses() -> None:
     assert all(mod.bad(v) for v in REFUSED)
     assert not any(mod.bad(v) for v in ACCEPTED)
     assert mod.environment_problem({"APP_ENV": "production"}, forced=False)
-    assert mod.environment_problem({"RAILWAY_ENVIRONMENT_NAME": "qa"}, forced=False)
+    assert mod.environment_problem({"APP_ENV": "qa"}, forced=False)
     assert mod.environment_problem({"APP_ENV": "development"}, forced=False) is None

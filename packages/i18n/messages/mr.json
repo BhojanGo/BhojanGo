@@ -2642,8 +2642,8 @@
     "reset_invalid": "या लिंकची मुदत संपली आहे किंवा ती आधीच वापरली गेली आहे. नवीन लिंक मागा.",
     "ask_new_link": "नवीन लिंक मागा",
     "checking_link": "तुमची लिंक तपासत आहे…",
-    "err_wrong_country": "That number belongs to another country's BhojanGo. Choose the number's country and try again.",
-    "wrong_country_site": "That account is on BhojanGo {country}. Sign in there instead:"
+    "err_wrong_country": "हा नंबर दुसऱ्या देशातील BhojanGo चा आहे. नंबरचा देश निवडा आणि पुन्हा प्रयत्न करा.",
+    "wrong_country_site": "ते खाते BhojanGo {country} वर आहे. तिथेच साइन इन करा:"
   },
   "legal": {
     "draft_banner": "मसुदा: कायदेशीर पुनरावलोकन बाकी",
@@ -2781,9 +2781,9 @@
     "tiffins": "टिफिन"
   },
   "other_site": {
-    "banner": "You look to be in {country}. Visit BhojanGo {country}?",
-    "go": "Go to BhojanGo {country}",
-    "dismiss": "Dismiss",
+    "banner": "तुम्ही {country} मध्ये आहात असे दिसते. BhojanGo {country} ला भेट द्यायची?",
+    "go": "BhojanGo {country} वर जा",
+    "dismiss": "बंद करा",
     "footer": "BhojanGo {country}"
   }
 }

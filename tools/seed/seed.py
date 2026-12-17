@@ -373,7 +373,7 @@ ON CONFLICT (id) DO UPDATE SET
 """)
 
 
-# Hosted test environments (QA on Railway) seed with SEED_PASSWORDS=random: every
+# Hosted test environments (QA) seed with SEED_PASSWORDS=random: every
 # account gets its own random password, written only to SEED_LOGINS_FILE (outside
 # the repo) and never printed. Locally and in CI the fixed ones stay.
 RANDOM_PASSWORDS = os.environ.get("SEED_PASSWORDS", "") == "random"

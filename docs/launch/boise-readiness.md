@@ -6,7 +6,7 @@ from a restaurant's sign-up to a delivered order, a pickup and a refund). The US
 DeepTrics LLC. **Money model (fee model v2, rounds 29–32):** restaurant commission 0%; the customer pays a platform fee of 10% of the food (delivery) or 5% (pickup), at
 least $0.99; the restaurant pays the card processing fee; the delivery fee is set by distance band and 100% of it
 goes to the delivery partner.
-Production does not exist yet: everything marked READY is built and tested in CI and on QA (Railway), and waits only for an account, a decision or a payment. (This replaces the round 23 checklist;
+Production does not exist yet: everything marked READY is built and tested in CI and on QA (on AWS), and waits only for an account, a decision or a payment. (This replaces the round 23 checklist;
 its costs are carried into "What must be paid for at launch".)
 
 **Marks:** **READY**: built and tested; nothing left but switching it on. **GAP**: missing or partial, but it doesn't
@@ -35,7 +35,7 @@ stop the first order (or has a workaround). **BLOCKER**: no real Boise order can
 
 | Item | Mark | Evidence |
 |---|---|---|
-| OSRM in production | READY | `ROUTING_PROVIDER=osrm`, `OSRM_URL=http://osrm.railway.internal:5000` in [production-config.md](production-config.md) (R32); the same service runs on QA. |
+| OSRM in production | READY | `ROUTING_PROVIDER=osrm`, `OSRM_URL` (the routing service's private address) in [production-config.md](production-config.md) (R32); the same service runs on QA. |
 | Fallback alerting | READY | When OSRM doesn't answer, prices use straight-line distance x the road factor and an ops alert fires above the threshold (`pricing/service/routing_stats.py` `raise_alert`, R32). |
 
 ## Delivery partners
@@ -96,18 +96,18 @@ stop the first order (or has a workaround). **BLOCKER**: no real Boise order can
 | Admin roles | READY | Super admin, country manager, city ops, finance, support, viewer, scoped by market (`shared/authz.py`; `test_zz_access_sweep.py` checks every route). |
 | Incidents | READY | Pause a restaurant, a city, a country or everywhere; bulk refunds and messages (`test_incident_tools.py`; [incident-plan.md](incident-plan.md)). |
 | Monitoring and alerts | GAP | R39: everything is wired; only two values are missing: the Sentry DSNs and `PAGING_WEBHOOK_URL` ([monitoring.md](monitoring.md)). Critical alerts and chargebacks page through the webhook; admin Settings > Monitoring > "Send test alert" checks both (`test_observe.py` with a mock webhook). |
-| Railway spend | READY | R48: the daily QA health check reads the workspace's spend: an issue (email) at 80% of the hard limit, urgent at 95%, closed under 80%. Needs the `RAILWAY_SPEND_TOKEN` secret. Production must not share a hard limit with test projects: reaching it stops every project in the workspace (2026-11-29). |
-| Backups | READY | Daily and weekly volume backups and an hourly copy to its own bucket on QA; restore drill passed (R23, [incident-plan.md](incident-plan.md#database-restore)); production repeats it at go-live. |
+| AWS cost | GAP | No spend alert is set up yet (the previous platform's spend check was removed). A budget alert for the AWS account belongs in [aws-plan.md](aws-plan.md). |
+| Backups | GAP | Backups on AWS follow [aws-plan.md](aws-plan.md); a restore drill on AWS is still to build, and production rehearses a restore at go-live ([incident-plan.md](incident-plan.md#database-restore)). |
 | On-call | BLOCKER | Nobody is on call: [incident-plan.md](incident-plan.md) names "a Claude Code session started by Srini; later an on-call engineer", and the phone numbers aren't filled in. |
 
 ## Infrastructure: what must be paid for at launch
 
-Under the zero-spend rule nothing is paid today (QA on Railway is the one exception). Production needs these
+Under the zero-spend rule nothing is paid today (QA on AWS is the one exception). Production needs these
 (rough monthly estimates; check with each vendor before buying):
 
 | What | Why | Estimate |
 |---|---|---|
-| Railway Pro (production) | app servers, database, Redis, OSRM, backups | about $37 a month at launch, $58 in a busy month ([load-test.md](load-test.md#what-production-costs-on-railway-r22)) |
+| AWS (production, both countries) | app servers, database, Redis, OSRM, backups | priced in [aws-plan.md](aws-plan.md) |
 | Domain | website, admin and API addresses, TLS | $10-20 a year (about $1-2 a month) |
 | Twilio Verify | sign-in codes by SMS | about $0.05 a code: about $25 a month at 500 sign-ins |
 | Amazon SES | emails | about $0.10 per 1,000 emails: under $1 a month |
@@ -140,13 +140,13 @@ insurance, plus per-order payment fees.
 3. **A US lawyer**: Terms and Privacy reviewed; a restaurant agreement and a delivery partner agreement written.
 4. **Background check and MVR vendor** (Checkr, Certn or Sterling): pick one and open the account.
 5. **Business insurance** (general liability, delivery auto cover).
-6. **Production on Railway**: a domain, the 12 secrets, and **its own workspace (or a hard limit for production alone)**,
-   so a test project can never stop it.
+6. **Production on AWS** ([aws-plan.md](aws-plan.md)): a domain and the 12 secrets, in an environment of its own,
+   so a test environment can never stop it.
 7. **On-call and support hours**, with phone numbers in [incident-plan.md](incident-plan.md).
 8. **Apple and Google developer accounts** (a D-U-N-S number for Apple).
 9. **Sentry DSNs and the paging webhook** ([monitoring.md](monitoring.md)).
-10. **`RAILWAY_SPEND_TOKEN`**: a Railway workspace token as a repository secret, so the daily spend warning reads the
-    real spend (`gh secret set RAILWAY_SPEND_TOKEN --repo BhojanGo/BhojanGo`).
+10. **Stripe test keys for CI** (optional): the repository secrets `STRIPE_TEST_SECRET_KEY` and
+    `STRIPE_TEST_PUBLISHABLE_KEY`, so the payments e2e (`.github/workflows/stripe-e2e.yml`) runs instead of skipping.
 11. **Tax ID**: decide whether Stripe's onboarding is enough or the application should ask for the EIN.
 
 **Done in round 49:** the rehearsal's server-side gaps (B9, S25) and its smaller fixes (S2-S25, apart from the

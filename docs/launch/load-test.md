@@ -1,5 +1,9 @@
 # Load test: a Boise dinner rush at 3x launch (R21, R22)
 
+> **2026-12:** production is AWS now ([aws-plan.md](aws-plan.md)). The measurements below were taken on the previous
+> platform (Railway, since removed); the cost section prices it and is kept only as the record of how the numbers were
+> reached. Re-measure on AWS before relying on them.
+
 ## Round 22: core_api made faster (2026-11-20)
 
 **Result: pass.** After R22 (merged with dev's #176 cookie sessions and CSRF, as it will ship), **one core_api

@@ -4,7 +4,6 @@ in any text, and reads or changes logins without showing them.
 Where secrets live: one folder outside the repo, set in tools/secrets/config.py (default: the
 "Products" folder in the DeepTrics LLC OneDrive; override with BHOJANGO_SECRETS_DIR):
   BhojanGo_QA_Logins.txt       the QA logins (tab-separated: ... email, password[, authenticator key])
-  BhojanGo_Railway_Tokens.txt  Railway tokens ("Name: value")
   BhojanGo_Stripe_Keys.txt     Stripe test keys ("name: value")
 plus the values of environment variables named like *TOKEN*, *SECRET*, *PASSWORD*, *_KEY.
 
@@ -33,8 +32,8 @@ import config  # noqa: E402  (tools/secrets/config.py: where the secrets files l
 
 DIR = config.secrets_dir()
 FILE_NAMES = config.FILE_NAMES
-LOGINS, RAILWAY, STRIPE = (DIR / n for n in FILE_NAMES)
-FILES = (LOGINS, RAILWAY, STRIPE)
+LOGINS, STRIPE = (DIR / n for n in FILE_NAMES)
+FILES = (LOGINS, STRIPE)
 EXIT_NO_SECRETS = 3
 
 

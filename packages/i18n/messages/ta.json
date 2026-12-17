@@ -2642,8 +2642,8 @@
     "reset_invalid": "இந்த இணைப்பு காலாவதியானது அல்லது ஏற்கனவே பயன்படுத்தப்பட்டது. புதியதைக் கேளுங்கள்.",
     "ask_new_link": "புதிய இணைப்பைக் கேளுங்கள்",
     "checking_link": "உங்கள் இணைப்பைச் சரிபார்க்கிறது…",
-    "err_wrong_country": "That number belongs to another country's BhojanGo. Choose the number's country and try again.",
-    "wrong_country_site": "That account is on BhojanGo {country}. Sign in there instead:"
+    "err_wrong_country": "அந்த எண் வேறொரு நாட்டின் BhojanGo-வைச் சேர்ந்தது. எண்ணின் நாட்டைத் தேர்ந்தெடுத்து மீண்டும் முயற்சிக்கவும்.",
+    "wrong_country_site": "அந்தக் கணக்கு BhojanGo {country}-இல் உள்ளது. அங்கே உள்நுழையவும்:"
   },
   "legal": {
     "draft_banner": "வரைவு: சட்ட மதிப்பாய்வு நிலுவையில் உள்ளது",
@@ -2781,9 +2781,9 @@
     "tiffins": "டிஃபன்"
   },
   "other_site": {
-    "banner": "You look to be in {country}. Visit BhojanGo {country}?",
-    "go": "Go to BhojanGo {country}",
-    "dismiss": "Dismiss",
+    "banner": "நீங்கள் {country}-இல் இருப்பதாகத் தெரிகிறது. BhojanGo {country}-ஐப் பார்வையிடலாமா?",
+    "go": "BhojanGo {country}-க்குச் செல்லவும்",
+    "dismiss": "மூடு",
     "footer": "BhojanGo {country}"
   }
 }

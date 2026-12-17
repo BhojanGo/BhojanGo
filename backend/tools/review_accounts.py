@@ -76,7 +76,7 @@ class Refused(Exception):
 
 def environment_problem(env: Mapping[str, str]) -> str | None:
     """It never runs on QA: QA has its own seeded test accounts."""
-    for var in ("APP_ENV", "RAILWAY_ENVIRONMENT_NAME", "ENVIRONMENT"):
+    for var in ("APP_ENV", "ENVIRONMENT"):
         if env.get(var, "").strip().lower() == "qa":
             return f"{var}={env[var]!r}: review accounts are made in production at go-live (or on a dev stack), never on QA"
     return None

@@ -1,5 +1,5 @@
 """R10 on Postgres: payouts through Stripe Connect Express with Stripe mocked (the real
-thing: tools/stripe_e2e/test_payout_transfer.py in the Railway stripe-e2e job; keys only in Railway).
+thing: tools/stripe_e2e/test_payout_transfer.py in the stripe-e2e GitHub workflow; keys only in GitHub secrets).
 
 A Boise kitchen and delivery partner set up payouts from the apps (an Express account,
 a fresh onboarding link, the state they see), an admin copies and sends a link, an

@@ -357,8 +357,7 @@ RUN_MIGRATED_DB_TESTS=1 uv run pytest core_api/integration
 
 ## Infrastructure (Terraform)
 
-Today BhojanGo runs on Railway (`.railway/railway.ts`). The move to AWS, one deployment per country, is
-planned in [docs/launch/aws-plan.md](docs/launch/aws-plan.md) and [docs/specs/03-two-country.md](docs/specs/03-two-country.md):
+BhojanGo runs on AWS, one deployment per country, as planned in [docs/launch/aws-plan.md](docs/launch/aws-plan.md) and [docs/specs/03-two-country.md](docs/specs/03-two-country.md):
 
 ```
 infra/bootstrap/github-oidc.yml   CloudFormation, once by hand: GitHub OIDC deploy roles (qa, prod) + the budget
@@ -382,7 +381,7 @@ GitHub Actions in `.github/workflows/`, authenticating to AWS with GitHub OIDC (
 | Merge to `dev` | All checks (`ci.yml`); the AWS images for amd64 + arm64 and the AWS QA deploy (`deploy.yml`), skipped until AWS is connected |
 | Manual | **AWS > Run workflow**: `terraform plan` for qa, production-us or production-in (plan only) |
 
-Railway deploys QA from `dev` and production from `main` until the move (Phase 6).
+The stripe-e2e workflow (`stripe-e2e.yml`) runs the Stripe test-mode cases; it needs the repository secrets `STRIPE_TEST_SECRET_KEY` and `STRIPE_TEST_PUBLISHABLE_KEY` and skips green without them.
 
 ## E2E Flow
 

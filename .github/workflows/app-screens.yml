@@ -7,7 +7,7 @@ name: App screens (throwaway stack)
 # installs the debug APKs on an Android emulator (JavaScript from Metro on the runner),
 # runs the Maestro flows under apps/<app>/.maestro/stack/ (tools/mobile/stack-screens.sh)
 # and keeps the screenshots as an artifact for 7 days. Nothing here touches QA: those
-# flows aren't tagged qa-readonly, and tools/railway/maestro-qa.sh never runs stack/.
+# flows aren't tagged qa-readonly, and the QA Maestro runner never runs stack/.
 # The repo is public, so the minutes are free. Run it from the Actions tab, or push to
 # a screens/* branch.
 

@@ -35,7 +35,7 @@ AXE = Axe("admin")
 
 ensure_safe_api(CORE)
 
-# Hosted QA (Railway): the public URLs come from QA_WEB / QA_ADMIN / QA_CORE / QA_RT
+# Hosted QA: the public URLs come from QA_WEB / QA_ADMIN / QA_CORE / QA_RT
 # and the seed's random passwords (and admins' authenticator keys) from E2E_LOGINS_FILE (outside the repo).
 PASSWORDS: dict[str, str] = {}
 TOTP_KEYS: dict[str, str] = {}

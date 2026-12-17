@@ -105,9 +105,9 @@ class MarketsTests(unittest.TestCase):
 
 class FullSeedRefusesProduction(unittest.TestCase):
     def test_full_seed_refuses_before_any_database_import(self) -> None:
-        for env in ({"APP_ENV": "production"}, {"RAILWAY_ENVIRONMENT_NAME": "production"}):
+        for env in ({"APP_ENV": "production"}, {"APP_ENV": "prod"}):
             p = subprocess.run([sys.executable, str(HERE / "seed.py")], capture_output=True, text=True,
-                               env={**os.environ, "APP_ENV": "", "RAILWAY_ENVIRONMENT_NAME": "", **env,
+                               env={**os.environ, "APP_ENV": "", **env,
                                     "DATABASE_URL": "postgresql+asyncpg://x:y@localhost:1/z"}, timeout=60)
             self.assertNotEqual(p.returncode, 0)
             self.assertIn("REFUSED", p.stderr)

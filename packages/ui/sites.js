@@ -2,9 +2,9 @@
 // which. A host is looked up in config/markets.json for the image's APP_ENV ("qa.bhojango.in" is India).
 // Pure: the apps read the file and the environment and pass them in (test/sites.test.js).
 
-// A copy of config/markets.json (the single source): the web and admin images are built from the packages their app
-// depends on, which leaves config/ out. test/sites.test.js fails when the two differ.
-const markets = require("./markets.json");
+// config/markets.json is the single copy: the web and admin images copy config/ in next to the packages
+// (infra/docker/next-app.Dockerfile), because `turbo prune` leaves it out.
+const markets = require("../../config/markets.json");
 
 /** @typedef {{ name: string, phone_code: string, currency: string, web: string, admin: string, api: string, realtime: string }} Market */
 /** @typedef {Record<string, Record<string, Market>>} Markets */

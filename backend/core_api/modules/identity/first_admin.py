@@ -12,7 +12,7 @@ Prints nothing secret, because nothing secret is made: the account has no passwo
 
 Refused when any super admin already exists (more admins are granted in the admin console), or
 when an account with that email exists. Runs anywhere core_api's settings load (production:
-inside the environment, e.g. `railway ssh` into core-api, or over a database tunnel with the
+inside the environment, e.g. a shell in the core-api task, or over a database tunnel with the
 production variables).
 """
 from __future__ import annotations

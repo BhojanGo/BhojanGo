@@ -1,6 +1,6 @@
 # Round 8 (D5): sign in on the Email tab with an email and a password (a seeded kitchen partner; the Kitchen app opens on Email).
 # EMAIL / PASSWORD override the seed account; on hosted QA the password comes from
-# QA_PASSWORDS (tools/railway/maestro-qa.sh). Checks the other ways in are offered:
+# QA_PASSWORDS (the QA Maestro runner). Checks the other ways in are offered:
 # "Email me a code instead", "Forgot password?" and "Create an account".
 appId: com.bhojango.partner
 tags:
