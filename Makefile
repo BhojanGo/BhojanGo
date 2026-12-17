@@ -85,7 +85,7 @@ test-js:
 # backend pytest, migrations up/down/up + alembic check + seed + integration
 # tests, the three service images, the Phase 1 gate (G1) end to end on a
 # throwaway stack, and terraform fmt/validate. Passing `make ci` is the merge gate.
-ci: ci-secrets ci-guard ci-photos ci-web-data ci-i18n ci-observe test-backend test-js ci-migrations ci-docker ci-e2e ci-railway ci-terraform
+ci: ci-secrets ci-guard ci-photos ci-web-data ci-i18n ci-observe test-backend test-js ci-migrations ci-docker ci-e2e ci-terraform
 	@echo ""
 	@echo "make ci: all checks passed"
 
@@ -101,14 +101,6 @@ E2E_COMPOSE := POSTGRES_DB=bhojango_g1_test $(COMPOSE) -p bhojango-g1 -f infra/d
 ci-e2e:
 	$(E2E_COMPOSE) --profile backend up -d --build --wait || { $(E2E_COMPOSE) --profile backend logs --tail 50; $(E2E_COMPOSE) --profile e2e --profile backend down -v --remove-orphans; exit 1; }
 	$(E2E_COMPOSE) exec -T core-api python /srv/tools/seed/seed.py >/dev/null && 	$(E2E_COMPOSE) --profile e2e run --rm --build g1; status=$$?; 	[ $$status -eq 0 ] || $(E2E_COMPOSE) --profile backend logs --tail 80 realtime worker; 	$(E2E_COMPOSE) --profile e2e --profile backend down -v --remove-orphans; exit $$status
-
-# G1 again on the backend as .railway/railway.ts runs it: Railway's Postgres
-# image + PostGIS, no init script, migrations as a pre-deploy step, events on
-# Redis Streams instead of SNS/SQS (infra/railway/sim.compose.yaml).
-RW_COMPOSE := POSTGRES_DB=bhojango_railway_test $(COMPOSE) -p bhojango-railway -f infra/docker/compose.yaml -f infra/docker/e2e.compose.yaml -f infra/railway/sim.compose.yaml
-ci-railway:
-	$(RW_COMPOSE) --profile backend up -d --build --wait || { $(RW_COMPOSE) --profile backend logs --tail 50; $(RW_COMPOSE) --profile e2e --profile backend down -v --remove-orphans; exit 1; }
-	$(RW_COMPOSE) exec -T core-api python /srv/tools/seed/seed.py >/dev/null && 	$(RW_COMPOSE) --profile e2e run --rm --build g1; status=$$?; 	[ $$status -eq 0 ] || $(RW_COMPOSE) --profile backend logs --tail 80 realtime worker; 	$(RW_COMPOSE) --profile e2e --profile backend down -v --remove-orphans; exit $$status
 
 # Android debug APK for an Expo app, built in Linux (Windows path limits and
 # OneDrive locks break React Native's CMake builds). Output: .apk/<app>-debug.apk
@@ -183,10 +175,10 @@ ci-docker:
 
 # Providers go to a cache inside the container, not the bind mount (which
 # fails on OneDrive/Windows paths) and never into the repo. AWS (docs/launch/aws-plan.md): fmt, validate
-# and `terraform test` (AWS provider mocked, no credentials) for infra/qa and infra/production (both regions).
+# and `terraform test` (AWS provider mocked, no credentials) for infra/shared, infra/qa and infra/production (both regions).
 TF := docker run --rm -v "$(CURDIR)/infra:/tf" -w /tf -e TF_DATA_DIR=/tmp/tfdata --entrypoint sh hashicorp/terraform:1.17.3 -c
 ci-terraform:
-	MSYS_NO_PATHCONV=1 $(TF) 'set -e; terraform fmt -recursive -check -diff; cd qa; rm -rf /tmp/tfdata; terraform init -backend=false -input=false >/dev/null; terraform validate; terraform test; cd ../production; rm -rf /tmp/tfdata; terraform init -backend=false -input=false >/dev/null; terraform validate; for c in us in; do terraform test -var-file=regions/$$c.tfvars -filter=tests/$$c.tftest.hcl; done'
+	MSYS_NO_PATHCONV=1 $(TF) 'set -e; terraform fmt -recursive -check -diff; for r in shared qa; do (cd $$r; rm -rf /tmp/tfdata; terraform init -backend=false -input=false >/dev/null; terraform validate; terraform test) || exit 1; done; cd production; rm -rf /tmp/tfdata; terraform init -backend=false -input=false >/dev/null; terraform validate; for c in us in; do terraform test -var-file=regions/$$c.tfvars -filter=tests/$$c.tftest.hcl; done'
 
 down:
 	$(COMPOSE) --profile all --profile routing down

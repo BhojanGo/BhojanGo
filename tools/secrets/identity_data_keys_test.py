@@ -28,7 +28,7 @@ class KeysTests(unittest.TestCase):
             self.assertEqual(k.main([]), 0)
         self.assertEqual(len(out.getvalue().strip().splitlines()), 1)
         self.assertEqual(len(json.loads(out.getvalue())), 1)
-        self.assertIn("SEALED", err.getvalue())
+        self.assertIn("secret store", err.getvalue())
         self.assertNotIn(json.loads(out.getvalue())[0], err.getvalue())
 
     def test_refuses_to_write_into_a_file(self) -> None:

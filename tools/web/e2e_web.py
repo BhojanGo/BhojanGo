@@ -41,7 +41,7 @@ FORWARD = {3000: ("web", 3000), 8001: ("core-api", 8001), 8004: ("realtime", 800
 results: list[tuple[str, bool, str]] = []
 ERR = int(os.environ.get("E2E_ERR_CHARS", "300"))  # more of each failure's message when debugging
 
-# Hosted QA (Railway): the public URLs come from QA_WEB / QA_ADMIN / QA_CORE / QA_RT
+# Hosted QA: the public URLs come from QA_WEB / QA_ADMIN / QA_CORE / QA_RT
 # and the seed's random passwords from E2E_LOGINS_FILE (outside the repo).
 PASSWORDS: dict[str, str] = {}
 TOTP_KEYS: dict[str, str] = {}

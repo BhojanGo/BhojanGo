@@ -122,7 +122,7 @@ const auth = (token) => ({ Authorization: `Bearer ${token}`, "Content-Type": "ap
 
 let ipSeq = 0;
 function login(email) {
-  // Each person signs in from their own address (X-Real-IP, as Railway's edge sets it;
+  // Each person signs in from their own address (X-Real-IP, as a proxy in front would set it;
   // CLIENT_IP_HEADER in infra/docker/load.compose.yaml), so the per-address sign-in limit
   // sees people, not the load generator.
   ipSeq += 1;

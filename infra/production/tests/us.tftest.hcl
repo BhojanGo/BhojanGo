@@ -1,181 +1,111 @@
-# A `terraform plan` of production for one country with the AWS provider mocked (no credentials, nothing
-# in AWS). Run with that country's tfvars, so the file Srini applies later is the one tested:
-#   terraform init -backend=false && terraform test -var-file=regions/us.tfvars -filter=tests/us.tftest.hcl
+# A mocked plan of production-us (us-west-2; no credentials, nothing in AWS).
+# Run: terraform init -backend=false && terraform test -var-file=regions/us.tfvars -filter=tests/us.tftest.hcl
 mock_provider "aws" {
   override_during = plan
   mock_data "aws_availability_zones" {
-    defaults = { names = ["zone-a", "zone-b", "zone-c"] }
+    defaults = { names = ["us-west-2a", "us-west-2b"] }
   }
   mock_data "aws_caller_identity" {
     defaults = { account_id = "123456789012" }
   }
+  mock_data "aws_partition" {
+    defaults = { partition = "aws" }
+  }
   mock_data "aws_ssm_parameter" {
     defaults = { value = "ami-0123456789abcdef0" }
   }
-  mock_resource "aws_db_instance" {
-    defaults = {
-      arn                = "arn:aws:rds:us-west-2:123456789012:db:mock"
-      address            = "db.example.internal"
-      master_user_secret = [{ secret_arn = "arn:aws:secretsmanager:us-west-2:123456789012:secret:rds!db-mock", kms_key_id = "", secret_status = "active" }]
-    }
-  }
-  mock_resource "aws_elasticache_replication_group" {
-    defaults = { primary_endpoint_address = "cache.example.internal" }
-  }
   mock_resource "aws_s3_bucket" {
-    defaults = { arn = "arn:aws:s3:::mock" }
+    defaults = { arn = "arn:aws:s3:::bhojango-production-us-backups", id = "bhojango-production-us-backups" }
   }
-  mock_resource "aws_iam_instance_profile" {
-    defaults = { arn = "arn:aws:iam::123456789012:instance-profile/mock" }
+  mock_resource "aws_cloudwatch_log_group" {
+    defaults = { arn = "arn:aws:logs:us-west-2:123456789012:log-group:/bhojango/production-us" }
   }
-  mock_resource "aws_lb" {
-    defaults = { arn = "arn:aws:elasticloadbalancing:us-west-2:123456789012:loadbalancer/app/mock/1", arn_suffix = "app/mock/1", dns_name = "mock.elb.amazonaws.com" }
+  mock_resource "aws_instance" {
+    defaults = { id = "i-0123456789abcdef0", arn = "arn:aws:ec2:us-west-2:123456789012:instance/i-0123456789abcdef0" }
   }
-  mock_resource "aws_lb_target_group" {
-    defaults = { arn = "arn:aws:elasticloadbalancing:us-west-2:123456789012:targetgroup/mock/1", arn_suffix = "targetgroup/mock/1" }
-  }
-  mock_resource "aws_kms_key" {
-    defaults = { arn = "arn:aws:kms:us-west-2:123456789012:key/mock" }
+  mock_resource "aws_eip" {
+    defaults = { public_ip = "203.0.113.20" }
   }
   mock_resource "aws_sns_topic" {
-    defaults = { arn = "arn:aws:sns:us-west-2:123456789012:mock" }
+    defaults = { arn = "arn:aws:sns:us-west-2:123456789012:bhojango-production-us-alerts" }
   }
-  mock_resource "aws_wafv2_web_acl" {
-    defaults = { arn = "arn:aws:wafv2:us-west-2:123456789012:regional/webacl/mock/1" }
+  mock_resource "aws_iam_role" {
+    defaults = { arn = "arn:aws:iam::123456789012:role/bhojango-production-us-server" }
   }
-  mock_resource "aws_acm_certificate" {
-    defaults = {
-      arn = "arn:aws:acm:us-west-2:123456789012:certificate/mock"
-      domain_validation_options = [{
-        domain_name          = "www.example", resource_record_name = "_x.www.example.",
-        resource_record_type = "CNAME", resource_record_value = "_y.acm-validations.aws."
-      }]
+}
+
+run "production_us" {
+  command = plan
+
+  assert {
+    condition     = length(module.server.compose.services) == 8 && !contains(keys(module.server.compose.services), "osrm") && !contains(keys(module.server.compose.services), "core-api-in")
+    error_message = "Eight containers (Postgres, Valkey, web, admin, Caddy, core-api, realtime, worker), this country's stack only, no OSRM"
+  }
+  assert {
+    condition     = contains(module.server.compose.services["valkey"].volumes, "valkey-data:/data") && !contains(keys(module.server.compose.services["worker-us"].environment), "DEMO_RIDER_SIM")
+    error_message = "Valkey keeps the event bus across restarts; no demo riders"
+  }
+  assert {
+    condition     = strcontains(module.server.server_conf, "REGION=us-west-2\n") && strcontains(module.server.server_conf, "DATABASES=bhojango_us\n") && strcontains(module.server.server_conf, "BUCKET=bhojango-production-us-backups\n")
+    error_message = "Server, database and backups all in us-west-2"
+  }
+  assert {
+    condition     = length(regexall("(?m)^(www|admin|api|rt)\\.bhojango.com \\{", module.server.caddyfile)) == 4 && strcontains(module.server.caddyfile, "bhojango.com {\n\tredir https://www.bhojango.com{uri} permanent")
+    error_message = "Caddy serves www, admin, api and rt, and sends the bare domain to www"
+  }
+  assert {
+    condition     = length([for r in module.server.dns_records : r if r.type == "A"]) == 5 && length([for r in module.server.dns_records : r if r.type == "MX"]) == 1
+    error_message = "5 A records and the SES MAIL FROM records"
+  }
+  assert {
+    condition     = !strcontains(module.server.secrets_list, "PEER_TOTALS_SECRET") && strcontains(module.server.secrets_list, "us JWT_PRIVATE_KEY rsa\n")
+    error_message = "The server makes its own keys; the peer key is set by a person (the same in both countries)"
+  }
+}
+
+run "production_us_server" {
+  command = plan
+  module {
+    source = "../modules/server"
+  }
+  variables {
+    env               = "production-us"
+    region            = "us-west-2"
+    vpc_cidr          = "10.0.0.0/16"
+    valkey_persistent = true
+    ses_domain        = "bhojango.com"
+    backup_time_utc   = "10:00"
+    web_settings      = { APP_ENV = "production" }
+    generated_secrets = {}
+    countries = {
+      us = { code = "US", domain = "bhojango.com", db = "bhojango_us", valkey = { core = 0, realtime = 3, bus = 5 }, apex = "bhojango.com",
+        hosts = { web = "www.bhojango.com", admin = "admin.bhojango.com", api = "api.bhojango.com", realtime = "rt.bhojango.com" },
+      settings = { APP_ENV = "production" } }
     }
   }
-}
-
-mock_provider "aws" {
-  alias = "dr"
-}
-
-run "usa_us_west_2" {
-  command = plan
 
   assert {
-    condition     = aws_db_instance.main.engine == "postgres" && aws_db_instance.main.engine_version == "16" && aws_db_instance.main.instance_class == "db.t4g.small" && aws_db_instance.main.allocated_storage == 20 && aws_db_instance.main.storage_type == "gp3"
-    error_message = "RDS PostgreSQL 16 db.t4g.small, 20 GB gp3"
+    condition     = aws_instance.server.instance_type == "t4g.medium" && length(aws_instance.server.instance_market_options) == 0 && aws_instance.server.disable_api_termination
+    error_message = "On-demand t4g.medium with termination protection"
   }
   assert {
-    condition     = !aws_db_instance.main.multi_az && aws_db_instance.main.storage_encrypted && aws_db_instance.main.deletion_protection && aws_db_instance.main.backup_retention_period == 7 && !aws_db_instance.main.publicly_accessible && aws_db_instance.main.manage_master_user_password
-    error_message = "Single-AZ, encrypted, deletion protected, 7-day point-in-time restore, private, RDS-managed password"
+    condition     = !aws_instance.server.root_block_device[0].delete_on_termination && aws_instance.server.root_block_device[0].encrypted && aws_instance.server.root_block_device[0].volume_size == 20
+    error_message = "The disk (Postgres) outlives the server; encrypted, 20 GB"
   }
   assert {
-    condition     = aws_db_instance_automated_backups_replication.dr.retention_period == 7
-    error_message = "Backups are copied to the DR region and kept 7 days"
+    condition     = aws_sesv2_email_identity.domain[0].email_identity == "bhojango.com" && aws_sesv2_email_identity_mail_from_attributes.domain[0].mail_from_domain == "mail.bhojango.com"
+    error_message = "SES identity for bhojango.com in us-west-2"
   }
   assert {
-    condition     = aws_elasticache_replication_group.main.engine == "valkey" && aws_elasticache_replication_group.main.node_type == "cache.t4g.micro" && aws_elasticache_replication_group.main.num_cache_clusters == 1 && aws_elasticache_replication_group.main.at_rest_encryption_enabled
-    error_message = "ElastiCache Valkey cache.t4g.micro, one node, encrypted at rest"
+    condition     = aws_s3_bucket.backups.bucket == "bhojango-production-us-backups" && aws_s3_bucket.uploads.bucket == "bhojango-production-us-uploads"
+    error_message = "Backups and uploads in the country's region"
   }
   assert {
-    condition     = aws_launch_template.role["app"].instance_type == "t4g.medium" && aws_launch_template.role["worker"].instance_type == "t4g.small" && aws_autoscaling_group.role["app"].max_size == 4 && aws_autoscaling_group.role["worker"].max_size == 1
-    error_message = "App t4g.medium (up to 4), one t4g.small worker"
+    condition     = aws_instance.server.tags["deploy-target"] == "production-us" && length(aws_cloudwatch_metric_alarm.server) == 3
+    error_message = "Tagged for its deploy role only; three alarms"
   }
   assert {
-    condition     = toset([for c in local.roles["app"].containers : c.name]) == toset(["core-api", "realtime", "web", "admin"]) && [for c in local.roles["worker"].containers : c.name] == ["worker"]
-    error_message = "App instances run core-api, realtime, web and admin; the worker runs alone"
-  }
-  assert {
-    condition     = alltrue([for k, lt in aws_launch_template.role : lt.metadata_options[0].http_tokens == "required" && lt.block_device_mappings[0].ebs[0].encrypted == "true" && lt.block_device_mappings[0].ebs[0].volume_size == 20])
-    error_message = "IMDSv2 only and an encrypted 20 GB disk on every instance"
-  }
-  assert {
-    condition     = aws_autoscaling_group.role["app"].min_size == 0 && aws_autoscaling_group.role["worker"].min_size == 0
-    error_message = "No instances until the release images exist"
-  }
-  assert {
-    condition     = length(aws_wafv2_web_acl.main.rule) == 3 && aws_wafv2_web_acl_association.main.resource_arn == aws_lb.main.arn
-    error_message = "WAF with the 3 managed rule groups, on the ALB"
-  }
-  assert {
-    condition     = aws_s3_bucket_public_access_block.uploads.block_public_acls && aws_s3_bucket_public_access_block.uploads.block_public_policy && aws_s3_bucket_public_access_block.uploads.restrict_public_buckets && aws_s3_bucket_versioning.uploads.versioning_configuration[0].status == "Enabled"
-    error_message = "Uploads bucket is private and versioned"
-  }
-  assert {
-    condition     = aws_iam_role.instance.permissions_boundary == "arn:aws:iam::123456789012:policy/bhojango-prod-boundary" && startswith(aws_iam_role.instance.name, "bhojango-prod-")
-    error_message = "The instance role is bhojango-prod-* and carries the production permissions boundary"
-  }
-  assert {
-    condition     = length(aws_lb_listener.https) == 0 && aws_lb_listener.http.default_action[0].type == "forward"
-    error_message = "No HTTPS listener until the certificate is validated"
-  }
-  assert {
-    condition     = alltrue([for n in concat([aws_vpc.main.tags["Name"], aws_lb.main.name, aws_db_instance.main.identifier, aws_s3_bucket.uploads.bucket, aws_elasticache_replication_group.main.replication_group_id, aws_wafv2_web_acl.main.name, aws_sns_topic.alerts.name, aws_iam_role.instance.name], [for t in aws_lb_target_group.service : t.name], [for g in aws_autoscaling_group.role : g.name]) : startswith(n, "bhojango-prod-")])
-    error_message = "Every production resource is named bhojango-prod-*"
-  }
-  assert {
-    condition     = alltrue([for t in aws_lb_target_group.service : length(t.name) <= 32]) && length(aws_lb.main.name) <= 32
-    error_message = "ALB and target group names fit AWS's 32 characters"
-  }
-
-  assert {
-    condition     = local.default_tags == { project = "bhojango", env = "production-us", country = "US", managed_by = "terraform" }
-    error_message = "Tagged project=bhojango, env=production-us"
-  }
-  assert {
-    condition     = var.region == "us-west-2" && var.dr_region == "us-east-2"
-    error_message = "US runs in us-west-2 with DR copies in us-east-2 (same country)"
-  }
-  assert {
-    condition     = aws_ssm_parameter.backend["DEPLOYMENT_COUNTRY"].value == "US" && aws_ssm_parameter.backend["SES_REGION"].value == "us-west-2" && startswith(aws_ssm_parameter.backend["DEPLOYMENT_COUNTRY"].name, "/bhojango/production-us/")
-    error_message = "DEPLOYMENT_COUNTRY=US, SES in us-west-2, configuration under /bhojango/production-us/"
-  }
-  assert {
-    condition     = aws_acm_certificate.main.domain_name == "www.bhojango.com" && toset(aws_acm_certificate.main.subject_alternative_names) == toset(["bhojango.com", "admin.bhojango.com", "api.bhojango.com", "rt.bhojango.com"])
-    error_message = "The certificate covers www., the apex, admin., api. and rt. of bhojango.com"
-  }
-  assert {
-    condition     = !anytrue([for n in concat([aws_acm_certificate.main.domain_name], tolist(aws_acm_certificate.main.subject_alternative_names)) : endswith(n, "bhojango.in")])
-    error_message = "US never claims the other country's domain"
-  }
-  assert {
-    condition     = aws_sesv2_email_identity.domain.email_identity == "bhojango.com"
-    error_message = "SES identity bhojango.com in us-west-2"
-  }
-  assert {
-    condition     = aws_db_instance.main.identifier == "bhojango-prod-us-db" && aws_db_instance.main.db_name == "bhojango_us" && aws_s3_bucket.uploads.bucket == "bhojango-prod-us-uploads"
-    error_message = "Own database and uploads bucket"
-  }
-  assert {
-    condition     = jsondecode(aws_ssm_parameter.web["CORE_INTERNAL_URLS"].value) == { US = "http://127.0.0.1:8001" }
-    error_message = "Production web and admin reach only their own country's core-api (spec 03 §5)"
-  }
-  assert {
-    condition     = length(aws_ecr_repository.image) == 0
-    error_message = "us-west-2 repositories are QA's: production-us does not own them"
-  }
-  assert {
-    condition     = aws_ssm_parameter.backend["OTP_PROVIDER"].value == "twilio_verify"
-    error_message = "The US signs in with Twilio Verify (spec 03 §7)"
-  }
-}
-
-run "https_after_certificate_validation" {
-  command = plan
-  variables {
-    certificate_validated = true
-    images_ready          = true
-  }
-  assert {
-    condition     = length(aws_lb_listener.https) == 1 && length(aws_lb_listener_rule.host) == 4 && length(aws_lb_listener_rule.apex) == 1
-    error_message = "HTTPS with the api./rt./www./admin. host rules and the apex redirect"
-  }
-  assert {
-    condition     = alltrue([for svc, host in { core-api = "api", realtime = "realtime", web = "www", admin = "admin" } : flatten([for c in aws_lb_listener_rule.host[svc].condition : [for h in c.host_header : tolist(h.values)]]) == [local.hosts[host]]])
-    error_message = "api. goes to core-api, rt. to realtime, www. to web and admin. to admin"
-  }
-  assert {
-    condition     = aws_autoscaling_group.role["app"].min_size == 2 && aws_autoscaling_group.role["worker"].min_size == 1
-    error_message = "Two app instances and one worker once the images exist"
+    condition     = length([for s in jsondecode(aws_iam_role_policy.server.policy).Statement : s if s.Sid == "SendMailAsOwnDomain"]) == 1
+    error_message = "The server sends mail as its own domain only"
   }
 }

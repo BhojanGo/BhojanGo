@@ -84,8 +84,7 @@ def target_guard():  # type: ignore[no-untyped-def]
 
 
 def refuse_qa_and_production() -> None:
-    """Tests never write to QA or production: this process's APP_ENV and
-    RAILWAY_ENVIRONMENT_NAME, and DATABASE_URL's host, must be local."""
+    """Tests never write to QA or production: this process's APP_ENV and DATABASE_URL's host must be local."""
     problem = target_guard().process_problem()
     if problem:
         pytest.exit(f"REFUSED (tools/target_guard.py): {problem}", returncode=3)

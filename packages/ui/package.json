@@ -45,7 +45,6 @@
       "types": "./reorder.d.ts",
       "default": "./reorder.js"
     },
-    "./markets.json": "./markets.json",
     "./sites": {
       "types": "./sites.d.ts",
       "default": "./sites.js"

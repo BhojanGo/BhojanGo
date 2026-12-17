@@ -1,7 +1,7 @@
 # READ-ONLY (safe on QA): sign in as the demo customer, home shows kitchens and
 # the order on its way, open a kitchen, open a dish, add it to the bag (the bag
 # is on the phone), open the bag and the fair bill, and stop before paying.
-# Nothing is ordered or saved. tools/railway/maestro-qa.sh runs only flows tagged
+# Nothing is ordered or saved. the QA Maestro runner runs only flows tagged
 # qa-readonly against QA. PHONE: the demo seed's customer with an order on its
 # way (demo1, +91 90000 00301; set PHONE and COUNTRY for another city's demo).
 appId: com.bhojango.app

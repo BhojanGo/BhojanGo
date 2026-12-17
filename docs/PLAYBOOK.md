@@ -1,5 +1,9 @@
 # Engineering playbook
 
+> **2026-12:** Railway was removed. Rules 35 and 45-55 were learned on it and are kept for the lessons, which apply to
+> any host (a proxy in front, sealed secrets, infrastructure as code that deletes what it doesn't know); their "Why"
+> lines describe what happened there. Nothing in them is an instruction to use it.
+
 Lessons that apply across Srini's products: BhojanGo, SaaradhiGo and ETicketsGo.
 Each is one rule and the reason for it. Follow them unless a PR says why not.
 
@@ -125,7 +129,7 @@ H2. **Merge only after every check has finished green.** No merging while any ch
     Why: gitleaks reported "0 leaks" for weeks because our config's empty `[extend]` turned its default rules off; with them on, history had 55 findings (all dead tokens). Canaries now run in `make ci` for gitleaks (a JWT and an AWS key, built at run time), semgrep (`pickle.loads`, `shell=True`) and the access-control sweep (an unpoliced route, an open route, a missing ownership check); turning the gitleaks defaults off again fails the build.
 
 35. **Before a new host, run the app locally the way that host will run it, and make it part of CI.**
-    Why: Railway has no SNS/SQS and no PostGIS. Reading its docs didn't show that our event flow depended on SNS; a compose overlay shaped like Railway (`make ci-railway`) did, and it now keeps the Redis Streams path tested. Also check the host's current config format: Railway stops reading `railway.toml` on 2026-12-01.
+    Why: Railway has no SNS/SQS and no PostGIS. Reading its docs didn't show that our event flow depended on SNS; a compose overlay shaped like Railway (the old `ci-railway` stage) did, and it kept the Redis Streams path tested until the platform was removed. Also check the host's current config format before relying on it.
 
 36. **Before a pilot, run a long, mixed rehearsal with bots doing what people do, and measure fairness and alert noise, not only speed.**
     Why: the 5-minute k6 test passed with p95 under 100 ms, but two hours of a dinner rush showed orders waiting 52 minutes while newer ones got riders (dispatch wasn't oldest-first), connections dropped at uvicorn's 5 s keep-alive, and a payment alert that would page on every busy evening.
@@ -170,7 +174,7 @@ H2. **Merge only after every check has finished green.** No merging while any ch
     Why: `railway config apply` reported the bucket as applied, but it existed only at project level. The next plan still wanted to create it, and the QA environment had no bucket until an environment patch deployed it. A volume left without a region also made the next plan propose a destructive change. After every apply, plan again until it says nothing.
 
 50. **A config helper called "random" may not be random.**
-    Why: the Railway IaC SDK's `ctx.randomString()` is a SHA-256 of the environment name and a label, so anyone with the repo can recompute it. QA's secrets were generated locally and stored sealed through the API; nothing secret is in `.railway/railway.ts`.
+    Why: the Railway IaC SDK's `ctx.randomString()` is a SHA-256 of the environment name and a label, so anyone with the repo can recompute it. QA's secrets were generated locally and stored sealed through the API; nothing secret was in the config file.
 
 51. **On Windows, Python's `write_text` writes CRLF, and a shell script with CRLF fails in Linux.**
     Why: patch scripts rewrote shell scripts with `\r\n`, and the QA runner died with `set: Illegal option -`. `.gitattributes` keeps commits LF, but the runner was staged from the working tree. The staging step now strips carriage returns from `*.sh`. Shell scripts are now edited with tools that keep LF.
@@ -181,10 +185,10 @@ H2. **Merge only after every check has finished green.** No merging while any ch
     Why: on Railway QA, core_api logged every request as coming from Railway's proxies (`100.64.x.x`). The sign-in limit (10 a minute) and the OTP limit (3 a minute) were shared by every user behind each proxy node. The partner app's Maestro sign-ins started failing with nobody else using QA, and real users would have locked each other out at launch. Trusting `X-Forwarded-For` didn't help: it ends in Railway edge hops. The client is in `X-Real-IP`, which Railway's edge sets and a client can't override, so the limiter and the request log now read the header named in `CLIENT_IP_HEADER`.
 
 54. **Infrastructure as code removes what it doesn't know about.**
-    Why: a temporary `qa-runner` service, created outside `.railway/railway.ts`, showed up in the next plan as "Delete service qa-runner". Applying a one-line variable change would have deleted the runner mid-test. Read every delete line in a plan; for a quick change while a temporary service exists, set the variable directly and apply after the service is gone.
+    Why: a temporary `qa-runner` service, created outside the config file, showed up in the next plan as "Delete service qa-runner". Applying a one-line variable change would have deleted the runner mid-test. Read every delete line in a plan; for a quick change while a temporary service exists, set the variable directly and apply after the service is gone.
 
 55. **A test runner's logs keep whatever you pass it.**
-    Why: the Maestro flows got the QA passwords as a `-e` argument, and Maestro wrote every `-e` value into its run logs and `commands.json`, 93 files under `~/.maestro/tests`. Nothing reached git or a server, but the copies existed. `tools/railway/maestro-qa.sh` now redacts them after every run, and a scan found none left. Before handing a secret to a tool, check where that tool writes its arguments.
+    Why: the Maestro flows got the QA passwords as a `-e` argument, and Maestro wrote every `-e` value into its run logs and `commands.json`, 93 files under `~/.maestro/tests`. Nothing reached git or a server, but the copies existed. the Maestro QA runner redacted them after every run, and a scan found none left. Before handing a secret to a tool, check where that tool writes its arguments.
 
 56. **A test's date window must be in the timezone the code uses, or wide enough for all of them.**
     Why: two integration tests built "yesterday to tomorrow" from the UTC date, but periods end at local midnight in each city, so for five and a half hours a day (Hyderabad already on the next day) the order they had just delivered fell outside and `make ci` went red.
@@ -202,7 +206,7 @@ H2. **Merge only after every check has finished green.** No merging while any ch
     Why: in a worktree `.git` is a file with a Windows path, so `make ci-secrets` (gitleaks scanning history inside a container) fails, and husky's generated hooks there were incomplete, so the pre-rebase hook refused every rebase. Worktrees are fine for building and testing code in parallel; integrate in the main checkout.
 
 61. **Two `docker compose ... --build` runs at once on Windows can fail with "rename ... compose-build-metadataFile".**
-    Why: `make ci`'s Railway stage failed that way while a `make dev` build ran next to it; the stage passed on its own. Rerun the stage before chasing a bug, and don't start big builds next to `make ci`.
+    Why: `make ci`'s second end-to-end stage failed that way while a `make dev` build ran next to it; the stage passed on its own. Rerun the stage before chasing a bug, and don't start big builds next to `make ci`.
 
 62. **A page never names a place: a CI check makes sure.**
     Why: the website must work for a city launched in admin Markets with no code change (web v2). `tools/web/check_templates.py` (`make ci-web-data`) fails on any seeded city, state or country name in apps/web or the messages, comments included; legal pages describe jurisdictions generically ("the law of the country where you receive the order").

@@ -333,8 +333,8 @@ def _(t: T) -> str:
         return f"{rows.count()} rows = API; newest: {d.name} by {top['who']}, Price {ch['old']} → {ch['new']}"
 
 
-# R43 (brief item 5): the full US path on real Stripe test mode. Stripe's keys live only on the Railway QA runner
-# (sealed), so it runs there (tools/stripe_e2e/test_r43_full_path.py, the "Payments e2e (Stripe test mode)" check);
+# R43 (brief item 5): the full US path on real Stripe test mode. Stripe's keys live only in GitHub secrets,
+# so it runs in the stripe-e2e workflow (tools/stripe_e2e/test_r43_full_path.py, the "Payments e2e (Stripe test mode)" check);
 # the report reads its result line from that run's log.
 app_fn(W, C, "stripe-full-path", kind="number",
        action="Menu → cart → checkout → Stripe Payment Element, card 4242 → tracking to delivered → receipt → refund one dish",

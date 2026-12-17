@@ -18,7 +18,7 @@ def test_zero_turns_a_limit_off_outside_production(monkeypatch: pytest.MonkeyPat
 
 
 def test_production_always_limits(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("RAILWAY_ENVIRONMENT_NAME", "production")
+    monkeypatch.setattr(get_settings(), "APP_ENV", "production")
     monkeypatch.setattr(get_settings(), "QUOTE_LIMIT_PER_MINUTE", 0)
     monkeypatch.setattr(get_settings(), "QUOTE_LIMIT_PER_DAY", 0)
     assert quote_limits() == [(60, 60), (86400, 2000)]

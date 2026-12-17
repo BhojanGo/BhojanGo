@@ -357,18 +357,19 @@ RUN_MIGRATED_DB_TESTS=1 uv run pytest core_api/integration
 
 ## Infrastructure (Terraform)
 
-Today BhojanGo runs on Railway (`.railway/railway.ts`). The move to AWS, one deployment per country, is
-planned in [docs/launch/aws-plan.md](docs/launch/aws-plan.md) and [docs/specs/03-two-country.md](docs/specs/03-two-country.md):
+BhojanGo runs on AWS, one deployment per country, as planned in [docs/launch/aws-plan.md](docs/launch/aws-plan.md) and [docs/specs/03-two-country.md](docs/specs/03-two-country.md):
 
 ```
-infra/bootstrap/github-oidc.yml   CloudFormation, once by hand: GitHub OIDC deploy roles (qa, prod) + the budget
-infra/qa/                         QA, us-west-2: one t4g.medium running both country stacks, RDS, S3
-infra/production/                 production per country: regions/us.tfvars (us-west-2), regions/in.tfvars (ap-south-1)
-infra/scripts/                    state bucket and lock table, QA deploy, pre-migration snapshot
+infra/bootstrap/github-infra.yml  CloudFormation StackSet, once by Srini: GitHub OIDC provider, state bucket, infra role
+infra/shared/                     images (bhojango/*), deploy roles per environment, the account budget
+infra/qa/                         QA, us-west-2: one t4g.medium Spot server running both country stacks
+infra/production/                 one server per country: regions/us.tfvars (us-west-2), regions/in.tfvars (ap-south-1)
+infra/modules/server/             the one-server environment: compose stack, Caddy, Postgres backups, alarms
+infra/scripts/                    release and run-on-server (SSM Run Command)
 ```
 
-Every environment has its own state (S3 key and DynamoDB lock table) in its own region. Nothing has been
-applied yet; the steps for QA are in [docs/runbooks/aws-qa.md](docs/runbooks/aws-qa.md). The old ECS
+BhojanGo has its own AWS account. `infra.yml` (main only) applies the Terraform; `deploy.yml` releases the code.
+Nothing has been applied yet; the steps are in [docs/runbooks/aws-setup.md](docs/runbooks/aws-setup.md). The old ECS
 Terraform (us-east-1, never applied) is in `archive/infra-terraform-ecs/`.
 
 ## CI/CD
@@ -382,7 +383,7 @@ GitHub Actions in `.github/workflows/`, authenticating to AWS with GitHub OIDC (
 | Merge to `dev` | All checks (`ci.yml`); the AWS images for amd64 + arm64 and the AWS QA deploy (`deploy.yml`), skipped until AWS is connected |
 | Manual | **AWS > Run workflow**: `terraform plan` for qa, production-us or production-in (plan only) |
 
-Railway deploys QA from `dev` and production from `main` until the move (Phase 6).
+The stripe-e2e workflow (`stripe-e2e.yml`) runs the Stripe test-mode cases; it needs the repository secrets `STRIPE_TEST_SECRET_KEY` and `STRIPE_TEST_PUBLISHABLE_KEY` and skips green without them.
 
 ## E2E Flow
 

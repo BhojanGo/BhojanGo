@@ -3,7 +3,7 @@
 # WEB_CONCURRENCY_MAX (default 2). WEB_CONCURRENCY, when set, is the count as is.
 #
 # The CPU count is the container's limit (cgroup v2 cpu.max, else v1 cfs quota), not the
-# host's: on Railway a container sees the whole machine's cores but may use only its share.
+# host's: in a container a process may see the whole machine's cores but may use only its share.
 # Each process has its own database pool (DB_POOL_SIZE + DB_MAX_OVERFLOW connections at
 # most), so replicas x processes x pool must fit Postgres' max_connections:
 # docs/launch/production-config.md ("core-api processes and the database").

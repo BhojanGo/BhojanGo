@@ -153,7 +153,7 @@
    "action": "Menu → cart → checkout → Stripe Payment Element, card 4242 → tracking to delivered → receipt → refund one dish",
    "expected": "Placed by Stripe's webhook; PaymentIntent and charge = the order's total, captured; every status in order; receipt = Stripe's amount; Stripe's Refund = the stored refund; payment row partially refunded",
    "verify": "Stripe API (PaymentIntent, Charge, Refund) vs API (order, refunds) and DB (payment_intents)",
-   "run": "stripe test mode: tools/stripe_e2e/test_r43_full_path.py (Railway qa-runner)",
+   "run": "stripe test mode: tools/stripe_e2e/test_r43_full_path.py (stripe-e2e GitHub workflow)",
    "maestro": "stripe-r43_full_us_path_on_stripe"
   },
   {

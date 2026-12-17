@@ -44,7 +44,7 @@ function AllCountries() {
           <label className="text-label">To<input data-testid="to" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={field} /></label>
         </div>
         {!valid ? <p role="alert" className="text-small text-chili">Pick a start day that is not after the end day.</p> : null}
-        <div className="table-scroll"><table data-testid="all-countries" className="table-stack w-full text-left text-small tabular-nums [&_td]:pr-3 [&_th]:pr-3">
+        <div className="table-scroll"><table data-testid="all-countries" className="table-stack w-full text-left text-small tabular-nums [&_td]:pr-2 [&_th]:pr-2">
           <thead className="text-caption text-muted">
             <tr><th className="py-2">Country</th>{COLUMNS.map((c) => <th key={c.key} title={c.label}>{c.head ?? c.label}</th>)}<th>Fetched</th></tr>
           </thead>
@@ -60,7 +60,7 @@ function AllCountries() {
                       <b>Unavailable.</b> This country didn&apos;t answer, so nothing is shown for it (not zeros).
                     </td>
                   ) : v.cells.map((c, i) => <td key={COLUMNS[i]!.key} data-label={COLUMNS[i]!.label}>{c}</td>)}
-                  <td data-label="Fetched" className="text-muted"><span className="block md:inline">{FETCHED_DAY.format(new Date(row.fetched_at))}</span>{" "}<span className="block md:inline">{FETCHED_TIME.format(new Date(row.fetched_at))}</span></td>
+                  <td data-label="Fetched" className="text-muted"><span className="block whitespace-nowrap">{FETCHED_DAY.format(new Date(row.fetched_at))}</span> <span className="block whitespace-nowrap">{FETCHED_TIME.format(new Date(row.fetched_at))}</span></td>
                 </tr>
               );
             })}

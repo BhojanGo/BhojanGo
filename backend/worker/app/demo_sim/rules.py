@@ -38,8 +38,8 @@ RETRY_CREATE_AFTER = timedelta(minutes=10)    # no kitchen could take an order (
 
 def enabled(flag: str | bool | None, app_env: str, environ: Mapping[str, str]) -> tuple[bool, str]:
     """(on, why): DEMO_RIDER_SIM must say yes, APP_ENV must be local/dev/qa, and
-    nothing (APP_ENV, ENVIRONMENT, RAILWAY_ENVIRONMENT_NAME) may say production."""
-    names = {"APP_ENV": app_env, **{v: environ.get(v, "") for v in ("ENVIRONMENT", "RAILWAY_ENVIRONMENT_NAME")}}
+    nothing (APP_ENV, ENVIRONMENT) may say production."""
+    names = {"APP_ENV": app_env, **{v: environ.get(v, "") for v in ("ENVIRONMENT",)}}
     for var, value in names.items():
         if (value or "").strip().lower() in PRODUCTION:
             return False, f"refused: {var}={value!r} (the demo rider never runs in production)"

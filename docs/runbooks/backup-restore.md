@@ -1,5 +1,10 @@
 # Backup and restore
 
+> **AWS (17 Dec 2026):** the lean AWS setup has no RDS. Each server dumps its Postgres databases to S3 in its own
+> region every day (30 days) and before every migration, and restore-tests the newest dump every week:
+> [aws-setup.md](aws-setup.md) section 4 and [aws-plan.md](../launch/aws-plan.md). The RDS steps below apply once
+> Postgres moves to RDS (aws-plan.md, When to upgrade).
+
 Postgres holds everything that matters: orders, payments and refunds, payouts, menus, rules, accounts and the audit
 log. This runbook covers how it is backed up, how to restore it, and the drill that proves a restore works.
 

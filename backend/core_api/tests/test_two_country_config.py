@@ -11,8 +11,7 @@ from shared.config import ProductionConfigError
 
 # ── section 1: DEPLOYMENT_COUNTRY ────────────────────────────────────────────
 
-@pytest.mark.parametrize("names", [{"APP_ENV": "qa"}, {"APP_ENV": "staging"}, {"APP_ENV": "production", **LIVE},
-                                   {"APP_ENV": "development", "RAILWAY_ENVIRONMENT_NAME": "qa"}])
+@pytest.mark.parametrize("names", [{"APP_ENV": "qa"}, {"APP_ENV": "staging"}, {"APP_ENV": "production", **LIVE}])
 def test_qa_staging_and_production_refuse_to_start_without_a_country(monkeypatch, names) -> None:  # type: ignore[no-untyped-def]
     s = make(monkeypatch, **names)
     with pytest.raises(ProductionConfigError, match="DEPLOYMENT_COUNTRY is not set"):

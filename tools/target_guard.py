@@ -2,17 +2,18 @@
 
 Everything that creates data through the APIs or the database (the backend
 integration and G1 suites, the Playwright and Maestro runs, k6, the soak, the
-Railway checks) calls this first and refuses to run, with a clear message and a
+hosted-environment checks) calls this first and refuses to run, with a clear message and a
 non-zero exit, when its target is an environment named qa or production. Tests
 run locally (make dev, make ci) and in CI; QA only gets read-only checks and the
 demo data (tools/seed/demo.py).
 
 How the target is known:
-- an API: its public GET /health reports `environment` (APP_ENV). A target that
-  doesn't say is refused unless it's on this machine or a compose network.
-- this process (a conftest that opens the database): APP_ENV and
-  RAILWAY_ENVIRONMENT_NAME, and DATABASE_URL's host must be local (loopback or
-  a compose service name; any dotted host such as *.railway.internal is remote).
+- an API: its address is refused outright when it is one of QA's (qa./admin.qa./api.qa./rt.qa.
+  on bhojango.com or bhojango.in), whatever /health says; otherwise its public GET /health
+  reports `environment` (APP_ENV). A target that doesn't say is refused unless it's on this
+  machine or a compose network.
+- this process (a conftest that opens the database): APP_ENV, and DATABASE_URL's host
+  must be local (loopback or a compose service name; any dotted host is remote).
 - R42: the database itself must be a throwaway test one, its name containing
   "test" (tools/test_db.py makes bhojango_test_<id> per run and drops it; CI's
   stacks use bhojango_test, bhojango_e2e_test, ...). The dev/demo database
@@ -36,6 +37,9 @@ from collections.abc import Callable, Mapping
 
 PROTECTED = frozenset({"qa", "production", "prod"})
 REFUSED_EXIT = 3
+# QA's public hosts on AWS (docs/launch/aws-plan.md): one set per country.
+QA_HOSTS = frozenset(f"{sub}{domain}" for domain in ("bhojango.com", "bhojango.in")
+                     for sub in ("qa.", "admin.qa.", "api.qa.", "rt.qa."))
 
 
 class Refused(SystemExit):
@@ -82,9 +86,8 @@ NOT_A_TEST_DB = ("tests only write to a throwaway test database (a name with 'te
 def process_problem(env: Mapping[str, str] | None = None) -> str | None:
     """Why this process must not write test data, or None."""
     env = os.environ if env is None else env
-    for var in ("APP_ENV", "RAILWAY_ENVIRONMENT_NAME"):
-        if protected(env.get(var)):
-            return f"{var}={env.get(var)!r}: tests never write to QA or production"
+    if protected(env.get("APP_ENV")):
+        return f"APP_ENV={env.get('APP_ENV')!r}: tests never write to QA or production"
     url = env.get("DATABASE_URL", "")
     if url:
         host = urllib.parse.urlsplit(url.replace("+asyncpg", "")).hostname
@@ -113,6 +116,8 @@ def api_problem(base_url: str, fetch: Fetch = _fetch_health) -> str | None:
     parts = urllib.parse.urlsplit(base)
     if parts.scheme not in ("http", "https") or not parts.hostname:
         return f"{base_url!r} isn't an http(s) URL"
+    if parts.hostname.lower() in QA_HOSTS:
+        return f"{parts.hostname} is a QA address: tests never write to QA or production"
     try:
         health = fetch(f"{base}/health")
     except (urllib.error.URLError, OSError, ValueError) as e:

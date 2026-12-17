@@ -44,11 +44,11 @@ def test_production_refuses_the_local_secret(monkeypatch: pytest.MonkeyPatch) ->
 
 
 def test_a_production_named_environment_refuses_the_local_secret(monkeypatch: pytest.MonkeyPatch) -> None:
-    """R21: Railway's environment name says production even if APP_ENV doesn't."""
+    """R21: "prod" counts as production even though is_production only matches "production"."""
     from shared.config import get_settings
 
     s = get_settings()
-    monkeypatch.setenv("RAILWAY_ENVIRONMENT_NAME", "production")
+    monkeypatch.setattr(s, "APP_ENV", "prod")
     monkeypatch.setattr(s, "INTERNAL_SERVICE_SECRET", internal_auth.LOCAL_DEFAULT)
     assert not s.is_production
     with pytest.raises(InternalAuthError, match="production"):

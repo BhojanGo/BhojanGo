@@ -1,9 +1,9 @@
 #!/bin/sh
 # Point the Expo apps (customer, rider, partner) at an environment.
-#   tools/mobile/env-profile.sh qa      # the Railway QA environment
+#   tools/mobile/env-profile.sh qa      # the QA environment (AWS)
 #   tools/mobile/env-profile.sh local   # make dev on this computer (adb reverse)
 # Writes apps/<app>/.env.local (git-ignored; Expo loads it over .env). QA has its own
-# addresses on bhojango.com since 2026-11-19 (api.qa, rt.qa, qa: Railway custom domains),
+# addresses on bhojango.com since 2026-11-19 (api.qa, rt.qa, qa),
 # the same ones the apps' eas.json preview profile uses.
 # Expo bakes EXPO_PUBLIC_* in when Metro bundles: restart Metro (expo start -c)
 # after switching. The worker has no public URL; the apps don't call it.

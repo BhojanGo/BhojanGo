@@ -10,7 +10,7 @@ from pathlib import Path
 
 ENV = "BHOJANGO_SECRETS_DIR"
 DEFAULT_DIR = Path.home() / "OneDrive - DeepTrics LLC" / "Products"
-FILE_NAMES = ("BhojanGo_QA_Logins.txt", "BhojanGo_Railway_Tokens.txt", "BhojanGo_Stripe_Keys.txt")
+FILE_NAMES = ("BhojanGo_QA_Logins.txt", "BhojanGo_Stripe_Keys.txt")
 
 
 def secrets_dir() -> Path:

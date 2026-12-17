@@ -1,11 +1,11 @@
 # Monitoring: what to paste, and how to check it
 
-Everything is wired (round 39). Production needs only **two kinds of values pasted into Railway**: the
+Everything is wired (round 39). Production needs only **two kinds of values set in the deployment's environment**: the
 Sentry DSNs and one paging webhook URL. Nothing else changes, and nothing is sent anywhere until they are set.
 
 ## The values
 
-| Variable | Railway service(s) | Where it comes from | What it turns on |
+| Variable | Service(s) | Where it comes from | What it turns on |
 |---|---|---|---|
 | `SENTRY_DSN` | core-api, realtime, worker (sealed) | Sentry: the backend project > Settings > Client Keys (DSN) | Error reports from the backend (`backend/shared/observability.py`; errors only, no request bodies or personal data) |
 | `NEXT_PUBLIC_SENTRY_DSN` | web, admin (sealed; a build variable) | Sentry: the web project (and the admin project, or the same one) > Client Keys | Error reports from the website and admin, browser and server (`apps/*/src/instrumentation*.ts`) |
@@ -14,7 +14,7 @@ Sentry DSNs and one paging webhook URL. Nothing else changes, and nothing is sen
 
 Already set by the go-live steps (not new): `ALERT_WEBHOOK_TOKEN` (Alertmanager to core-api; `openssl rand -hex 32`).
 
-`tools/railway/prod_config_check.py` lists `PAGING_WEBHOOK_URL` and the DSNs as "set by hand from Srini's accounts".
+`PAGING_WEBHOOK_URL` and the DSNs are set by hand from Srini's accounts ([production-config.md](production-config.md)).
 
 ## The paging webhook
 

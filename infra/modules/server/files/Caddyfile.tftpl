@@ -1,0 +1,39 @@
+# Written by Terraform (infra/modules/server/files/Caddyfile.tftpl). Caddy gets a Let's Encrypt certificate for
+# each host once its A record points at the server's Elastic IP. X-Real-IP is the client's address and replaces
+# any a client sends (core-api CLIENT_IP_HEADER, for rate limits).
+(proxy_headers) {
+	header_up X-Real-IP {remote_host}
+}
+%{ for c, v in countries ~}
+
+# ${upper(c)}
+${v.hosts.web} {
+	reverse_proxy web:3000 {
+		import proxy_headers
+	}
+}
+
+${v.hosts.admin} {
+	reverse_proxy admin:3000 {
+		import proxy_headers
+	}
+}
+
+${v.hosts.api} {
+	reverse_proxy core-api-${c}:8001 {
+		import proxy_headers
+	}
+}
+
+${v.hosts.realtime} {
+	reverse_proxy realtime-${c}:8004 {
+		import proxy_headers
+	}
+}
+%{ if v.apex != "" ~}
+
+${v.apex} {
+	redir https://${v.hosts.web}{uri} permanent
+}
+%{ endif ~}
+%{ endfor ~}

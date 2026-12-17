@@ -73,7 +73,7 @@ def test_heading_points_the_way() -> None:
 @pytest.mark.parametrize("app_env", ["local", "development", "dev", "qa", "QA"])
 def test_on_in_dev_and_qa_with_the_flag(app_env: str) -> None:
     assert R.enabled("1", app_env, {})[0]
-    assert R.enabled(True, app_env, {"RAILWAY_ENVIRONMENT_NAME": "QA"})[0]
+    assert R.enabled(True, app_env, {"ENVIRONMENT": "QA"})[0]
 
 
 @pytest.mark.parametrize("flag", [None, "", "0", "false", "no", False])
@@ -83,7 +83,7 @@ def test_off_without_the_flag(flag) -> None:  # type: ignore[no-untyped-def]
 
 @pytest.mark.parametrize(("app_env", "environ"), [
     ("production", {}), ("prod", {}), (" Production ", {}),
-    ("qa", {"RAILWAY_ENVIRONMENT_NAME": "production"}), ("development", {"ENVIRONMENT": "production"}),
+    ("qa", {"ENVIRONMENT": "production"}), ("development", {"ENVIRONMENT": "production"}),
     ("dev", {"ENVIRONMENT": "PROD"}),
 ])
 def test_refused_in_production_even_with_the_flag(app_env: str, environ: dict) -> None:

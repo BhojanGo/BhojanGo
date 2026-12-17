@@ -1,5 +1,10 @@
 # Go-live status
 
+> **2026-12: Railway is gone.** The Railway project was deleted and everything that depended on it was removed from the repo
+> (its config, runners, runbook, QA health and restore-drill workflows). The platform is AWS, one deployment per country
+> ([launch/aws-plan.md](launch/aws-plan.md)). Entries below that mention Railway are the record of what was true when they
+> were written; none of them is an instruction.
+
 **As of 2026-11-20** (after round 25), against the 44 tasks in [BhojanGo_GoLive_Tracker.docx](BhojanGo_GoLive_Tracker.docx). Pull
 request numbers (#nn) are on `BhojanGo/BhojanGo`; what each one did and how it was tested is in
 [PROGRESS.md](PROGRESS.md). Tracker tasks are "task nn".
@@ -13,14 +18,12 @@ request numbers (#nn) are on `BhojanGo/BhojanGo`; what each one did and how it w
 The engineering in Phases 0–3 is done. Everything between here and the closed beta waits on the blocked items,
 mostly the accounts (task 4) and the domain (task 3). What is ready and costs nothing more:
 
-- **QA on Railway** (since 2026-11-14): the website, admin and APIs deployed from `dev`, on demo data (16 kitchens a
+- **QA** (first on Railway, since 2026-11-14; on AWS now: [runbooks/aws-qa.md](runbooks/aws-qa.md)): the website, admin and APIs deployed from `dev`, on demo data (16 kitchens a
   city, 713 past orders with ratings), a demo rider simulator with its own riders so there is always an order on its
   way, and the "Test site" banner everywhere. Tests never write to QA; it gets read-only checks and the demo seed
-  ([railway-deploy.md](runbooks/railway-deploy.md)).
-  - **2026-11-29 outage:** the Railway workspace reached its hard spending limit. Every project, QA included, was
-    stopped from 09:36 to 16:33 UTC. No data was lost.
-  - QA now has a daily health check that opens a `qa-down` issue on failure (qa-health.yml), and a weekly copy of its
-    database outside Railway (tools/backup/fetch_qa_backup.py).
+  - **2026-11-29 outage:** the previous platform's workspace reached its hard spending limit. Every project, QA
+    included, was stopped from 09:36 to 16:33 UTC. No data was lost. (That platform and its daily QA health check and
+    weekly backup copy are gone.)
 - **Every `make ci` stage runs on GitHub** on each pull request, and is the merge gate (#80). The Android apps are
   built there (android-apk.yml), and the app screens that need a throwaway stack are taken there (app-screens.yml, #106).
 - **Pilot dress rehearsal.** A two-hour Boise dinner rush has been run, first with 8 riders and then with 25 ([load/soak-report.md](load/soak-report.md), #50, #55).
@@ -53,7 +56,7 @@ The bar since round 8 is "a real product, not a demo": every page and screen is 
 ## Payments (rounds 10–13, 2026-11-17)
 
 - **Stripe in test mode on QA** (US): card payments with 3-D Secure, declines, refunds by item, Stripe Tax, and the
-  webhook that places the order. Keys are sealed Railway variables only.
+  webhook that places the order. Keys are in the deployment's secret store and GitHub secrets only.
 - **Cards only (R13):** what checkout offers is the country's `payment_methods` setting, edited in admin (Markets →
   country → Payment methods). The US is cards, Apple Pay and Google Pay (they run on cards). Stripe gets a payment
   method configuration with exactly those on and everything else off, so no Link, bank tab, Klarna or cash-back offer.
@@ -68,8 +71,9 @@ The bar since round 8 is "a real product, not a demo": every page and screen is 
   QA "Approve and pay" is refused until every payee who is owed money has a ready payout account.
 - **Payment methods follow the provider (R14):** admin offers only what the country's payment provider takes
   (Stripe: cards, Apple Pay, Google Pay; Razorpay: cards, UPI, wallets, net banking), and the API refuses the rest.
-- **CI:** `pr-checks.yml` runs the 9 real-Stripe tests on a throwaway Railway stack whenever payments code changes
-  (PLAYBOOK rule 66). Express onboarding through Stripe's hosted pages stays a manual release check (a CAPTCHA).
+- **CI:** `pr-checks.yml` runs the real-Stripe test-mode cases (`stripe-e2e.yml`, on a GitHub runner with Postgres and Redis
+  service containers) whenever payments code changes (PLAYBOOK rule 66); it skips green until the repository secrets
+  `STRIPE_TEST_SECRET_KEY` and `STRIPE_TEST_PUBLISHABLE_KEY` exist. Express onboarding through Stripe's hosted pages stays a manual release check (a CAPTCHA).
 - **Secrets (R13):** `tools/secrets/mask.py` masks every password, token and key in command output and logs; a
   project hook refuses unmasked commands that read the secrets files (PLAYBOOK rule 67). The three QA admin
   passwords that were once printed have been rotated.
@@ -179,7 +183,7 @@ Amazon SES; sign-in codes through Twilio Verify; order updates by push; Sentry o
 
 QA's addresses are now https://qa.bhojango.com (website), https://admin.qa.bhojango.com, https://api.qa.bhojango.com
 and https://rt.qa.bhojango.com (Railway custom domains, DNS at GoDaddy, Let's Encrypt certificates). The website is
-noindex on QA; Stripe's test webhooks point at the new API address. Details: [railway-deploy.md](runbooks/railway-deploy.md).
+noindex on QA; Stripe's test webhooks point at the new API address. Details: the old Railway runbook (removed).
 
 - **To do on 2026-11-26:** remove QA's old `*.up.railway.app` origins: delete `QA_OLD_ORIGINS` from
   `.railway/railway.ts` and the two old origins from QA's `CORS_ORIGINS` (core-api, realtime, worker). The old
@@ -510,7 +514,7 @@ Migration `0048_pickup_orders` (adds columns, none dropped or renamed; plus rule
   default (today's behaviour). ₹480 food with a ₹48 BhojanGo offer: off → GST on food ₹24.00; on → ₹21.60.
 - **Road distance in production (prepared, not deployed).** `.railway/railway.ts` declares the osrm service and
   `ROUTING_PROVIDER=osrm` for production too (the same image as QA, Boise and Hyderabad roads); the steps are in
-  [runbooks/railway-deploy.md](runbooks/railway-deploy.md) ("Road distance in production"). The API checks OSRM at
+  the old Railway runbook (removed) ("Road distance in production"). The API checks OSRM at
   start-up (`routing_health`). Every delivery quote counts road vs fallback per hour; above 5% fallback (at least
   20 quotes) admin Operations gets an alert, resolved by a later healthy hour. Admin Overview has a Routing tile:
   the last 24 hours' orders priced by road vs fallback.
@@ -1089,7 +1093,7 @@ In order. Items 1–4 are Srini's; the rest follow from them.
 | 7 | Repo restructure | ✅ Done | #8, #10 | core_api / realtime / worker; customer and rider apps |
 | 8 | Lock the tech stack | ✅ Done | #11, #29 | ADR-011; ADRs 002, 006–009 updated; platform upgrade in #29 |
 | 9 | One-command local setup | ✅ Done | #12 | `make dev` with Hyderabad and Boise seed data |
-| 10 | CI/CD and staging | ✅ Done | #13, #43, #49, #80 | Every `make ci` stage runs on GitHub on each PR and gates the merge (#80). Staging is the QA environment on Railway, deployed from `dev` by config-as-code ([railway-deploy.md](runbooks/railway-deploy.md)). Production is the same config once the accounts exist (task 4) |
+| 10 | CI/CD and staging | ✅ Done | #13, #43, #49, #80 | Every `make ci` stage runs on GitHub on each PR and gates the merge (#80). Staging is the QA environment on Railway, deployed from `dev` by config-as-code (the old Railway runbook (removed)). Production is the same config once the accounts exist (task 4) |
 
 ## Phase 1 · Foundation
 

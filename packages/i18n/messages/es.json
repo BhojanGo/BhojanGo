@@ -2642,8 +2642,8 @@
     "reset_invalid": "Este enlace caducó o ya se usó. Pide uno nuevo.",
     "ask_new_link": "Pedir un enlace nuevo",
     "checking_link": "Comprobando tu enlace…",
-    "err_wrong_country": "That number belongs to another country's BhojanGo. Choose the number's country and try again.",
-    "wrong_country_site": "That account is on BhojanGo {country}. Sign in there instead:"
+    "err_wrong_country": "Ese número pertenece al BhojanGo de otro país. Elige el país del número e inténtalo de nuevo.",
+    "wrong_country_site": "Esa cuenta está en BhojanGo {country}. Inicia sesión allí:"
   },
   "legal": {
     "draft_banner": "Borrador: pendiente de revisión legal",
@@ -2781,9 +2781,9 @@
     "tiffins": "Tiffins"
   },
   "other_site": {
-    "banner": "You look to be in {country}. Visit BhojanGo {country}?",
-    "go": "Go to BhojanGo {country}",
-    "dismiss": "Dismiss",
+    "banner": "Parece que estás en {country}. ¿Quieres visitar BhojanGo {country}?",
+    "go": "Ir a BhojanGo {country}",
+    "dismiss": "Descartar",
     "footer": "BhojanGo {country}"
   }
 }

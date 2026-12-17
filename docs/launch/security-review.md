@@ -1,5 +1,8 @@
 # Security review (Round 21; Medium findings fixed in Round 22)
 
+> **2026-12:** a dated audit (2026-11-19). It names the previous platform (Railway, removed) where that was the host;
+> those lines are the record of what was checked then, not instructions.
+
 **Date:** 2026-11-19. **Scope:** the website, the admin console, core_api, realtime and the worker (code and config), every way money leaves us, and secrets in the repo, GitHub and Railway.
 **How:** we read the code, extended the access sweep, and ran gitleaks over the full history. Nothing was sent to QA or production and no live host was tested. The tests run in CI on a throwaway database.
 **Earlier work:** the automated scans from 2026-11-12 (ZAP, semgrep, trivy, dependency audits) are in [docs/security/report.md](../security/report.md). This review doesn't repeat them.

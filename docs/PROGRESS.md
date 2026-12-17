@@ -1,5 +1,7 @@
 # Progress
 
+> **2026-12:** Railway was removed from the repo; entries that mention it record what was done then.
+
 One line per merge: prompt (docs/BhojanGo_GoLive_Tracker.docx), what works, how it was tested.
 Merge gate: `make ci` green locally. Zero spend: no AWS, no paid services; every provider runs locally.
 

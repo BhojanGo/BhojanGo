@@ -1,4 +1,4 @@
-"""The Redis Streams event bus (EVENT_BUS=redis, Railway): what SNS/SQS gave
+"""The Redis Streams event bus (EVENT_BUS=redis): what SNS/SQS gave
 us, kept. Every consumer group gets each event; a failed handler sees it again;
 an event that keeps failing goes to the dead-letter stream; realtime skips
 payment events as its SQS subscription did."""

@@ -8,7 +8,7 @@
 //   STEP=pin      after pickup: output.pin, the PIN of the drop-off the rider is at now.
 //   STEP=cleanup  batching back off; anything left from an earlier run cancelled.
 // Hosted QA: maestro test -e QA_CORE=https://... -e QA_RT=https://... -e QA_PASSWORDS='{"email":"password"}'
-// (tools/railway/maestro-qa.sh); locally the defaults below.
+// (the QA Maestro runner); locally the defaults below.
 var QA_PW = (typeof QA_PASSWORDS !== "undefined" && QA_PASSWORDS) ? JSON.parse(QA_PASSWORDS) : {};
 var API = (typeof QA_CORE !== "undefined" && QA_CORE ? QA_CORE : "http://localhost:8001") + "/api/v1";
 var RT = (typeof QA_RT !== "undefined" && QA_RT ? QA_RT : "http://localhost:8004") + "/api/v1";
@@ -42,7 +42,7 @@ function login(email, password) {
 }
 
 // ── Admin two-step sign-in (Round 8): RFC 6238 codes in plain ES5 (Maestro has no crypto).
-// Keys: QA_TOTP_KEYS ('{"email":"key"}', tools/railway/maestro-qa.sh) else the seed's
+// Keys: QA_TOTP_KEYS ('{"email":"key"}', the QA Maestro runner) else the seed's
 // non-production key (tools/seed/data.py SEED_TOTP_SECRET). A code is never accepted twice,
 // so the last step used per email is kept in output.totpLast across the flow's scripts.
 var TOTP_KEYS = (typeof QA_TOTP_KEYS !== "undefined" && QA_TOTP_KEYS) ? JSON.parse(QA_TOTP_KEYS) : {};
