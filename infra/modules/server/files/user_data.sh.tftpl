@@ -1,0 +1,30 @@
+#!/bin/bash
+# First boot of a BhojanGo server (arm64 AL2023), once: Docker with compose, a swap file, the server's settings,
+# then sync.sh (files from S3, timers, CloudWatch agent) and deploy.sh. Later changes to this file never reach a
+# running server (ignore_changes); everything else comes from S3 at each deploy.
+set -euo pipefail
+dnf install -y docker amazon-cloudwatch-agent
+systemctl enable --now docker
+mkdir -p /usr/libexec/docker/cli-plugins
+curl -fsSL -o /usr/libexec/docker/cli-plugins/docker-compose \
+  https://github.com/docker/compose/releases/download/${compose_version}/docker-compose-linux-aarch64
+echo "${compose_sha256}  /usr/libexec/docker/cli-plugins/docker-compose" | sha256sum -c -
+chmod +x /usr/libexec/docker/cli-plugins/docker-compose
+
+if [ ! -f /swapfile ]; then
+  dd if=/dev/zero of=/swapfile bs=1M count=${swap_mb}
+  chmod 600 /swapfile
+  mkswap /swapfile
+  echo '/swapfile none swap defaults 0 0' >> /etc/fstab
+fi
+swapon -a
+sysctl -w vm.swappiness=10 && echo 'vm.swappiness=10' > /etc/sysctl.d/90-bhojango.conf
+
+mkdir -p /opt/bhojango /etc/bhojango
+cat > /opt/bhojango/server.conf <<'CONF'
+${server_conf}CONF
+cat > /opt/bhojango/sync.sh <<'SYNC'
+${sync_sh}SYNC
+chmod 700 /opt/bhojango/sync.sh
+/opt/bhojango/sync.sh
+/opt/bhojango/deploy.sh

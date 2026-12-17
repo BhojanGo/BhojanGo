@@ -1,0 +1,216 @@
+# BhojanGo: one-time AWS bootstrap, deployed once by Srini from the AWS console. Same method as NivasGo: after it,
+# every AWS change runs in GitHub Actions through OIDC, and no AWS key exists on any PC, server or in GitHub.
+#
+#   Account   BhojanGo's own member account in Srini's AWS Organization (root e-mail bhojango.in@gmail.com).
+#             Srini signs in to the management account as root, and root cannot "Switch role", so this file goes
+#             out as a service-managed CloudFormation StackSet from the management account
+#             (docs/runbooks/aws-setup.md section 1 has the clicks). The stack in the BhojanGo account is then
+#             named StackSet-bhojango-github-infra-<id>.
+#   Region    US West (Oregon) us-west-2, one Region only: IAM and the bucket name are global, a second Region
+#             would clash. us-west-2 and ap-south-1 are default Regions, so nothing needs enabling first.
+#
+# It creates:
+#   - the GitHub OIDC identity provider of the account (infra/shared looks it up);
+#   - the Terraform state bucket `bhojango-tfstate-<account>` (versioned, encrypted, public access blocked; kept
+#     when the stack is deleted). Every root has its own key in it; locking is the S3 lock file;
+#   - role `bhojango-github-infra`, which only `.github/workflows/infra.yml` on `main`, in the GitHub environment
+#     `infra`, can assume. It applies infra/shared, infra/qa and infra/production (production only after the
+#     deeptricsllc reviewer approves that environment in the same run). It is the account's admin minus: changing
+#     itself, the OIDC provider, this stack or the state bucket's protection; assuming other roles; the
+#     organization and account settings; IAM users and keys; and production's protected things: terminating a
+#     production server or deleting its disk, deleting production buckets or objects (backups, uploads), running
+#     commands or sessions on a production server, and reading or writing production secrets
+#     (/bhojango/production-*/secret/*). Those denies guard against mistakes; they are not a hard boundary (an admin
+#     that can create roles and instances could get round them). What protects the account is the exact OIDC
+#     trust below and who can change infra.yml on main (main takes pull requests from dev only).
+#
+# Delete the stack instance (StackSet > Delete stacks from StackSet) or just the role when the infrastructure no
+# longer changes; the bucket stays.
+AWSTemplateFormatVersion: "2010-09-09"
+Description: BhojanGo - GitHub Actions OIDC provider, Terraform state bucket and the infra role (infra.yml on main)
+Parameters:
+  GitHubRepository:
+    Type: String
+    Default: BhojanGo/BhojanGo
+  # The OIDC subject's repository part. BhojanGo/BhojanGo does not use GitHub's immutable subjects
+  # (gh api repos/BhojanGo/BhojanGo/actions/oidc/customization/sub: use_immutable_subject false, 17 Dec 2026);
+  # if it ever does, this becomes BhojanGo@<owner id>/BhojanGo@<repo id>.
+  GitHubSubjectRepository:
+    Type: String
+    Default: BhojanGo/BhojanGo
+Resources:
+  GitHubOidc:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+      ThumbprintList: [6938fd4d98bab03faadb97b34396831e3780aea1]
+      Tags:
+        - { Key: project, Value: bhojango }
+
+  StateBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub bhojango-tfstate-${AWS::AccountId}
+      VersioningConfiguration: { Status: Enabled }
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      Tags:
+        - { Key: project, Value: bhojango }
+        - { Key: environment, Value: shared }
+
+  StateBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref StateBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: TlsOnly
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource: [!GetAtt StateBucket.Arn, !Sub "${StateBucket.Arn}/*"]
+            Condition: { Bool: { "aws:SecureTransport": "false" } }
+
+  InfraRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: bhojango-github-infra
+      Description: GitHub Actions infra.yml on main (environment infra) - applies infra/shared, qa and production
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: !Ref GitHubOidc }
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                # The repository's OIDC subject includes the workflow (docs/runbooks/aws-setup.md, Claude's step 1).
+                token.actions.githubusercontent.com:sub: !Sub "repo:${GitHubSubjectRepository}:environment:infra:job_workflow_ref:${GitHubRepository}/.github/workflows/infra.yml@refs/heads/main"
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AdministratorAccess
+      Policies:
+        - PolicyName: limits
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: NotItself
+                Effect: Deny
+                Action: ["iam:*"]
+                Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/bhojango-github-infra"
+              # Terraform reads the provider (infra/shared looks it up); it may never change it.
+              - Sid: ProviderReadOnly
+                Effect: Deny
+                Action:
+                  - iam:DeleteOpenIDConnectProvider
+                  - iam:UpdateOpenIDConnectProviderThumbprint
+                  - iam:AddClientIDToOpenIDConnectProvider
+                  - iam:RemoveClientIDFromOpenIDConnectProvider
+                  - iam:TagOpenIDConnectProvider
+                  - iam:UntagOpenIDConnectProvider
+                Resource: !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+              # Terraform never needs to become another role; this closes the easy way round the denies here.
+              - Sid: NoRoleHopping
+                Effect: Deny
+                Action: ["sts:AssumeRole"]
+                Resource: "*"
+              - Sid: NotTheBootstrapStack
+                Effect: Deny
+                Action: ["cloudformation:*"]
+                Resource:
+                  - !Sub "arn:aws:cloudformation:*:${AWS::AccountId}:stack/bhojango-github-infra/*"
+                  - !Sub "arn:aws:cloudformation:*:${AWS::AccountId}:stack/StackSet-bhojango-github-infra-*"
+              # StackSets reaches this account through its execution role; keep that path intact.
+              - Sid: NotTheStackSetsRole
+                Effect: Deny
+                Action: ["iam:*"]
+                Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/stacksets-exec-*"
+              - Sid: KeepTheStateBucket
+                Effect: Deny
+                Action:
+                  - s3:DeleteBucket
+                  - s3:DeleteBucketPolicy
+                  - s3:PutBucketPolicy
+                  - s3:PutBucketVersioning
+                  - s3:PutLifecycleConfiguration
+                  - s3:DeleteObjectVersion
+                Resource: [!GetAtt StateBucket.Arn, !Sub "${StateBucket.Arn}/*"]
+              - Sid: NoAccountOrOrganization
+                Effect: Deny
+                Action:
+                  - organizations:*
+                  - account:*
+                  - iam:CreateUser
+                  - iam:CreateAccessKey
+                  - iam:CreateLoginProfile
+                  - iam:UpdateLoginProfile
+                Resource: "*"
+              # Production's protected things. A production server and its disk (Postgres lives on it) are never
+              # terminated or detached, and nobody gets a shell or a command on it through this role.
+              - Sid: KeepProductionServers
+                Effect: Deny
+                Action:
+                  - ec2:TerminateInstances
+                  - ec2:DeleteVolume
+                  - ec2:DetachVolume
+                Resource: "*"
+                Condition: { StringEquals: { "aws:ResourceTag/environment": production } }
+              - Sid: NoCommandsOnProduction
+                Effect: Deny
+                Action: ["ssm:SendCommand", "ssm:StartSession"]
+                Resource: "*"
+                Condition: { StringEquals: { "ssm:resourceTag/environment": production } }
+              # Backups and uploads (bhojango-production-<us|in>-backups / -uploads): never deleted here; the
+              # 30-day lifecycle expires old dumps.
+              - Sid: KeepProductionData
+                Effect: Deny
+                Action:
+                  - s3:DeleteBucket
+                  - s3:DeleteObject
+                  - s3:DeleteObjectVersion
+                  - s3:GetObject
+                  - s3:DeleteBucketPolicy
+                Resource:
+                  - arn:aws:s3:::bhojango-production-*-backups
+                  - arn:aws:s3:::bhojango-production-*-backups/daily/*
+                  - arn:aws:s3:::bhojango-production-*-backups/pre-migrate/*
+                  - arn:aws:s3:::bhojango-production-*-uploads
+                  - arn:aws:s3:::bhojango-production-*-uploads/*
+              # Production secrets are made on the server or set by a person; Terraform writes only settings.
+              # GetParametersByPath is denied on the whole tree: by path, children would come back regardless.
+              - Sid: NoProductionSecrets
+                Effect: Deny
+                Action:
+                  - ssm:GetParameter
+                  - ssm:GetParameters
+                  - ssm:GetParameterHistory
+                  - ssm:PutParameter
+                  - ssm:DeleteParameter
+                  - ssm:DeleteParameters
+                  - ssm:LabelParameterVersion
+                Resource: !Sub "arn:aws:ssm:*:${AWS::AccountId}:parameter/bhojango/production-*/secret/*"
+              - Sid: NoProductionParametersByPath
+                Effect: Deny
+                Action: ["ssm:GetParametersByPath"]
+                Resource: !Sub "arn:aws:ssm:*:${AWS::AccountId}:parameter/bhojango/production-*"
+      Tags:
+        - { Key: project, Value: bhojango }
+
+Outputs:
+  InfraRoleArn:
+    Value: !GetAtt InfraRole.Arn
+  StateBucketName:
+    Value: !Ref StateBucket
