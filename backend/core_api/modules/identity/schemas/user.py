@@ -56,7 +56,8 @@ class PhoneSignInRequest(BaseModel):
 class SocialLoginRequest(BaseModel):
     provider: Literal["google", "apple"]
     token: str = Field(min_length=10)
-    country: Country = "US"
+    # A new account's country; left out = the deployment's own (DEPLOYMENT_COUNTRY), else US.
+    country: Country | None = None
 
 
 class RefreshTokenRequest(BaseModel):

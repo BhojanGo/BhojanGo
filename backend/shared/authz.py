@@ -52,6 +52,8 @@ PERMISSIONS: dict[str, frozenset[str]] = {
         "finance.view", "finance.edit", "payouts.approve", "refunds.issue", "rules.view", "pricing.simulate",
         "rules.approve", "orders.view", "reports.view", "partners.view", "riders.view", "legal.view",
         "refunds.bulk", "refunds.approve",  # R17: bulk refunds, and the second admin's approval above the limit
+        # Spec 03 section 6: admin's "All countries" view (every deployment's totals). Finance and super admins only.
+        "finance.all_countries",
     }),
     "viewer": frozenset(VIEW - {"admins.view"}),
 }

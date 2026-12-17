@@ -116,7 +116,17 @@ async def global_exception_handler(request: Request, exc: Exception) -> JSONResp
     )
 
 
+async def wrong_country_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Spec 03 section 2: {"code": "wrong_country", "country": ..., "site": <that country's markets.json entry>}.
+    ``detail`` carries the same code and a message, as every other error does, for clients that read it."""
+    return JSONResponse(status_code=status.HTTP_409_CONFLICT, content={
+        "code": "wrong_country", "country": exc.country, "site": exc.site, "detail": exc.detail})  # type: ignore[attr-defined]
+
+
 def install(app: FastAPI) -> None:
+    from core_api.modules.markets.service.countries import WrongCountry
+
+    app.add_exception_handler(WrongCountry, wrong_country_handler)
     app.add_exception_handler(RequestValidationError, validation_exception_handler)  # type: ignore[arg-type]
     app.add_exception_handler(IntegrityError, integrity_error_handler)  # type: ignore[arg-type]
     app.add_exception_handler(Exception, global_exception_handler)

@@ -112,6 +112,11 @@ POLICY: dict[tuple[str, str], Policy] = {
     # An admin's second step: the mfa_token from a right password is the proof (service/mfa.py).
     **{("POST", f"/api/v1/auth/mfa/{p}"): public("signing in: an admin's second step, with the mfa_token")
        for p in ("verify", "recovery", "enrol/start", "enrol/confirm")},
+    # Spec 03 section 6: the other deployment asks with an HMAC (PEER_TOTALS_SECRET); 404 without it, numbers
+    # only with it (test_two_countries.py checks both).
+    ("GET", "/internal/v1/totals"): public("peer-signed totals: 404 without a valid PEER_TOTALS_SECRET signature"),
+    ("GET", "/api/v1/admin/all-countries/totals"): admin(
+        "ops_hyd", "support_hyd", "viewer", "cm_in", params=lambda c: {"from": "2026-11-01", "to": "2026-11-07"}),
     ("POST", "/api/v1/finance/stripe/connect/webhook"): public("signature-checked webhook"),
     ("POST", "/api/v1/finance/stripe/webhook"): public("signature-checked webhook (payout transfers, R10)"),
     ("GET", "/api/v1/finance/payout-onboarding"): public("a signed link that expires (Stripe's refresh_url, admins' copy): R10"),
@@ -847,8 +852,11 @@ COUNTRY_ADMINS: dict[str, dict[str, str]] = {  # role → country → actor
 # What gives a country's data away in an answer: its market codes, its seeded city, its currency.
 MARKERS = {"IN": ("IN-TG", "Hyderabad", "INR"), "US": ("US-ID", "Boise", "USD")}
 OTHER = {"IN": "US", "US": "IN"}
-# Reads whose answer names both countries on purpose (none yet): route → why.
-BOTH_COUNTRIES_BY_DESIGN: dict[tuple[str, str], str] = {}
+# Reads whose answer names both countries on purpose: route → why.
+BOTH_COUNTRIES_BY_DESIGN: dict[tuple[str, str], str] = {
+    ("GET", "/api/v1/admin/all-countries/totals"): "spec 03 section 6: every country's totals (numbers only), "
+                                                    "finance and super admins only",
+}
 # Reads that name India's resource outside the path (the sweep's own resources are all India's).
 RESOURCE_IN_QUERY = {("GET", "/api/v1/uploads/view")}
 

@@ -7,9 +7,14 @@ Idempotent: users are upserted by email, restaurants by slug, and categories,
 menu items and addresses by deterministic UUIDs, so running it again updates
 rows instead of duplicating them.
 
+Spec 03 (docs/specs/03-two-country.md, section 8): ``--country US`` or ``--country IN`` seeds one country only (its
+Markets row, cities, zones, kitchens, menus, customers, partners, rules, help and legal drafts, and the staff
+accounts, the super admin included): Boise for the US, Hyderabad for India. Without it both, as before (make dev, CI).
+
 Run (needs the backend dependencies, e.g. inside the core-api container):
     make seed                                   # via Docker
     cd backend && uv run python ../tools/seed/seed.py   # on the host
+    cd backend && uv run python ../tools/seed/seed.py --country IN
 """
 import asyncio
 import json
@@ -148,8 +153,25 @@ def box(south: float, west: float, north: float, east: float) -> str:
     return json.dumps({"type": "Polygon", "coordinates": [ring]})
 
 
-async def seed_markets(conn) -> None:
-    for c in COUNTRIES:
+def pick(country: str | None) -> dict:
+    """The seed's data for one country (US, IN), or for every country (None)."""
+    if country is None:
+        return {"countries": COUNTRIES, "markets": MARKETS, "admins": ADMINS, "rules": RULES}
+    country = country.upper()
+    if country not in {c["code"] for c in COUNTRIES}:
+        raise SystemExit(f"--country must be one of {', '.join(c['code'] for c in COUNTRIES)}")
+    markets = [m for m in MARKETS if m["country"] == country]
+    slugs = {r["slug"]: m["scope"] for m in markets for r in m["restaurants"]}
+    rules = [r for r in RULES if (slugs.get(r[5], "") if r[4] == "restaurant" else r[5])[:2] in (country, "*")]
+    # Staff accounts are per deployment: the super admin too belongs to this one.
+    admins = [(email, name, country, roles) for email, name, _, roles in ADMINS
+              if all(scope in ("*", country) or scope.startswith(country + "-") for _, scope in roles)]
+    return {"countries": [c for c in COUNTRIES if c["code"] == country], "markets": markets, "admins": admins,
+            "rules": rules}
+
+
+async def seed_markets(conn, countries=COUNTRIES) -> None:  # type: ignore[no-untyped-def]
+    for c in countries:
         cid = (await conn.execute(UPSERT_COUNTRY, {
             "id": sid("country", c["code"]), **{k: c[k] for k in (
                 "code", "name", "currency", "locales", "timezone", "distance_unit", "phone_code",
@@ -188,12 +210,12 @@ ON CONFLICT (id) DO UPDATE SET params = EXCLUDED.params, name = EXCLUDED.name, u
 """)
 
 
-async def seed_rules(conn, created_by) -> int:
+async def seed_rules(conn, created_by, markets=MARKETS, rules=RULES) -> int:  # type: ignore[no-untyped-def]
     """Rules go through the same template validation as the admin API."""
     from core_api.modules.rules.service.templates import slot_for, validate_params
 
-    slugs = {r["slug"]: m["scope"] for m in MARKETS for r in m["restaurants"]}
-    for family, template, key, name, level, scope_id, params in RULES:
+    slugs = {r["slug"]: m["scope"] for m in markets for r in m["restaurants"]}
+    for family, template, key, name, level, scope_id, params in rules:
         market_scope = scope_id
         if level == "restaurant":
             market_scope = slugs[scope_id]
@@ -204,7 +226,7 @@ async def seed_rules(conn, created_by) -> int:
             "params": json.dumps(validate_params(family, template, params)), "scope_level": level, "scope_id": scope_id,
             "market_scope": market_scope, "created_by": created_by, **paused(family, params),
         })
-    return len(RULES)
+    return len(rules)
 
 
 UPSERT_GROUP = text("""
@@ -248,6 +270,8 @@ async def seed_hours_and_licences(conn, restaurant_ids: dict) -> None:
             "paused_reason = NULL WHERE id = :r"),
             {"n": number, "e": date.fromisoformat(expires) if expires else None, "t": TIERS.get(slug), "r": rid})
     for slug, day, note in HOLIDAYS:
+        if slug not in restaurant_ids:  # another country's kitchen (--country)
+            continue
         await conn.execute(text(
             "INSERT INTO store_hour_overrides (id, restaurant_id, day, closed, note) VALUES (:id, :r, :d, true, :n) "
             "ON CONFLICT (restaurant_id, day) DO UPDATE SET closed = true, opens = NULL, closes = NULL, note = EXCLUDED.note"),
@@ -272,13 +296,16 @@ UPSERT_HELP_VERSION = text("""
 """)
 
 
-async def seed_help(conn) -> int:
+async def seed_help(conn, country: str | None = None) -> int:  # type: ignore[no-untyped-def]
     """The Help centre's articles (F9): tools/seed/help/<language>/<slug>[.<CC>].md.
-    Articles an admin has changed in the console (updated_by set) are left alone."""
+    Articles an admin has changed in the console (updated_by set) are left alone. ``country``: only its own
+    articles and the ones for every country."""
     from core_api.modules.content.service.help import load_seed_dir
 
     n = 0
     for a in load_seed_dir(Path(__file__).resolve().parent / "help"):
+        if country and a.country not in (country, "*"):
+            continue
         aid = sid("help", a.country, a.language, a.slug)
         row = (await conn.execute(UPSERT_HELP, {
             "id": aid, "slug": a.slug, "topic": a.topic, "country": a.country, "language": a.language, "title": a.title,
@@ -382,13 +409,14 @@ async def upsert_user(conn, email, name, role, market, phone, password=None) -> 
     return row.scalar_one()
 
 
-async def seed(database_url: str) -> list[tuple[str, ...]]:
+async def seed(database_url: str, country: str | None = None) -> list[tuple[str, ...]]:
+    data = pick(country)
     engine = create_async_engine(database_url)
     logins: list[tuple[str, ...]] = []
     restaurant_ids: dict = {}
     async with engine.begin() as conn:
-        await seed_markets(conn)
-        for m in MARKETS:
+        await seed_markets(conn, data["countries"])
+        for m in data["markets"]:
             k = m["key"]
             where = f"{m['country_name']} ▸ {m['state']} ▸ {m['city']}"
 
@@ -496,8 +524,8 @@ async def seed(database_url: str) -> list[tuple[str, ...]]:
                     "DELETE FROM option_groups g WHERE g.restaurant_id = :r AND NOT EXISTS "
                     "(SELECT 1 FROM menu_item_option_groups l WHERE l.group_id = g.id)"), {"r": rid})
 
-        for email, name, country, roles in ADMINS:
-            market = next(m for m in MARKETS if m["country"] == country)
+        for email, name, admin_country, roles in data["admins"]:
+            market = next(m for m in data["markets"] if m["country"] == admin_country)
             # users.role is the persona the current admin app checks; the scoped
             # permissions come from admin_role_assignments (shared/authz.py).
             persona = "super_admin" if any(r == "super_admin" for r, _ in roles) else "admin"
@@ -515,11 +543,11 @@ async def seed(database_url: str) -> list[tuple[str, ...]]:
             row = ("Admin console", ", ".join(f"{r} @ {s}" for r, s in roles), email, password_for(email, admin=True))
             logins.append((*row, key) if key else row)
 
-        await seed_rules(conn, sid("user", "admin@example.com"))
+        await seed_rules(conn, sid("user", "admin@example.com"), data["markets"], data["rules"])
         await seed_hours_and_licences(conn, restaurant_ids)
         # Terms and Privacy drafts (R8 F10): test environments only; production's are published in the admin console.
-        legal_docs = 0 if os.environ.get("APP_ENV", "").strip().lower() == "production" else await seed_legal(conn, sid)
-        help_articles = await seed_help(conn)
+        legal_docs = 0 if os.environ.get("APP_ENV", "").strip().lower() == "production" else await seed_legal(conn, sid, country)
+        help_articles = await seed_help(conn, country)
 
         counts = (await conn.execute(text(
             "SELECT (SELECT count(*) FROM restaurants WHERE slug = ANY(:slugs)),"
@@ -527,7 +555,7 @@ async def seed(database_url: str) -> list[tuple[str, ...]]:
             "       (SELECT count(*) FROM users WHERE email LIKE '%@example.com'),"
             "       (SELECT count(*) FROM cities), (SELECT count(*) FROM zones),"
             "       (SELECT count(*) FROM rules WHERE status = 'published')"
-        ), {"slugs": [r["slug"] for m in MARKETS for r in m["restaurants"]]})).one()
+        ), {"slugs": [r["slug"] for m in data["markets"] for r in m["restaurants"]]})).one()
     await engine.dispose()
     print(f"Seeded {counts[3]} cities with {counts[4]} zones, {counts[5]} published rules, {counts[0]} restaurants, "
           f"{counts[1]} menu items, {counts[2]} users, {help_articles} help articles, {legal_docs} legal documents.")
@@ -540,7 +568,13 @@ def main() -> None:
         sys.exit("DATABASE_URL is not set")
     if url.startswith("postgresql://"):
         url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
-    logins = asyncio.run(seed(url))
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Seed the Hyderabad + Boise test data (one country with --country).")
+    parser.add_argument("--country", choices=sorted(c["code"] for c in COUNTRIES),
+                        help="seed only this country (spec 03: each deployment holds its own)")
+    country = parser.parse_args().country
+    logins = asyncio.run(seed(url, country))
     if RANDOM_PASSWORDS:
         out = os.environ.get("SEED_LOGINS_FILE")
         if not out:

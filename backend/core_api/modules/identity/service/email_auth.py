@@ -179,6 +179,7 @@ class EmailAuthService:
 
     async def _create(self, pending: dict, client: "ClientInfo | None" = None) -> AuthTokensResponse | MfaChallengeResponse:
         email = pending["email"]
+        countries.ensure_own_country(pending["country"])  # spec 03 (checked at sign-up too)
         if await self.repo.email_exists(email):  # taken while the code was on its way
             raise code_invalid()
         kitchen = pending.get("kitchen")

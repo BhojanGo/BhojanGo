@@ -21,6 +21,8 @@ _ENV = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ign
 PRODUCTION_NAMES = frozenset({"production", "prod"})
 # Environments tests never write to (tools/target_guard.py reads them from /health).
 PROTECTED_TEST_TARGETS = PRODUCTION_NAMES | {"qa"}
+# Spec 03 section 7: where each country's production sends email from (Amazon SES).
+SES_REGIONS = {"US": "us-west-2", "IN": "ap-south-1"}
 
 
 class ProductionConfigError(RuntimeError):
@@ -443,6 +445,18 @@ class Settings(BaseSettings):
     # CORS
     CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://localhost:3001"]
 
+    # Spec 03 (docs/specs/03-two-country.md): the one country this deployment serves, US or IN. Empty = every
+    # country, allowed only outside QA, staging and production (make dev, the tests, the CI stacks): see
+    # deployment_problems. Another country's sign-ups, kitchens and markets are refused with 409 wrong_country
+    # (core_api markets.service.countries.ensure_own_country).
+    DEPLOYMENT_COUNTRY: str = ""
+    # Spec 03 section 6: the key the deployments share for GET /internal/v1/totals (never INTERNAL_SERVICE_SECRET).
+    # Empty = the endpoint answers 404 to everyone and no peer is asked.
+    PEER_TOTALS_SECRET: str = ""
+    # The countries whose totals admin's "All countries" view asks for (their `api` in config/markets.json).
+    PEER_COUNTRIES: list[str] = []
+    PEER_TIMEOUT_SECONDS: float = 5.0
+
     identity: IdentitySettings = Field(default_factory=IdentitySettings)
     catalog: CatalogSettings = Field(default_factory=CatalogSettings)
     orders: OrdersSettings = Field(default_factory=OrdersSettings)
@@ -511,6 +525,73 @@ class Settings(BaseSettings):
         elif self.providers.SMS_PROVIDER not in ("live", "twilio"):
             problems.append(f"OTP_PROVIDER={i.OTP_PROVIDER!r} with SMS_PROVIDER={self.providers.SMS_PROVIDER!r}: "
                             "phone sign-in codes would never be sent (use OTP_PROVIDER='twilio_verify')")
+        problems += self.country_provider_problems()
+        secret = self.PEER_TOTALS_SECRET
+        if secret and (len(secret) < 32 or secret == self.INTERNAL_SERVICE_SECRET):
+            problems.append("PEER_TOTALS_SECRET must be at least 32 characters and not INTERNAL_SERVICE_SECRET")
+        return problems
+
+    # ── Spec 03: one country per deployment ──────────────────────────────────
+
+    @property
+    def deployment_country(self) -> str | None:
+        """US or IN; None = every country (local stacks and tests only)."""
+        return self.DEPLOYMENT_COUNTRY.strip().upper() or None
+
+    @property
+    def needs_deployment_country(self) -> bool:
+        """QA, staging and production serve one country; every other environment may leave it unset."""
+        names = (self.APP_ENV, os.environ.get("RAILWAY_ENVIRONMENT_NAME", ""))
+        return self.production_named or any(n.strip().lower() in ("qa", "staging") for n in names)
+
+    def deployment_problems(self) -> list[str]:
+        """What core-api, realtime and the worker refuse to start with (spec 03 section 1). core-api also checks
+        the countries table (markets.service.countries.foreign_open_countries)."""
+        from shared import markets
+
+        own = self.deployment_country
+        if own is None:
+            if self.needs_deployment_country:
+                return [f"DEPLOYMENT_COUNTRY is not set (US or IN): APP_ENV={self.APP_ENV!r} serves one country"]
+            return []
+        if own not in markets.countries():
+            return [f"DEPLOYMENT_COUNTRY={own!r} is not a country in config/markets.json "
+                    f"({', '.join(sorted(markets.countries()))})"]
+        problems = []
+        peers = [c.strip().upper() for c in self.PEER_COUNTRIES if c.strip()]
+        if own in peers:
+            problems.append(f"PEER_COUNTRIES lists the deployment's own country {own}")
+        unknown = sorted(set(peers) - markets.countries())
+        if unknown:
+            problems.append(f"PEER_COUNTRIES has countries config/markets.json doesn't: {', '.join(unknown)}")
+        return problems
+
+    def check_deployment(self) -> None:
+        problems = self.deployment_problems()
+        if problems:
+            raise ProductionConfigError(f"refusing to start ({self.APP_ENV}): " + "; ".join(problems))
+
+    def country_provider_problems(self) -> list[str]:
+        """Production: sign-in codes and email go through the deployment's own country's providers (spec 03
+        section 7). India never uses Twilio (codes are ours, texted by MSG91: OTP_PROVIDER=local with
+        SMS_PROVIDER=live); the US never uses MSG91; SES sends from the country's own region.
+        Empty outside production or without DEPLOYMENT_COUNTRY."""
+        own = self.deployment_country
+        if not self.production_named or own is None:
+            return []
+        problems = []
+        i, p, w = self.identity, self.providers, self.worker
+        if own == "IN":
+            if i.OTP_PROVIDER == "twilio_verify":
+                problems.append("OTP_PROVIDER='twilio_verify' in India (use OTP_PROVIDER='local' with "
+                                "SMS_PROVIDER='live': MSG91)")
+            if p.SMS_PROVIDER == "twilio":
+                problems.append("SMS_PROVIDER='twilio' in India (use 'live': MSG91 with DLT templates)")
+        if own == "US" and (p.MSG91_AUTH_KEY or p.MSG91_TEMPLATE_IDS):
+            problems.append("MSG91_AUTH_KEY / MSG91_TEMPLATE_IDS are set in the US deployment (MSG91 is India's)")
+        region = SES_REGIONS.get(own)
+        if region and (p.EMAIL_PROVIDER == "ses" or w.SES_REGION) and w.SES_REGION != region:
+            problems.append(f"SES_REGION={w.SES_REGION!r}: the {own} deployment sends email from {region}")
         return problems
 
     def check_core_api_production(self) -> None:

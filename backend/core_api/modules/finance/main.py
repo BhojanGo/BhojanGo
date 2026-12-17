@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 import structlog
 from fastapi import FastAPI
 
-from core_api.modules.finance.api.v1 import finance
+from core_api.modules.finance.api.v1 import finance, totals
 
 logger = structlog.get_logger(__name__)
 CHECK_SECONDS = 3600
@@ -45,3 +45,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 def register(app: FastAPI) -> None:
     app.state.module_lifespans.append(lifespan)
     app.include_router(finance.router, prefix="/api/v1")
+    # Spec 03 section 6: the totals the deployments share, and admin's "All countries" view of them.
+    app.include_router(totals.internal_router)
+    app.include_router(totals.admin_router, prefix="/api/v1")

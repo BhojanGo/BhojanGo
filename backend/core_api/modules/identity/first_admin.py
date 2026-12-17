@@ -56,6 +56,11 @@ async def create_first_admin(db: AsyncSession, email: str, full_name: str, count
         raise FirstAdminError("give the person's full name")
     if country not in CURRENCY:
         raise FirstAdminError(f"country must be one of {', '.join(CURRENCY)}")
+    from shared.config import get_settings
+
+    own = get_settings().deployment_country
+    if own and country != own:  # spec 03: staff accounts are per deployment
+        raise FirstAdminError(f"this deployment serves {own}: the super admin's country is {own}")
     if await super_admin_exists(db):
         raise FirstAdminError("a super admin already exists: grant more admins in the admin console (Admins)")
     taken = (await db.execute(select(User.id).where(func.lower(User.email) == email))).first()

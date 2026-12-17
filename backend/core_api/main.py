@@ -59,11 +59,31 @@ MODULES = [
 ]
 
 
+async def _check_one_country() -> None:
+    """Spec 03 section 1: with DEPLOYMENT_COUNTRY set, a non-draft country other than ours in the countries
+    table means another country's data is here: refuse to start."""
+    from core_api.modules.markets.service.countries import foreign_open_countries
+    from shared.config import ProductionConfigError
+    from shared.db import AsyncSessionLocal
+
+    if settings.deployment_country is None:
+        return
+    async with AsyncSessionLocal() as db:
+        foreign = await foreign_open_countries(db)
+    if foreign:
+        raise ProductionConfigError(
+            f"refusing to start: DEPLOYMENT_COUNTRY={settings.deployment_country} but the countries table has "
+            f"{', '.join(foreign)} open (not draft): this deployment serves one country")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     logger.info("core_api_starting", env=settings.APP_ENV, version=settings.VERSION)
     # Production: public https addresses, the two-step key, a way to send sign-in codes (R19).
     settings.check_core_api_production()
+    # Spec 03: QA, staging and production serve one country, and the database holds no other open one.
+    settings.check_deployment()
+    await _check_one_country()
     # Warm up Redis connection
     await get_redis()
     # R32: is road routing (OSRM) answering? Logged; if not, prices use straight-line x ROAD_FACTOR.

@@ -20,7 +20,9 @@ another country's personal data. The only thing that crosses is totals (§6).
 
 When `DEPLOYMENT_COUNTRY` is set, the API refuses every one of these with **HTTP 409** and the error code
 `wrong_country`. The body is `{"code": "wrong_country", "country": "<the other>", "site": <that country's
-entry from markets.json>}`, so a client can send the person to the right place:
+entry from markets.json>}`, so a client can send the person to the right place. The body also carries
+`detail` (`{"code": "wrong_country", "message": ...}`), the shape every other error has, for clients that read that.
+The guard is `ensure_own_country` / `ensure_own_phone` in core-api's `markets/service/countries.py`:
 - sending or checking a phone sign-in code for a phone number of another country;
 - signing up with another country, by any route: phone, email, invitation, kitchen application or delivery
   partner application;
@@ -37,7 +39,9 @@ start-up check: no country set in QA, and a second country already in the table.
 ## 3. `config/markets.json`: where each country lives
 
 One file in the repo, read by the apps at build time, the website and admin at start-up, and core-api (for the
-`site` in §2 and the peers in §6). A test validates it.
+`site` in §2 and the peers in §6). A test validates it. The backend images are built from `backend/` alone, so
+`backend/shared/markets.json` is a copy; the same test fails when the two differ. `APP_ENV` picks the environment:
+production names → `production`, `qa` → `qa`, anything else → `local`.
 
 ```json
 {

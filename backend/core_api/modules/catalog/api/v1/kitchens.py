@@ -191,6 +191,7 @@ async def apply(request: Request, data: KitchenSignUp, db: DB) -> MessageRespons
 
     if not data.accept_terms:
         raise _refuse("TERMS", "Agree to the Terms and the Privacy policy to apply")
+    countries.ensure_own_country(data.city_code)  # spec 03: another country's city -> 409 wrong_country
     email = str(data.email).lower().strip()
     await _check_password(data.password, email)
     city, region, country = await kitchen_city(db, data.city_code)

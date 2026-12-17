@@ -133,6 +133,7 @@ class CredentialsService:
     async def start_phone(self, data: LinkPhoneStart) -> None:
         country = await countries.require_open(self.db, data.country)
         data.phone = countries.require_phone_in(country, data.phone) or data.phone  # R38: E.164
+        countries.ensure_own_phone(data.phone)  # spec 03: another country's number -> 409 wrong_country
         await self._limit("link_phone")
         if self.user.phone == data.phone and self.user.is_phone_verified:
             raise _error(status.HTTP_409_CONFLICT, "ALREADY_LINKED", "This number is already on your account.")
@@ -148,6 +149,7 @@ class CredentialsService:
         from shared.phone import normalize
 
         data.phone = normalize(data.phone) or data.phone  # R38: E.164, as start_phone sent the code to
+        countries.ensure_own_phone(data.phone)  # spec 03
         other = await self.repo.get_by_phone(data.phone)
         if other is not None and other.id != self.user.id:
             raise _error(status.HTTP_409_CONFLICT, "PHONE_IN_USE",

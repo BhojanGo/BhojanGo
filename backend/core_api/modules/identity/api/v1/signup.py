@@ -106,8 +106,9 @@ async def rider_apply(data: RiderApply, request: Request, me: Me, db: DB) -> Aut
     (UNDER_AGE, with min_age), the vehicle isn't one the country allows (VEHICLE,
     with vehicles) or the date of birth can't be right (DOB); a country without
     rules uses the defaults in markets.service.delivery.sign_up_rules."""
-    from core_api.modules.markets.service import delivery
+    from core_api.modules.markets.service import countries, delivery
 
+    countries.ensure_own_country(data.city_code)  # spec 03: another country's city -> 409 wrong_country
     _, _, country = await _city(db, data.city_code)
     # The country's rules, on the country's own date (a birthday counts from midnight there).
     rules = delivery.sign_up_rules(country.settings)
@@ -142,7 +143,9 @@ async def kitchen_apply(data: KitchenApply, request: Request, me: Me, db: DB) ->
     GST and bank, menu) follows. Admins approve it in Partners -> Applications.
     A new visitor uses POST /kitchens/apply (email and password) instead."""
     from core_api.modules.catalog.service.applications import kitchen_city, open_kitchen
+    from core_api.modules.markets.service import countries
 
+    countries.ensure_own_country(data.city_code)  # spec 03: another country's city -> 409 wrong_country
     city, region, country = await kitchen_city(db, data.city_code)
     user = await _switch(db, me, "restaurant_owner")
     user.full_name, user.country = data.full_name.strip(), country.code

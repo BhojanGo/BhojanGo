@@ -21,6 +21,8 @@ _start_time = time.time()
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     logger.info("delivery_svc_starting")
+    # Spec 03: QA, staging and production serve one country (DEPLOYMENT_COUNTRY).
+    settings.check_deployment()
     await get_redis()
     tasks = [] if settings.APP_ENV == "test" else order_events.start()  # dispatch (P14)
     logger.info("delivery_svc_ready")
