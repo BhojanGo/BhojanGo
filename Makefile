@@ -171,7 +171,7 @@ ci-observe:
 	MSYS_NO_PATHCONV=1 docker run --rm -v "$(CURDIR)/infra/observe/prometheus:/p" -w /p --entrypoint promtool prom/prometheus:v3.2.1 test rules alerts.test.yml
 
 ci-docker:
-	for svc in core_api realtime worker; do docker build -q -f backend/$$svc/Dockerfile -t bhojango-$$svc:ci backend || exit 1; done
+	for svc in core_api realtime worker; do docker build -q -f backend/$$svc/Dockerfile --build-context config=config -t bhojango-$$svc:ci backend || exit 1; done
 
 # Providers go to a cache inside the container, not the bind mount (which
 # fails on OneDrive/Windows paths) and never into the repo. AWS (docs/launch/aws-plan.md): fmt, validate

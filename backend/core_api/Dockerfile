@@ -1,5 +1,6 @@
 # core_api — deployable 1 (identity, catalog, orders, payments).
-# Build from backend/:  docker build -f core_api/Dockerfile -t bhojango-core-api .
+# Build from backend/, with the repo's config/ as the named context "config" (the one markets.json):
+#   docker build -f core_api/Dockerfile --build-context config=../config -t bhojango-core-api .
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -21,6 +22,8 @@ COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY shared shared
+# config/markets.json is the one copy of where each country lives (shared/markets.py finds it at /srv/config).
+COPY --from=config markets.json config/markets.json
 COPY core_api core_api
 # core_api owns the single migration history; env.py also loads worker's models.
 COPY alembic.ini alembic.ini

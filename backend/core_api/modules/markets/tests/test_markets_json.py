@@ -10,7 +10,6 @@ from shared import markets
 
 ROOT = Path(__file__).resolve().parents[5]
 CONFIG = ROOT / "config" / "markets.json"
-COPY = ROOT / "backend" / "shared" / "markets.json"
 DOMAIN = {"US": ".com", "IN": ".in"}
 ADDRESSES = ("web", "admin", "api", "realtime")
 LOCAL_PORTS = {"web": 3000, "admin": 3001, "api": 8001, "realtime": 8004}  # infra/docker/compose.yaml
@@ -20,9 +19,13 @@ def data() -> dict:
     return json.loads(CONFIG.read_text(encoding="utf-8"))
 
 
-def test_the_backend_copy_is_the_same_file() -> None:
-    """The backend images are built from backend/ alone, so they carry shared/markets.json: it must never drift."""
-    assert json.loads(COPY.read_text(encoding="utf-8")) == data(), "copy config/markets.json to backend/shared/"
+def test_config_markets_json_is_the_only_copy_and_the_images_take_it_as_a_build_context() -> None:
+    """The backend images are built from backend/, so config/ comes in as the named context "config"."""
+    assert not (ROOT / "backend" / "shared" / "markets.json").exists(), "no second copy next to shared/markets.py"
+    assert markets._file() == CONFIG
+    for svc in ("core_api", "realtime", "worker"):
+        dockerfile = (ROOT / "backend" / svc / "Dockerfile").read_text(encoding="utf-8")
+        assert "COPY --from=config markets.json config/markets.json" in dockerfile, svc
 
 
 def test_every_environment_has_both_countries_and_every_field() -> None:
