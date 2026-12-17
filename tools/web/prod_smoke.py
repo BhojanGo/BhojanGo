@@ -13,12 +13,19 @@ What it checks, on the key pages of each app:
   Permissions-Policy, COOP); the website is indexable (no X-Robots-Tag noindex,
   robots.txt allows crawling), the admin console never is;
 - no console errors and no uncaught page errors.
+
+Under APP_ENV=production a host that config/markets.json doesn't list answers 404 (spec 03 section 5), so the
+browser visits the production names (bhojango.com, admin.bhojango.com): Chromium maps them to the forwarded
+ports below, and the pages' calls to api.bhojango.com / rt.bhojango.com are answered from the stack's own
+core-api (route_api), so nothing leaves the compose network.
 """
 import os
 import re
 import socket
 import sys
 import threading
+import urllib.error
+import urllib.request
 
 from playwright.sync_api import sync_playwright
 
@@ -26,6 +33,9 @@ FORWARD = {3000: ("web", 3000), 3001: ("admin", 3000), 8001: ("core-api", 8001),
 results: list[tuple[str, bool, str]] = []
 HEADERS = ["content-security-policy", "x-frame-options", "x-content-type-options", "referrer-policy",
            "strict-transport-security", "permissions-policy", "cross-origin-opener-policy"]
+WEB = "http://bhojango.com"
+ADMIN = "http://admin.bhojango.com"
+HOST_RULES = "MAP bhojango.com 127.0.0.1:3000, MAP admin.bhojango.com 127.0.0.1:3001"
 WEB_PAGES = ["/", "/cities", "/in/hyderabad", "/in/hyderabad/spice-route-kitchen-madhapur", "/signin", "/partner",
              "/deliver", "/help", "/help/delivery/delivery-pin", "/terms?country=IN", "/privacy?country=US"]
 TEST_BANNER = "Test site: demo restaurants, no real orders or payments"
@@ -74,18 +84,39 @@ def visit(page, url: str, expect_status: int, errors: list[str]):  # type: ignor
     return r
 
 
+def route_api(route) -> None:  # type: ignore[no-untyped-def]
+    """The production API address, answered by the stack's core-api (the browser can't reach the real one)."""
+    req = route.request
+    origin = (req.headers.get("origin") or WEB)
+    cors = {"access-control-allow-origin": origin, "access-control-allow-credentials": "true",
+            "access-control-allow-headers": "*", "access-control-allow-methods": "*", "vary": "Origin"}
+    if req.method == "OPTIONS":
+        route.fulfill(status=204, headers=cors)
+        return
+    path = req.url.split("bhojango.com", 1)[1]
+    headers = {k: v for k, v in req.headers.items() if k.lower() not in ("host", "origin", "referer", "content-length")}
+    call = urllib.request.Request("http://127.0.0.1:8001" + path, data=req.post_data_buffer, headers=headers, method=req.method)
+    try:
+        with urllib.request.urlopen(call, timeout=20) as r:
+            status, body, ctype = r.status, r.read(), r.headers.get("content-type", "application/json")
+    except urllib.error.HTTPError as e:
+        status, body, ctype = e.code, e.read(), e.headers.get("content-type", "application/json")
+    route.fulfill(status=status, body=body, headers={**cors, "content-type": ctype})
+
+
 for port, target in FORWARD.items():
     forward(port, target)
 
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    b = p.chromium.launch(args=[f"--host-resolver-rules={HOST_RULES}"])
     ctx = b.new_context(viewport={"width": 1440, "height": 900})
+    ctx.route(re.compile(r"^https://(api|rt)\.bhojango\.(com|in)/"), route_api)
     page = ctx.new_page()
     errors: list[str] = []
     page.on("console", lambda m: errors.append(f"console {m.text[:200]}") if m.type == "error" else None)
     page.on("pageerror", lambda e: errors.append(f"pageerror {str(e)[:200]}"))
 
-    web = "http://localhost:3000"
+    web = WEB
     for path in WEB_PAGES:
         r = visit(page, web + path, 200, errors)
         body = page.inner_text("body")
@@ -111,7 +142,7 @@ with sync_playwright() as p:
     robots = page.request.get(web + "/robots.txt").text()
     check("web robots.txt: crawlers allowed in production", not re.search(r"(?m)^Disallow: /$", robots), robots[:200])
 
-    admin = "http://localhost:3001"
+    admin = ADMIN
     r = visit(page, admin + "/login", 200, errors)
     check("admin /login: the sign-in form", page.get_by_role("button", name=re.compile("sign in|continue", re.I)).count() > 0, page.inner_text("body")[:200])
     check("admin /login: no test-site banner", TEST_BANNER not in page.inner_text("body"))
