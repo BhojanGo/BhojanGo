@@ -14,8 +14,9 @@ import { money, number, photo } from "@/lib/format";
 import { getContext } from "@/lib/prefs";
 import { jsonLdHtml } from "@/lib/jsonLd";
 import { shownPauses } from "@/lib/pauses";
-import { cityPage, discover, menu, orderingPauses, restaurant, SITE, type KitchenCard, type Restaurant } from "@/lib/server";
-import { availability, clock, km, slugify } from "./data";
+import { cityPage, discover, menu, orderingPauses, restaurant, siteUrl, type KitchenCard, type Restaurant } from "@/lib/server";
+import { availability } from "./availability";
+import { clock, km, slugify } from "./data";
 import { KitchenActions } from "./KitchenActions";
 import { HowSwitch, KitchenMenu, type Category } from "./KitchenMenu";
 
@@ -46,6 +47,7 @@ function Img({ src, className }: { src: string | null; className?: string }) {
 }
 
 export default async function KitchenPage({ params }: { params: Params }) {
+  const SITE = await siteUrl();
   const hit = await load(params);
   if (!hit) notFound();
   const { r, path } = hit;

@@ -1,0 +1,26 @@
+{
+  "qa": {
+    "US": { "name": "United States", "phone_code": "+1", "currency": "USD",
+            "web": "https://qa.bhojango.com", "admin": "https://admin.qa.bhojango.com",
+            "api": "https://api.qa.bhojango.com", "realtime": "https://rt.qa.bhojango.com" },
+    "IN": { "name": "India", "phone_code": "+91", "currency": "INR",
+            "web": "https://qa.bhojango.in", "admin": "https://admin.qa.bhojango.in",
+            "api": "https://api.qa.bhojango.in", "realtime": "https://rt.qa.bhojango.in" }
+  },
+  "production": {
+    "US": { "name": "United States", "phone_code": "+1", "currency": "USD",
+            "web": "https://www.bhojango.com", "admin": "https://admin.bhojango.com",
+            "api": "https://api.bhojango.com", "realtime": "https://rt.bhojango.com" },
+    "IN": { "name": "India", "phone_code": "+91", "currency": "INR",
+            "web": "https://www.bhojango.in", "admin": "https://admin.bhojango.in",
+            "api": "https://api.bhojango.in", "realtime": "https://rt.bhojango.in" }
+  },
+  "local": {
+    "US": { "name": "United States", "phone_code": "+1", "currency": "USD",
+            "web": "http://localhost:3000", "admin": "http://localhost:3001",
+            "api": "http://localhost:8001", "realtime": "http://localhost:8004" },
+    "IN": { "name": "India", "phone_code": "+91", "currency": "INR",
+            "web": "http://localhost:3000", "admin": "http://localhost:3001",
+            "api": "http://localhost:8001", "realtime": "http://localhost:8004" }
+  }
+}

@@ -2641,7 +2641,9 @@
     "reset_done": "ಎಲ್ಲಾ ಸಾಧನಗಳಿಂದ ಸೈನ್ ಔಟ್ ಆಗಿದ್ದೀರಿ. ಹೊಸ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಸೈನ್ ಇನ್ ಮಾಡಿ.",
     "reset_invalid": "ಈ ಲಿಂಕ್‌ನ ಅವಧಿ ಮುಗಿದಿದೆ ಅಥವಾ ಈಗಾಗಲೇ ಬಳಸಲಾಗಿದೆ. ಹೊಸದನ್ನು ಕೇಳಿ.",
     "ask_new_link": "ಹೊಸ ಲಿಂಕ್ ಕೇಳಿ",
-    "checking_link": "ನಿಮ್ಮ ಲಿಂಕ್ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…"
+    "checking_link": "ನಿಮ್ಮ ಲಿಂಕ್ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…",
+    "err_wrong_country": "That number belongs to another country's BhojanGo. Choose the number's country and try again.",
+    "wrong_country_site": "That account is on BhojanGo {country}. Sign in there instead:"
   },
   "legal": {
     "draft_banner": "ಕರಡು: ಕಾನೂನು ಪರಿಶೀಲನೆ ಬಾಕಿ ಇದೆ",
@@ -2777,5 +2779,11 @@
     "thai": "ಥಾಯ್",
     "thali": "ಥಾಲಿ",
     "tiffins": "ಟಿಫಿನ್‌ಗಳು"
+  },
+  "other_site": {
+    "banner": "You look to be in {country}. Visit BhojanGo {country}?",
+    "go": "Go to BhojanGo {country}",
+    "dismiss": "Dismiss",
+    "footer": "BhojanGo {country}"
   }
 }

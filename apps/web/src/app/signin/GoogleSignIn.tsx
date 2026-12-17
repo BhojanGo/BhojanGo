@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { coreFetch, useSession } from "@/lib/client";
 import { useLanguage, useT } from "@/lib/i18n";
 import { placeFromDefaultAddress } from "./afterSignIn";
+import { WrongCountryNotice, wrongCountrySite, type WrongSite } from "./WrongCountryNotice";
 
 interface Gis {
   accounts: {
@@ -29,6 +30,7 @@ export function GoogleSignIn({ clientId, country, next, hasPlace }: { clientId: 
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [wrong, setWrong] = useState<WrongSite | null>(null);
 
   useEffect(() => {
     const gis = (window as unknown as { google?: Gis }).google;
@@ -41,13 +43,23 @@ export function GoogleSignIn({ clientId, country, next, hasPlace }: { clientId: 
         if (!credential) return;
         setBusy(true);
         setError(null);
+        setWrong(null);
         try {
           const r = await coreFetch("/api/v1/auth/social-login", {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ provider: "google", token: credential, ...(country ? { country } : {}) }),
           });
-          if (!r.ok) throw new Error(String(r.status));
+          if (!r.ok) {
+            // wrong_country (409): this account is on the other country's site
+            const elsewhere = r.status === 409 ? wrongCountrySite(null, { status: 409, body: await r.json().catch(() => null) }) : null;
+            if (elsewhere) {
+              setWrong(elsewhere);
+              setBusy(false);
+              return;
+            }
+            throw new Error(String(r.status));
+          }
           await adopt((await r.json()) as { access_token: string; refresh_token: string });
           await placeFromDefaultAddress(hasPlace);
           router.replace(next);
@@ -80,6 +92,7 @@ export function GoogleSignIn({ clientId, country, next, hasPlace }: { clientId: 
       </div>
       <div ref={box} className="flex min-h-[44px] w-full justify-center" aria-busy={busy} />
       {busy && <p role="status" className="m-0 mt-2 text-center text-small text-muted">{t("signin.signing_in")}</p>}
+      {wrong && <WrongCountryNotice site={wrong} />}
       {error && <p role="alert" className="m-0 mt-2 text-label text-[#8C1D18]">{error}</p>}
     </div>
   );

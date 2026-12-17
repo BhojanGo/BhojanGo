@@ -2,11 +2,12 @@
 // launched in admin appears here with no code change).
 import type { MetadataRoute } from "next";
 
-import { directory, discover, SITE } from "@/lib/server";
+import { directory, discover, siteUrl } from "@/lib/server";
 
-export const revalidate = 3600;
+// Per request: the host picks the country, so the pages listed are that country's (the API calls cache for a minute).
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const SITE = await siteUrl();
   const dir = await directory();
   const pages: MetadataRoute.Sitemap = [
     { url: SITE, changeFrequency: "daily", priority: 1 },

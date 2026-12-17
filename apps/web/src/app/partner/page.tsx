@@ -11,10 +11,11 @@ import { flatCities } from "@/components/discover/places";
 import { money } from "@/lib/format";
 import { commissionSummary } from "@/lib/kitchenJoin";
 import { getContext } from "@/lib/prefs";
-import { exampleBill, kitchenTerms, SITE } from "@/lib/server";
+import { exampleBill, kitchenTerms, siteUrl } from "@/lib/server";
 import { ApplyPanel, HeroAction } from "./ApplyPanel";
 
 export async function generateMetadata(): Promise<Metadata> {
+  const SITE = await siteUrl();
   const { t } = await getContext();
   return { title: t("kitchen_join.meta_title"), description: t("kitchen_join.meta_description"), alternates: { canonical: `${SITE}/partner` } };
 }

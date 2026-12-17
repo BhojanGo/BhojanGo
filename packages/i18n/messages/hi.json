@@ -2641,7 +2641,9 @@
     "reset_done": "आप हर डिवाइस से साइन आउट हो गए हैं। नए पासवर्ड से साइन इन करें।",
     "reset_invalid": "इस लिंक की समय-सीमा खत्म हो गई है या यह पहले इस्तेमाल हो चुका है। नया लिंक मांगें।",
     "ask_new_link": "नया लिंक मांगें",
-    "checking_link": "आपका लिंक जांच रहे हैं…"
+    "checking_link": "आपका लिंक जांच रहे हैं…",
+    "err_wrong_country": "That number belongs to another country's BhojanGo. Choose the number's country and try again.",
+    "wrong_country_site": "That account is on BhojanGo {country}. Sign in there instead:"
   },
   "legal": {
     "draft_banner": "ड्राफ़्ट: कानूनी समीक्षा बाकी",
@@ -2777,5 +2779,11 @@
     "thai": "थाई",
     "thali": "थाली",
     "tiffins": "टिफ़िन"
+  },
+  "other_site": {
+    "banner": "You look to be in {country}. Visit BhojanGo {country}?",
+    "go": "Go to BhojanGo {country}",
+    "dismiss": "Dismiss",
+    "footer": "BhojanGo {country}"
   }
 }

@@ -7,9 +7,10 @@ import { Landing } from "@/components/home/Landing";
 import { NotInArea } from "@/components/home/NotInArea";
 import { PersonalHome } from "@/components/home/PersonalHome";
 import { getContext } from "@/lib/prefs";
-import { discover, SITE } from "@/lib/server";
+import { discover, siteUrl } from "@/lib/server";
 
 export async function generateMetadata(): Promise<Metadata> {
+  const SITE = await siteUrl();
   const { t, place } = await getContext();
   return {
     // The landing page uses the site's default title ("BhojanGo — Real food. Fair prices.").

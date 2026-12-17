@@ -10,7 +10,8 @@ import { Helpful } from "@/components/help/Helpful";
 import { ArticleBody, ArticleList, Breadcrumbs } from "@/components/help/parts";
 import { HelpUnavailable, PageWidth } from "@/components/help/states";
 import { date } from "@/lib/format";
-import { articleHref, helpArticle, helpTopic, isTopic, type HelpTopic } from "@/lib/help";
+import { articleHref, isTopic, type HelpTopic } from "@/lib/help";
+import { helpArticle, helpTopic } from "@/lib/helpServer";
 import { getContext } from "@/lib/prefs";
 
 type Params = { params: Promise<{ topic: string; slug: string }> };

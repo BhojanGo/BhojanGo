@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import test from "node:test";
 
 const require = createRequire(import.meta.url);
-const { applyStoreConfig, isPlaceholder, loadStore, productionProblems } = require("../plugins/store-config.js");
+const { applyStoreConfig, isPlaceholder, loadMarkets, loadStore, productionProblems } = require("../plugins/store-config.js");
 
 const REAL = {
   apple: { teamId: "AB12CD34EF", applePayMerchantId: "merchant.com.example.app" },
@@ -18,8 +18,13 @@ const REAL = {
 };
 const PROD_ENV = {
   EAS_BUILD_PROFILE: "production", EXPO_PUBLIC_APP_ENV: "production",
-  EXPO_PUBLIC_CORE_URL: "https://api.example.com", EXPO_PUBLIC_REALTIME_URL: "https://rt.example.com", EXPO_PUBLIC_WEB_URL: "https://www.example.com",
+  EXPO_PUBLIC_WEB_URL: "https://www.example.com",
 };
+const MARKETS = { production: {
+  US: { api: "https://api.example.com", realtime: "https://rt.example.com" },
+  IN: { api: "https://api.example.in", realtime: "https://rt.example.in" },
+} };
+const withMarket = (code: string, patch: object) => ({ production: { ...MARKETS.production, [code]: { ...(MARKETS.production as Record<string, object>)[code], ...patch } } });
 const BASE = { name: "BhojanGo", ios: { bundleIdentifier: "x" }, android: { package: "x" }, extra: { eas: { projectId: "your-eas-project-id" } },
   plugins: ["expo-router", ["@stripe/stripe-react-native", { enableGooglePay: true }]] };
 
@@ -39,17 +44,32 @@ test("a ready production build gets its ids, encryption answered, the Apple Pay 
 });
 
 test("a production build stops on a placeholder id, an http or localhost address, or a non-production APP_ENV", () => {
+  const run = (over: { env?: object; markets?: object; store?: object } = {}) =>
+    applyStoreConfig(BASE, "customer", { env: { ...PROD_ENV, ...over.env }, store: over.store ?? REAL, markets: over.markets ?? MARKETS });
+  assert.doesNotThrow(() => run());
   const placeholder = { ...REAL, apple: { ...REAL.apple, applePayMerchantId: "{APPLE_PAY_MERCHANT_ID}" } };
-  assert.throws(() => applyStoreConfig(BASE, "customer", { env: PROD_ENV, store: placeholder }), /applePayMerchantId is a placeholder/);
-  assert.throws(() => applyStoreConfig(BASE, "customer", { env: { ...PROD_ENV, EXPO_PUBLIC_CORE_URL: "http://api.example.com" }, store: REAL }), /must be https/);
-  assert.throws(() => applyStoreConfig(BASE, "customer", { env: { ...PROD_ENV, EXPO_PUBLIC_WEB_URL: "https://localhost:3000" }, store: REAL }), /this computer/);
-  assert.throws(() => applyStoreConfig(BASE, "customer", { env: { ...PROD_ENV, EXPO_PUBLIC_REALTIME_URL: "https://{REALTIME_HOST}" }, store: REAL }), /placeholder/);
-  assert.throws(() => applyStoreConfig(BASE, "customer", { env: { ...PROD_ENV, EXPO_PUBLIC_APP_ENV: "qa" }, store: REAL }), /not "production"/);
-  assert.throws(() => applyStoreConfig(BASE, "customer", { env: { ...PROD_ENV, EXPO_PUBLIC_TEST_GET_TIMEOUT_MS: "150000" }, store: REAL }), /TEST_GET_TIMEOUT/);
-  const { EXPO_PUBLIC_CORE_URL: _gone, ...noCore } = PROD_ENV;
-  assert.throws(() => applyStoreConfig(BASE, "customer", { env: noCore, store: REAL }), /EXPO_PUBLIC_CORE_URL is not set/);
-  // APP_ENV=production on its own (a local release build) is checked the same way.
-  assert.throws(() => applyStoreConfig(BASE, "customer", { env: { EXPO_PUBLIC_APP_ENV: "production" }, store: REAL }), /not set/);
+  assert.throws(() => run({ store: placeholder }), /applePayMerchantId is a placeholder/);
+  assert.throws(() => run({ env: { EXPO_PUBLIC_WEB_URL: "https://localhost:3000" } }), /this computer/);
+  assert.throws(() => run({ env: { EXPO_PUBLIC_APP_ENV: "qa" } }), /not "production"/);
+  assert.throws(() => run({ env: { EXPO_PUBLIC_TEST_GET_TIMEOUT_MS: "150000" } }), /TEST_GET_TIMEOUT/);
+  assert.throws(() => applyStoreConfig(BASE, "customer", { env: { EXPO_PUBLIC_APP_ENV: "production" }, store: REAL, markets: MARKETS }), /EXPO_PUBLIC_WEB_URL is not set/);
+});
+
+test("a production build checks every production address in markets.json, and refuses a local override", () => {
+  const run = (markets: object, env: object = {}) => applyStoreConfig(BASE, "customer", { env: { ...PROD_ENV, ...env }, store: REAL, markets });
+  // each country, each of api and realtime
+  assert.throws(() => run(withMarket("IN", { api: "http://api.example.in" })), /production\.IN\.api must be https/);
+  assert.throws(() => run(withMarket("US", { realtime: "https://localhost:8004" })), /production\.US\.realtime points at this computer/);
+  assert.throws(() => run(withMarket("IN", { realtime: "https://{REALTIME_HOST}" })), /production\.IN\.realtime is a placeholder/);
+  assert.throws(() => run(withMarket("IN", { realtime: undefined })), /production\.IN\.realtime is not set/);
+  assert.throws(() => run({ qa: MARKETS.production }), /no "production" countries/);
+  // the local override of both countries' servers has no place in a store build
+  assert.throws(() => run(MARKETS, { EXPO_PUBLIC_CORE_URL: "https://api.example.com" }), /EXPO_PUBLIC_CORE_URL is set/);
+  assert.throws(() => run(MARKETS, { EXPO_PUBLIC_REALTIME_URL: "https://rt.example.com" }), /EXPO_PUBLIC_REALTIME_URL is set/);
+});
+
+test("the checked-in config/markets.json passes the production check on its own", () => {
+  assert.deepEqual(productionProblems(REAL, "customer", PROD_ENV, loadMarkets()), []);
 });
 
 test("other builds take the real ids and skip placeholders without failing", () => {
@@ -69,7 +89,8 @@ test("the checked-in store file and eas.json: all three apps, production stops u
     assert.deepEqual(Object.keys(eas.build).filter((k) => k !== "base"), ["development", "preview", "production"]);
     const prod = eas.build.production.env;
     assert.equal(prod.EXPO_PUBLIC_APP_ENV, "production");
-    for (const k of ["EXPO_PUBLIC_CORE_URL", "EXPO_PUBLIC_REALTIME_URL", "EXPO_PUBLIC_WEB_URL"]) assert.match(prod[k], /^https:\/\//);
+    assert.match(prod.EXPO_PUBLIC_WEB_URL, /^https:\/\//);
+    for (const k of ["EXPO_PUBLIC_CORE_URL", "EXPO_PUBLIC_REALTIME_URL"]) assert.equal(prod[k], undefined, `${app} production eas.json has no ${k}: markets.json has the addresses`);
   }
 });
 

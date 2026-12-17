@@ -8,7 +8,8 @@ import { HelpContact } from "@/components/help/HelpContact";
 import { HelpSearch } from "@/components/help/HelpSearch";
 import { ArticleGrid, ArticleList, TopicIcon } from "@/components/help/parts";
 import { HelpUnavailable, PageWidth } from "@/components/help/states";
-import { helpHome, helpSearch, TOPICS } from "@/lib/help";
+import { TOPICS } from "@/lib/help";
+import { helpHome, helpSearch } from "@/lib/helpServer";
 import { getContext } from "@/lib/prefs";
 
 export async function generateMetadata(): Promise<Metadata> {

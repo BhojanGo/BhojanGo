@@ -6,13 +6,31 @@
 // every call sends the cookies (credentials "include"), and every change says it is the
 // website (X-Session: web). The store keeps only who is signed in, for the header and account pages.
 import { createApi, unwrap, type CoreSchemas } from "@bhojango/api-client";
+import { markets, siteFor } from "@bhojango/ui/sites";
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+/**
+ * Spec 03 section 5: one build serves both countries; the page's host (config/markets.json for the build's
+ * APP_ENV) says which country's api and realtime the browser calls. Written out in full so Next inlines them.
+ * No browser (the server rendering a client component, which calls nothing): the first country's.
+ */
+function here(): { api: string; realtime: string } {
+  const override = { core: process.env.NEXT_PUBLIC_CORE_URL, realtime: process.env.NEXT_PUBLIC_REALTIME_URL };
+  const env = process.env.NEXT_PUBLIC_APP_ENV;
+  const host = typeof window === "undefined" ? "" : window.location.host;
+  const site = siteFor(markets, env, host, "web", override) ?? siteFor(markets, "local", host, "web", override)!;
+  return site;
+}
+
 export const urls = {
-  core: process.env.NEXT_PUBLIC_CORE_URL ?? "http://localhost:8001",
-  realtime: process.env.NEXT_PUBLIC_REALTIME_URL ?? "http://localhost:8004",
+  get core() {
+    return here().api;
+  },
+  get realtime() {
+    return here().realtime;
+  },
   worker: process.env.NEXT_PUBLIC_WORKER_URL ?? "http://localhost:8006",
 };
 
@@ -97,9 +115,9 @@ export const useSession = create<Session>()(persist((set, get) => ({
 }));
 
 export const api = createApi({
-  coreUrl: urls.core,
-  realtimeUrl: urls.realtime,
-  workerUrl: urls.worker,
+  coreUrl: () => urls.core,
+  realtimeUrl: () => urls.realtime,
+  workerUrl: () => urls.worker,
   session: "web",
   // R54: a read that gets no answer gives up after 8 s (the page shows its error and Retry, never endless loading)
   fetch: (req: Request) => fetch(req.method === "GET" ? new Request(req, { signal: AbortSignal.timeout(8000) }) : req),

@@ -5,8 +5,9 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { appEnv, isTestEnvironment, type AppEnv } from "../env";
-import { LANGUAGES, useCountry, useI18n, type Language } from "../i18n";
-import type { MarketCountry } from "../locale";
+import { LANGUAGES, useI18n, type Language } from "../i18n";
+import { deployments } from "../session";
+import type { SignInCountry } from "../signin-country";
 import { color, dark, elevation, radius, space } from "./theme";
 import { type } from "./type";
 
@@ -150,13 +151,13 @@ function Check({ stroke }: { stroke: string }) {
  * "phone-country-<code>" (Maestro steps until "phone-country-IN" is visible).
  */
 export function PhoneCountryButton({ value, onChange, tone = "light", style }: {
-  value: MarketCountry | null;
-  onChange: (country: MarketCountry) => void;
+  value: SignInCountry | null;
+  onChange: (country: SignInCountry) => void;
   tone?: Tone;
   style?: StyleProp<ViewStyle>;
 }) {
   const { t } = useI18n();
-  const { countries } = useCountry();
+  const countries = deployments; // markets.json's countries for this build (the server a number's country picks)
   const c = tones(tone);
   const next = () => {
     if (!countries.length) return;
