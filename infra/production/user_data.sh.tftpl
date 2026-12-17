@@ -5,8 +5,16 @@
 # image's build-time rewrites expect). Logs go to CloudWatch (awslogs). A release is an
 # instance refresh; nothing here is edited on a running host.
 set -euo pipefail
-dnf install -y docker jq
+dnf install -y docker jq amazon-cloudwatch-agent
 systemctl enable --now docker
+# Root-disk use per group for the 80% disk alarm (email_alarms.tf), as SaaradhiGo.
+cat > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json <<'CW'
+{"metrics": {"append_dimensions": {"AutoScalingGroupName": "$${aws:AutoScalingGroupName}"},
+  "aggregation_dimensions": [["AutoScalingGroupName"]],
+  "metrics_collected": {"disk": {"measurement": ["used_percent"], "resources": ["/"]}}}}
+CW
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s \
+  -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
 
 aws ecr get-login-password --region ${region} | docker login --username AWS --password-stdin ${registry}
 

@@ -4,8 +4,9 @@
 # ALB (TLS, WAF, host rules) -> 2-4 t4g.medium app instances (core-api, realtime, web, admin) and one
 # t4g.small worker -> RDS PostgreSQL 16 + PostGIS, ElastiCache Valkey, S3, SES, SSM Parameter Store.
 # Select the country with -var-file=regions/<us|in>.tfvars and that country's own state
-# (infra/scripts/ensure-state.sh production-<us|in> <region>). Phase 1: validated, tested and planned
-# only. NEVER applied in this phase; there is no apply job for production.
+# (infra/scripts/ensure-state.sh production-<us|in> <region>). Applied only by CI on main (deploy.yml, job
+# deploy-production) through the production OIDC role, after deeptricsllc approves, once that environment has
+# DEPLOY_ENABLED=true. Never by hand.
 terraform {
   required_version = ">= 1.11.0" # terraform test: override_during
   required_providers {
@@ -14,14 +15,18 @@ terraform {
       version = ">= 5.73, < 7.0" # 5.73 adds the valkey engine to ElastiCache
     }
   }
+  # Own state per environment: bucket bhojango-tfstate-production-<us|in>-<account> in the country's region,
+  # locked by the S3 lock file (no DynamoDB table).
   backend "s3" {
-    encrypt = true
+    encrypt      = true
+    use_lockfile = true
   }
 }
 
 locals {
-  env          = "production-${var.country}"
-  default_tags = { project = "bhojango", env = local.env, country = upper(var.country), managed_by = "terraform" }
+  env = "production-${var.country}"
+  # SaaradhiGo's tag keys: the deploy roles scope on project and environment; market says which country.
+  default_tags = { project = "bhojango", environment = "production", market = var.country, managed_by = "terraform" }
 }
 
 provider "aws" {

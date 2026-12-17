@@ -22,6 +22,12 @@ variable "db_instance_class" {
   default = "db.t4g.micro"
 }
 
+variable "budget_name" {
+  description = "The bhojango-monthly budget (infra/bootstrap/github-oidc.yml); its 100% action stops the QA server."
+  type        = string
+  default     = "bhojango-monthly"
+}
+
 variable "alert_email" {
   description = "Where the QA alarms are emailed. Empty: alarms exist without a subscriber."
   type        = string
