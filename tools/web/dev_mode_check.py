@@ -6,6 +6,8 @@ and QA runs `next build` + `next start` (infra/docker/next-app.Dockerfile). This
     python tools/web/dev_mode_check.py --source         # the image builds and starts production Next.js
     python tools/web/dev_mode_check.py --qa             # QA's website and admin pages are production builds
     python tools/web/dev_mode_check.py URL [URL ...]    # any pages (production after go-live)
+    python tools/web/dev_mode_check.py HOST=URL ...     # the same, asking for the page as HOST (a stack on localhost
+                                                        # built with APP_ENV=production answers only its markets' hosts)
 
 A page from `next dev` loads the dev tools and React's development build; a production build
 loads only hashed chunks. Markers taken from a real `next dev` page (Next 16, Turbopack) and
@@ -50,19 +52,27 @@ def source_problems(dockerfile: str) -> list[str]:
     return problems
 
 
-def check_url(url: str) -> str | None:
-    req = urllib.request.Request(url, headers={"User-Agent": "bhojango-dev-mode-check"})
+def split_host(arg: str) -> tuple[str | None, str]:
+    """`HOST=URL` -> (HOST, URL); a plain URL -> (None, URL)."""
+    host, sep, url = arg.partition("=")
+    return (host, url) if sep and "://" not in host and url.startswith("http") else (None, arg)
+
+
+def check_url(arg: str) -> str | None:
+    host, url = split_host(arg)
+    headers = {"User-Agent": "bhojango-dev-mode-check", **({"Host": host} if host else {})}
+    req = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
             html = r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         html = e.read().decode("utf-8", "replace")  # a 404 page is still a page of the same build
     except (urllib.error.URLError, TimeoutError) as e:
-        return f"{url}: no answer ({e})"
+        return f"{arg}: no answer ({e})"
     if "_next/static/" not in html:
-        return f"{url}: not a Next.js page"
+        return f"{arg}: not a Next.js page"
     found = dev_markers(html)
-    return f"{url}: served by `next dev` ({', '.join(found)})" if found else None
+    return f"{arg}: served by `next dev` ({', '.join(found)})" if found else None
 
 
 def main(argv: list[str]) -> int:

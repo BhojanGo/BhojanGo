@@ -64,7 +64,8 @@ jobs:
         run: sh tools/web/prod_smoke.sh
 
       - name: Not dev mode (the check passes on the production images)
-        run: python3 tools/web/dev_mode_check.py http://localhost:3000/ http://localhost:3000/signin http://localhost:3001/login
+        # Built with APP_ENV=production, the images answer only their markets' hosts (spec 03 section 5).
+        run: python3 tools/web/dev_mode_check.py www.bhojango.com=http://localhost:3000/ www.bhojango.com=http://localhost:3000/signin admin.bhojango.com=http://localhost:3001/login
 
       - name: Service logs
         if: failure()
