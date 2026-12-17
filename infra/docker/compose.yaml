@@ -145,6 +145,8 @@ services:
     build:
       context: ../../backend
       dockerfile: core_api/Dockerfile
+      additional_contexts:
+        config: ../../config
     # The image's default command runs `alembic upgrade head`, then uvicorn.
     environment:
       <<: *backend-env
@@ -176,6 +178,8 @@ services:
     build:
       context: ../../backend
       dockerfile: realtime/Dockerfile
+      additional_contexts:
+        config: ../../config
     environment:
       <<: *backend-env
       SERVICE_NAME: delivery-svc
@@ -202,6 +206,8 @@ services:
     build:
       context: ../../backend
       dockerfile: worker/Dockerfile
+      additional_contexts:
+        config: ../../config
     environment:
       <<: *backend-env
       SERVICE_NAME: notification-svc

@@ -39,8 +39,8 @@ start-up check: no country set in QA, and a second country already in the table.
 ## 3. `config/markets.json`: where each country lives
 
 One file in the repo, read by the apps at build time, the website and admin at start-up, and core-api (for the
-`site` in §2 and the peers in §6). A test validates it. The backend images are built from `backend/` alone, so
-`backend/shared/markets.json` is a copy; the same test fails when the two differ. `APP_ENV` picks the environment:
+`site` in §2 and the peers in §6). A test validates it. There is no second copy: the backend images are built from `backend/`, with `config/` as the named build context `config`
+(`--build-context config=../config`; each Dockerfile copies `markets.json` to `/srv/config/`). `APP_ENV` picks the environment:
 production names → `production`, `qa` → `qa`, anything else → `local`.
 
 ```json

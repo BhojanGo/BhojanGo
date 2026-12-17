@@ -1,5 +1,6 @@
 # realtime — deployable 2 (rider GPS, tracking WebSocket, ETA). Was delivery-svc.
-# Build from backend/:  docker build -f realtime/Dockerfile -t bhojango-realtime .
+# Build from backend/, with the repo's config/ as the named context "config" (the one markets.json):
+#   docker build -f realtime/Dockerfile --build-context config=../config -t bhojango-realtime .
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -21,6 +22,8 @@ COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY shared shared
+# config/markets.json is the one copy of where each country lives (shared/markets.py finds it at /srv/config).
+COPY --from=config markets.json config/markets.json
 COPY realtime/app app
 
 # Security (trivy DS002): run as an unprivileged user, not root.

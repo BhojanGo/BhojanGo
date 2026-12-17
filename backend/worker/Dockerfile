@@ -1,6 +1,7 @@
 # worker — deployable 3 (notifications HTTP API + SQS consumer). Was notification-svc.
 # Migrations run from core_api; this image does not run them.
-# Build from backend/:  docker build -f worker/Dockerfile -t bhojango-worker .
+# Build from backend/, with the repo's config/ as the named context "config" (the one markets.json):
+#   docker build -f worker/Dockerfile --build-context config=../config -t bhojango-worker .
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -22,6 +23,8 @@ COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY shared shared
+# config/markets.json is the one copy of where each country lives (shared/markets.py finds it at /srv/config).
+COPY --from=config markets.json config/markets.json
 COPY worker/app app
 
 # Security (trivy DS002): run as an unprivileged user, not root.

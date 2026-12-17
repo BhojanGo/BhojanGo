@@ -1,8 +1,9 @@
 """Where each country lives (docs/specs/03-two-country.md, section 3).
 
-``config/markets.json`` (repo root) is the one file the apps, the website, admin and core-api read. The backend
-images are built from backend/ alone, so ``shared/markets.json`` is a copy of it;
-core_api/modules/markets/tests/test_markets_json.py fails when the two differ.
+``config/markets.json`` (repo root) is the one file the apps, the website, admin and core-api read, and there is no
+other copy. The backend images are built from backend/, so they get it as a named build context
+(``--build-context config=../config``; the Dockerfiles ``COPY --from=config`` it to /srv/config/markets.json, where
+the search below finds it).
 
     environment ("qa", "production", "local") -> country ("US", "IN") -> {name, phone_code, currency,
                                                                         web, admin, api, realtime}
@@ -19,12 +20,12 @@ ENTRY_FIELDS = ("name", "phone_code", "currency", "web", "admin", "api", "realti
 
 
 def _file() -> Path:
-    """The repo's config/markets.json on a checkout, else the copy next to this module (the images)."""
+    """config/markets.json: the repo's on a checkout, /srv/config/markets.json in an image."""
     for parent in HERE.parents:
         candidate = parent / "config" / "markets.json"
         if candidate.is_file():
             return candidate
-    return HERE / "markets.json"
+    raise FileNotFoundError("config/markets.json not found above shared/ (images: build with --build-context config=../config)")
 
 
 @lru_cache

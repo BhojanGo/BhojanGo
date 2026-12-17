@@ -137,7 +137,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build Docker image
-        run: docker build -f backend/${{ matrix.image }}/Dockerfile -t bhojango-${{ matrix.image }}:test backend
+        run: docker build -f backend/${{ matrix.image }}/Dockerfile --build-context config=config -t bhojango-${{ matrix.image }}:test backend
 
   # ──────────────────────────────────────────
   # G1, the Phase 1 gate: the whole backend on a throwaway stack; an order

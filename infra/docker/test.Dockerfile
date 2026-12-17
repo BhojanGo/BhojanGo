@@ -14,6 +14,7 @@ WORKDIR /srv
 COPY backend/pyproject.toml backend/uv.lock backend/.python-version ./
 RUN uv sync --frozen --no-install-project
 COPY backend/ ./
+COPY config/ /srv/config/
 RUN uv run pytest core_api -q && uv run pytest realtime -q && uv run pytest worker -q
 
 # ── JS: turbo test, lint and typecheck for apps and packages ──────────────────
@@ -38,6 +39,7 @@ WORKDIR /repo/backend
 COPY backend/pyproject.toml backend/uv.lock backend/.python-version ./
 RUN uv sync --frozen --no-install-project
 COPY backend/ ./
+COPY config/ /repo/config/
 COPY tools/ /repo/tools/
 COPY packages/api-client/openapi /repo/packages/api-client/openapi
 COPY infra/docker/db/init.sql /repo/infra/docker/db/init.sql
