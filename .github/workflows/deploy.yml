@@ -166,7 +166,8 @@ jobs:
           set -euo pipefail
           docker run -d --name web --platform linux/arm64 --network host -e PORT=3000 bhojango-web:arm64
           for _ in $(seq 1 60); do
-            CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1:3000/robots.txt || true)
+            # The host picks the country (spec 03 §5): a bare 127.0.0.1 matches no market and gets 404.
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -H 'Host: qa.bhojango.com' http://127.0.0.1:3000/robots.txt || true)
             if [ "$CODE" = "200" ]; then
               docker exec web node -p '"node " + process.version + " on " + process.arch'
               echo "web answers on arm64"; exit 0
