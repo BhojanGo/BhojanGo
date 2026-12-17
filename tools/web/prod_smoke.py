@@ -15,7 +15,7 @@ What it checks, on the key pages of each app:
 - no console errors and no uncaught page errors.
 
 Under APP_ENV=production a host that config/markets.json doesn't list answers 404 (spec 03 section 5), so the
-browser visits the production names (bhojango.com, admin.bhojango.com): Chromium maps them to the forwarded
+browser visits the production names (www.bhojango.com, admin.bhojango.com): Chromium maps them to the forwarded
 ports below, and the pages' calls to api.bhojango.com / rt.bhojango.com are answered from the stack's own
 core-api (route_api), so nothing leaves the compose network.
 """
@@ -33,9 +33,9 @@ FORWARD = {3000: ("web", 3000), 3001: ("admin", 3000), 8001: ("core-api", 8001),
 results: list[tuple[str, bool, str]] = []
 HEADERS = ["content-security-policy", "x-frame-options", "x-content-type-options", "referrer-policy",
            "strict-transport-security", "permissions-policy", "cross-origin-opener-policy"]
-WEB = "http://bhojango.com"
+WEB = "http://www.bhojango.com"
 ADMIN = "http://admin.bhojango.com"
-HOST_RULES = "MAP bhojango.com 127.0.0.1:3000, MAP admin.bhojango.com 127.0.0.1:3001"
+HOST_RULES = "MAP www.bhojango.com 127.0.0.1:3000, MAP admin.bhojango.com 127.0.0.1:3001"
 WEB_PAGES = ["/", "/cities", "/in/hyderabad", "/in/hyderabad/spice-route-kitchen-madhapur", "/signin", "/partner",
              "/deliver", "/help", "/help/delivery/delivery-pin", "/terms?country=IN", "/privacy?country=US"]
 TEST_BANNER = "Test site: demo restaurants, no real orders or payments"
@@ -113,7 +113,9 @@ with sync_playwright() as p:
     ctx.route(re.compile(r"^https://(api|rt)\.bhojango\.(com|in)/"), route_api)
     page = ctx.new_page()
     errors: list[str] = []
-    page.on("console", lambda m: errors.append(f"console {m.text[:200]}") if m.type == "error" else None)
+    # Chromium logs COOP as "ignored" on a plain-http origin that isn't localhost: that is this harness, not the build.
+    page.on("console", lambda m: errors.append(f"console {m.text[:200]}")
+            if m.type == "error" and "Cross-Origin-Opener-Policy header has been ignored" not in m.text else None)
     page.on("pageerror", lambda e: errors.append(f"pageerror {str(e)[:200]}"))
 
     web = WEB
