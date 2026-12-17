@@ -23,7 +23,7 @@ on:
         description: "1 = 3x launch (the R21 rush)"
         default: "1"
       workers:
-        description: "core-api uvicorn processes (1 = as on Railway)"
+        description: "core-api uvicorn processes (1 = a single process, as a small task runs)"
         default: "1"
 
 permissions:

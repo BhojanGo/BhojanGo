@@ -24,7 +24,7 @@ Reaching these writes data (a failed payment, new accounts, a held request), and
 profile, seed and demo seed, demo rider off), installs the debug APKs on an Android emulator (API 34;
 Pixel 6 for the customer and rider apps, Pixel Tablet for the partner app; JavaScript from Metro on the
 runner) and runs the flows in `apps/<app>/.maestro/stack/` with `tools/mobile/stack-screens.sh`. Those flows
-aren't tagged `qa-readonly`, and `tools/railway/maestro-qa.sh` never runs `stack/`. Run it from the
+aren't tagged `qa-readonly`, and the QA Maestro runner (removed with the previous platform) never runs `stack/`. Run it from the
 Actions tab or by pushing to a `screens/*` branch; the screenshots are the `app-stack-screens-phone` and
 `app-stack-screens-tablet` artifacts.
 
@@ -47,7 +47,7 @@ Taken on 2026-11-15 by run
 
 ## How they were taken (read-only on QA)
 
-`tools/railway/maestro-qa.sh` runs, against QA, only the flows tagged `qa-readonly` and the `qa/`
+the QA Maestro runner (removed with the previous platform) runs, against QA, only the flows tagged `qa-readonly` and the `qa/`
 folders. Those flows sign in with seed phones (OTP 123456 on QA) and only look:
 
 - **Customer:** `qa-browse` (home, kitchen, dish, bag up to Pay, without paying), `qa-track` (the demo

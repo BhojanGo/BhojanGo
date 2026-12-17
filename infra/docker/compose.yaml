@@ -205,7 +205,7 @@ services:
     environment:
       <<: *backend-env
       SERVICE_NAME: notification-svc
-      # core-api's Redis database, as on Railway: the demo simulator's state and (R27) its kitchen
+      # core-api's Redis database, as in every hosted environment: the demo simulator's state and (R27) its kitchen
       # heartbeats (shared/kitchen_live.py). Without it the worker tried localhost inside its container.
       REDIS_URL: redis://redis:6379/0
       JWKS_URL: http://core-api:8001/.well-known/jwks.json

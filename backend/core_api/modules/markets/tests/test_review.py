@@ -66,7 +66,7 @@ def test_public_status_hides_a_review_city_unless_asked() -> None:
 def test_it_never_runs_on_qa() -> None:
     cmd = command()
     assert cmd.environment_problem({"APP_ENV": "qa"})
-    assert cmd.environment_problem({"APP_ENV": "production", "RAILWAY_ENVIRONMENT_NAME": "QA"})
+    assert cmd.environment_problem({"ENVIRONMENT": "QA"})
     assert cmd.environment_problem({"APP_ENV": "production"}) is None
     assert cmd.environment_problem({"APP_ENV": "development"}) is None
     assert cmd.main(["--email-domain", "example.com"], env={"APP_ENV": "qa"}) == 1  # before any database

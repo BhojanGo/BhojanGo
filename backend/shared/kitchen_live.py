@@ -85,7 +85,7 @@ _own = None  # a client of its own when KITCHEN_LIVE_REDIS_URL names another Red
 
 def redis_url() -> str:
     """The Redis URL (and database) of the heartbeats: KITCHEN_LIVE_REDIS_URL, else REDIS_URL. Every
-    service must resolve the same one (tests/test_kitchen_live_redis.py checks compose and Railway)."""
+    service must resolve the same one (tests/test_kitchen_live_redis.py checks compose)."""
     s = get_settings()
     return s.KITCHEN_LIVE_REDIS_URL or s.REDIS_URL
 

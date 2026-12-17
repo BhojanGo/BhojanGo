@@ -7,7 +7,7 @@ core_api encrypts admins' two-step (authenticator) secrets with these Fernet key
 them. The value is a JSON list: the first key encrypts, every key decrypts.
 
 The value goes to standard output only, as one line; the warning goes to standard error. Paste
-it straight into Railway as a SEALED variable on core-api (production) and close the terminal.
+it straight into the production secret store (AWS Secrets Manager) for core-api and close the terminal.
 Never save it in a file, the repo, a chat or a ticket: anyone with it can read every admin's
 authenticator secret from a database copy. Writing standard output into a file is refused.
 
@@ -27,7 +27,7 @@ import sys
 
 WARNING = """\
 IDENTITY_DATA_KEYS (above): a secret for core-api in ONE environment.
-- Paste it now into Railway as a SEALED variable (core-api, production), then clear this terminal.
+- Paste it now into the production secret store (AWS Secrets Manager, core-api), then clear this terminal.
 - Never save it: not in a file, the repo, a chat or a ticket. Make a new one per environment.
 - Lose it and admins must enrol their authenticator again; leak it and rotate it."""
 

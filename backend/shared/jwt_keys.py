@@ -1,7 +1,7 @@
 """RS256 keys for access and refresh tokens, and the JWKS that publishes them.
 
 Signing (core_api only): ``JWT_PRIVATE_KEY`` (PEM; from Secrets Manager in
-AWS, Railway variables). Only in development and test, when it is empty, a key
+AWS). Only in development and test, when it is empty, a key
 is generated on this machine at ``JWT_DEV_KEY_PATH`` and reused, so tokens
 survive restarts (compose keeps it on a volume). It is never committed or
 shared, and every other environment (staging, production, anything else)

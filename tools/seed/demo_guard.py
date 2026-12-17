@@ -11,7 +11,7 @@ from collections.abc import Mapping
 
 # shared/config.py PRODUCTION_NAMES; ENVIRONMENT is the generic name some hosts set.
 PRODUCTION = frozenset({"production", "prod"})
-ENV_VARS = ("APP_ENV", "ENVIRONMENT", "RAILWAY_ENVIRONMENT_NAME")
+ENV_VARS = ("APP_ENV", "ENVIRONMENT")
 
 
 def production_problem(env: Mapping[str, str] | None = None) -> str | None:

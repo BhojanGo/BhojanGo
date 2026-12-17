@@ -2,7 +2,7 @@
 
     python tools/seed/demo_test.py
 
-- the demo seed refuses production (APP_ENV, ENVIRONMENT or Railway's name), and
+- the demo seed refuses production (APP_ENV or ENVIRONMENT), and
   demo.py refuses before it imports a database driver, so before any DB access;
 - the demo order history (demo_history.py): believable counts, ratings only on
   past orders, "New" kitchens below five ratings, times the kitchen was open;
@@ -96,8 +96,7 @@ class OfferTests(unittest.TestCase):
 class GuardTests(unittest.TestCase):
     def test_production_names_are_refused(self) -> None:
         for env in ({"APP_ENV": "production"}, {"APP_ENV": " Prod "}, {"ENVIRONMENT": "production"},
-                    {"ENVIRONMENT": "PROD"}, {"RAILWAY_ENVIRONMENT_NAME": "production"},
-                    {"APP_ENV": "qa", "RAILWAY_ENVIRONMENT_NAME": "Production"},
+                    {"ENVIRONMENT": "PROD"},
                     {"APP_ENV": "development", "ENVIRONMENT": "production"}):
             self.assertIsNotNone(demo_guard.production_problem(env), env)
             with self.assertRaises(SystemExit) as e:
@@ -105,7 +104,7 @@ class GuardTests(unittest.TestCase):
             self.assertIn("REFUSED", str(e.exception.code))
 
     def test_dev_and_qa_are_allowed(self) -> None:
-        for env in ({}, {"APP_ENV": "development"}, {"APP_ENV": "qa", "RAILWAY_ENVIRONMENT_NAME": "qa"},
+        for env in ({}, {"APP_ENV": "development"}, {"APP_ENV": "qa"},
                     {"APP_ENV": "local", "ENVIRONMENT": "dev"}):
             self.assertIsNone(demo_guard.production_problem(env), env)
             demo_guard.refuse_production(env)  # no exit
@@ -114,7 +113,7 @@ class GuardTests(unittest.TestCase):
         """demo.py run as the QA job and make seed run it: in production it stops at
         once, before importing SQLAlchemy or opening a connection (the DATABASE_URL
         here would hang or fail if it were ever used; CI has no SQLAlchemy at all)."""
-        for var in ("APP_ENV", "ENVIRONMENT", "RAILWAY_ENVIRONMENT_NAME"):
+        for var in ("APP_ENV", "ENVIRONMENT"):
             env = {k: v for k, v in os.environ.items() if k not in demo_guard.ENV_VARS}
             env |= {var: "production", "DATABASE_URL": "postgresql://demo:x@10.255.255.1:5432/prod",
                     "PYTHONPATH": ""}

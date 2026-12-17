@@ -3,7 +3,7 @@
 Stripe's 3-D Secure challenge is a page from Stripe's test ACS in nested frames inside the
 Payment Element. The automated stripe-e2e job completes it in headless Chromium; this check
 does it the way a customer sees it, in a visible Chrome window on a developer's machine,
-against a stack that takes Stripe's webhooks (tools/stripe_e2e/run.sh in hold mode, whose
+against a stack that takes Stripe's webhooks (tools/stripe_e2e/run.sh in hold mode on your own machine, whose
 `stripe listen` forwards them):
 
   complete  card 4000 0027 6000 3184, press COMPLETE in Stripe's challenge

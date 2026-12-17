@@ -9,7 +9,7 @@
 
 ### API Keys (core-api only; never in GitHub)
 - Dashboard → Developers → API Keys: `pk_test_*` (publishable) and `sk_test_*` (secret).
-- core-api (Railway sealed variables):
+- core-api (the deployment's secret store):
   ```
   STRIPE_SECRET_KEY=sk_test_...
   STRIPE_PUBLISHABLE_KEY=pk_test_...     # handed to the web and app checkouts by the API
@@ -50,20 +50,21 @@ show "Sales tax not calculated" ($0) and production refuses to quote (`payments/
 ### Testing
 - GitHub CI: Stripe mocked (unit tests `payments/tests/test_stripe.py`, integration
   `core_api/integration/test_stripe_webhooks.py`).
-- Real test mode: the `stripe-e2e` job on the Railway qa-runner (`tools/stripe_e2e/`; the runner
-  references core-api's sealed test keys): `sh tools/railway/qa-runner.sh run stripe-e2e`. Its own
-  throwaway database, Stripe's webhooks through the Stripe CLI, 9 cases: Stripe Tax on a quote, card
+- Real test mode: the `stripe-e2e` workflow (`.github/workflows/stripe-e2e.yml`, `tools/stripe_e2e/run.sh`) on a
+  GitHub runner with Postgres and Redis service containers and the keys from the GitHub secrets below. Its own
+  throwaway database, Stripe's webhooks through the Stripe CLI, 13 cases: Stripe Tax on a quote, card
   succeeds (order placed by the webhook; payment deadline = the `unpaid_auto_cancel` rule), declined
   card, refund by item, the Payment Element with 4242 / 3-D Secure 4000 0027 6000 3184 / declined, an
   Express account and onboarding link for a kitchen and a delivery partner, and a weekly payout run that
   pays both with real Transfers (admin Finance's run page shows them paid; a reversal webhook marks one
   reversed).
-- **CI gate (PLAYBOOK rule 66):** PR Checks job `stripe-e2e` runs the same job whenever payments code
-  changes (`payments` path filter). It needs the GitHub secret `RAILWAY_QA_TOKEN` (a Railway project
-  token for QA; the Stripe keys never leave Railway) and fails without it.
-- **Hold mode** for checks against the same stack: set `STRIPE_E2E_HOLD_MINUTES=N` (and
-  `STRIPE_E2E_CASES=none` to skip the cases) on the runner and give it a temporary Railway domain to port
-  8011; core-api stays up N minutes (max 90), then everything is torn down.
+- **CI gate (PLAYBOOK rule 66):** PR Checks job `stripe-e2e` runs the same workflow whenever payments code
+  changes (`payments` path filter); it also runs by hand and every Monday. It needs the GitHub secrets
+  `STRIPE_TEST_SECRET_KEY` (`sk_test_...`) and `STRIPE_TEST_PUBLISHABLE_KEY` (`pk_test_...`); without them it prints
+  `SKIPPED: no Stripe test keys` and passes. Live keys are refused.
+- **Hold mode** for checks against the same stack: run `tools/stripe_e2e/run.sh` on your own machine with
+  `STRIPE_E2E_HOLD_MINUTES=N` (and `STRIPE_E2E_CASES=none` to skip the cases); core-api listens on port 8011 for
+  N minutes (max 90), then everything is torn down.
 
 #### Manual release checks (a person, before a release that touches payments)
 1. **3-D Secure in a headed browser**: `python tools/stripe_e2e/headed_3ds.py --api https://<stack>` opens
@@ -108,7 +109,7 @@ platforms. Account Links, Transfers and account reads stay on v1, which serve v2
    routing `110000000`, account `000123456789`); money for transfers comes from test charges with
    card `4000 0000 0000 0077` (available at once). GitHub CI runs this with Stripe mocked
    (`core_api/integration/test_connect_payouts.py`); the real test-mode run is the case file
-   `tools/stripe_e2e/test_payout_transfer.py` in the Railway `stripe-e2e` job (keys only in Railway).
+   `tools/stripe_e2e/test_payout_transfer.py` in the `stripe-e2e` workflow (keys only in GitHub secrets).
 
 ## 2. Razorpay (India Payments)
 

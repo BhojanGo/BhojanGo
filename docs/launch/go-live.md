@@ -13,21 +13,21 @@ Read with:
 - [production-config.md](production-config.md): every variable, where it comes from, and the gaps found on 2026-11-19;
 - [boise-readiness.md](boise-readiness.md): accounts, legal, insurance, people;
 - [incident-plan.md](incident-plan.md): who is called, pausing, refunds, customer messages;
-- [`docs/runbooks/railway-deploy.md`](../runbooks/railway-deploy.md): how QA was built (the same steps, with the
-  corrections learned there);
+- [aws-plan.md](aws-plan.md) and [`docs/runbooks/aws-qa.md`](../runbooks/aws-qa.md): the platform (AWS, one
+  deployment per country) and how QA runs on it;
 - [`docs/runbooks/backup-restore.md`](../runbooks/backup-restore.md) and
   [`docs/11_Integration_Setup_Guide.md`](../11_Integration_Setup_Guide.md);
 - [store/README.md](store/README.md): app store listings.
 
 **Who:** *Srini* (accounts, money, legal, people, approvals) or *Claude Code* (code, config, checks, runbooks).
-Claude Code never sees a secret value: Srini pastes secrets into Railway, or Claude Code moves them with a script
-that reads a file outside the repo and seals them without printing (as on QA, round 10).
+Claude Code never sees a secret value: Srini pastes secrets into the deployment's secret store (aws-plan.md), or Claude Code moves them with a script
+that reads a file outside the repo without printing them.
 
 **Rules for every step:**
 
-- Use a Railway project token scoped to the **production** environment only. QA's token never touches production,
-  and the production token never touches QA.
-- Read every `railway config plan` before applying. Stop if it changes or deletes anything outside production.
+- Use credentials scoped to the **production** environment only. QA's never touch production, and production's
+  never touch QA.
+- Read every Terraform plan before applying. Stop if it changes or deletes anything outside production.
 - Tests never write to production ([`tools/target_guard.py`](../../tools/target_guard.py)). Only people place
   orders there, in the rehearsal (step 17).
 - Write down each step's time and result in the launch log (a dated section at the end of this file, or a new file).
@@ -38,7 +38,7 @@ that reads a file outside the repo and seals them without printing (as on QA, ro
 |---|---|---|
 | Accounts open: domain, Stripe live (activated for DeepTrics LLC), AWS (Amazon SES), Twilio (Verify; no sender number or 10DLC needed), Firebase (only for the FCM key Expo needs), Apple Developer, Google Play, Expo, Sentry (free plan) | Srini | Each account signs in; Stripe shows "live mode" activated |
 | Readiness items 6, 7, 10, 11 done or dated: Idaho permit, lawyer-reviewed Terms and Privacy, background-check vendor, insurance | Srini | [boise-readiness.md](boise-readiness.md) updated |
-| The code gaps from [production-config.md](production-config.md#gaps-found-on-2026-11-19-and-what-round-19-did) are fixed, merged to `dev`, and pass `make ci` and the GitHub checks. Done in round 19: production variables in `railway.ts`, SES email, Twilio Verify codes, the markets-only seed, the first-admin command, the `IDENTITY_DATA_KEYS` tool, Sentry, the website failing closed without a payment provider. Still to merge: push token registration, `eas.json` and a production app profile, an alert path | Claude Code (Srini approves each PR) | `python tools/railway/prod_config_check.py` exits 0 (section 7 then lists only the values set by hand) |
+| The code gaps from [production-config.md](production-config.md#gaps-found-on-2026-11-19-and-what-round-19-did) are fixed, merged to `dev`, and pass `make ci` and the GitHub checks. Done in round 19: SES email, Twilio Verify codes, the markets-only seed, the first-admin command, the `IDENTITY_DATA_KEYS` tool, Sentry, the website failing closed without a payment provider. Still to merge: push token registration, `eas.json` and a production app profile, an alert path | Claude Code (Srini approves each PR) | `make ci` and the GitHub checks pass |
 | The release is on `main`: a PR from `dev` to `main`, approved by Srini. Production deploys from `main` | Srini merges | `main` has the release commit; QA ran it for at least a day with no new errors |
 
 Roll back: nothing to undo; production doesn't exist yet.
@@ -50,64 +50,52 @@ Roll back: nothing to undo; production doesn't exist yet.
 - **Who:** Srini buys the domain and gives Claude Code DNS access (or makes the records himself). Claude Code lists
   the records.
 - **How:** decide the names (for example `bhojango.com` and `www` for web, `admin.`, `api.` for core-api, `rt.` for
-  realtime). Lower the TTL to 300 s for the launch weeks. The records themselves are added in step 5, once Railway
-  shows its targets. Turn on registrar lock and two-factor sign-in at the registrar.
+  realtime). Lower the TTL to 300 s for the launch weeks. The records themselves are added in step 5, once the
+  load balancers' addresses are known. Turn on registrar lock and two-factor sign-in at the registrar.
 - **Verify:** `nslookup` of each name answers from the registrar's DNS.
 - **Roll back:** nothing is pointing anywhere yet. Delete the records.
 
-### 2. Production environment from `railway.ts`
+### 2. Production environment (AWS)
 
-- **Who:** Srini creates the environment `production` in the dashboard (project BhojanGo) and a project token for
-  it, kept outside the repo. Claude Code runs the plan; Srini approves the apply.
-- **How:** with `RAILWAY_TOKEN` = the production token, from the repo root: `railway config plan`. Expect 7
-  services, 1 volume (10 GB), 1 bucket and 3 groups, all in production, with branch `main`. Then
-  `railway config apply --yes`. Commit the bucket into the environment once (`environmentPatchCommit`, as in the
-  runbook's step 4).
-- **Verify:** a second plan is clean. The dashboard shows production with 7 services and QA unchanged. Services may
-  fail to start until step 9: that's expected.
+- **Who:** Srini approves the apply; Claude Code runs the plan.
+- **How:** each country's production environment is built from `infra/production` as [aws-plan.md](aws-plan.md)
+  describes (US in us-west-2, India in ap-south-1; data stays in its country). Read the plan; apply only what
+  aws-plan.md says for the phase you are in.
+- **Verify:** a second plan is clean. Services may fail to start until step 9: that's expected.
 - **Roll back:** delete the production environment (it has no data yet). QA is a separate environment and is not
   affected.
 
 ### 3. Database, bucket and backups
 
 - **Who:** Claude Code (Srini approves anything with a cost).
-- **How:** Postgres is the PostGIS image on the `postgres-data` volume (no public port). Turn on volume backups for
-  `postgres-data`: daily, keep 7, plus a manual backup before every release with migrations. The bucket `uploads`
-  (region `sjc`, private) gets its credentials with `railway bucket credentials --bucket uploads --json`; they go
-  into core-api in step 9 without being printed.
-- **Hourly copies:** apply creates the `db-backups` bucket (private, `sjc`) and the `db-backup` cron service (hourly at
-  :07, keeps 7 days). Put the bucket's credentials into the GitHub secrets `BACKUP_*` without printing them (as for
-  QA in R23: `bucketS3Credentials` piped into `gh secret set`), so the weekly restore test in `restore-drill.yml`
-  restores production's newest copy. RPO 1 hour.
-- **Verify:** the dashboard shows the backup schedule. After the first hourly run, `latest.json` is in the bucket
-  and a manual `restore-drill.yml` run with `source=bucket` passes (health checks, finance invariants, row counts).
-- **Required: rehearse a Railway volume restore on production before launch, while it's still empty.** Railway
-  restores a volume backup only over the live volume, so this can never be practised on QA, and after launch it
-  would overwrite real orders. Do it after step 10 (migrations ran, no customers yet):
-  1. take a manual volume backup of `postgres-data` and note the time;
+- **How:** the database, the uploads bucket and their backups come from the same plan (aws-plan.md); the database
+  has no public port. Take a manual backup before every release with migrations.
+- **Required: rehearse a restore on production before launch, while it's still empty.** After step 10 (migrations
+  ran, no customers yet):
+  1. take a manual backup and note the time;
   2. write a marker (for example a row in a scratch table) and record the table counts (`tools/backup/counts.sh`);
-  3. restore the manual backup over the volume from the dashboard and redeploy core-api, worker and realtime;
+  3. restore the backup per [backup-restore.md](../runbooks/backup-restore.md) and restart core-api, worker and
+     realtime;
   4. check the marker is gone, `alembic_version` and the counts match the backup, and `/health` is green;
   5. write the time from step 3 to green into [incident-plan.md](incident-plan.md) as production's measured RTO.
   If it fails or takes over 30 minutes, stop (stop condition 4).
-- **Roll back:** before launch, delete and recreate the volume. After launch, never delete it: restore per
+- **Roll back:** before launch, delete and recreate the database. After launch, never delete it: restore per
   [backup-restore.md](../runbooks/backup-restore.md) instead.
 
-### 4. Railway domains
+### 4. Public addresses
 
 - **Who:** Claude Code.
-- **How:** `railway domain` for core-api (port 8001), realtime (8004), web (3000) and admin (3000), before the first
-  frontend build: web and admin bake the API addresses in at build time.
-- **Verify:** each Railway domain answers (a 502 before step 10 is fine).
-- **Roll back:** remove the domains.
+- **How:** the API, realtime, web and admin addresses (aws-plan.md) are settled before the first frontend build:
+  web and admin bake the API addresses in at build time.
+- **Verify:** each address answers (a 502 before step 10 is fine).
+- **Roll back:** remove the records.
 
 ### 5. Custom domains and TLS
 
-- **Who:** Claude Code adds them in Railway (Settings → Networking); Srini (or Claude Code with DNS access) adds the
-  CNAME and verification records.
-- **How:** web on the apex and `www`, admin, api, rt. Railway issues the TLS certificates.
+- **Who:** Claude Code; Srini (or Claude Code with DNS access) adds the DNS records.
+- **How:** web on the apex and `www`, admin, api, rt, with TLS certificates as aws-plan.md describes.
 - **Verify:** `https://` on each name shows a valid certificate and HTTP redirects to HTTPS. HSTS is sent.
-- **Roll back:** remove the custom domain in Railway and the DNS record. The Railway domains keep working.
+- **Roll back:** remove the DNS record.
 
 ### 6. Email (Amazon SES) and sign-in codes (Twilio Verify)
 
@@ -115,7 +103,7 @@ Roll back: nothing to undo; production doesn't exist yet.
 
 - **Who:** Srini (AWS account, the IAM user); Claude Code lists and checks the DNS records.
 - **How:**
-  1. SES console in **us-west-2** (the `SES_REGION` in `railway.ts`; if another region is used, change it there):
+  1. SES console in **us-west-2** (the `SES_REGION` setting; if another region is used, change it there):
      Identities → Create identity → **Domain** `<domain>`, with **Easy DKIM** (RSA 2048). SES shows three CNAME
      records (`<token>._domainkey.<domain>`): add them at the registrar.
   2. Custom MAIL FROM domain `mail.<domain>`: SES shows an MX record and an SPF TXT record
@@ -127,9 +115,9 @@ Roll back: nothing to undo; production doesn't exist yet.
      resets), no marketing. AWS answers within about a day.
   5. IAM → Users → `bhojango-ses-production` with an inline policy allowing only `ses:SendEmail` (resource: the
      domain identity's ARN) → Security credentials → Create access key → paste the key id and secret straight into
-     Railway (worker, sealed): `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY`.
-  6. Decide the sender: `EMAIL_FROM` (for example `orders@<domain>`, by hand in Railway, worker); the name is
-     `EMAIL_FROM_NAME=BhojanGo` in `railway.ts`. Optional: a configuration set for bounces and complaints
+     the secret store (worker): `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY`.
+  6. Decide the sender: `EMAIL_FROM` (for example `orders@<domain>`, set in the worker's environment); the name is
+     `EMAIL_FROM_NAME=BhojanGo`. Optional: a configuration set for bounces and complaints
      (`SES_CONFIGURATION_SET`).
 - **Verify:** SES shows the domain "Verified" and DKIM "Successful"; the account is out of the sandbox. After step
   10, "Forgot password" on the website reaches a Gmail and an Outlook inbox (not spam) with DKIM, SPF and DMARC
@@ -144,7 +132,7 @@ updates go by push, so production sends no other SMS (`SMS_PROVIDER=off`).
 - **Who:** Srini (Twilio account); Claude Code checks.
 - **How:** Twilio console → Verify → Services → Create: friendly name `BhojanGo` (shown in the SMS), code length 6,
   SMS channel on (others off). Geo permissions: allow the United States (and nothing else for now). Paste into
-  Railway (core-api, sealed): `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (Account Info) and
+  the secret store (core-api): `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (Account Info) and
   `TWILIO_VERIFY_SERVICE_SID` (the service's `VA...` SID).
 - **Verify:** after step 10, the app's phone sign-in sends a code to a US phone within a minute and the code signs
   in; a wrong code is refused. Twilio's Verify logs show the attempt.
@@ -185,7 +173,7 @@ push tokens (`PUSH_PROVIDER=live`) and needs no Firebase or APNs key of its own.
 - **Who:** Srini (Firebase, Apple Developer, Expo accounts); Claude Code wires them.
 - **How:** one EAS project per app (`com.bhojango.app`, `.partner`, `.rider`). Firebase project with the three
   Android packages: download `google-services.json` for the builds and an **FCM V1 service account key**, uploaded
-  to EAS (`eas credentials` → Android → Google Service Account Key for push), not to Railway. Apple: an APNs auth key
+  to EAS (`eas credentials` → Android → Google Service Account Key for push). Apple: an APNs auth key
   (.p8) for the team, uploaded to EAS for each app. Optional: Expo "enhanced push security" with an access token
   (`EXPO_ACCESS_TOKEN`, sealed, worker).
 - **Verify:** EAS shows push credentials for Android and iOS on each app. After step 14, a test push from Expo's push
@@ -201,18 +189,18 @@ push tokens (`PUSH_PROVIDER=live`) and needs no Firebase or APNs key of its own.
   - generated, new for production: `POSTGRES_PASSWORD`, `JWT_PRIVATE_KEY`, `INTERNAL_SERVICE_SECRET` (the same on
     core-api, realtime and worker), `ALERT_WEBHOOK_TOKEN`, and `IDENTITY_DATA_KEYS`:
     `python tools/secrets/identity_data_keys.py` prints a new key list once, to the terminal only (it refuses to
-    write into a file); paste it straight into Railway as a sealed variable on core-api and clear the terminal.
+    write into a file); paste it straight into the secret store for core-api and clear the terminal.
     Never save it: a copy goes only into Srini's password manager. core-api refuses to start without it;
-  - from Railway: the bucket credentials;
+  - from AWS: the bucket's access key;
   - addresses: `CORS_ORIGINS` (the web and admin custom domains), `NEXT_PUBLIC_APP_URL`, `PUBLIC_WEB_URL`,
     `PUBLIC_API_URL` (both `https://`; core-api refuses localhost or plain http), `EMAIL_FROM` (worker);
   - accounts ([the list](production-config.md#secrets-from-srinis-accounts)): the Stripe keys and three webhook
     secrets, Twilio's account SID, auth token and Verify service SID (core-api); the SES access key (worker);
     `SENTRY_DSN` (all three backends) and `NEXT_PUBLIC_SENTRY_DSN` (web, admin; a build variable).
-  Seal each one (`environmentPatchCommit` with `isSealed: true`). Keep a copy of each generated secret in Srini's
+  Keep a copy of each generated secret in Srini's
   password manager, never in the repo, chat or logs.
-- **Verify:** `python tools/railway/prod_config_check.py` exits 0, and every name in its section 7 has a value in
-  the dashboard. Every secret shows as sealed. Nothing secret appears in `git diff`.
+- **Verify:** every name in [production-config.md](production-config.md) that is marked required has a value in the
+  deployment, and every secret is in the secret store. Nothing secret appears in `git diff`.
 - **Roll back:** replace the value (rotate). For `JWT_PRIVATE_KEY`, put the old public key in `JWT_PUBLIC_KEYS`
   while sessions move over; for `IDENTITY_DATA_KEYS`, put the new key first and keep the old one after it.
 
@@ -240,8 +228,8 @@ push tokens (`PUSH_PROVIDER=live`) and needs no Firebase or APNs key of its own.
 ### 11. Base data without demo data
 
 - **Who:** Claude Code. The seed lives in `tools/`, outside the core-api image, so it runs from a checkout of
-  `main` over a database tunnel (`railway connect postgres --tunnel-only` with the production token), or from a
-  temporary runner in the environment, deleted afterwards.
+  `main` over a database tunnel as aws-plan.md describes, or from a
+  temporary task in the environment, deleted afterwards.
 - **How:** the markets-only seed, [`tools/seed/markets.py`](../../tools/seed/markets.py), with production's
   settings in the environment (`APP_ENV=production`, `PAYMENT_PROVIDER=live`, `PAYOUT_PROVIDER=live`,
   `OTP_FIXED_CODE=`, `DATABASE_URL` = the tunnel):
@@ -264,7 +252,7 @@ push tokens (`PUSH_PROVIDER=live`) and needs no Firebase or APNs key of its own.
 
 - **Who:** Claude Code runs the first-admin command for Srini's own email (super admin). Srini signs in and grants
   the other roles in admin.
-- **How:** inside core-api (`railway ssh` into core-api with Srini's login; the command is in the image) or over the
+- **How:** inside core-api (a shell in the core-api task, as aws-plan.md describes; the command is in the image) or over the
   database tunnel of step 11:
 
   ```
@@ -314,8 +302,8 @@ push tokens (`PUSH_PROVIDER=live`) and needs no Firebase or APNs key of its own.
 - **Store review (reviewer accounts and their orders):** once, run `python tools/review_accounts.py --email-domain
   <domain>` in the core-api service's shell and put the printed passwords into App Store Connect, Play Console and the
   password manager ([store/README.md](store/README.md#reviewer-access)). Before submitting a build for review, turn the
-  review simulator on: in [`.railway/railway.ts`](../../.railway/railway.ts) set the production worker's `REVIEW_SIM`
-  to `"1"` and apply. Reviewers' orders in the hidden review city then cost $0.00 (no card charged, Stripe never
+  review simulator on: set the production worker's `REVIEW_SIM`
+  to `"1"` in its environment and redeploy. Reviewers' orders in the hidden review city then cost $0.00 (no card charged, Stripe never
   called) and are taken to delivered in about six minutes by the review kitchen and delivery partner; nothing else is
   touched. **Verify:** on a production build, sign in as the review customer, place an order: the bag says "You pay
   $0.00" and "Place order", the order screen goes placed, accepted, preparing, ready, picked up, delivered; the
@@ -348,7 +336,7 @@ push tokens (`PUSH_PROVIDER=live`) and needs no Firebase or APNs key of its own.
   nothing is sent. Alert rules in Sentry: a new issue, and a spike. Uptime checks (free tier of an
   uptime service) on the website, `api.../health/ready`, `rt.../health/ready` and admin `/login`. The alerts from
   [observe.md](../runbooks/observe.md) (orders without a rider, payment failures, error spikes, no orders in a dinner
-  hour) on the path Srini chose. Stripe's own email alerts for failed webhooks. Railway usage alerts on the workspace.
+  hour) on the path Srini chose. Stripe's own email alerts for failed webhooks. AWS budget alerts.
 - **Verify:** a deliberate test error appears in Sentry; stopping the uptime target (or a wrong URL) pages Srini's
   phone; the incident plan's phone numbers are filled in.
 - **Roll back:** turn off a noisy alert; nothing in the app depends on it.
@@ -384,7 +372,7 @@ push tokens (`PUSH_PROVIDER=live`) and needs no Firebase or APNs key of its own.
 - **Who:** Srini (business), Claude Code (systems).
 - **How:** for the first two weeks, after every dinner hour: orders placed vs delivered, time to accept, time to
   deliver, payment failures, refunds, Sentry errors, webhook failures in Stripe, the dead-letter stream
-  (`bhojango:events:dlq`), Railway usage. The first Monday: the payout run, then Stripe transfers marked paid.
+  (`bhojango:events:dlq`), AWS cost. The first Monday: the payout run, then Stripe transfers marked paid.
 - **Verify:** a short daily note in the launch log.
 - **Roll back:** the incident plan.
 

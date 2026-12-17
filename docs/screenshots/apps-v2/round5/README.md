@@ -1,7 +1,7 @@
 # Round 5 on QA: emulator evidence
 
 Taken on 2026-11-15 on Android emulators against the QA environment (Railway, demo data after a reset), with
-the read-only Maestro flows (`tools/railway/maestro-qa.sh`; nothing is ordered or saved on QA).
+the read-only Maestro flows (the QA Maestro runner (removed with the previous platform); nothing is ordered or saved on QA).
 
 | Item | Screens | Flow | Result |
 |---|---|---|---|

@@ -1,4 +1,4 @@
-"""Fakes refuse to start in any environment named production (QA on Railway)."""
+"""Fakes refuse to start in any environment named production (QA included)."""
 import pytest
 
 from shared.config import ProductionConfigError, Settings
@@ -7,15 +7,14 @@ LIVE = {"PAYMENT_PROVIDER": "live", "PAYOUT_PROVIDER": "live", "OTP_FIXED_CODE":
 
 
 def make(monkeypatch, **env: str) -> Settings:  # type: ignore[no-untyped-def]
-    for k in ("APP_ENV", "RAILWAY_ENVIRONMENT_NAME", "DEMO_RIDER_SIM", "REVIEW_SIM", *LIVE):
+    for k in ("APP_ENV", "DEMO_RIDER_SIM", "REVIEW_SIM", *LIVE):
         monkeypatch.delenv(k, raising=False)
     for k, v in env.items():
         monkeypatch.setenv(k, v)
     return Settings(_env_file=None)  # type: ignore[call-arg]
 
 
-@pytest.mark.parametrize("names", [{"APP_ENV": "production"}, {"APP_ENV": "Prod"},
-                                   {"APP_ENV": "qa", "RAILWAY_ENVIRONMENT_NAME": "production"}])
+@pytest.mark.parametrize("names", [{"APP_ENV": "production"}, {"APP_ENV": "Prod"}])
 @pytest.mark.parametrize("bad", [{"PAYMENT_PROVIDER": "fake"}, {"PAYMENT_PROVIDER": "auto"},
                                  {"PAYOUT_PROVIDER": "fake"}, {"OTP_FIXED_CODE": "123456"},
                                  {"DEMO_RIDER_SIM": "1"}])
@@ -43,22 +42,20 @@ def test_production_needs_the_fixed_otp_cleared(monkeypatch) -> None:  # type: i
 
 @pytest.mark.parametrize("env", ["qa", "staging", "development", "test"])
 def test_other_environments_keep_the_fakes(monkeypatch, env) -> None:  # type: ignore[no-untyped-def]
-    s = make(monkeypatch, APP_ENV=env, RAILWAY_ENVIRONMENT_NAME="QA", PAYMENT_PROVIDER="fake")
+    s = make(monkeypatch, APP_ENV=env, PAYMENT_PROVIDER="fake")
     assert not s.production_named and s.providers.OTP_FIXED_CODE == "123456"
 
 
 @pytest.mark.parametrize(("given", "used"), [("virtual-host", "virtual"), ("virtual", "virtual"), ("path", "path"),
                                              ("auto", "auto")])
-def test_railway_bucket_url_style_maps_to_boto(monkeypatch, given, used) -> None:  # type: ignore[no-untyped-def]
-    """`railway bucket credentials` gives urlStyle "virtual-host"; boto3 only knows "virtual"."""
+def test_bucket_url_style_maps_to_boto(monkeypatch, given, used) -> None:  # type: ignore[no-untyped-def]
+    """S3-compatible bucket credentials give urlStyle "virtual-host"; boto3 only knows "virtual"."""
     assert make(monkeypatch, APP_ENV="qa", S3_ADDRESSING_STYLE=given).providers.S3_ADDRESSING_STYLE == used
 
 
 @pytest.mark.parametrize(("env", "expected"), [
     ({"APP_ENV": "development"}, "development"), ({"APP_ENV": "QA"}, "qa"),
-    ({"APP_ENV": "staging", "RAILWAY_ENVIRONMENT_NAME": "staging"}, "staging"),
-    # Railway's own name wins when it's one tests must never write to (tools/target_guard.py)
-    ({"APP_ENV": "development", "RAILWAY_ENVIRONMENT_NAME": "QA"}, "qa"),
+    ({"APP_ENV": "staging"}, "staging"),
 ])
 def test_environment_name_for_health(monkeypatch, env, expected) -> None:  # type: ignore[no-untyped-def]
     assert make(monkeypatch, **env).environment_name == expected
@@ -103,7 +100,7 @@ def test_core_api_production_ready(monkeypatch) -> None:  # type: ignore[no-unty
     ("PUBLIC_WEB_URL", "https://localhost:3000", "PUBLIC_WEB_URL points at localhost"),
     ("PUBLIC_WEB_URL", "http://web.example.org", "PUBLIC_WEB_URL must be an https"),
     ("PUBLIC_API_URL", "https://127.0.0.1:8001", "PUBLIC_API_URL points at 127.0.0.1"),
-    ("PUBLIC_API_URL", "https://core-api.railway.internal", "PUBLIC_API_URL points at the private network"),
+    ("PUBLIC_API_URL", "https://core-api.internal", "PUBLIC_API_URL points at the private network"),
     ("PUBLIC_API_URL", "api.example.org", "PUBLIC_API_URL must be an https"),
 ])
 def test_core_api_refuses_bad_public_addresses(monkeypatch, name, value, says) -> None:  # type: ignore[no-untyped-def]
@@ -138,5 +135,5 @@ def test_core_api_needs_a_way_to_send_sign_in_codes(monkeypatch) -> None:  # typ
 
 
 def test_core_api_checks_nothing_outside_production(monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    s = make(monkeypatch, APP_ENV="qa", RAILWAY_ENVIRONMENT_NAME="QA")
+    s = make(monkeypatch, APP_ENV="qa")
     assert s.core_api_production_problems() == []

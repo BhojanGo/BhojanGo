@@ -8,7 +8,7 @@ characters) and changes nothing. With --apply it sets those values to NULL in on
 transaction (the kitchen then shows its first dish photo or its cuisine's library
 photo; the partner app asks for a new photo).
 
-It refuses to run against QA or production (APP_ENV / RAILWAY_ENVIRONMENT_NAME)
+It refuses to run against QA or production (APP_ENV)
 unless --i-mean-this-environment is given, so nobody cleans a shared database by
 accident. Run inside the core-api container, from its /srv (or backend/ on a checkout):
 
@@ -34,7 +34,7 @@ COLUMNS = (("menu_items", "image_url"), ("restaurants", "cover_url"), ("restaura
 def environment_problem(env: Mapping[str, str], forced: bool) -> str | None:
     if forced:
         return None
-    for var in ("APP_ENV", "RAILWAY_ENVIRONMENT_NAME"):
+    for var in ("APP_ENV",):
         if env.get(var, "").strip().lower() in PROTECTED:
             return (f"{var}={env[var]!r}: this is a shared environment. Take a backup, run it as a dry run first, "
                     "then add --i-mean-this-environment")

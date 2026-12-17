@@ -5,7 +5,6 @@ a section (``settings.payments.STRIPE_SECRET_KEY``). Every field keeps the
 environment variable name it had when each service had its own config.py, so
 existing .env files and deploy configs keep working unchanged.
 """
-import os
 import tempfile
 from functools import lru_cache
 from pathlib import Path
@@ -16,8 +15,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 _ENV = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
 # Environment names that mean real customers and real money. Checked against
-# APP_ENV and the hosting platform's own name for the environment (Railway sets
-# RAILWAY_ENVIRONMENT_NAME), so a mislabelled APP_ENV can't slip a fake through.
+# APP_ENV (each deployment sets it: docs/launch/aws-plan.md).
 PRODUCTION_NAMES = frozenset({"production", "prod"})
 # Environments tests never write to (tools/target_guard.py reads them from /health).
 PROTECTED_TEST_TARGETS = PRODUCTION_NAMES | {"qa"}
@@ -46,7 +44,7 @@ def public_url_problem(name: str, url: str) -> str | None:
         return f"{name} must be an https:// address"
     if host in _LOCAL_HOSTS or host.endswith(".localhost") or host.startswith("127."):
         return f"{name} points at {host} (it must be the public address)"
-    if host.endswith(".railway.internal"):
+    if host.endswith((".internal", ".local")):
         return f"{name} points at the private network (it must be the public address)"
     return None
 
@@ -339,13 +337,13 @@ class ProviderSettings(BaseSettings):
     # (LocalStack in `make dev`).
     STORAGE_PROVIDER: str = "local"  # local | s3
     UPLOADS_BUCKET: str = "bhojango-uploads"
-    S3_ADDRESSING_STYLE: str = "auto"  # auto | path | virtual (a Railway bucket's urlStyle; "virtual-host" = virtual)
+    S3_ADDRESSING_STYLE: str = "auto"  # auto | path | virtual (an S3-compatible bucket's urlStyle; "virtual-host" = virtual)
     LOCAL_STORAGE_DIR: str = Field(default_factory=lambda: str(Path(tempfile.gettempdir()) / "bhojango-uploads"))
 
     @field_validator("S3_ADDRESSING_STYLE")
     @classmethod
     def normalize_addressing_style(cls, v: str) -> str:
-        """Railway's bucket credentials say urlStyle "virtual-host"; boto3 calls it "virtual"."""
+        """S3-compatible buckets say urlStyle "virtual-host"; boto3 calls it "virtual"."""
         v = v.strip().lower()
         return "virtual" if v in ("virtual-host", "virtual-hosted", "virtual_host") else v
     ROAD_FACTOR: float = 1.3
@@ -419,11 +417,11 @@ class Settings(BaseSettings):
     AWS_REGION: str = "us-east-1"
     AWS_ACCESS_KEY_ID: str = ""
     AWS_SECRET_ACCESS_KEY: str = ""
-    AWS_ENDPOINT_URL: str = ""  # LocalStack URL in dev; a Railway bucket's endpoint on Railway
+    AWS_ENDPOINT_URL: str = ""  # LocalStack URL in dev; an S3-compatible endpoint elsewhere
 
     # Event bus behind the outbox (shared/bus.py): "aws" = SNS topics -> SQS queues
     # (AWS, LocalStack); "redis" = one Redis stream with a consumer group per
-    # consumer (Railway, anywhere without SNS/SQS).
+    # consumer (anywhere without SNS/SQS).
     EVENT_BUS: str = "aws"
     EVENT_BUS_REDIS_URL: str = ""  # default: REDIS_URL. Must be the same for every service
     EVENT_BUS_STREAM: str = "bhojango:events"
@@ -432,7 +430,7 @@ class Settings(BaseSettings):
     EVENT_BUS_MAX_DELIVERIES: int = 3  # then the dead-letter stream (<stream>:dlq), like the SQS redrive
     EVENT_BUS_CONSUMER: str = ""  # consumer name in the group; default: the host name
 
-    # The header a platform proxy puts the client's address in (Railway: X-Real-IP);
+    # The header a platform proxy puts the client's address in (set per environment, e.g. X-Real-IP);
     # empty = the socket's peer. Rate limits and request logs use it (shared/client_ip.py).
     CLIENT_IP_HEADER: str = ""
     # Price checks (POST /pricing/quote) per signed-in person (R21 security review, S7).
@@ -472,9 +470,8 @@ class Settings(BaseSettings):
     @property
     def environment_name(self) -> str:
         """The environment's name for public /health (tools/target_guard.py: tests never
-        write to QA or production): APP_ENV, or Railway's own name when that is qa or production."""
-        platform = os.environ.get("RAILWAY_ENVIRONMENT_NAME", "").strip().lower()
-        return platform if platform in PROTECTED_TEST_TARGETS else self.APP_ENV.strip().lower()
+        write to QA or production): APP_ENV."""
+        return self.APP_ENV.strip().lower()
 
     @property
     def test_database(self) -> bool:
@@ -485,8 +482,7 @@ class Settings(BaseSettings):
 
     @property
     def production_named(self) -> bool:
-        names = (self.APP_ENV, os.environ.get("RAILWAY_ENVIRONMENT_NAME", ""))
-        return any(n.strip().lower() in PRODUCTION_NAMES for n in names)
+        return self.APP_ENV.strip().lower() in PRODUCTION_NAMES
 
     @model_validator(mode="after")
     def refuse_fakes_in_production(self) -> "Settings":
@@ -541,8 +537,7 @@ class Settings(BaseSettings):
     @property
     def needs_deployment_country(self) -> bool:
         """QA, staging and production serve one country; every other environment may leave it unset."""
-        names = (self.APP_ENV, os.environ.get("RAILWAY_ENVIRONMENT_NAME", ""))
-        return self.production_named or any(n.strip().lower() in ("qa", "staging") for n in names)
+        return self.production_named or self.APP_ENV.strip().lower() in ("qa", "staging")
 
     def deployment_problems(self) -> list[str]:
         """What core-api, realtime and the worker refuse to start with (spec 03 section 1). core-api also checks

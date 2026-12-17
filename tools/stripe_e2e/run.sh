@@ -1,12 +1,11 @@
 #!/bin/sh
 # R44-R48: every case also runs in a round's full fresh run (the functional report's Stripe rows come from this PR's run).
-# 2026-11-30: rerun after QA's memory caps were lowered (docs/runbooks/railway-deploy.md, "Cost control").
-# Stripe test-mode end-to-end (QA_JOB=stripe-e2e on the Railway qa-runner; see
-# tools/railway/qa-job.sh). Real Stripe in TEST mode, never QA's data:
-#   1. a throwaway database on the QA Postgres server (bhojango_stripe_e2e_<time>),
+# Stripe test-mode end-to-end: .github/workflows/stripe-e2e.yml runs it on a GitHub runner with a
+# Postgres+PostGIS and a Redis service container. Real Stripe in TEST mode, never QA's data:
+#   1. a throwaway database on the runner's Postgres (bhojango_stripe_e2e_test_<time>),
 #      PostGIS, migrations to head and the base seed (fixed test passwords);
 #      Redis database 11 (flushed before and after);
-#   2. core-api inside this container on localhost:8011 against them, with
+#   2. core-api on localhost:8011 against them, with
 #      PAYMENT_PROVIDER=auto (US -> Stripe), TAX_PROVIDER=auto (Stripe Tax);
 #   3. the Stripe CLI (pinned release, checksum-verified) forwards the account's
 #      webhooks to it; its signing secret becomes STRIPE_WEBHOOK_SECRET;
@@ -14,16 +13,17 @@
 #      PASS/FAIL per case and one result line;
 #   5. everything is torn down (processes stopped, database dropped, Redis 11 flushed).
 # Hold mode (manual checks against the same stack: the headed 3-D Secure check, the apps on an
-# emulator, admin Finance): STRIPE_E2E_HOLD_MINUTES=N binds core-api on 0.0.0.0 (give the runner
-# a temporary Railway domain to port $PORT) and keeps the stack up N minutes (at most 90) after the
-# cases (STRIPE_E2E_CASES=none runs no case first); then it is torn down as usual. Databases a
-# killed run left behind (older than 3 hours) are dropped when the next run starts.
-# Needs STRIPE_SECRET_KEY (sk_test_...) and STRIPE_PUBLISHABLE_KEY (pk_test_...) as
-# sealed variables on the runner; without them it prints "SKIPPED: no Stripe test keys".
-# Live keys are refused. Keys are never printed.
+# emulator, admin Finance; run it on your own machine, not in CI): STRIPE_E2E_HOLD_MINUTES=N binds
+# core-api on 0.0.0.0 and keeps the stack up N minutes (at most 90) after the cases
+# (STRIPE_E2E_CASES=none runs no case first); then it is torn down as usual.
+# Needs STRIPE_SECRET_KEY (sk_test_...) and STRIPE_PUBLISHABLE_KEY (pk_test_...) in the environment
+# (the workflow takes them from GitHub secrets); without them it prints "SKIPPED: no Stripe test keys"
+# and exits 0. Live keys are refused. Keys are never printed.
+# R44-R48: every case also runs in a round's full fresh run (the functional report's Stripe rows come from this PR's run).
 set -u
-ROOT="${REPO_ROOT:-/repo}"
+ROOT="${REPO_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 HERE="$ROOT/tools/stripe_e2e"
+cd "$ROOT/backend" || exit 1  # uv run --frozen and alembic run from the backend project
 STRIPE_CLI_VERSION=1.55.3
 STRIPE_CLI_SHA256=a894f7891eac5eabb67a5ad5b4820a236626a805b9be544fb4c6e41c5ad91043
 PORT="${STRIPE_E2E_PORT:-8011}"
@@ -34,7 +34,7 @@ BIND=127.0.0.1; [ "$HOLD" -gt 0 ] && BIND=0.0.0.0
 
 case "${STRIPE_SECRET_KEY:-}" in
   sk_test_*|rk_test_*) ;;
-  "") echo "stripe-e2e: SKIPPED: no Stripe test keys (set STRIPE_SECRET_KEY / STRIPE_PUBLISHABLE_KEY on the runner)"; exit 0 ;;
+  "") echo "stripe-e2e: SKIPPED: no Stripe test keys (add the GitHub secrets STRIPE_TEST_SECRET_KEY / STRIPE_TEST_PUBLISHABLE_KEY)"; exit 0 ;;
   *) echo "stripe-e2e: REFUSED: STRIPE_SECRET_KEY is not a test-mode key"; exit 3 ;;
 esac
 case "${STRIPE_PUBLISHABLE_KEY:-}" in
@@ -45,7 +45,9 @@ esac
 WORK="$(mktemp -d)"
 pg_url() { echo "$1" | sed 's/+asyncpg//'; }
 DB="bhojango_stripe_e2e_test_$(date +%s)"  # R42: a test database by name (tools/target_guard.py)
-BASE_PG="$(pg_url "${DATABASE_URL:?DATABASE_URL (the QA Postgres server) is needed to create a throwaway database}")"
+BASE_PG="$(pg_url "${DATABASE_URL:?DATABASE_URL (a local Postgres server) is needed to create a throwaway database}")"
+# Tests never write to QA or production: the server must be local and its database a test one.
+python3 "$ROOT/tools/target_guard.py" process >/dev/null || { echo "stripe-e2e: REFUSED: DATABASE_URL is not a local test database"; exit 3; }
 # CREATE/DROP DATABASE run on the server's maintenance database by a role with CREATEDB;
 # STRIPE_E2E_ADMIN_DATABASE_URL overrides it (e.g. the postgres superuser's URL).
 SERVER_PG="$(pg_url "${STRIPE_E2E_ADMIN_DATABASE_URL:-}")"
@@ -74,9 +76,9 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-# The child processes are a throwaway test stack, not QA: their own name, no QA identity.
+# The child processes are a throwaway test stack: their own name (APP_ENV=e2e).
 e2e_env() {
-  env -u RAILWAY_ENVIRONMENT_NAME -u QA_JOB \
+  env \
     JWT_PRIVATE_KEY="$E2E_JWT_KEY" APP_ENV=e2e DATABASE_URL="$E2E_DB_URL" REDIS_URL="$E2E_REDIS" EVENT_BUS=redis EVENT_BUS_REDIS_URL="$E2E_REDIS" \
     JWT_SECRET_KEY="$JWT_SECRET" PAYMENT_PROVIDER=auto TAX_PROVIDER=auto PAYOUT_PROVIDER="${STRIPE_E2E_PAYOUT_PROVIDER:-auto}" \
     SMS_PROVIDER=log PUSH_PROVIDER=log EMAIL_PROVIDER=log OTP_FIXED_CODE=123456 \
@@ -86,21 +88,13 @@ JWT_SECRET="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 # R43: this run's own service-to-service secret (the harness assigns the rider as realtime would; never QA's)
 E2E_INTERNAL="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 # Outside development and test core-api needs a real signing key: a throwaway one for this run only
-# (never QA's: the test stack must not mint tokens QA would accept).
+# (the test stack must not mint tokens any other environment would accept).
 E2E_JWT_KEY="$(uv run --frozen python -c 'from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives import serialization as s
 k = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 print(k.private_bytes(s.Encoding.PEM, s.PrivateFormat.PKCS8, s.NoEncryption()).decode())')"   || { echo "stripe-e2e: FAIL: could not make a signing key"; exit 1; }
 
-# Throwaway databases a killed run (e.g. a runner deleted mid-hold) left behind: older than 3 hours.
-for old in $(psql "$SERVER_PG" -qAtX -c "SELECT datname FROM pg_database WHERE datname LIKE 'bhojango_stripe_e2e_%'" 2>/dev/null); do
-  ts="${old#bhojango_stripe_e2e_}"
-  case "$ts" in ''|*[!0-9]*) continue ;; esac
-  if [ "$ts" -lt $(( $(date +%s) - 10800 )) ]; then
-    psql "$SERVER_PG" -q -c "DROP DATABASE IF EXISTS \"$old\" WITH (FORCE)" >/dev/null 2>&1 && echo "stripe-e2e: dropped a stale $old"
-  fi
-done
-echo "stripe-e2e: database $DB on the QA server (dropped at the end), Redis db 11"
+echo "stripe-e2e: database $DB on the local server (dropped at the end), Redis db 11"
 psql "$SERVER_PG" -v ON_ERROR_STOP=1 -q -c "CREATE DATABASE \"$DB\"" \
   && psql "$E2E_PG" -v ON_ERROR_STOP=1 -q -f "$ROOT/infra/docker/db/init.sql" >/dev/null \
   || { echo "stripe-e2e: FAIL: could not create the throwaway database"; exit 1; }
@@ -151,12 +145,8 @@ done
 echo "stripe-e2e: core-api on :$PORT, Stripe CLI forwarding $EVENTS"
 
 # Headless Chromium for the Payment Element and 3-D Secure cases (pinned Playwright).
-# The qa-runner image installs Chromium and its libraries at build time (PLAYWRIGHT_BROWSERS_PATH,
-# infra/railway/qa-runner.Dockerfile, same version); elsewhere it is installed here.
-PW="playwright==1.49.0"  # = infra/railway/qa-runner.Dockerfile
-if ls -d "${PLAYWRIGHT_BROWSERS_PATH:-/nonexistent}"/chromium* >/dev/null 2>&1; then
-  echo "stripe-e2e: Chromium from the image (${PLAYWRIGHT_BROWSERS_PATH})"
-elif ! uv run --frozen --with "$PW" python -m playwright install --with-deps chromium >"$WORK/playwright.log" 2>&1; then
+PW="playwright==1.49.0"
+if ! uv run --frozen --with "$PW" python -m playwright install --with-deps chromium >"$WORK/playwright.log" 2>&1; then
   echo "stripe-e2e: Playwright/Chromium could not be installed; the browser cases will fail. playwright.log (last 25 lines):"
   tail -25 "$WORK/playwright.log"
 fi

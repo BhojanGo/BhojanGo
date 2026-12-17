@@ -1,6 +1,7 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "ui": "tui",
+  "globalDependencies": ["config/markets.json"],
   "tasks": {
     "build": {
       "dependsOn": [

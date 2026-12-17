@@ -42,7 +42,7 @@ def build() -> dict[str, dict]:
     out: dict[str, dict] = {}
     for f in fw.REGISTRY:
         spec = out.setdefault(f"{f.app}/{slug(f.route)}.json", {"app": f.app, "route": f.route, "functions": []})
-        run = ("stripe test mode: tools/stripe_e2e/test_r43_full_path.py (Railway qa-runner)" if f.maestro.startswith("stripe-")
+        run = ("stripe test mode: tools/stripe_e2e/test_r43_full_path.py (stripe-e2e GitHub workflow)" if f.maestro.startswith("stripe-")
                else f"maestro: {FLOWS[f.app]}/{f.maestro}.yaml" if f.maestro else "not automated yet (NOT RUN)") if f.run is None else \
             ("playwright: tools/sweep/functional/run_web.py, phase down (core-api stopped)" if f.down else
              "playwright + API: tools/sweep/functional/run_web.py")

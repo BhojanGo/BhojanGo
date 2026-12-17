@@ -75,7 +75,7 @@ export default function Drive() {
   const busyWith = status === "busy" && !finished.includes(now?.state.order_id ?? "") ? now?.state.order_id : undefined;
   // Open the delivery only while this tab is on screen. After a batch's first drop-off the
   // live state moves on to the next order at once; pushing it then covered the "Delivered"
-  // screen before the rider saw it (found on Railway QA, where the API isn't instant).
+  // screen before the rider saw it (found on QA, where the API isn't instant).
   // The rider goes on with "Next drop-off", which brings this tab back.
   // Each order opens by itself once: a rider who goes back (to check earnings, or the
   // demo rider on QA whose order the simulator drives) stays here and reopens it from

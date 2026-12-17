@@ -40,14 +40,13 @@ check("a webpack dev page is caught", dev_markers(WEBPACK_DEV) == ["hot reload"]
 check("a production page passes (the word 'development' in text is fine)", dev_markers(PROD_PAGE) == [])
 
 dockerfile = (ROOT / "infra/docker/next-app.Dockerfile").read_text(encoding="utf-8")
-railway = (ROOT / ".railway/railway.ts").read_text(encoding="utf-8")
-check("the repo's image and Railway config pass", source_problems(dockerfile, railway) == [])
+check("the repo's image passes", source_problems(dockerfile) == [])
 dev_cmd = dockerfile.replace("next start", "next dev")
-check("an image that starts `next dev` fails", any("next start" in p for p in source_problems(dev_cmd, railway)))
+check("an image that starts `next dev` fails", any("next start" in p for p in source_problems(dev_cmd)))
 check("an image without NODE_ENV=production fails",
-      any("NODE_ENV" in p for p in source_problems(dockerfile.replace("NODE_ENV=production", "NODE_ENV=development"), railway)))
-check("a Railway start command override fails",
-      any("railway.ts" in p for p in source_problems(dockerfile, railway + '\nstartCommand: "pnpm dev"')))
+      any("NODE_ENV" in p for p in source_problems(dockerfile.replace("NODE_ENV=production", "NODE_ENV=development"))))
+check("a dev server command fails",
+      any("dev server" in p for p in source_problems(dockerfile + '\nRUN pnpm dev')))
 
 print(f"{failures} failure(s)" if failures else "all passed")
 sys.exit(1 if failures else 0)

@@ -102,7 +102,7 @@ Access and refresh tokens are RS256, signed only by core_api (`backend/shared/jw
   `JWT_PRIVATE_KEY`; verification-only services (realtime, worker) only trust core_api's JWKS. Tested:
   `test_dev_key_only_in_development_and_test`. Before this follow-up, the check was "not production", so a staging
   deploy with a missing secret would have quietly generated its own key. It now fails at start instead.
-- **Production keys** come from the platform's secret store (Secrets Manager on AWS, a sealed variable on Railway);
+- **Production keys** come from the platform's secret store (Secrets Manager on AWS);
   rotation is documented in `jwt_keys.py` (`JWT_PUBLIC_KEYS` keeps accepting the old key during the change-over).
 
 ### What the full-history scan found

@@ -25,7 +25,7 @@ or payment method broken → within 30 minutes; **3** degraded (slow, a feature 
 2. Stop new damage: pause what is failing (below), so customers can't place orders that will fail.
 3. Look at what was already caught: orders placed but not accepted, paid but not delivered (Operations).
 4. Tell the people affected (Incidents → Message customers; the templates below).
-5. Fix or roll back (Railway: redeploy the last good build); then resume, watching the first orders.
+5. Fix or roll back (redeploy the last good build); then resume, watching the first orders.
 6. Refund what went wrong (Incidents → Bulk refund), and tell those customers.
 7. Within two days: a short write-up (what happened, the cause, the fix) and a PLAYBOOK lesson if it cost more than an hour.
 
@@ -91,37 +91,29 @@ Kitchens and delivery partners (support line or the partner apps, one at a time 
 
 ## Database restore
 
-When to restore: data is lost or wrong in many places (a bad migration, a bad bulk action, the volume is gone). For a
+When to restore: data is lost or wrong in many places (a bad migration, a bad bulk action, the database is gone). For a
 few wrong rows, fix them instead. A restore throws away everything written after the backup.
 
-Two kinds of backup (R22), in production and in QA:
-
-| | What | When, kept | Restores to | Use it for |
-|---|---|---|---|---|
-| **Volume backups** | Railway's snapshots of the `postgres-data` volume | daily (kept 6 days) and weekly (kept 27 days), plus a manual one before every release with migrations ([go-live.md](go-live.md) step 3) | **the same volume only, in place** (Railway can't restore a volume backup anywhere else) | the whole volume lost or corrupt |
-| **Hourly dumps** | `pg_dump` by the cron service `db-backup` ([hourly_dump.sh](../../tools/backup/hourly_dump.sh)) into its own private bucket `db-backups`, with a checksum and row counts | every hour at :07, kept 7 days | **any** Postgres 16 (a new service, a throwaway database, a laptop) | a bad migration or bulk action found hours later; reading the lost window; the weekly restore test |
-
-[backup-restore.md](../runbooks/backup-restore.md) still describes the earlier AWS (RDS) setup; this section supersedes
-it for Railway.
+Backups on AWS (one database per country) are set up as [aws-plan.md](../launch/aws-plan.md) describes: use the
+newest backup from before the damage. [backup-restore.md](../runbooks/backup-restore.md) has the commands.
+`pg_dump` custom-format dumps restore into **any** Postgres 16 (a new database, a throwaway one, a laptop), which is
+how the restore is checked below.
 
 ### Steps
 
 1. **Stop new writes.** Admin → Incidents → pause ordering everywhere, with the reason. Tell customers and partners
    (templates above).
-2. **Keep what is there.** Railway → `postgres` → Backups → *Create backup* of the damaged volume first, so the
-   restore can be undone and the lost window can be read later.
+2. **Keep what is there.** Take a backup of the damaged database first, so the restore can be undone and the lost
+   window can be read later.
 3. **Pick the restore point:** the newest backup from before the damage (for a bad release, its pre-release backup).
-4. **Restore**, either way, then restart `core-api`, `realtime` and `worker` once Postgres is up:
-   - **From a volume backup:** Railway → `postgres` → Backups → that backup → *Restore*, then deploy the staged
-     change.
-   - **From an hourly dump** (finer: the hour before the damage): download it from the `db-backups` bucket
-     (`<env>/YYYY/MM/DD/bhojango-<time>.dump`, check its `.sha256`), then
-     `pg_restore --clean --if-exists --no-owner -j 4 -d <DATABASE_URL> bhojango-<time>.dump` (or restore into a new
-     database first, check it, and point `DATABASE_URL` at it).
-5. **Check before reopening** (what the drill checks; the commands are in `tools/backup/qa_restore_drill.sh`):
+4. **Restore**, then restart `core-api`, `realtime` and `worker` once Postgres is up: from a backup as
+   aws-plan.md describes, or from a dump (check its `.sha256` first):
+   `pg_restore --clean --if-exists --no-owner -j 4 -d <DATABASE_URL> bhojango-<time>.dump` (or restore into a new
+   database first, check it, and point `DATABASE_URL` at it).
+5. **Check before reopening** (what a restore drill checks):
    - migrations: `alembic current` is the release's head, and `alembic check` finds no differences;
    - row counts per table look right (none empty that shouldn't be; orders up to the restore point);
-   - `GET /health/ready` on core-api, realtime and worker (the same checks as `tools/railway/qa-job.sh checks`);
+   - `GET /health/ready` on core-api, realtime and worker ;
    - the finance invariants: `RUN_MIGRATED_DB_TESTS=1 pytest core_api/integration/test_finance_invariants.py`
      (every payout run agrees with Reconciliation; it changes nothing).
 6. **The lost window.** Orders, sign-ups and kitchen edits after the restore point are gone. Stripe still has every
@@ -131,69 +123,19 @@ it for Railway.
    paid twice.
 7. **Resume** ordering, watch the first orders, then write the incident up (First 15 minutes, step 7).
 
-### Restore drill (2026-11-20, round 21)
+### Restore drills
 
-`.github/workflows/restore-drill.yml` runs `tools/backup/qa_restore_drill.sh` on a GitHub runner: back up, restore
-into an empty throwaway database, check. Nothing is written anywhere but the runner, and the dump is never printed or
-uploaded.
-
-| Step | Time |
-|---|---|
-| Back up (pg_dump, custom format: 796 KB, 57 tables) | 1 s |
-| Restore into an empty database (`pg_restore -j 4`) | 1 s |
-| Checks: migrations at head and `alembic check` clean; all 56 tables' row counts equal (4,519 rows); core-api `/health` and `/health/ready` healthy on the restored data, the markets directory loads (2 countries, 42 kitchens); finance invariants pass | 10 s |
-| **Whole drill** | **12 s** (run [44672472054](https://github.com/BhojanGo/BhojanGo/actions/runs/44672472054)) |
-
-That drill's source was a copy built the way QA is, because QA had no backups then.
-
-### Backups on QA and the weekly restore test (R22, deployed on QA in R23)
-
-- **QA's volume backups are on** (2026-11-20, Srini's approval): daily at 20:23 UTC, kept 6 days, and weekly on
-  Saturdays at 00:57 UTC, kept 27 days. The project is on Railway's Pro plan already, so no upgrade was needed;
-  the storage is billed with the volume (cents a month at QA's size). Railway restores a volume backup only over the
-  live volume, so it is not drilled on QA: that would overwrite QA. Production rehearses it once before launch
-  (go-live step 3).
-- **The hourly dump is built and tested.** In CI on every change to the backup code, `restore-drill.yml`
-  (`backup-job`) builds the `db-backup` image and runs it against a database built like QA and a local S3 server.
-  It checks that the job dumps, uploads, writes `latest.json`, prunes a dump over 7 days old, and that the drill
-  restores what it wrote. **It runs on QA since 2026-11-20** (R23, below).
-- **The weekly restore test:** every Monday at 07:17 UTC, `restore-drill.yml` takes the newest dump from the bucket
-  (read with the bucket's credentials, kept as GitHub secrets `BACKUP_*`), checks its sha256, restores it into a
-  throwaway database on the runner and checks it (migrations, every table's row count against the dump's own,
-  health, finance invariants). It **fails if the newest dump is over 2 hours old**, so a stopped backup job shows
-  up as a red run.
-
-**On QA (R23, 2026-11-20, Srini's approval):** the `db-backups` bucket (`sjc`, private) and the `db-backup` cron
-service (hourly at :07, 0.5 vCPU / 0.5 GB, restart never) are created as `.railway/railway.ts` defines them, with the
-bucket's keys as sealed variables and in the GitHub secrets `BACKUP_*` (never printed). The project token can't
-create buckets; the workspace token did. The first copy ran at 22:09 UTC: `qa/2026/11/20/bhojango-20261120T220905Z.dump`,
-1,362 KB, 58 tables, 10,593 rows, 12 s.
-
-**Restore drill on QA's real copy** (run [44827699088](https://github.com/BhojanGo/BhojanGo/actions/runs/44827699088),
-`source: bucket`, the same job the weekly schedule runs; QA itself only read):
-
-| Step | Result | Time |
-|---|---|---|
-| Fetch `latest.json` and the dump, check its sha256 | OK; the copy was 9 minutes old (RPO of this drill) | 11 s |
-| Restore into a throwaway database | OK | 1 s |
-| Migrations at head, models match | OK | 3 s |
-| Row counts against the dump's own | 57 tables, 10,593 rows, all equal | — |
-| `/health` and `/health/ready` on the restored data | healthy (database, redis); markets directory 2 countries, 42 kitchens | 4 s |
-| Finance invariants (payout runs agree with Reconciliation, last 4 weeks) | passed | 3 s |
-| **Whole drill** | **passed** | **22 s** |
-
-**Cost:** Railway buckets are $0.015 per GB-month, with free egress and free API calls. QA's dumps: an estimated 1–5 MB each
-(the seeded copy's was 0.8 MB) × 24 a day × 7 days ≈ 0.2–0.8 GB ≈ **$0.003–0.013 a month**. Production at launch is similar. The cron service runs
-about a minute an hour (well under $1 a month). Cloudflare R2's free tier (10 GB) would also cost $0, but it
-needs a Cloudflare account and its keys. Its one advantage is a second provider, so a Railway account problem
-couldn't take both the database and its backups. That's worth doing after launch.
+Two drills ran in 2026-11 against the previous platform: a backup of a database built like QA (12 s, 796 KB, 57
+tables) and a restore of QA's real hourly copy (22 s: sha256 checked, 57 tables and 10,593 rows equal, migrations at
+head, `/health/ready` healthy on the restored data, finance invariants passed). Their workflow and scripts went with
+that platform. A drill on AWS (restore the newest backup into a throwaway database and run the same checks) is still
+to build; go-live step 3 requires one rehearsal on production before launch.
 
 ### RPO and RTO
 
 | | RPO (data that can be lost) | RTO (time to be back) |
 |---|---|---|
-| QA (from 2026-11-20) | **1 hour** (the hourly dump; the volume backups, daily and weekly, are the second copy) | Volume restore: minutes. Dump: about the same as production. QA can also be reseeded in about 5 minutes |
-| Production as planned | **1 hour** (the hourly dump; the volume backups are the second copy) | **About 30 minutes**: the restore itself takes seconds to a minute at our size (the drill restored 23 MB in 1 s; QA's whole volume is 185 MB), plus deciding, restarting and checking |
+| Production as planned | set by the backups aws-plan.md defines | **About 30 minutes** (the target; measure it in the rehearsal): the restore itself took seconds at our size (23 MB in 1 s), plus deciding, restarting and checking |
 
 Payments taken in the lost window are still in Stripe (step 6).
 

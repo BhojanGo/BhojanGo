@@ -1,10 +1,10 @@
 """The client's address, for rate limits and request logs.
 
 Behind a platform proxy the socket's peer is the proxy, so every user would share
-one address (and one sign-in or OTP rate limit). Railway's edge puts the client's
-address in X-Real-IP and replaces whatever a client sent in it (verified on QA,
-2026-11-14); its X-Forwarded-For ends in edge hops, not the client. Set
-CLIENT_IP_HEADER=X-Real-IP there. Unset (local, tests): the socket's peer.
+one address (and one sign-in or OTP rate limit). Where the proxy puts the client's
+address in a header it also replaces whatever a client sent in it (e.g. X-Real-IP);
+set CLIENT_IP_HEADER to that header per environment (each deployment sets its own:
+docs/launch/aws-plan.md). Unset (local, tests): the socket's peer.
 Only set it where the app is reachable through that proxy alone.
 """
 from starlette.requests import Request

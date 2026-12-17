@@ -22,7 +22,7 @@ export interface Site extends Market {
   label: string;
   others: OtherSite[];
 }
-/** config/markets.json (a copy in this package; a test keeps them equal). */
+/** config/markets.json (the repo's single copy). */
 export declare const markets: Markets;
 export declare function marketsKey(appEnv: string | null | undefined): "production" | "qa" | "local";
 export declare function countryLabel(code: string, name: string): string;

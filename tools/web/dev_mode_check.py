@@ -35,7 +35,7 @@ def dev_markers(html: str) -> list[str]:
     return [name for name, rx in DEV_MARKERS.items() if rx.search(html)]
 
 
-def source_problems(dockerfile: str, railway_ts: str) -> list[str]:
+def source_problems(dockerfile: str) -> list[str]:
     """What would let a hosted image run `next dev`."""
     problems = []
     cmd = [ln for ln in dockerfile.splitlines() if ln.strip().startswith("CMD")]
@@ -45,9 +45,8 @@ def source_problems(dockerfile: str, railway_ts: str) -> list[str]:
         problems.append("next-app.Dockerfile: no `turbo build` (next build) step")
     if not re.search(r"^ENV .*\bNODE_ENV=production\b", dockerfile, re.M):
         problems.append("next-app.Dockerfile: the run stage doesn't set NODE_ENV=production")
-    for name, text in (("next-app.Dockerfile", dockerfile), (".railway/railway.ts", railway_ts)):
-        if re.search(r"\bnext\s+dev\b|\bpnpm\s+(?:run\s+)?dev\b|startCommand", text):
-            problems.append(f"{name}: mentions a dev server or a start command override")
+    if re.search(r"\bnext\s+dev\b|\bpnpm\s+(?:run\s+)?dev\b", dockerfile):
+        problems.append("next-app.Dockerfile: mentions a dev server")
     return problems
 
 
@@ -68,8 +67,7 @@ def check_url(url: str) -> str | None:
 
 def main(argv: list[str]) -> int:
     if argv == ["--source"]:
-        problems = source_problems((ROOT / "infra/docker/next-app.Dockerfile").read_text(encoding="utf-8"),
-                                   (ROOT / ".railway/railway.ts").read_text(encoding="utf-8"))
+        problems = source_problems((ROOT / "infra/docker/next-app.Dockerfile").read_text(encoding="utf-8"))
         for p in problems:
             print("FAIL", p)
         print("source: production Next.js only" if not problems else f"{len(problems)} problem(s)")

@@ -10,9 +10,8 @@ const { contentSecurityPolicy } = require("../security-headers.js");
 const root = join(__dirname, "..", "..", "..", "config", "markets.json");
 const markets = JSON.parse(readFileSync(root, "utf8"));
 
-test("the copy in this package equals config/markets.json", () => {
+test("sites.js reads config/markets.json itself (there is no second copy)", () => {
   assert.deepEqual(require("../sites.js").markets, markets);
-  assert.equal(readFileSync(join(__dirname, "..", "markets.json"), "utf8"), readFileSync(root, "utf8"));
 });
 
 test("APP_ENV picks the section", () => {
