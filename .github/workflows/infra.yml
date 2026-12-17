@@ -1,0 +1,162 @@
+name: Infra (AWS)
+
+# The one place BhojanGo's AWS infrastructure changes (docs/runbooks/aws-setup.md), as NivasGo. Started by hand
+# from the Actions tab or `gh workflow run infra.yml --ref main -f task=<task>`, on main only. AWS access is the
+# role bhojango-github-infra made by infra/bootstrap/github-infra.yml (environment `infra`: vars.AWS_INFRA_ROLE_ARN);
+# no AWS key anywhere. Nothing secret is printed: the alert e-mail address is an environment secret (masked).
+#
+#   check                 who we are, the state bucket, the OIDC provider
+#   plan-shared           terraform plan  infra/shared (ECR, deploy roles, budget)    apply-shared
+#   plan-qa               terraform plan  infra/qa (us-west-2)                        apply-qa
+#   plan-production-us    terraform plan  infra/production, regions/us.tfvars         apply-production-us
+#   plan-production-in    terraform plan  infra/production, regions/in.tfvars         apply-production-in
+#   status                the outputs: deploy role ARNs, DNS records, instance ids
+#
+# Applies need DEPLOY_ENABLED=true on the `infra` environment. apply-production-<c> also waits for deeptricsllc
+# to approve the environment production-<c> (main only), which must have DEPLOY_ENABLED=true itself.
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: What to run
+        required: true
+        type: choice
+        options:
+          - check
+          - plan-shared
+          - apply-shared
+          - plan-qa
+          - apply-qa
+          - plan-production-us
+          - apply-production-us
+          - plan-production-in
+          - apply-production-in
+          - status
+
+concurrency:
+  group: infra
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TASK: ${{ inputs.task }}
+  TF_IN_AUTOMATION: "1"
+  TF_INPUT: "0"
+
+jobs:
+  # A production apply is a person's decision: the production environment's reviewer approves it here.
+  production-gate:
+    name: approve ${{ inputs.task }}
+    if: github.ref == 'refs/heads/main' && startsWith(inputs.task, 'apply-production-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: ${{ inputs.task == 'apply-production-in' && 'production-in' || 'production-us' }}
+    steps:
+      - name: Is this production environment switched on?
+        env:
+          ENABLED: ${{ vars.DEPLOY_ENABLED }}
+        run: |
+          if [ "$ENABLED" != "true" ]; then
+            echo "::error::${TASK#apply-} needs DEPLOY_ENABLED=true before anything is applied"
+            exit 1
+          fi
+
+  infra:
+    name: ${{ inputs.task }}
+    needs: [production-gate]
+    if: >-
+      always() && github.ref == 'refs/heads/main' &&
+      (needs.production-gate.result == 'success' || needs.production-gate.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment: infra
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Applies need DEPLOY_ENABLED=true on the infra environment
+        if: startsWith(inputs.task, 'apply-')
+        env:
+          ENABLED: ${{ vars.DEPLOY_ENABLED }}
+        run: |
+          if [ "$ENABLED" != "true" ]; then
+            echo "::error::Set DEPLOY_ENABLED=true on the infra environment to apply (plans run without it)"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_INFRA_ROLE_ARN }}
+          aws-region: us-west-2
+          role-session-name: infra-${{ github.run_id }}
+      - uses: hashicorp/setup-terraform@v3
+        if: inputs.task != 'check'
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+
+      - name: Check
+        if: inputs.task == 'check'
+        run: |
+          aws sts get-caller-identity --query Arn --output text
+          account=$(aws sts get-caller-identity --query Account --output text)
+          aws s3api head-bucket --bucket "bhojango-tfstate-$account" && echo "state bucket bhojango-tfstate-$account: ok"
+          aws iam list-open-id-connect-providers --query "OpenIDConnectProviderList[].Arn" --output text
+
+      - name: Terraform ${{ inputs.task }}
+        if: startsWith(inputs.task, 'plan-') || startsWith(inputs.task, 'apply-')
+        env:
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+          BUDGET_USD: ${{ vars.BUDGET_USD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ALERT_EMAIL" ]; then echo "::error::Set the ALERT_EMAIL secret on the infra environment"; exit 1; fi
+          target=${TASK#*-}
+          case "$target" in
+            shared) dir=infra/shared; vars=(); export TF_VAR_budget_email="$ALERT_EMAIL" TF_VAR_budget_usd="${BUDGET_USD:-20}" ;;
+            qa) dir=infra/qa; vars=(); export TF_VAR_alert_email="$ALERT_EMAIL" ;;
+            production-us | production-in)
+              dir=infra/production; vars=("-var-file=regions/${target#production-}.tfvars")
+              export TF_VAR_alert_email="$ALERT_EMAIL" ;;
+          esac
+          account=$(aws sts get-caller-identity --query Account --output text)
+          terraform -chdir="$dir" init -lockfile=readonly -backend-config="bucket=bhojango-tfstate-$account" \
+            -backend-config="key=$target/terraform.tfstate" -backend-config="region=us-west-2" >/dev/null
+          if [ "${TASK%%-*}" = plan ]; then
+            terraform -chdir="$dir" plan -no-color -lock-timeout=5m "${vars[@]}" | tee plan.txt
+            {
+              echo "### terraform plan: $target"
+              echo '```'
+              grep -E "^Plan:|^No changes|will be (created|destroyed|replaced|updated)|must be replaced" plan.txt | head -200 || true
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            terraform -chdir="$dir" apply -auto-approve -no-color -lock-timeout=5m "${vars[@]}"
+            if [ "$target" != shared ]; then
+              {
+                echo "### DNS records for $target (at the registrar)"
+                terraform -chdir="$dir" output -json dns_records | jq -r '.[] | "- \(.type) \(.host) -> \(.value) (\(.why))"'
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+
+      - name: Status
+        if: inputs.task == 'status'
+        run: |
+          set -uo pipefail
+          account=$(aws sts get-caller-identity --query Account --output text)
+          for target in shared qa production-us production-in; do
+            dir=infra/$target; [ "${target%%-*}" = production ] && dir=infra/production
+            rm -rf "$dir/.terraform"
+            terraform -chdir="$dir" init -lockfile=readonly -backend-config="bucket=bhojango-tfstate-$account" \
+              -backend-config="key=$target/terraform.tfstate" -backend-config="region=us-west-2" >/dev/null || continue
+            echo "== $target"
+            terraform -chdir="$dir" output -no-color 2>/dev/null || echo "(not applied)"
+          done
+          echo "== E-mail confirmations still to click (SNS; endpoints not shown)"
+          for region in us-west-2 ap-south-1; do
+            echo "$region: $(aws sns list-subscriptions --region "$region" --query "length(Subscriptions[?SubscriptionArn=='PendingConfirmation'])" --output text)"
+          done
