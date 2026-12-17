@@ -38,8 +38,8 @@ run "production_in" {
   command = plan
 
   assert {
-    condition     = length(module.server.compose.services) == 8 && !contains(keys(module.server.compose.services), "osrm") && !contains(keys(module.server.compose.services), "core-api-us")
-    error_message = "Eight containers (Postgres, Valkey, web, admin, Caddy, core-api, realtime, worker), this country's stack only, no OSRM"
+    condition     = length(module.server.compose.services) == 9 && contains(keys(module.server.compose.services), "osrm") && !contains(keys(module.server.compose.services), "core-api-us")
+    error_message = "Nine containers (Postgres, Valkey, web, admin, Caddy, OSRM with this country's map, core-api, realtime, worker), this country's stack only"
   }
   assert {
     condition     = contains(module.server.compose.services["valkey"].volumes, "valkey-data:/data") && !contains(keys(module.server.compose.services["worker-in"].environment), "DEMO_RIDER_SIM")
