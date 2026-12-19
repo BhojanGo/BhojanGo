@@ -17,7 +17,7 @@ there is real order volume.
 
 | | QA (us-west-2) | Production US (us-west-2) | Production India (ap-south-1) |
 |---|---|---|---|
-| Server | **t4g.medium Spot** (4 GiB, arm64), 20 GB gp3, 2 GB swap, Elastic IP | **t4g.medium on-demand**, 20 GB gp3, 1 GB swap, Elastic IP | same as US |
+| Server | **t4g.medium Spot** (4 GiB, arm64), 30 GB gp3 (Srini 18 Dec), 2 GB swap, Elastic IP | **t4g.medium on-demand**, 20 GB gp3, 1 GB swap, Elastic IP | same as US |
 | Containers | core-api, realtime, worker **per country** (us, in); one web and one admin (the host picks the country); Postgres + PostGIS (`bhojango_us`, `bhojango_in`); Valkey; OSRM; Caddy | core-api, realtime, worker, web, admin, Postgres + PostGIS (`bhojango_us`), Valkey (append-only), Caddy | same, `bhojango_in` |
 | Hosts (Caddy, Let's Encrypt) | `qa.`, `admin.qa.`, `api.qa.`, `rt.qa.` on both domains (8) | `www.`, `admin.`, `api.`, `rt.bhojango.com`; the bare domain redirects to www | same on `bhojango.in` |
 | Routing | OSRM (Boise and Hyderabad roads, image `osrm-<hash>`) | OSRM, **Boise roads only** (`osrm-us-<hash>`; Srini 17 Dec; +320 MB, fits; `routing_provider = "straight_line"` turns it off) | OSRM, **Hyderabad roads only** (`osrm-in-<hash>`) |
@@ -88,13 +88,13 @@ est.); SNS 1,000 e-mails; 2 budgets; SSM standard parameters. Beyond them: data 
 | Item | SKU | Rate | Month |
 |---|---|---|---|
 | t4g.medium **Spot** (Linux) | Spot feed | 0.0130/h | 9.49 |
-| EBS gp3 20 GB | BB8UJWJ4XPFJB95G | 0.08/GB-mo | 1.60 |
+| EBS gp3 30 GB | BB8UJWJ4XPFJB95G | 0.08/GB-mo | 2.40 |
 | Public IPv4 (Elastic IP, in use) | NBHXEKTE88TJDDQF | 0.005/h | 3.65 |
 | S3 backups + uploads, ~3 GB est. + requests | Z3FQZG73HYSPVABR, D4PMUVH6F64HK2D6 | 0.023/GB-mo, 0.005/1k PUT | 0.07 |
 | Data transfer out, ~5 GB est. | PB257JUQ8U6E6UPM | free tier | 0.00 |
 | CloudWatch: 3 alarms, 2 metrics, ~1.5 GB logs (7 days) | see above | free tier | 0.00 |
 | SES | - | not used | 0.00 |
-| **QA** | | | **14.81** |
+| **QA** | | | **15.61** |
 
 ### Production US (us-west-2)
 
@@ -128,19 +128,19 @@ est.); SNS 1,000 e-mails; 2 budgets; SSM standard parameters. Beyond them: data 
 | | Month |
 |---|---|
 | ECR `bhojango/*`, ~10 GB est. (2BSQ677HKG6WUUKA, 0.10/GB-mo); budget, OIDC, state bucket: 0 | 1.00 |
-| **While only QA runs** (QA + shared) | **15.81** (budget 20) |
-| **QA + both productions + shared** | **68.34** (budget 80) |
+| **While only QA runs** (QA + shared) | **16.61** (budget 20) |
+| **QA + both productions + shared** | **69.14** (budget 80) |
 
-**Against the targets.** QA 14.81 meets 15 only as Spot (on-demand would be 29.85). US production 30.16 is 0.16 over
+**Against the targets.** QA 15.61 (30 GB disk, Srini 18 Dec; 14.81 with 20 GB) is about 15 only as Spot (on-demand would be 30.65). US production 30.16 is 0.16 over
 30 (that is the SES estimate); India 22.37 meets it.
 
 **Options** (month, same line items):
 
 | Option | QA | Production US | Production India | Note |
 |---|---|---|---|---|
-| **Chosen** (Srini, 17 Dec): QA Spot, production on-demand, no commitment | 14.81 | 30.16 | 22.37 | Spot QA stops on an interruption (t4g.medium us-west-2: 15-20% a month in AWS's Spot advisor) and starts again by itself; disk and data stay |
+| **Chosen** (Srini, 17 Dec): QA Spot, production on-demand, no commitment | 15.61 | 30.16 | 22.37 | Spot QA stops on an interruption (t4g.medium us-west-2: 15-20% a month in AWS's Spot advisor) and starts again by itself; disk and data stay |
 | On-demand QA, stopped 8 h every night | ~21.7 | - | - | 16 h a day x 0.0336; the IPv4 and disk are still paid |
-| On-demand QA all day | 29.85 | - | - | |
+| On-demand QA all day | 30.65 | - | - | |
 | 1-year Reserved Instance / Savings Plan, no upfront (t4g.medium 0.0211/h US, 0.0142/h India) | - | **21.03** | **16.39** | a commitment; recommended once real orders show the server stays |
 | t4g.small (2 GiB) + swap (0.0168/h US, 0.0112/h India; NTSJZ6S2KD2YFRVB / QC5GYPK39D34P95P) | 17.58 (too small) | 17.89 | 14.20 | **not recommended**: ~2.0 GB working set on 2 GiB means swapping under load |
 | Lightsail 4 GB (BundleUsage:4GB, BTVA32PFERPAU8PB / M5DQWH9VSHR9E2C7) | 23.61 | 23.92 | 23.93 | needs a stored access key and SSH deploys (section 1) |

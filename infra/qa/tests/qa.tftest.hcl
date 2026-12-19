@@ -101,8 +101,8 @@ run "qa_server" {
     error_message = "QA: t4g.medium Spot that stops (keeps its disk) on interruption, never billed for bursts"
   }
   assert {
-    condition     = aws_instance.server.root_block_device[0].volume_size == 20 && aws_instance.server.root_block_device[0].volume_type == "gp3" && aws_instance.server.root_block_device[0].encrypted
-    error_message = "20 GB encrypted gp3"
+    condition     = aws_instance.server.root_block_device[0].volume_size == 30 && aws_instance.server.root_block_device[0].volume_type == "gp3" && aws_instance.server.root_block_device[0].encrypted
+    error_message = "30 GB encrypted gp3"
   }
   assert {
     condition     = aws_instance.server.metadata_options[0].http_tokens == "required" && aws_instance.server.metadata_options[0].http_put_response_hop_limit == 2

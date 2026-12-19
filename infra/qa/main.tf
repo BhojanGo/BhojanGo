@@ -56,9 +56,12 @@ module "server" {
   instance_type = "t4g.medium"
   spot          = var.spot
   cpu_credits   = "standard" # QA never pays for bursts
-  volume_gb     = 20
+  volume_gb     = 30 # Srini 18 Dec: room for both countries' images, OSRM and 30 days of logs
   swap_mb       = 2048
   osrm          = true
+  # Until the QA A records point here, Caddy serves its own certificate (Let's Encrypt is tried first, at every
+  # renewal, so the real certificates arrive by themselves once DNS is in place). Hosted checks use -k until then.
+  tls_fallback_internal = true
   alert_email   = var.alert_email
   # 10:00 UTC: 2-3 a.m. Pacific, 15:30 India (test data; either is fine).
   backup_time_utc    = "10:00"
