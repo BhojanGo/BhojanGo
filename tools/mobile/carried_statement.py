@@ -26,7 +26,7 @@ from totp_signin import finish  # noqa: E402
 
 CORE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8001").rstrip("/") + "/api/v1"
 ensure_safe_api(CORE)
-PSQL = shlex.split(os.environ.get("PSQL", f"docker compose -f {ROOT}/infra/docker/compose.yaml exec -T postgres psql -U bhojango -d bhojango"))
+PSQL = shlex.split(os.environ.get("PSQL", f"docker compose -f {ROOT}/infra/docker/compose.yaml exec -T postgres psql -U bhojango -d {os.environ.get('POSTGRES_DB', 'bhojango')}"))  # R42: the stack's test database
 ADMIN_PW = "BhojanGoAdmin1"
 
 
