@@ -66,7 +66,7 @@ export function Tracking({ id }: { id: string }) {
     const load = () =>
       api.core
         .GET("/api/v1/orders/{order_id}", { params: { path: { order_id: id } } })
-        .then((r) => alive && setOrder((o) => laterOrder(o, unwrap(r))))
+        .then((r) => { const next = unwrap(r); if (alive) setOrder((o) => laterOrder(o, next)); }) // unwrap outside the updater: a 404 reaches catch
         .catch(() => alive && setMissing(true));
     const loadBill = () =>
       api.core
@@ -347,7 +347,7 @@ export function Tracking({ id }: { id: string }) {
         {/* R8: cancel while the API says the customer may; after it, the refund line */}
         {!cancelled && !delivered && (
           <CancelOrder order={order} onDone={(o) => setOrder((cur) => laterOrder(cur, o))} onRefresh={() => {
-            void api.core.GET("/api/v1/orders/{order_id}", { params: { path: { order_id: id } } }).then((r) => setOrder((o) => laterOrder(o, unwrap(r)))).catch(() => undefined);
+            void api.core.GET("/api/v1/orders/{order_id}", { params: { path: { order_id: id } } }).then((r) => { const next = unwrap(r); setOrder((o) => laterOrder(o, next)); }).catch(() => undefined);
           }} />
         )}
 

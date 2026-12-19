@@ -44,7 +44,8 @@ export default function Tracking() {
       api.core.GET("/api/v1/orders/{order_id}", { params: { path: { order_id: id } } })
         .then((r) => {
           if (!alive) return;
-          setOrder((o) => laterOrder(o, unwrap(r) as Order)); // never an older copy (a late refresh after a cancel)
+          const next = unwrap(r) as Order; // outside the updater: an error reaches catch
+          setOrder((o) => laterOrder(o, next)); // never an older copy (a late refresh after a cancel)
           setFailure(null);
         })
         .catch((e: unknown) => alive && setFailure(e));
@@ -301,7 +302,7 @@ export default function Tracking() {
         {!finished && order ? (
           <CancelOrder order={order} onDone={(o) => setOrder((cur) => laterOrder(cur, o))} onRefresh={() => {
             api.core.GET("/api/v1/orders/{order_id}", { params: { path: { order_id: id } } })
-              .then((r) => setOrder((o) => laterOrder(o, unwrap(r) as Order))).catch(() => undefined);
+              .then((r) => { const next = unwrap(r) as Order; setOrder((o) => laterOrder(o, next)); }).catch(() => undefined);
           }} />
         ) : null}
         {cancelled && order ? <RefundLine order={order} /> : null}
