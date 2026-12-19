@@ -45,7 +45,7 @@ import demo_history  # noqa: E402
 import seed as base  # noqa: E402  (also puts the backend on sys.path)
 from core_api.modules.orders.service.pin import delivery_pin  # noqa: E402
 from data import MARKETS, covers, dish_photo, menu_dishes, photo_url  # noqa: E402
-from demo_data import ACTIVE, DEMO, ORDERS, PROMOTIONS, SIM_POOL, active_rider  # noqa: E402
+from demo_data import ACTIVE, DEMO, ORDERS, PROMOTIONS, SIM_POOL, active_rider, demo_keys  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine  # noqa: E402
 
@@ -504,14 +504,15 @@ async def demo(database_url: str) -> tuple[list, dict]:
     d = None
     async with session() as db:
         d = Demo(db)
-        for key in DEMO:
+        keys = demo_keys(set((await db.execute(text("SELECT code FROM cities"))).scalars()))
+        for key in keys:
             await d.run(key)
         await db.commit()
-        for key in DEMO:
+        for key in keys:
             await d.orders(key)
         await db.commit()
         counts = {}
-        for key, city in DEMO.items():
+        for key, city in ((k, DEMO[k]) for k in keys):
             row = (await db.execute(text("""
                 SELECT (SELECT count(*) FROM restaurants r WHERE r.city = :city AND r.status = 'active'),
                        (SELECT count(*) FROM restaurants r WHERE r.slug = ANY(:slugs)),
