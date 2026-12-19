@@ -51,6 +51,7 @@ appId: com.bhojango.partner
       id: "open-account"
     direction: DOWN
     timeout: 20000
+    centerElement: true  # at the bottom edge the tablet's taskbar covers it and the tap misses (functional run, 19 Dec)
 - tapOn:
     id: "open-account"
 - extendedWaitUntil:
