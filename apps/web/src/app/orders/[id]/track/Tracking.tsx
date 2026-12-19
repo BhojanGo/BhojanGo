@@ -5,7 +5,7 @@
 // slow poll as a safety net. The map is MapLibre GL over OpenFreeMap's free
 // tiles (LiveMap, loaded in the browser only).
 import { ApiError, unwrap, type CoreSchemas } from "@bhojango/api-client";
-import { cancelNote, cancelReasonKey, nextLiveStatus, shownStatus, trackingSteps } from "@bhojango/ui/order-status";
+import { cancelNote, cancelReasonKey, laterOrder, nextLiveStatus, shownStatus, trackingSteps } from "@bhojango/ui/order-status";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -66,7 +66,7 @@ export function Tracking({ id }: { id: string }) {
     const load = () =>
       api.core
         .GET("/api/v1/orders/{order_id}", { params: { path: { order_id: id } } })
-        .then((r) => alive && setOrder(unwrap(r)))
+        .then((r) => alive && setOrder((o) => laterOrder(o, unwrap(r))))
         .catch(() => alive && setMissing(true));
     const loadBill = () =>
       api.core
@@ -346,8 +346,8 @@ export function Tracking({ id }: { id: string }) {
 
         {/* R8: cancel while the API says the customer may; after it, the refund line */}
         {!cancelled && !delivered && (
-          <CancelOrder order={order} onDone={(o) => setOrder(o)} onRefresh={() => {
-            void api.core.GET("/api/v1/orders/{order_id}", { params: { path: { order_id: id } } }).then((r) => setOrder(unwrap(r))).catch(() => undefined);
+          <CancelOrder order={order} onDone={(o) => setOrder((cur) => laterOrder(cur, o))} onRefresh={() => {
+            void api.core.GET("/api/v1/orders/{order_id}", { params: { path: { order_id: id } } }).then((r) => setOrder((o) => laterOrder(o, unwrap(r)))).catch(() => undefined);
           }} />
         )}
 
