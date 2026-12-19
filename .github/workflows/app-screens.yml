@@ -16,6 +16,11 @@ on:
     branches: ["screens/**"]
   workflow_dispatch:
     inputs:
+      suite:
+        description: "screens: the stack/ screenshot flows. functional: every app function of the R42 report (apps.py), per app, then the report"
+        type: choice
+        options: [screens, functional]
+        default: screens
       apps:
         description: "Only these apps, phone only (e.g. rider). Empty: every app on both devices"
         default: ""
@@ -83,6 +88,7 @@ jobs:
   screens:
     name: Screens (${{ matrix.device }})
     needs: apk
+    if: inputs.suite != 'functional'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
@@ -192,3 +198,168 @@ jobs:
       - name: Stop
         if: always()
         run: $COMPOSE down -v
+
+  # R42 functional report, app rows: every function's Maestro flow (tools/mobile/functional.sh), one job per app (each its
+  # own stack and test database), both countries as the flows do. Dispatch with suite=functional.
+  functional:
+    name: Functional (${{ matrix.app }})
+    needs: apk
+    if: inputs.suite == 'functional'
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: customer
+            profile: pixel_6
+          - app: rider
+            profile: pixel_6
+          - app: partner
+            profile: pixel_tablet
+    env:
+      COMPOSE_PROJECT_NAME: bhojango
+      POSTGRES_DB: bhojango_functional_test  # R42: test runs write only to a test database (tools/target_guard.py)
+      COMPOSE: docker compose -f infra/docker/compose.yaml
+      DEMO_RIDER_SIM: "0"
+      OUT: ${{ github.workspace }}/functional-out
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space (keeps the Android SDK, Java, Node and Python)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell /opt/az /usr/share/miniconda /opt/microsoft /usr/local/share/chromium /opt/hostedtoolcache/go /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/Ruby
+          df -h /
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk-${{ matrix.app }}
+          path: .apk
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Host tools (opening hours helper, flow list)
+        run: pip install httpx==0.28.1
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: JavaScript dependencies (Metro)
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm turbo build --filter='./packages/*'
+
+      - name: Start the stack (profile all, the website too)
+        run: $COMPOSE --profile all up -d --build --wait --wait-timeout 900
+
+      - name: Seed and demo seed
+        run: |
+          $COMPOSE exec -T core-api python /srv/tools/seed/seed.py
+          $COMPOSE exec -T core-api python /srv/tools/seed/demo.py
+          python tools/mobile/hours.py open
+
+      - name: Maestro
+        env:
+          MAESTRO_VERSION: "2.12.1"
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Flows on the emulator (tools/mobile/functional.sh)
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ONLY: ${{ inputs.flows }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          ram-size: 4096M
+          disk-size: 6000M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          disable-animations: true
+          script: bash tools/mobile/functional.sh ${{ matrix.app }}
+
+      - name: Results and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: functional-apps-${{ matrix.app }}
+          path: functional-out
+          retention-days: 7
+
+      - name: Service logs
+        if: failure()
+        run: $COMPOSE logs --no-color --tail 200 core-api realtime worker
+
+      - name: Stop
+        if: always()
+        run: $COMPOSE down -v
+
+  report:
+    name: Functional report (index.md)
+    needs: functional
+    if: always() && inputs.suite == 'functional'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OUT: ${{ github.workspace }}/report
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install httpx==0.28.1
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: functional-apps-*
+          path: report-in
+          merge-multiple: true
+
+      - name: Website and admin rows (the latest green "Functional pages (R42)" run on dev, if any)
+        continue-on-error: true
+        run: |
+          mkdir -p "$OUT"
+          id=$(gh run list --workflow e2e.yml --branch dev --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          [ -n "$id" ] && gh run download "$id" --name functional-pages --dir "$OUT/web" && cp "$OUT"/web/functional-*.json "$OUT"/web/leftovers.json "$OUT/" 2>/dev/null
+          ls "$OUT"
+
+      - name: Report
+        run: |
+          mkdir -p "$OUT/apps"
+          for a in customer rider partner; do mkdir -p "$OUT/apps/$a"; cp -r report-in/apps/$a/. "$OUT/apps/$a/" 2>/dev/null || true; done
+          cp -r report-in/logs "$OUT/app-logs" 2>/dev/null || true
+          python tools/sweep/functional/index.py "$OUT" report-in/results-*.txt | tee report.txt
+          {
+            echo "## R42 functional report"
+            echo '```'; sed -n "3p;5p" "$OUT/index.md"; echo '```'
+            echo "App rows: $(grep -c '^| \(customer\|restaurant\|delivery\)' "$OUT/index.md") (FAIL: $(grep -c '^| \(customer\|restaurant\|delivery\).*| FAIL |' "$OUT/index.md"))"
+            echo "Not automated yet (no flow): $(grep -c 'not automated yet' "$OUT/index.md")"
+            echo "Flaky (failed once, passed on the retry): $(cat report-in/flaky-*.txt 2>/dev/null | wc -l)"
+            cat report-in/flaky-*.txt 2>/dev/null | sed 's/^/- /'
+            echo; echo "Failing app rows:"; grep '^| \(customer\|restaurant\|delivery\).*| FAIL |' "$OUT/index.md" | cut -c1-300 | sed 's/^/- /'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: functional-report
+          path: report
+          retention-days: 7
