@@ -4,7 +4,7 @@ import test from "node:test";
 
 import { readFileSync } from "node:fs";
 
-import { cancelNote, cancelReasonKey, customerStatusKey, nextLiveStatus, shownStatus, trackingSteps } from "../order-status.js";
+import { cancelNote, cancelReasonKey, customerStatusKey, laterOrder, nextLiveStatus, shownStatus, trackingSteps } from "../order-status.js";
 
 test("a late socket status for an earlier step doesn't win over the order's", () => {
   assert.equal(shownStatus("ready", "preparing"), "ready");
@@ -93,4 +93,16 @@ test("cancel note and reason: one wording for the website and the app", () => {
   assert.equal(cancelReasonKey("restaurant_no_response"), "track.cancel_reason.restaurant_no_response");
   assert.equal(cancelReasonKey("something_else"), "track.cancel_reason.other");
   assert.equal(cancelReasonKey(null), "track.cancel_reason.other");
+});
+
+test("a late GET answer never replaces the order with an older copy (cancel race, 19 Dec)", () => {
+  const placed = { id: "o", status: "placed" };
+  const cancelled = { id: "o", status: "cancelled" };
+  const accepted = { id: "o", status: "accepted" };
+  assert.equal(laterOrder(cancelled, placed), cancelled);
+  assert.equal(laterOrder(placed, cancelled), cancelled);
+  assert.equal(laterOrder(accepted, placed), accepted);
+  const fresher = { id: "o", status: "accepted", eta: 5 };
+  assert.equal(laterOrder(accepted, fresher), fresher); // same step: the newer answer (its other fields) wins
+  assert.equal(laterOrder(null, placed), placed);
 });

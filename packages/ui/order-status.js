@@ -24,6 +24,19 @@ export function shownStatus(orderStatus, liveStatus) {
   return statusStep(liveStatus) > statusStep(orderStatus) ? liveStatus : orderStatus;
 }
 
+/**
+ * The order to keep when a GET /orders/{id} answer arrives: never an older copy of the order. A refresh that started
+ * before the customer cancelled can come back after the cancel's own answer (website e2e, 19 Dec: the track page
+ * showed "25 min" again after "Yes, cancel order"); orders only move forward, so the later status wins and cancelled
+ * stays cancelled.
+ */
+export function laterOrder(current, incoming) {
+  if (!current || !incoming) return incoming ?? current ?? null;
+  if (current.status === "cancelled" && incoming.status !== "cancelled") return current;
+  if (incoming.status === "cancelled") return incoming;
+  return statusStep(incoming.status) < statusStep(current.status) ? current : incoming;
+}
+
 /** The live status after a socket message: never backwards (a late message for an earlier step is ignored). */
 export function nextLiveStatus(current, incoming) {
   if (!incoming) return current ?? null;
