@@ -170,6 +170,9 @@ locals {
     "restore-test.sh"               = file("${path.module}/files/restore-test.sh")
     "cloudwatch-agent.json"         = file("${path.module}/files/cloudwatch-agent.json")
     "secrets.list"                  = local.secrets_list
+    # Changes to these reach a running server at its next deploy (user_data runs only once).
+    "server.conf" = local.server_conf
+    "sync.sh"     = file("${path.module}/files/sync.sh")
     "systemd/bhojango-backup.timer" = format(local.timer, "daily pg_dump to S3", "*-*-* ${var.backup_time_utc}:00 UTC")
     # Sunday, two hours after the backup: restore the newest dump into a throwaway container and compare.
     "systemd/bhojango-restore-test.timer"   = format(local.timer, "weekly restore test", "Sun *-*-* ${format("%02d", (tonumber(split(":", var.backup_time_utc)[0]) + 2) % 24)}:${split(":", var.backup_time_utc)[1]}:00 UTC")
