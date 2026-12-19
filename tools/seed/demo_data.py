@@ -1006,3 +1006,9 @@ RATING_COMMENTS = {
     2: ["The {dish} was too salty.", "Late and lukewarm.", "Smaller portion than usual."],
     1: ["Missing an item and the {dish} was cold.", "Not up to the usual standard."],
 }
+
+
+def demo_keys(city_codes: set[str]) -> list[str]:
+    """The demo cities this database has. Spec 03: a country's deployment (QA's bhojango_us / bhojango_in, made by
+    seed.py --country) holds only its own cities, so the other country's demo is skipped, not failed."""
+    return [k for k in DEMO if DEMO[k]["city_code"] in city_codes]
