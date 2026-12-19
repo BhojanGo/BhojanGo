@@ -46,6 +46,13 @@ sh "$ROOT/tools/mobile/warm-up.sh" "$DEVICE" "$pkg" "$LOGS/metro-$APP.log" 600
 # The rider waits near Spice Route Kitchen, Madhapur (emulator GPS: longitude latitude); the others set their own location.
 adb -s "$DEVICE" emu geo fix 78.3925 17.4495 >/dev/null
 
+# The photo picker flows ("Choose photo" then a "Photo taken..." tile) need photos in the gallery; a fresh emulator has none.
+adb -s "$DEVICE" shell mkdir -p /sdcard/DCIM/Camera
+for i in 1 2 3; do
+  adb -s "$DEVICE" shell screencap -p /sdcard/DCIM/Camera/IMG_ci_$i.png
+  adb -s "$DEVICE" shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/DCIM/Camera/IMG_ci_$i.png >/dev/null 2>&1
+done
+
 # A busy host can leave an "isn't responding" dialog over everything: answer it before each flow (as e2e.sh does).
 dismiss_anr() {
   focus="$(timeout 10 adb -s "$DEVICE" shell dumpsys window 2>/dev/null | grep "mCurrentFocus=")"
