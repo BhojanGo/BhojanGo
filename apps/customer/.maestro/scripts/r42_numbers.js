@@ -63,8 +63,18 @@ if (STEP === "bill") {
 
 if (STEP === "receipt") {
   // the newest past (delivered) order: the first row under "Past orders", whose receipt the flow opens
-  var list = must(call("GET", API + "/orders?limit=50", token), "orders");
-  var o = (list.items || list).filter(function (x) { return x.status === "delivered" || x.status === "cancelled"; })[0];
+  // Asked for by status (as the app's Past orders list is): a run's earlier flows leave many open orders, which pushed
+  // every past one out of the newest 50 (functional suite, 19 Dec: "Cannot read property 'total' of undefined").
+  var list = must(call("GET", API + "/orders?status=delivered&status=cancelled&limit=5", token), "past orders");
+  var o = (list.items || list)[0];
+  if (!o) {
+    // Only Hyderabad flows deliver orders on the test stack (problem.js, chat.js), so customer1.boi can have none
+    // (functional suite, 19 Dec): cancel the order this flow just paid (refunded in full) and read that receipt.
+    var open = must(call("GET", API + "/orders?status=active&limit=5", token), "open orders");
+    var mine = (open.items || open)[0];
+    if (!mine) throw new Error("no past (delivered or cancelled) or open order for " + email);
+    o = must(call("POST", API + "/orders/" + mine.id + "/cancel", token, { reason: "customer_cancelled" }), "cancel");
+  }
   output.paid = fmt(o.total, cur);
   output.paid_re = re(output.paid);
   output.code = String(o.id).slice(0, 8).toUpperCase();

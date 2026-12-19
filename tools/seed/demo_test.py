@@ -93,6 +93,17 @@ class OfferTests(unittest.TestCase):
         self.assertNotIn("platform_offer_budget", repr(MARKETS))
 
 
+class OneCountryTests(unittest.TestCase):
+    """Spec 03: on a one-country database the other country's demo city is skipped (QA seed, 19 Dec)."""
+
+    def test_only_the_cities_the_database_has(self) -> None:
+        codes = {c["city_code"] for c in demo_data.DEMO.values()}
+        self.assertEqual(demo_data.demo_keys(codes), list(demo_data.DEMO))
+        for k, city in demo_data.DEMO.items():
+            self.assertEqual(demo_data.demo_keys({city["city_code"]}), [k])
+        self.assertEqual(demo_data.demo_keys(set()), [])
+
+
 class GuardTests(unittest.TestCase):
     def test_production_names_are_refused(self) -> None:
         for env in ({"APP_ENV": "production"}, {"APP_ENV": " Prod "}, {"ENVIRONMENT": "production"},

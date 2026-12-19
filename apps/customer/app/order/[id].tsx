@@ -3,7 +3,7 @@
 // Live from realtime's /ws/track/{order}: a snapshot, then rider assigned,
 // location + ETA and status changes (a slow poll as a safety net). The map is
 // MapLibre over OpenFreeMap's free tiles (components/LiveMap.tsx).
-import { api, cancelReasonKey, color, inZone, LoadError, loadFailure, QuickChat, radius, space, StatusPill, trackingSteps, Txt, type, unwrap, useI18n, liveSocket, nextLiveStatus, shownStatus } from "@bhojango/mobile-core";
+import { api, cancelReasonKey, color, inZone, LoadError, loadFailure, QuickChat, radius, space, StatusPill, trackingSteps, Txt, type, unwrap, useI18n, liveSocket, laterOrder, nextLiveStatus, shownStatus } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
@@ -44,7 +44,8 @@ export default function Tracking() {
       api.core.GET("/api/v1/orders/{order_id}", { params: { path: { order_id: id } } })
         .then((r) => {
           if (!alive) return;
-          setOrder(unwrap(r) as Order);
+          const next = unwrap(r) as Order; // outside the updater: an error reaches catch
+          setOrder((o) => laterOrder(o, next)); // never an older copy (a late refresh after a cancel)
           setFailure(null);
         })
         .catch((e: unknown) => alive && setFailure(e));
@@ -299,9 +300,9 @@ export default function Tracking() {
         </View>
         {/* R8: cancel while the API says the customer may; after it, the refund line */}
         {!finished && order ? (
-          <CancelOrder order={order} onDone={setOrder} onRefresh={() => {
+          <CancelOrder order={order} onDone={(o) => setOrder((cur) => laterOrder(cur, o))} onRefresh={() => {
             api.core.GET("/api/v1/orders/{order_id}", { params: { path: { order_id: id } } })
-              .then((r) => setOrder(unwrap(r) as Order)).catch(() => undefined);
+              .then((r) => { const next = unwrap(r) as Order; setOrder((o) => laterOrder(o, next)); }).catch(() => undefined);
           }} />
         ) : null}
         {cancelled && order ? <RefundLine order={order} /> : null}

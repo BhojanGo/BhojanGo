@@ -87,9 +87,13 @@ export function itemsSummary(o: Order): string {
 // ── orders ────────────────────────────────────────────────────────────────────
 
 export async function listOrders(limit = 50): Promise<Order[]> {
-  const r = unwrap(await api.core.GET("/api/v1/orders", { params: { query: { limit } } })) as { items: Order[] };
+  // Active and past asked for apart: many open orders must never push every past one off the list (the functional
+  // suite, 19 Dec: no "Past orders" section for a customer with 50+ open orders).
+  const get = async (status: ("active" | "delivered" | "cancelled")[]) =>
+    (unwrap(await api.core.GET("/api/v1/orders", { params: { query: { limit, status } } })) as { items: Order[] }).items;
+  const [active, past] = await Promise.all([get(["active"]), get(["delivered", "cancelled"])]);
   // An order still waiting for payment isn't an order yet.
-  return r.items.filter((o) => o.status !== "pending_payment");
+  return [...active, ...past].filter((o) => o.status !== "pending_payment");
 }
 
 export async function getOrder(id: string): Promise<Order> {

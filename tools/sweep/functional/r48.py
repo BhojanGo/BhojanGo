@@ -42,6 +42,16 @@ def fresh_cart(t: T) -> None:
     p.get_by_role("main").get_by_role("button", name=f"One more {t.m['dish']}").first.click()  # over any minimum
 
 
+def cleanup(t: T) -> None:
+    """Delete fresh_cart's customer even when the check failed part-way: a retried check makes a new one, so a failed
+    first try left its account behind (functional run, 19 Dec: "LEFTOVER account: r48.new.…")."""
+    if t.vars.get("email") and not t.vars.get("forgotten"):
+        try:
+            forget(token=fresh_token(t))
+        except Exception:  # noqa: BLE001 - the check's own failure is the one to report; the leftover scan still runs
+            pass
+
+
 def pay_enabled(p, seconds: int = 20) -> bool:  # type: ignore[no-untyped-def]
     """The checkout's Pay button is enabled within the time (polled: the site's CSP refuses evaluated page scripts)."""
     pay = p.get_by_role("button", name=re.compile(r"^Pay"))
@@ -93,6 +103,13 @@ def _(t: T) -> str:
              "has Idaho sales tax and Pay is enabled",
     verify="UI: checkout-no-address, checkout-zip, Pay; API: the quote the page receives has a tax line")
 def _(t: T) -> str:
+    try:
+        return new_customer_zip(t)
+    finally:
+        cleanup(t)
+
+
+def new_customer_zip(t: T) -> str:
     fresh_cart(t)
     p = t.page
     p.goto("http://localhost:3000/checkout", wait_until="networkidle")
@@ -118,6 +135,7 @@ def _(t: T) -> str:
     ok(pay_enabled(p), "Pay isn't enabled with the street and ZIP")
     t.shot("after")
     forget(token=fresh_token(t))
+    t.vars["forgotten"] = True
     return "checkout's own 'Set your delivery address'; ZIP asked for the area; tax on the bill and Pay enabled with 83702"
 
 
@@ -126,6 +144,13 @@ def _(t: T) -> str:
     expected="The order is placed and tracking opens (it used to fail: 'Cannot read properties of null')",
     verify="UI: tracking URL, no alert; API: GET /orders/{id} fulfillment pickup, paid")
 def _(t: T) -> str:
+    try:
+        return new_customer_pickup(t)
+    finally:
+        cleanup(t)
+
+
+def new_customer_pickup(t: T) -> str:
     fresh_cart(t)
     p = t.page
     p.goto("http://localhost:3000/checkout", wait_until="networkidle")
@@ -148,4 +173,5 @@ def _(t: T) -> str:
     # the restaurant rejects it (the customer refunded in full), so nothing stays open
     api("POST", f"/orders/{oid}/cancel", token(MARKET[t.user]["partner"]), {"reason": "restaurant_cancelled", "note": "R48 test"}, raw=True)
     forget(token=tok)
+    t.vars["forgotten"] = True
     return f"pickup order {oid[:8]} placed and paid with no location set (rejected and the account deleted afterwards)"

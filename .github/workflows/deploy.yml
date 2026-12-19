@@ -31,6 +31,16 @@ on:
       - 'pnpm-lock.yaml'
   push:
     branches: [dev, main]
+  # QA tasks by hand, from dev (here because the QA deploy role trusts only this workflow on dev):
+  #   seed   the test data in each country's own database (infra/scripts/qa-seed.sh; random passwords kept on the
+  #          server only; idempotent).   check  read-only: every QA host and API, both countries (qa-check.sh).
+  workflow_dispatch:
+    inputs:
+      qa_task:
+        description: QA task
+        required: true
+        type: choice
+        options: [check, seed]
 
 permissions:
   contents: read
@@ -45,6 +55,7 @@ env:
 jobs:
   infra:
     name: AWS infra check
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -83,6 +94,7 @@ jobs:
 
   arm64:
     name: arm64 images (QEMU)
+    if: github.event_name != 'workflow_dispatch'
     # QA and production run on Graviton (t4g). Proves the image kinds build for linux/arm64 and that the
     # backend migrates a real PostGIS database and answers /health/ready from inside the arm64 image.
     runs-on: ubuntu-latest
@@ -186,7 +198,12 @@ jobs:
         run: |
           set -euo pipefail
           docker run -d --name pg --platform linux/arm64 -e POSTGRES_PASSWORD=test bhojango-postgres:arm64
-          for _ in $(seq 1 60); do docker exec pg pg_isready -U postgres >/dev/null 2>&1 && break; sleep 3; done
+          # The entrypoint starts a temporary server for initdb, stops it, then starts the real one: pg_isready can
+          # pass on the first (flaked twice: "the database system is starting up"). Wait for the second.
+          for _ in $(seq 1 100); do
+            [ "$(docker logs pg 2>&1 | grep -c 'ready to accept connections')" -ge 2 ] && docker exec pg pg_isready -U postgres >/dev/null 2>&1 && break
+            sleep 3
+          done
           docker exec pg psql -U postgres -v ON_ERROR_STOP=1 -tAc \
             'CREATE EXTENSION postgis; CREATE EXTENSION pg_trgm; CREATE EXTENSION "uuid-ossp"; SELECT postgis_full_version()'
           docker exec pg sh -c 'echo "machine: $(uname -m)"'
@@ -355,7 +372,37 @@ jobs:
         if: steps.preflight.outputs.configured == 'true'
         env:
           DNS_READY: ${{ vars.DNS_READY }}
-        run: infra/scripts/qa-check.sh | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash # -eo pipefail: a failed check fails the step (tee alone would hide it)
+        run: bash infra/scripts/qa-check.sh | tee -a "$GITHUB_STEP_SUMMARY"
+
+  qa-task:
+    name: QA ${{ inputs.qa_task }}
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev'
+    environment: qa
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      id-token: write
+      contents: read
+    concurrency:
+      group: aws-qa-deploy # never while a release is running
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-west-2
+          role-session-name: gh-qa-${{ inputs.qa_task }}-${{ github.run_id }}
+      - name: Seed both countries
+        if: inputs.qa_task == 'seed'
+        run: bash infra/scripts/qa-seed.sh "$GITHUB_SHA"
+      - name: Check every QA host
+        if: inputs.qa_task == 'check'
+        env:
+          DNS_READY: ${{ vars.DNS_READY }}
+        shell: bash # -eo pipefail: a failed check fails the step
+        run: bash infra/scripts/qa-check.sh | tee -a "$GITHUB_STEP_SUMMARY"
 
   deploy-production:
     name: deploy production-${{ matrix.country }}
