@@ -67,7 +67,14 @@ if (STEP === "receipt") {
   // every past one out of the newest 50 (functional suite, 19 Dec: "Cannot read property 'total' of undefined").
   var list = must(call("GET", API + "/orders?status=delivered&status=cancelled&limit=5", token), "past orders");
   var o = (list.items || list)[0];
-  if (!o) throw new Error("no past (delivered or cancelled) order for " + email);
+  if (!o) {
+    // Only Hyderabad flows deliver orders on the test stack (problem.js, chat.js), so customer1.boi can have none
+    // (functional suite, 19 Dec): cancel the order this flow just paid (refunded in full) and read that receipt.
+    var open = must(call("GET", API + "/orders?status=active&limit=5", token), "open orders");
+    var mine = (open.items || open)[0];
+    if (!mine) throw new Error("no past (delivered or cancelled) or open order for " + email);
+    o = must(call("POST", API + "/orders/" + mine.id + "/cancel", token, { reason: "customer_cancelled" }), "cancel");
+  }
   output.paid = fmt(o.total, cur);
   output.paid_re = re(output.paid);
   output.code = String(o.id).slice(0, 8).toUpperCase();
