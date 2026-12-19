@@ -109,6 +109,10 @@ run "qa_server" {
     error_message = "30 GB encrypted gp3"
   }
   assert {
+    condition     = strcontains(local.server_conf, "COUNTRIES='us'\n") && strcontains(local.server_conf, "ENV='qa'\n") && strcontains(local.config_files["server.conf"], "DATABASES='bhojango_us'")
+    error_message = "server.conf: every value quoted (it is sourced; COUNTRIES and DATABASES hold spaces), also synced from S3"
+  }
+  assert {
     condition     = strcontains(local.caddyfile, "cert_issuer acme") && strcontains(local.caddyfile, "cert_issuer internal")
     error_message = "QA Caddy: Let's Encrypt first, its own certificate until DNS points here"
   }
