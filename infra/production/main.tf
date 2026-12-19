@@ -80,7 +80,7 @@ locals {
   settings = merge({
     APP_ENV            = "production"
     DEPLOYMENT_COUNTRY = local.code
-    PEER_COUNTRIES     = local.code == "US" ? "IN" : "US"
+    PEER_COUNTRIES     = jsonencode([local.code == "US" ? "IN" : "US"]) # a list setting: JSON (pydantic)
     EVENT_BUS          = "redis"
     CORE_API_URL       = "http://core-api-${var.country}:8001"
     JWKS_URL           = "http://core-api-${var.country}:8001/.well-known/jwks.json"

@@ -76,7 +76,7 @@ module "server" {
     settings = {
       APP_ENV            = "qa"
       DEPLOYMENT_COUNTRY = v.code
-      PEER_COUNTRIES     = v.other
+      PEER_COUNTRIES     = jsonencode([v.other]) # a list setting: JSON (pydantic)
       EVENT_BUS          = "redis"
       CORE_API_URL       = "http://core-api-${c}:8001"
       JWKS_URL           = "http://core-api-${c}:8001/.well-known/jwks.json"

@@ -10,6 +10,7 @@ step it used per email and takes the next one; at most three sign-ins of one
 admin fit in 30 seconds before it waits for the clock.
 """
 import asyncio
+import time
 
 from httpx import AsyncClient
 
@@ -26,9 +27,13 @@ _last_step: dict[str, int] = {}
 
 async def next_code(email: str, secret: str) -> str:
     while True:
-        now = totp.current_step()
+        clock = time.time()
+        now = totp.current_step(clock)
         step = max(now - totp.DRIFT_STEPS, _last_step.get(email, -1) + 1)
-        if step <= now + totp.DRIFT_STEPS:
+        # The oldest accepted step expires when the clock turns over: in the last 3 seconds of a step it could reach
+        # the server a step too old (CODE_INVALID, seen once in CI), so wait for the next step instead.
+        edge = totp.STEP_SECONDS - clock % totp.STEP_SECONDS < 3
+        if step <= now + totp.DRIFT_STEPS and not (edge and step < now):
             _last_step[email] = step
             return totp.code_at(secret, step)
         await asyncio.sleep(1)

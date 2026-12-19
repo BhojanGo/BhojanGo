@@ -46,7 +46,7 @@ run "production_us" {
     error_message = "Valkey keeps the event bus across restarts; no demo riders"
   }
   assert {
-    condition     = strcontains(module.server.server_conf, "REGION=us-west-2\n") && strcontains(module.server.server_conf, "DATABASES=bhojango_us\n") && strcontains(module.server.server_conf, "BUCKET=bhojango-production-us-backups\n")
+    condition     = strcontains(module.server.server_conf, "REGION='us-west-2'\n") && strcontains(module.server.server_conf, "DATABASES='bhojango_us'\n") && strcontains(module.server.server_conf, "BUCKET='bhojango-production-us-backups'\n")
     error_message = "Server, database and backups all in us-west-2"
   }
   assert {

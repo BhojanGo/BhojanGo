@@ -66,7 +66,7 @@ run "qa" {
     error_message = "8 A records to the Elastic IP"
   }
   assert {
-    condition     = strcontains(module.server.server_conf, "DATABASES=bhojango_in bhojango_us\n") && strcontains(module.server.server_conf, "OSRM=1\n") && strcontains(module.server.server_conf, "REGION=us-west-2\n")
+    condition     = strcontains(module.server.server_conf, "DATABASES='bhojango_in bhojango_us'\n") && strcontains(module.server.server_conf, "OSRM='1'\n") && strcontains(module.server.server_conf, "REGION='us-west-2'\n")
     error_message = "One database per country; OSRM on QA"
   }
   assert {
@@ -107,6 +107,10 @@ run "qa_server" {
   assert {
     condition     = aws_instance.server.root_block_device[0].volume_size == 30 && aws_instance.server.root_block_device[0].volume_type == "gp3" && aws_instance.server.root_block_device[0].encrypted
     error_message = "30 GB encrypted gp3"
+  }
+  assert {
+    condition     = strcontains(local.server_conf, "COUNTRIES='us'\n") && strcontains(local.server_conf, "ENV='qa'\n") && strcontains(local.config_files["server.conf"], "DATABASES='bhojango_us'")
+    error_message = "server.conf: every value quoted (it is sourced; COUNTRIES and DATABASES hold spaces), also synced from S3"
   }
   assert {
     condition     = strcontains(local.caddyfile, "cert_issuer acme") && strcontains(local.caddyfile, "cert_issuer internal")

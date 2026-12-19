@@ -175,7 +175,7 @@ locals {
     COUNTRIES = join(" ", sort(keys(var.countries)))
     DATABASES = join(" ", [for c in sort(keys(var.countries)) : var.countries[c].db])
     OSRM      = var.osrm ? "1" : "0"
-  } : "${k}=${v}\n"])
+  } : "${k}='${v}'\n"]) # quoted: COUNTRIES and DATABASES hold spaces (the file is sourced)
 }
 
 resource "aws_instance" "server" {

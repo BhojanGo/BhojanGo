@@ -8,7 +8,7 @@ as payout runs leave them: four weeks ago Spice Route Kitchen's statement comes 
 outweighed its sales) and admin approves it (nothing is sent: carried); three weeks ago its own week
 is -₹30.00 on top of the -₹50.00 carried in (-₹80.00, carried again; the earlier statement names it in
 carried_to) and admin approves it; finance prepares the week after it through the API (it carries the
--₹80.00), the kitchen sets up payouts and admin approves. Last week is left to the payout scheduler, which may already have drafted it. Idempotent: a week that already has a run is left alone. Never against QA or
+-₹80.00), the kitchen sets up payouts and admin approves. Last week is left to the payout scheduler, which may already have drafted it. Idempotent: a week that already has a run is left alone (also one the payout scheduler drafts meanwhile). Never against QA or
 production (tools/target_guard.py).
     python tools/mobile/carried_statement.py [core url, default http://localhost:8001]
 """
@@ -26,7 +26,7 @@ from totp_signin import finish  # noqa: E402
 
 CORE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8001").rstrip("/") + "/api/v1"
 ensure_safe_api(CORE)
-PSQL = shlex.split(os.environ.get("PSQL", f"docker compose -f {ROOT}/infra/docker/compose.yaml exec -T postgres psql -U bhojango -d bhojango"))
+PSQL = shlex.split(os.environ.get("PSQL", f"docker compose -f {ROOT}/infra/docker/compose.yaml exec -T postgres psql -U bhojango -d {os.environ.get('POSTGRES_DB', 'bhojango')}"))  # R42: the stack's test database
 ADMIN_PW = "BhojanGoAdmin1"
 
 
@@ -37,7 +37,10 @@ def sign_in(c: httpx.Client, email: str, pw: str) -> dict:
 
 
 def psql(sql: str) -> str:
-    return subprocess.run([*PSQL, "-v", "ON_ERROR_STOP=1", "-tAc", sql], check=True, capture_output=True, text=True).stdout.strip()
+    done = subprocess.run([*PSQL, "-v", "ON_ERROR_STOP=1", "-tAc", sql], capture_output=True, text=True)
+    if done.returncode:  # say what Postgres said (the flow's data log), not only the command
+        sys.exit(f"psql failed ({done.returncode}): {done.stderr.strip()}")
+    return done.stdout.strip()
 
 
 with httpx.Client(timeout=60) as c:
@@ -55,7 +58,8 @@ with httpx.Client(timeout=60) as c:
         in the kitchen's earlier statement still below zero (carried_to names it, as create_run does)."""
         psql(f"""WITH r AS (INSERT INTO payout_runs (id, country, currency, period_start, period_end, status, totals, created_by)
                  VALUES (gen_random_uuid(), 'IN', 'INR', '{wk["start"]}', '{wk["end"]}', 'draft', '{{"orders": 2}}',
-                         '00000000-0000-0000-0000-000000000000') RETURNING id),
+                         '00000000-0000-0000-0000-000000000000')
+                 ON CONFLICT ON CONSTRAINT uq_payout_runs_period DO NOTHING RETURNING id),
                  s AS (INSERT INTO payout_statements (id, run_id, payee_type, payee_id, payee_name, currency, amount, summary, lines,
                                                       status, attempts, carried_in, negative_weeks, negative_since)
                  SELECT gen_random_uuid(), r.id, 'restaurant', '{kitchen}', 'Spice Route Kitchen', 'INR', {amount},
