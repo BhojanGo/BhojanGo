@@ -198,7 +198,12 @@ jobs:
         run: |
           set -euo pipefail
           docker run -d --name pg --platform linux/arm64 -e POSTGRES_PASSWORD=test bhojango-postgres:arm64
-          for _ in $(seq 1 60); do docker exec pg pg_isready -U postgres >/dev/null 2>&1 && break; sleep 3; done
+          # The entrypoint starts a temporary server for initdb, stops it, then starts the real one: pg_isready can
+          # pass on the first (flaked twice: "the database system is starting up"). Wait for the second.
+          for _ in $(seq 1 100); do
+            [ "$(docker logs pg 2>&1 | grep -c 'ready to accept connections')" -ge 2 ] && docker exec pg pg_isready -U postgres >/dev/null 2>&1 && break
+            sleep 3
+          done
           docker exec pg psql -U postgres -v ON_ERROR_STOP=1 -tAc \
             'CREATE EXTENSION postgis; CREATE EXTENSION pg_trgm; CREATE EXTENSION "uuid-ossp"; SELECT postgis_full_version()'
           docker exec pg sh -c 'echo "machine: $(uname -m)"'
