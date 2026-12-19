@@ -1,6 +1,14 @@
 # Written by Terraform (infra/modules/server/files/Caddyfile.tftpl). Caddy gets a Let's Encrypt certificate for
 # each host once its A record points at the server's Elastic IP. X-Real-IP is the client's address and replaces
 # any a client sends (core-api CLIENT_IP_HEADER, for rate limits).
+%{ if tls_fallback_internal ~}
+{
+	# Issuers in order: Let's Encrypt, then Caddy's own CA while the A records don't point here (QA only).
+	cert_issuer acme
+	cert_issuer internal
+}
+
+%{ endif ~}
 (proxy_headers) {
 	header_up X-Real-IP {remote_host}
 }

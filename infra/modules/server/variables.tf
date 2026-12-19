@@ -83,6 +83,12 @@ variable "swap_mb" {
   default = 1024
 }
 
+variable "tls_fallback_internal" {
+  description = "QA: when Let's Encrypt can't issue (DNS not pointing here yet), Caddy uses its own internal certificate."
+  type        = bool
+  default     = false
+}
+
 variable "osrm" {
   description = "Run the OSRM road-distance container (ROUTING_PROVIDER=osrm). QA (both maps) and production (its own country's map only)."
   type        = bool

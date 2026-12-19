@@ -130,7 +130,7 @@ locals {
     volumes  = merge({ pgdata = {}, caddy-data = {}, caddy-config = {} }, var.valkey_persistent ? { valkey-data = {} } : {})
   }
 
-  caddyfile = templatefile("${path.module}/files/Caddyfile.tftpl", { countries = var.countries })
+  caddyfile = templatefile("${path.module}/files/Caddyfile.tftpl", { countries = var.countries, tls_fallback_internal = var.tls_fallback_internal })
 
   # deploy.sh makes these once if missing: "<part> <NAME> <kind>".
   secrets_list = join("", concat(
