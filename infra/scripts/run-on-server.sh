@@ -22,7 +22,10 @@ for _ in $(seq 1 60); do
   sleep 10
 done
 ARGS=$(printf ' %q' "$@")
-PARAMS=$(jq -n --arg deploy "/opt/bhojango/deploy.sh$ARGS" '{commands: ["/opt/bhojango/sync.sh", $deploy]}')
+# A server made before server.conf quoted its values (QA, 19 Dec) can't source it: quote any unquoted value with a
+# space first. Idempotent; the next sync installs Terraform's own copy.
+FIX_CONF="sed -i -E \"s/^([A-Z_]+)=([^'\\\"].* .*)\$/\\1='\\2'/\" /opt/bhojango/server.conf"
+PARAMS=$(jq -n --arg fix "$FIX_CONF" --arg deploy "/opt/bhojango/deploy.sh$ARGS" '{commands: [$fix, "/opt/bhojango/sync.sh", $deploy]}')
 CMD=$(aws ssm send-command --region "$REGION" --instance-ids "$ID" --document-name AWS-RunShellScript \
   --comment "bhojango $ENV deploy ${GITHUB_SHA:-manual}" --parameters "$PARAMS" --timeout-seconds 1500 \
   --query Command.CommandId --output text)

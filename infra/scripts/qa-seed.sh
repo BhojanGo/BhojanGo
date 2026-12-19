@@ -16,7 +16,7 @@ ID=$(aws ec2 describe-instances --region "$REGION" \
 [ "$ID" != None ] && [ -n "$ID" ] || { echo "::error::no running QA server"; exit 1; }
 read -r -d '' REMOTE <<SCRIPT || true
 set -euo pipefail
-grep -q '^ENV=qa$' /opt/bhojango/server.conf || { echo "not the QA server: refused"; exit 3; }
+grep -qE "^ENV='?qa'?\$" /opt/bhojango/server.conf || { echo "not the QA server: refused"; exit 3; }
 T=\$(mktemp -d)
 curl -fsSL "https://codeload.github.com/BhojanGo/BhojanGo/tar.gz/$SHA" | tar -xz -C "\$T" --strip-components=1 --wildcards '*/tools/seed/*'
 install -d -m 700 /root/qa-logins

@@ -8,6 +8,8 @@ aws s3 sync --region "$REGION" --delete --exact-timestamps "s3://$BUCKET/config/
 cd /opt/bhojango
 install -m 600 config/compose.yml config/Caddyfile config/secrets.list config/cloudwatch-agent.json .
 install -m 700 config/deploy.sh config/backup.sh config/restore-test.sh .
+install -m 644 config/server.conf .
+install -m 700 config/sync.sh . # this script, for the next deploy
 install -m 644 config/systemd/* /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now bhojango-backup.timer bhojango-restore-test.timer
