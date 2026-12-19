@@ -40,9 +40,10 @@ jobs:
           role-session-name: gh-qa-${{ inputs.task }}-${{ github.run_id }}
       - name: Seed both countries
         if: inputs.task == 'seed'
-        run: infra/scripts/qa-seed.sh "$GITHUB_SHA"
+        run: bash infra/scripts/qa-seed.sh "$GITHUB_SHA"
       - name: Check every QA host
         if: inputs.task == 'check'
         env:
           DNS_READY: ${{ vars.DNS_READY }}
-        run: infra/scripts/qa-check.sh | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash # -eo pipefail: a failed check fails the step
+        run: bash infra/scripts/qa-check.sh | tee -a "$GITHUB_STEP_SUMMARY"

@@ -355,7 +355,8 @@ jobs:
         if: steps.preflight.outputs.configured == 'true'
         env:
           DNS_READY: ${{ vars.DNS_READY }}
-        run: infra/scripts/qa-check.sh | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash # -eo pipefail: a failed check fails the step (tee alone would hide it)
+        run: bash infra/scripts/qa-check.sh | tee -a "$GITHUB_STEP_SUMMARY"
 
   deploy-production:
     name: deploy production-${{ matrix.country }}
