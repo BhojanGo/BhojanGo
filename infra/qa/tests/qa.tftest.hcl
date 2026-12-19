@@ -87,8 +87,12 @@ run "qa_server" {
     spot              = true
     cpu_credits       = "standard"
     osrm              = true
+    volume_gb         = 30
     web_settings      = { APP_ENV = "qa" }
     generated_secrets = {}
+
+    tls_fallback_internal = true
+
     countries = {
       us = { code = "US", domain = "bhojango.com", db = "bhojango_us", valkey = { core = 0, realtime = 3, bus = 5 },
         hosts = { web = "qa.bhojango.com", admin = "admin.qa.bhojango.com", api = "api.qa.bhojango.com", realtime = "rt.qa.bhojango.com" },
@@ -101,8 +105,12 @@ run "qa_server" {
     error_message = "QA: t4g.medium Spot that stops (keeps its disk) on interruption, never billed for bursts"
   }
   assert {
-    condition     = aws_instance.server.root_block_device[0].volume_size == 20 && aws_instance.server.root_block_device[0].volume_type == "gp3" && aws_instance.server.root_block_device[0].encrypted
-    error_message = "20 GB encrypted gp3"
+    condition     = aws_instance.server.root_block_device[0].volume_size == 30 && aws_instance.server.root_block_device[0].volume_type == "gp3" && aws_instance.server.root_block_device[0].encrypted
+    error_message = "30 GB encrypted gp3"
+  }
+  assert {
+    condition     = strcontains(local.caddyfile, "cert_issuer acme") && strcontains(local.caddyfile, "cert_issuer internal")
+    error_message = "QA Caddy: Let's Encrypt first, its own certificate until DNS points here"
   }
   assert {
     condition     = aws_instance.server.metadata_options[0].http_tokens == "required" && aws_instance.server.metadata_options[0].http_put_response_hop_limit == 2

@@ -351,6 +351,11 @@ jobs:
             SMOKE=(https://api.qa.bhojango.com/health/ready https://api.qa.bhojango.in/health/ready https://qa.bhojango.com/robots.txt)
           fi
           infra/scripts/release.sh qa us-west-2 images.txt "${SMOKE[@]}"
+      - name: Every QA host answers, both countries (read-only)
+        if: steps.preflight.outputs.configured == 'true'
+        env:
+          DNS_READY: ${{ vars.DNS_READY }}
+        run: infra/scripts/qa-check.sh | tee -a "$GITHUB_STEP_SUMMARY"
 
   deploy-production:
     name: deploy production-${{ matrix.country }}
