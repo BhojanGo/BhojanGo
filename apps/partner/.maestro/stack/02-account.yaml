@@ -19,6 +19,7 @@ appId: com.bhojango.partner
 - scrollUntilVisible:
     element:
       id: "open-account"
+    centerElement: true  # clear of the tablet's taskbar
 - tapOn:
     id: "open-account"
 - extendedWaitUntil:
