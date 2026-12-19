@@ -66,7 +66,7 @@ run "qa" {
     error_message = "8 A records to the Elastic IP"
   }
   assert {
-    condition     = strcontains(module.server.server_conf, "DATABASES=bhojango_in bhojango_us\n") && strcontains(module.server.server_conf, "OSRM=1\n") && strcontains(module.server.server_conf, "REGION=us-west-2\n")
+    condition     = strcontains(module.server.server_conf, "DATABASES='bhojango_in bhojango_us'\n") && strcontains(module.server.server_conf, "OSRM='1'\n") && strcontains(module.server.server_conf, "REGION='us-west-2'\n")
     error_message = "One database per country; OSRM on QA"
   }
   assert {
