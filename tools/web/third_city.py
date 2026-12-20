@@ -419,6 +419,8 @@ def approve(page, m: dict) -> None:  # type: ignore[no-untyped-def]
 
 def directory(page, m: dict) -> None:  # type: ignore[no-untyped-def]
     def look() -> None:
+        # one site lists one country's cities: ask for this city's country (the header switch's cookie)
+        page.context.add_cookies([{"name": "bg_country_local", "value": m["country"], "url": WEB}])
         page.goto(f"{WEB}/cities", wait_until="networkidle")
         country = page.get_by_role("region", name=m["country_name"])
         link = country.locator(f"xpath=.//h3[normalize-space()='{m['state']}']/following-sibling::div[1]//a[@href='{m['city_path']}']")
