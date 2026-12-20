@@ -483,9 +483,25 @@ jobs:
           for c in $CITIES; do
             out="$RUNNER_TEMP/rehearsal-$c"
             mkdir -p "$out"
-            if [ "$TASK" != run ]; then
-              [ -n "$STATE_RUN" ] || { echo "::error::state_run (the city run's id) is needed"; exit 1; }
-              gh run download "$STATE_RUN" -R "$GITHUB_REPOSITORY" -n "rehearsal-$c" -D "$out" || true
+            # an earlier run's state (state_run: one or more run ids): the restaurant, accounts and orders it made
+            prev=""
+            for id in ${STATE_RUN//,/ }; do
+              tmp="$RUNNER_TEMP/state-$c-$id"
+              mkdir -p "$tmp"
+              gh run download "$id" -R "$GITHUB_REPOSITORY" -D "$tmp" || true
+              found=$(find "$tmp" -path "*rehearsal-$c/state.json" | head -1)
+              [ -n "$found" ] && prev="$found"
+            done
+            if [ "$TASK" != run ] && [ -z "$prev" ]; then
+              echo "::warning::no state for $c in state_run '$STATE_RUN'"
+              continue
+            fi
+            [ "$TASK" != run ] && cp "$prev" "$out/state.json"
+            if [ "$TASK" = run ] && [ -n "$prev" ]; then
+              # carry on with the same restaurant: the steps that passed are not done again
+              export R57_RESUME="$prev"
+              R57_SKIP=$(python -c "import json,sys; d=json.load(open(sys.argv[1], encoding='utf-8')); print(','.join(s['n'] for s in d['steps'] if s['result'].startswith('PASS') or s['result']=='SKIPPED'))" "$prev")
+              export R57_SKIP
             fi
             CITY=$c TASK=$TASK LOGINS="$LOGINS_FILE" OUT="$out" python tools/rehearsal/rehearsal.py || rc=1
             [ -f "$out/summary.md" ] && cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"

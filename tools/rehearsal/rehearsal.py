@@ -58,14 +58,17 @@ API, RT, WEB = CFG["api"], CFG["rt"], CFG["web"]
 OUT.mkdir(parents=True, exist_ok=True)
 (OUT / "shots").mkdir(exist_ok=True)
 STATE_FILE = OUT / "state.json"
-S: dict = json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() and TASK != "run" else {}
+S: dict = json.loads(STATE_FILE.read_text(encoding="utf-8")) if STATE_FILE.exists() and TASK != "run" else {}
 STEPS: list[dict] = []
 NUMBERS: list[str] = []
 
 
+SKIP = set(os.environ.get("R57_SKIP", "").split(","))  # with R57_RESUME=<an earlier state.json>: steps already done
+
+
 def save() -> None:
     safe = {k: v for k, v in S.items() if not k.endswith("_token") and not k.startswith("_")}  # no tokens in the artifact
-    STATE_FILE.write_text(json.dumps({**safe, "steps": STEPS, "numbers": NUMBERS}, indent=1, ensure_ascii=False))
+    STATE_FILE.write_text(json.dumps({**safe, "steps": STEPS, "numbers": NUMBERS}, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
 # ── HTTP ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -183,6 +186,10 @@ def step(n: str, name: str, role: str, fn, *, critical: bool = True):  # type: i
     t0 = time.time()
     row = {"n": n, "step": name, "role": role, "result": "PASS", "seconds": 0, "issue": "", "shot": ""}
     print(f"--- {n} {name}", flush=True)
+    if n in SKIP:  # R57_RESUME: done by an earlier run of the same restaurant
+        row.update(result="SKIPPED", issue="done in the earlier run")
+        STEPS.append(row)
+        return
     try:
         r = fn()
         if isinstance(r, tuple):
@@ -256,6 +263,24 @@ def sign_up_website(p, email: str) -> None:  # type: ignore[no-untyped-def]
     p.wait_for_load_state("networkidle")
 
 
+def bill_of(oid: str, tok: str) -> dict:
+    """The bill's lines as the customer's screen shows them (GET /pricing/orders/{id}/bill), in the shape of the fee
+    breakdown. The order's own delivery_fee includes the platform fee; the bill's delivery line is the partner's."""
+    bill = core("GET", f"/pricing/orders/{oid}/bill", tok)
+    by: dict[str, Decimal] = {}
+    for ln in bill["lines"]:
+        by[ln["code"]] = by.get(ln["code"], Decimal(0)) + money(ln["amount"])
+    out = {"food_subtotal": by.pop("food", Decimal(0)), "delivery_fee": by.pop("delivery_fee", Decimal(0)),
+           "platform_fee": by.pop("platform_fee", Decimal(0)), "taxes": by.pop("tax", Decimal(0)), "tip": by.pop("tip", Decimal(0))}
+    out["discount"] = -sum((v for v in by.values() if v < 0), Decimal(0))
+    out["other"] = sum((v for v in by.values() if v > 0), Decimal(0))
+    out["total"] = money(bill["total"])
+    out["lines"] = [(ln["label"], ln["amount"]) for ln in bill["lines"]]
+    ok(sum((money(ln["amount"]) for ln in bill["lines"]), Decimal(0)) == out["total"],
+       f"the bill's lines add to {sum((money(ln['amount']) for ln in bill['lines']), Decimal(0))}, its total says {out['total']}")
+    return {k: (str(v) if isinstance(v, Decimal) else v) for k, v in out.items()}
+
+
 def heartbeat(rid: str, email: str, stop) -> None:  # type: ignore[no-untyped-def]
     """The tablet's heartbeat: a kitchen takes orders only while its tablet is live (shared/kitchen_live.py). Every good
     board poll by the owner (GET /orders/restaurant/{id}, what the tablet does every few seconds) counts. Without a
@@ -276,6 +301,12 @@ def run() -> None:
     from playwright.sync_api import sync_playwright
 
     stamp = int(time.time())
+    resume = os.environ.get("R57_RESUME")
+    earlier: dict = {}
+    if resume:
+        earlier = json.loads(Path(resume).read_text(encoding="utf-8"))
+        S.update(earlier)
+    keep = {k: S[k] for k in ("owner_email", "partner_email", "kitchen", "tag", "phone_base", "partner_phone", "partner_user") if k in S}
     S.update(city=CITY, started=datetime.now(timezone.utc).isoformat(), tag=f"{stamp % 100000}", phone_base=100 + (stamp % 850))
     tag = S["tag"]
     S["owner_email"] = f"r57.owner.{CITY}.{tag}@example.com"
@@ -283,6 +314,11 @@ def run() -> None:
     S["cust1_email"] = f"r57.cust1.{CITY}.{tag}@example.com"
     S["cust2_email"] = f"r57.cust2.{CITY}.{tag}@example.com"
     S["kitchen"] = f"Rehearsal Kitchen {CFG['tag']} R57-{tag}"
+    if resume:  # the owner, partner and kitchen of the earlier run; new customers unless their sign-up already passed
+        S.update(keep)
+        for step_, key in (("16", "cust1_email"), ("22", "cust2_email")):
+            if step_ in SKIP and key in earlier:
+                S[key] = earlier[key]
     cc, cur = CFG["cc"], CFG["cur"]
     with sync_playwright() as pw:
         try:
@@ -482,11 +518,15 @@ def _run(pw, cc: str, cur: str) -> None:  # type: ignore[no-untyped-def]
         for who, tok in (("city ops", ops), ("country manager", cm)):
             st, body = core("POST", f"/restaurants/{rid}/approve", tok, raw=True)
             if st == 200:
-                extra += f"approved by {who}"
+                extra += f"approved by {who} ({body.get('status')})"
                 break
             extra += f"{who}: {st} {str(body)[:120]}; "
-        r = core("GET", f"/restaurants/{rid}", cm)
-        ok(r.get("status") == "active", f"status {r.get('status')}: {extra}")
+        for _ in range(30):  # the restaurant record is cached for a moment: the application page's status is read fresh
+            app_ = core("GET", f"/restaurants/{rid}/application", otok)
+            if app_.get("status") == "active":
+                break
+            time.sleep(1)
+        ok(app_.get("status") == "active", f"status {app_.get('status')}: {extra}")
         return extra
 
     step("10", "Admin reviews the application and documents; approves; switches it live", "city ops / country manager", approve)
@@ -506,7 +546,9 @@ def _run(pw, cc: str, cur: str) -> None:  # type: ignore[no-untyped-def]
         return ""
 
     step("11", "Delivery app: sign up (phone, code, name, city, date of birth, vehicle)", "delivery partner", partner_signup)
-    ptok = S["partner_token"]
+    if S.get("partner_phone") and not S.get("partner_token"):
+        S["partner_token"] = login_phone(S["partner_phone"])
+    ptok = S.get("partner_token")
 
     def partner_docs() -> str:
         for kind in ("licence", "insurance"):
@@ -696,7 +738,7 @@ def _run(pw, cc: str, cur: str) -> None:  # type: ignore[no-untyped-def]
     def c1_receipt() -> str:
         o = core("GET", f"/orders/{S['order1']}", c1tok)
         S["order1_final"] = o
-        b = core("GET", f"/orders/{S['order1']}/breakdown", c1tok)
+        b = bill_of(S["order1"], c1tok)
         S["order1_breakdown"] = b
         total = money(b["total"])
         parts = money(b["food_subtotal"]) + money(b["delivery_fee"]) + money(b["platform_fee"]) + money(b["taxes"]) + money(b["tip"]) - money(b["discount"])
@@ -748,11 +790,13 @@ def _run(pw, cc: str, cur: str) -> None:  # type: ignore[no-untyped-def]
         o = core("GET", f"/orders/{oid}", c2tok)
         ok(o["status"] == "delivered", f"status {o['status']}")
         S["order2_final"] = o
-        b = core("GET", f"/orders/{oid}/breakdown", c2tok)
+        b = bill_of(oid, c2tok)
         S["order2_breakdown"] = b
         note(f"Order 2 (pickup) bill: food {cur}{b['food_subtotal']}, platform fee {cur}{b['platform_fee']}, tax {cur}{b['taxes']}, total {cur}{b['total']}")
-        parts = money(b["food_subtotal"]) + money(b["delivery_fee"]) + money(b["platform_fee"]) + money(b["taxes"]) + money(b["tip"]) - money(b["discount"])
-        ok(parts == money(b["total"]), f"the lines add to {parts}, the total says {b['total']}")
+        note("Order 2 bill lines: " + "; ".join(f"{lbl} {cur}{amt}" for lbl, amt in b["lines"]))
+        fee_pct = money(b["platform_fee"]) / money(b["food_subtotal"]) * 100
+        ok(abs(fee_pct - 5) < Decimal("0.05"), f"platform fee is {fee_pct:.2f}% of food on a pickup order (model: 5%)")
+        ok(money(b["delivery_fee"]) == 0 and money(b["tip"]) == 0, f"a pickup bill has delivery {b['delivery_fee']} and tip {b['tip']}")
         return f"accept, ready; a wrong code refused; code {code}: handed over"
 
     step("23", "Tablet: accept, Mark ready; at the counter a wrong code, then the customer's code", "restaurant owner / customer 2", pickup_counter)
@@ -807,14 +851,15 @@ def _run(pw, cc: str, cur: str) -> None:  # type: ignore[no-untyped-def]
         bd = {x["code"]: money(x["amount"]) for x in wk.get("breakdown", [])}
         note(f"Restaurant week lines: {', '.join(f'{k} {cur}{v}' for k, v in bd.items())}")
         ok(bd.get("food_sales") == food, f"food_sales {bd.get('food_sales')} is not the food total {food}")
-        refunded_food = money(S.get("refund", {}).get("food_amount") or S.get("problem", {}).get("amount") or 0)
+        refunded_food = money(S["dishes"]["Butter Chicken"]["price"])  # the missing item, charged to the restaurant (food only, no tax)
+        ok(abs(bd.get("refunds", Decimal(0))) == refunded_food, f"the refund line is {bd.get('refunds')}, the missing dish's price is {refunded_food}")
         card = Decimal("0")
         if cc == "US":  # 2.9% + $0.30 of the whole charge, per order (R48)
             for b in (b1, b2):
                 card += (money(b["total"]) * Decimal("0.029") + Decimal("0.30")).quantize(Decimal("0.01"), ROUND_HALF_UP)
         note(f"Expected card fee {cur}{card}; the statement says {cur}{abs(bd.get('card_fees', Decimal(0)))}; refund line {cur}{bd.get('refunds')} (problem report amount {cur}{refunded_food})")
         ok(abs(bd.get("card_fees", Decimal(0))) == card, f"card fees {bd.get('card_fees')} vs expected {card}")
-        net = food - abs(bd.get("refunds", Decimal(0))) - card
+        net = food - refunded_food - card
         note(f"Expected restaurant net so far: {cur}{net}; the screen says {cur}{money(wk.get('amount', 0))}")
         ok(money(wk.get("amount", 0)) == net, f"week so far {wk.get('amount')} vs expected {net}")
         return ""
