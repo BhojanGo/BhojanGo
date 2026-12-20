@@ -455,9 +455,8 @@ jobs:
           bash infra/scripts/qa-fetch-logins.sh "$LOGINS_FILE"
           # mask every password and authenticator key before anything else can print them
           tail -n +2 "$LOGINS_FILE" | awk -F'\t' '{print $4; print $5}' | while IFS= read -r v; do
-            [ -n "$v" ] && echo "::add-mask::$v"
+            if [ -n "$v" ]; then echo "::add-mask::$v"; fi
           done
-          true
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
