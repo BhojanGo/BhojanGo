@@ -342,7 +342,7 @@ with sync_playwright() as p:
         _assert(bot.status == 200, f"a bot answered {bot.status}")
         html = ctx.request.get(base + "/cities").text()
         _assert(re.search(r'rel="canonical" href="[^"]+/cities"', html) is not None, "canonical")
-        _assert(all(f'hreflang="{h}"' in html for h in ("en-US", "en-IN", "x-default")), "hreflang")
+        _assert(all(f'hrefLang="{h}"' in html for h in ("en-US", "en-IN", "x-default")), "hreflang")
 
     check("header: US / IN switch sets the country cookie; an India IP never loops; canonical + hreflang", country_switch)
 
