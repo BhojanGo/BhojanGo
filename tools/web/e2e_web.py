@@ -333,9 +333,7 @@ with sync_playwright() as p:
         sw.get_by_test_id("country-IN").click()
         page.wait_for_load_state("networkidle")
         eventually(lambda: _assert(cookie(ctx, "bg_country_local") == "IN", cookie(ctx, "bg_country_local")))
-        page.get_by_test_id("country-switch").get_by_test_id("country-US").click()
-        page.wait_for_load_state("networkidle")
-        eventually(lambda: _assert(cookie(ctx, "bg_country_local") == "US", cookie(ctx, "bg_country_local")))
+        ctx.add_cookies([{"name": "bg_country_local", "value": "US", "url": base}])  # local: both countries are this host
         r = ctx.request.get(base + "/", headers={"X-Real-IP": "1.6.0.1", "Accept-Language": "en-IN"}, max_redirects=0)
         _assert(r.status == 200, f"India IP on the local host answered {r.status}")
         bot = ctx.request.get(base + "/cities", headers={"X-Real-IP": "1.6.0.1", "User-Agent": "Googlebot/2.1"}, max_redirects=0)

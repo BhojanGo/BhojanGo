@@ -16,6 +16,15 @@ function remember(name: string, code: CountryCode, domain: string | null) {
   document.cookie = countryCookieText(name, code, domain, window.location.protocol === "https:");
 }
 
+/** A link to the other country's site that remembers the choice first (the footer's "BhojanGo ..." link). */
+export function CountryLink({ code, href, cookie, className, children }: { code: CountryCode; href: string; cookie: CountrySwitchProps["cookie"]; className?: string; children: React.ReactNode }) {
+  return (
+    <a href={href} data-testid={`country-link-${code}`} className={className} onClick={() => remember(cookie.name, code, cookie.domain)}>
+      {children}
+    </a>
+  );
+}
+
 export function CountrySwitch({ current, sites, cookie }: CountrySwitchProps) {
   const t = useT();
   const pathname = usePathname() ?? "/";

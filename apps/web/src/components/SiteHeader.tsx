@@ -9,7 +9,7 @@ import { cuisineName } from "@bhojango/i18n";
 import Link from "next/link";
 
 import { getContext } from "@/lib/prefs";
-import { countryCookieName, sharedDomain, type CountryCode } from "@/lib/countryRoute";
+import { countryCookie, type CountryCode } from "@/lib/countryRoute";
 import { discover } from "@/lib/server";
 import { currentSite } from "@/lib/site";
 import { AccountButton, BagButton, LanguageMenu, SearchBox } from "./HeaderParts";
@@ -21,10 +21,11 @@ export async function SiteHeader() {
   const site = await currentSite();
   const all = [{ code: site.code, label: site.label, web: site.web }, ...site.others.map((o) => ({ code: o.code, label: o.label, web: o.web }))]
     .sort((a, b) => (a.code === "US" ? -1 : b.code === "US" ? 1 : 0)) as { code: CountryCode; label: string; web: string }[];
-  const hosts = all.map((s) => new URL(s.web).host);
+  // Not on a 360 px phone (Tamil, Marathi and Spanish "Sign in" need the room): the footer has the same choice there.
   const countrySwitch = all.length > 1 ? (
-    <CountrySwitch current={site.code as CountryCode} sites={all}
-      cookie={{ name: countryCookieName(site.env), domain: sharedDomain(hosts[0]!, hosts[1]!) }} />
+    <div className="hidden min-[420px]:block">
+      <CountrySwitch current={site.code as CountryCode} sites={all} cookie={countryCookie(site)} />
+    </div>
   ) : null;
   const brand = (
     <Link href="/" aria-label={t("common.home")} className="flex shrink-0 items-center gap-[10px] text-[#111418] hover:text-[#111418]">

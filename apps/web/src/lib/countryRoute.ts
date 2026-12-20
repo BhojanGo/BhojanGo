@@ -103,3 +103,9 @@ export function hreflangFor(usWeb: string, inWeb: string, path: string): Record<
 export function switchPath(pathname: string): string {
   return /^\/(?:cities|partner|deliver|terms|privacy|help|credits)(?:\/|$)/.test(pathname) ? pathname : "/";
 }
+
+/** The country cookie's name and Domain for a site: its own host and its other country's host share the parent domain. */
+export function countryCookie(site: { env: string; web: string; others: { web: string }[] }): { name: string; domain: string | null } {
+  const other = site.others[0]?.web ?? site.web;
+  return { name: countryCookieName(site.env), domain: sharedDomain(new URL(site.web).host, new URL(other).host) };
+}
