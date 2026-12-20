@@ -50,10 +50,10 @@ production names → `production`, `qa` → `qa`, anything else → `local`.
             "web": "https://qa.bhojango.com", "admin": "https://admin.qa.bhojango.com",
             "api": "https://api.qa.bhojango.com", "realtime": "https://rt.qa.bhojango.com" },
     "IN": { "name": "India", "phone_code": "+91", "currency": "INR",
-            "web": "https://qa.bhojango.in", "admin": "https://admin.qa.bhojango.in",
-            "api": "https://api.qa.bhojango.in", "realtime": "https://rt.qa.bhojango.in" }
+            "web": "https://qa.in.bhojango.com", "admin": "https://admin.qa.in.bhojango.com",
+            "api": "https://api.qa.in.bhojango.com", "realtime": "https://rt.qa.in.bhojango.com" }
   },
-  "production": { "US": { "...": "bhojango.com: www., admin., api., rt." }, "IN": { "...": "bhojango.in: the same" } },
+  "production": { "US": { "...": "bhojango.com, admin., api., rt. (www. redirects)" }, "IN": { "...": "in.bhojango.com, admin.in., api.in., rt.in." } },
   "local": { "US": { "...": "localhost" }, "IN": { "...": "the same localhost" } }
 }
 ```
@@ -83,7 +83,7 @@ production names → `production`, `qa` → `qa`, anything else → `local`.
 ## 5. Website and admin
 
 - **One web image and one admin image serve both countries. The request's host decides which country.** A host
-  is looked up in `markets.json` for the image's `APP_ENV`: `qa.bhojango.in` is India.
+  is looked up in `markets.json` for the image's `APP_ENV`: `qa.in.bhojango.com` is India.
   - Calls from the browser go to that country's `api` and `realtime`. The CSP allows exactly those.
   - Server-side calls use `CORE_INTERNAL_URLS`, a JSON map from country to internal address. On QA that is
     `{"US":"http://core-api-us:8001","IN":"http://core-api-in:8001"}`. In production there is only the

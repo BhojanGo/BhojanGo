@@ -49,7 +49,7 @@ check("a dev server command fails",
       any("dev server" in p for p in source_problems(dockerfile + '\nRUN pnpm dev')))
 
 from dev_mode_check import split_host  # noqa: E402
-check("HOST=URL asks for the page as HOST", split_host("www.bhojango.com=http://localhost:3000/") == ("www.bhojango.com", "http://localhost:3000/"))
+check("HOST=URL asks for the page as HOST", split_host("bhojango.com=http://localhost:3000/") == ("bhojango.com", "http://localhost:3000/"))
 check("a plain URL (even with = in the query) is left alone", split_host("http://x.test/?a=http://y") == (None, "http://x.test/?a=http://y"))
 
 print(f"{failures} failure(s)" if failures else "all passed")

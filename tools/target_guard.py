@@ -9,7 +9,7 @@ demo data (tools/seed/demo.py).
 
 How the target is known:
 - an API: its address is refused outright when it is one of QA's (qa./admin.qa./api.qa./rt.qa.
-  on bhojango.com or bhojango.in), whatever /health says; otherwise its public GET /health
+  on bhojango.com or in.bhojango.com), whatever /health says; otherwise its public GET /health
   reports `environment` (APP_ENV). A target that doesn't say is refused unless it's on this
   machine or a compose network.
 - this process (a conftest that opens the database): APP_ENV, and DATABASE_URL's host
@@ -38,7 +38,7 @@ from collections.abc import Callable, Mapping
 PROTECTED = frozenset({"qa", "production", "prod"})
 REFUSED_EXIT = 3
 # QA's public hosts on AWS (docs/launch/aws-plan.md): one set per country.
-QA_HOSTS = frozenset(f"{sub}{domain}" for domain in ("bhojango.com", "bhojango.in")
+QA_HOSTS = frozenset(f"{sub}{domain}" for domain in ("bhojango.com", "in.bhojango.com")
                      for sub in ("qa.", "admin.qa.", "api.qa.", "rt.qa."))
 
 

@@ -35,13 +35,13 @@ jobs:
           set -uo pipefail
           urls=()
           if [ "$QA" = "true" ]; then
-            for d in bhojango.com bhojango.in; do
+            for d in bhojango.com in.bhojango.com; do
               urls+=("https://api.qa.$d/health/ready" "https://rt.qa.$d/health/ready" "https://qa.$d/robots.txt" "https://admin.qa.$d/login")
             done
           fi
           if [ "$PRODUCTION" = "true" ]; then
-            for d in bhojango.com bhojango.in; do
-              urls+=("https://api.$d/health/ready" "https://rt.$d/health/ready" "https://www.$d/robots.txt" "https://admin.$d/login")
+            for d in bhojango.com in.bhojango.com; do
+              urls+=("https://api.$d/health/ready" "https://rt.$d/health/ready" "https://$d/robots.txt" "https://admin.$d/login")
             done
           fi
           [ ${#urls[@]} -eq 0 ] && { echo "Nothing switched on (UPTIME_QA / UPTIME_PRODUCTION)."; exit 0; }

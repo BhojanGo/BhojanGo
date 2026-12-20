@@ -56,7 +56,7 @@ Firebase service account on the worker (the apps use Expo push tokens).
 ## Production domains
 
 Production and QA run on AWS, one deployment per country ([aws-plan.md](aws-plan.md)); the names per country are in
-[`config/markets.json`](../../config/markets.json) (`bhojango.com` for the US, `bhojango.in` for India; `qa.`,
+[`config/markets.json`](../../config/markets.json) (`bhojango.com` for the US, `in.bhojango.com` for India; `qa.`,
 `admin.qa.`, `api.qa.` and `rt.qa.` for QA). DNS, certificates and the load balancers are described in aws-plan.md.
 Set the public addresses before the first production frontend build: `NEXT_PUBLIC_CORE_URL` and
 `NEXT_PUBLIC_REALTIME_URL` are baked into the bundle.

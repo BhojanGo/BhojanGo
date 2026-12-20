@@ -9,7 +9,7 @@ there is real order volume.
 - **Data stays in its country.** US production in us-west-2 (Oregon), India production in ap-south-1 (Mumbai): the
   Indian server, Postgres, backups bucket and SES identity are all in ap-south-1. QA (us-west-2) holds test data only
   and serves both countries.
-- **Domains:** `bhojango.com` (US), `bhojango.in` (India). **Reviewer:** `deeptricsllc` on the `production-us` and
+- **Domains:** `bhojango.com` (US), `in.bhojango.com` (India). **Reviewer:** `deeptricsllc` on the `production-us` and
   `production-in` environments (main only); `qa` deploys from dev.
 - Setup steps: [docs/runbooks/aws-setup.md](../runbooks/aws-setup.md). Two-country rules: `docs/specs/03-two-country.md`.
 
@@ -19,7 +19,7 @@ there is real order volume.
 |---|---|---|---|
 | Server | **t4g.medium Spot** (4 GiB, arm64), 30 GB gp3 (Srini 18 Dec), 2 GB swap, Elastic IP | **t4g.medium on-demand**, 20 GB gp3, 1 GB swap, Elastic IP | same as US |
 | Containers | core-api, realtime, worker **per country** (us, in); one web and one admin (the host picks the country); Postgres + PostGIS (`bhojango_us`, `bhojango_in`); Valkey; OSRM; Caddy | core-api, realtime, worker, web, admin, Postgres + PostGIS (`bhojango_us`), Valkey (append-only), Caddy | same, `bhojango_in` |
-| Hosts (Caddy, Let's Encrypt) | `qa.`, `admin.qa.`, `api.qa.`, `rt.qa.` on both domains (8) | `www.`, `admin.`, `api.`, `rt.bhojango.com`; the bare domain redirects to www | same on `bhojango.in` |
+| Hosts (Caddy, Let's Encrypt) | `qa.`, `admin.qa.`, `api.qa.`, `rt.qa.` on `bhojango.com` and on `in.bhojango.com` (8) | `bhojango.com` (the website), `admin.`, `api.`, `rt.bhojango.com`; `www.` redirects to the bare domain | `in.bhojango.com`, `admin.in.`, `api.in.`, `rt.in.bhojango.com` (no redirect host) |
 | Routing | OSRM (Boise and Hyderabad roads, image `osrm-<hash>`) | OSRM, **Boise roads only** (`osrm-us-<hash>`; Srini 17 Dec; +320 MB, fits; `routing_provider = "straight_line"` turns it off) | OSRM, **Hyderabad roads only** (`osrm-in-<hash>`) |
 | E-mail | none (`EMAIL_PROVIDER=log`) | SES us-west-2 | SES ap-south-1 |
 | Backups | daily `pg_dump` per database to `bhojango-<env>-backups` (same region), 30-day lifecycle; a dump before every migration; **weekly restore test** | same | same |

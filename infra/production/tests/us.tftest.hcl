@@ -50,8 +50,8 @@ run "production_us" {
     error_message = "Server, database and backups all in us-west-2"
   }
   assert {
-    condition     = length(regexall("(?m)^(www|admin|api|rt)\\.bhojango.com \\{", module.server.caddyfile)) == 4 && strcontains(module.server.caddyfile, "bhojango.com {\n\tredir https://www.bhojango.com{uri} permanent")
-    error_message = "Caddy serves www, admin, api and rt, and sends the bare domain to www"
+    condition     = length(regexall("(?m)^(admin|api|rt)\\.bhojango.com \\{", module.server.caddyfile)) == 3 && strcontains(module.server.caddyfile, "\nbhojango.com {\n") && strcontains(module.server.caddyfile, "www.bhojango.com {\n\tredir https://bhojango.com{uri} permanent")
+    error_message = "Caddy serves the bare domain, admin, api and rt, and sends www to the bare domain"
   }
   assert {
     condition     = length([for r in module.server.dns_records : r if r.type == "A"]) == 5 && length([for r in module.server.dns_records : r if r.type == "MX"]) == 1
@@ -78,8 +78,8 @@ run "production_us_server" {
     web_settings      = { APP_ENV = "production" }
     generated_secrets = {}
     countries = {
-      us = { code = "US", domain = "bhojango.com", db = "bhojango_us", valkey = { core = 0, realtime = 3, bus = 5 }, apex = "bhojango.com",
-        hosts = { web = "www.bhojango.com", admin = "admin.bhojango.com", api = "api.bhojango.com", realtime = "rt.bhojango.com" },
+      us = { code = "US", domain = "bhojango.com", db = "bhojango_us", valkey = { core = 0, realtime = 3, bus = 5 }, redirect_host = "www.bhojango.com",
+        hosts = { web = "bhojango.com", admin = "admin.bhojango.com", api = "api.bhojango.com", realtime = "rt.bhojango.com" },
       settings = { APP_ENV = "production" } }
     }
   }
