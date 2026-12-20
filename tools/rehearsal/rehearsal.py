@@ -64,7 +64,7 @@ NUMBERS: list[str] = []
 
 
 def save() -> None:
-    safe = {k: v for k, v in S.items() if not k.endswith("_token")}  # no tokens in the artifact
+    safe = {k: v for k, v in S.items() if not k.endswith("_token") and not k.startswith("_")}  # no tokens in the artifact
     STATE_FILE.write_text(json.dumps({**safe, "steps": STEPS, "numbers": NUMBERS}, indent=1, ensure_ascii=False))
 
 
@@ -256,6 +256,22 @@ def sign_up_website(p, email: str) -> None:  # type: ignore[no-untyped-def]
     p.wait_for_load_state("networkidle")
 
 
+def heartbeat(rid: str, email: str, stop) -> None:  # type: ignore[no-untyped-def]
+    """The tablet's heartbeat: a kitchen takes orders only while its tablet is live (shared/kitchen_live.py). Every good
+    board poll by the owner (GET /orders/restaurant/{id}, what the tablet does every few seconds) counts. Without a
+    tablet, customers would see "Not taking orders right now"; this stands in for the tablet until the emulator run."""
+    token_ = None
+    while not stop.is_set():
+        try:
+            token_ = token_ or login(email)
+            st, _ = core("GET", f"/orders/restaurant/{rid}", token_, raw=True)
+            if st == 401:
+                token_ = None
+        except Exception:  # noqa: BLE001
+            token_ = None
+        stop.wait(5)
+
+
 def run() -> None:
     from playwright.sync_api import sync_playwright
 
@@ -275,6 +291,9 @@ def run() -> None:
             print("STOPPED:", e)
             S["stopped"] = str(e)
         finally:
+            if S.get("_stop"):
+                S["_stop"].set()
+            S.pop("_stop", None)
             save()
 
 
@@ -315,6 +334,10 @@ def _run(pw, cc: str, cur: str) -> None:  # type: ignore[no-untyped-def]
     otok = S["owner_token"]
     mine = core("GET", "/restaurants/mine", otok)
     S["rest_id"] = rid = mine[0]["id"]
+    import threading
+    stop = threading.Event()
+    threading.Thread(target=heartbeat, args=(rid, S["owner_email"], stop), daemon=True).start()
+    S["_stop"] = stop
 
     def business() -> str:
         p.get_by_role("button", name=re.compile("Business details")).first.click()
@@ -510,7 +533,7 @@ def _run(pw, cc: str, cur: str) -> None:  # type: ignore[no-untyped-def]
         ok(mine, f"the partner's documents are not in the admin list ({len(docs)} listed)")
         n = 0
         for d in mine:
-            if d["status"] in ("pending", "in_review", "submitted"):
+            if d["status"] != "approved":  # licence, insurance and the background check (made once both are in)
                 core("POST", f"/riders/documents/{d['id']}/review", cm, {"decision": "approve", "note": "R57"})
                 n += 1
         ob = core("GET", "/riders/me/onboarding", ptok)
@@ -553,7 +576,7 @@ def _run(pw, cc: str, cur: str) -> None:  # type: ignore[no-untyped-def]
     def c1_search() -> str:
         slug = core("GET", f"/restaurants/{rid}", c1tok).get("slug")
         S["slug"] = slug
-        res = core("GET", f"/discover/search?q={urllib.request.quote('Rehearsal Kitchen')}&lat={CFG['home'][0]}&lng={CFG['home'][1]}&city={CFG['code']}", c1tok)
+        res = core("GET", f"/discover/search?q={urllib.request.quote('Rehearsal Kitchen')}&lat={CFG['home'][0]}&lng={CFG['home'][1]}", c1tok)
         text = json.dumps(res)
         ok(rid in text or S["kitchen"] in text, "search does not find the new restaurant")
         c1.goto(f"{WEB}{CFG['path']}/{slug}", wait_until="networkidle")
