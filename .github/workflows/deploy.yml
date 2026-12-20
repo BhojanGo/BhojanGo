@@ -41,7 +41,7 @@ on:
         description: QA task
         required: true
         type: choice
-        options: [check, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup]
+        options: [check, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals]
       state_run:
         description: Rehearsal payout / clean-up - the run id of the city run whose state to use
         required: false
@@ -478,6 +478,7 @@ jobs:
             rehearsal-payout-hyd) CITIES=hyd; TASK=payout ;;
             rehearsal-payout-boi) CITIES=boi; TASK=payout ;;
             rehearsal-cleanup) CITIES="hyd boi"; TASK=cleanup ;;
+            rehearsal-end-commission-deals) CITIES=hyd; TASK=end_deals ;;  # both countries: the super admin ends them all
           esac
           rc=0
           for c in $CITIES; do
@@ -492,11 +493,11 @@ jobs:
               found=$(find "$tmp" -path "*rehearsal-$c/state.json" | head -1)
               [ -n "$found" ] && prev="$found"
             done
-            if [ "$TASK" != run ] && [ -z "$prev" ]; then
+            if [ "$TASK" != run ] && [ "$TASK" != end_deals ] && [ -z "$prev" ]; then
               echo "::warning::no state for $c in state_run '$STATE_RUN'"
               continue
             fi
-            [ "$TASK" != run ] && cp "$prev" "$out/state.json"
+            [ -n "$prev" ] && [ "$TASK" != run ] && cp "$prev" "$out/state.json"
             if [ "$TASK" = run ] && [ -n "$prev" ]; then
               # carry on with the same restaurant: the steps that passed are not done again
               export R57_RESUME="$prev"

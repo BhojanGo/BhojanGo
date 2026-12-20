@@ -946,6 +946,24 @@ def login_phone(phone: str) -> str:
     raise Fail(f"phone sign-in {phone} -> {st} {str(body)[:200]}")
 
 
+def end_deals() -> None:
+    """Owner's decision (20 Dec): 0% commission and no restaurant has a commission deal anywhere. The super admin ends
+    every published restaurant-level commission rule now (POST /rules/{id}/end: audited), then reads them back."""
+    def go() -> str:
+        sa = admin_token(APPROVER)
+        deals = [r for r in core("GET", "/rules?family=commission", sa)
+                 if r["scope_level"] == "restaurant" and r["template"] == "percent" and r["status"] == "published"]
+        for r in deals:
+            ended = core("POST", f"/rules/{r['id']}/end", sa, {})
+            note(f"ended {r['name']} ({r['params']}) at restaurant {r['scope_id']}: {ended['status']} {ended.get('effective_to')}")
+        left = [r for r in core("GET", "/rules?family=commission", sa)
+                if r["scope_level"] == "restaurant" and r["status"] == "published"
+                and not (r.get("effective_to") and datetime.fromisoformat(r["effective_to"].replace("Z", "+00:00")) <= datetime.now(timezone.utc))]
+        ok(not left, f"still live: {[(r['name'], r['params']) for r in left]}")
+        return f"{len(deals)} restaurant commission deals ended; none left"
+    step("E1", "End every restaurant commission deal (0% for all)", "super admin", go, critical=False)
+
+
 def payout() -> None:
     ok(S.get("rest_id"), "no state: OUT/state.json from the run is needed")
     # payouts.approve is finance's and the super admin's (shared/authz.py), never the admin who prepared the run: the
@@ -984,7 +1002,7 @@ def payout() -> None:
 if __name__ == "__main__":
     code = 0
     try:
-        {"run": run, "payout": payout, "cleanup": cleanup}[TASK]()
+        {"run": run, "payout": payout, "cleanup": cleanup, "end_deals": end_deals}[TASK]()
     except Blocked:
         code = 1
     except Exception:  # noqa: BLE001
