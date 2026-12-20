@@ -14,8 +14,10 @@ tags:
 - scrollUntilVisible:
     element:
       id: "active-order"
-    direction: UP
-    timeout: 60000
+    direction: UP  # at the top: pull to refresh
+    # The demo rider places demo1's next order 3 minutes after delivering the last one (worker app/demo_sim
+    # NEXT_ORDER_AFTER): wait past that gap (functional run, 20 Dec: the flow landed in it).
+    timeout: 300000
 - tapOn:
     id: "active-order"
 - extendedWaitUntil:
