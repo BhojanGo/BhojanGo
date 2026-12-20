@@ -39,12 +39,12 @@ test("every platform fee percent in the partner copy states the minimum (a {min}
   }
 });
 
-test("help articles that state the platform fee percent also state the minimum $0.99 / ₹15", () => {
+test("help articles that state the platform fee percent also state the minimum (the country's own in its variant)", () => {
   const root = path.join(__dirname, "..", "..", "..", "tools", "seed", "help");
   for (const l of ["en", "es", "hi"]) {
     for (const f of fs.readdirSync(path.join(root, l))) {
       const text = fs.readFileSync(path.join(root, l, f), "utf8");
-      if (/\b10%/.test(text) && /\b5%/.test(text) && /plataforma|platform|प्लेटफ़ॉर्म/i.test(text)) assert.ok(text.includes("$0.99 / ₹15"), `${l}/${f} states the minimum`);
+      if (/\b10%/.test(text) && /\b5%/.test(text) && /plataforma|platform|प्लेटफ़ॉर्म/i.test(text)) assert.ok(text.includes(f.includes(".US.") ? "$0.99" : f.includes(".IN.") ? "₹15" : "$0.99 / ₹15"), `${l}/${f} states the minimum`);
     }
   }
 });
