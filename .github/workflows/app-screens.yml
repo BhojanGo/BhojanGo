@@ -202,7 +202,7 @@ jobs:
   # R42 functional report, app rows: every function's Maestro flow (tools/mobile/functional.sh), one job per app (each its
   # own stack and test database), both countries as the flows do. Dispatch with suite=functional.
   functional:
-    name: Functional (${{ matrix.app }})
+    name: Functional (${{ matrix.app }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
     needs: apk
     if: inputs.suite == 'functional'
     runs-on: ubuntu-latest
@@ -211,9 +211,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - app: customer
+          - app: customer  # the longest app: its flows in 4 parts, each on its own emulator and stack (about 1 h instead of 3.5)
+            shard: "1/4"
+            part: "-1"
             profile: pixel_6
             rider_sim: "1"  # the demo rider delivers the demo customers' orders (the receipt flows read a past order), as in make dev
+          - { app: customer, shard: "2/4", part: "-2", profile: pixel_6, rider_sim: "1" }
+          - { app: customer, shard: "3/4", part: "-3", profile: pixel_6, rider_sim: "1" }
+          - { app: customer, shard: "4/4", part: "-4", profile: pixel_6, rider_sim: "1" }
           - app: rider
             profile: pixel_6
           - app: partner
@@ -282,6 +287,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ONLY: ${{ inputs.flows }}
+          SHARD: ${{ matrix.shard || '1/1' }}
         with:
           api-level: 34
           target: google_apis
@@ -297,7 +303,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: functional-apps-${{ matrix.app }}
+          name: functional-apps-${{ matrix.app }}${{ matrix.part }}
           path: functional-out
           retention-days: 7
 
