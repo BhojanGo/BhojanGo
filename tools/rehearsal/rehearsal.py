@@ -954,6 +954,15 @@ def payout() -> None:
         run_ = next((r for r in runs if r["period_start"] == ps and r["period_end"] == pe and r["status"] == "draft"), None)
         ok(run_, f"preparing the run -> {st} {str(run_)[:200]}, and no draft run for {ps}..{pe}")
     note(f"run prepared by finance: {run_.get('id')} {run_.get('status')}")
+    # QA approves a run only when every payee owed money has a ready payout account (payouts.approve_and_pay): finance
+    # sends each one still waiting a set-up link, as Statements does (with QA's stand-in provider it is ready at once)
+    draft = core("GET", f"/finance/payout-runs/{run_['id']}", fin)
+    waiting = [s for s in draft.get("statements", []) if s["amount"] > 0 and s.get("payout_setup") != "ready"]
+    for s in waiting:
+        st, b = core("POST", f"/finance/payees/{s['payee_type']}/{s['payee_id']}/payout-account/link", fin, {"send": True}, raw=True)
+        note(f"set-up link for {s['payee_type']} {s['payee_name']} ({s.get('payout_setup')}): {st} "
+             f"{(b or {}).get('state') or (b or {}).get('status') or str(b)[:120]}")
+    note(f"{len(waiting)} payees were waiting for a payout account")
     appr = core("POST", f"/finance/payout-runs/{run_['id']}/approve", cm)
     note(f"run approved by a second admin ({APPROVER}): {appr.get('status')}")
     detail = core("GET", f"/finance/payout-runs/{run_['id']}", cm)
