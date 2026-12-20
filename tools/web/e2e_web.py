@@ -276,7 +276,7 @@ with sync_playwright() as p:
         [expect(dir_region.get_by_role("link", name=c["name"], exact=True)).to_be_visible() for c in us_live],
         [expect(dir_region.get_by_role("link", name=f"{c['name']} · soon")).to_be_visible() for c in us_soon],
         [expect(dir_region.get_by_text(c["name"])).to_have_count(0) for c in cities if c not in us_cities],
-        expect(dir_region.get_by_text(f"{len(us_live)} cities live · {len(us_soon)} coming soon")).to_be_visible()))
+        expect(dir_region.get_by_text(re.compile(rf"{len(us_live)} cit(?:y|ies) live · {len(us_soon)} coming soon"))).to_be_visible()))
     hero_of = {k["code"]: k["hero_photo"] for k in directory["countries"]}
     check("landing: the hero is the country's photo chosen in Markets (Hero dish)", lambda: (
         expect(page.get_by_test_id("landing-hero")).to_have_attribute("src", re.compile(
@@ -585,8 +585,10 @@ with sync_playwright() as p:
     # ── /cities, city pages ───────────────────────────────────────────────────
     page.goto(base + "/cities", wait_until="networkidle")
     hyd, boise = next(c for c in live if c["name"] == "Hyderabad"), next(c for c in live if c["name"] == "Boise")
-    check("/cities: every city in the directory", lambda: [
-        expect(page.get_by_role("link", name=re.compile("^" + re.escape(c["name"])))).to_be_visible() for c in cities])
+    # this (US) site lists the US cities only; the India city is on the India site
+    check("/cities: every city of this site's country, none of the other's", lambda: (
+        [expect(page.get_by_role("link", name=re.compile("^" + re.escape(c["name"])))).to_be_visible() for c in us_cities],
+        [expect(page.get_by_role("link", name=re.compile("^" + re.escape(c["name"])))).to_have_count(0) for c in cities if c not in us_cities]))
     page.get_by_role("searchbox", name="Search a city or state").fill("Idah")
     check("/cities: search filters by city or state", lambda: (
         expect(page.get_by_role("link", name=re.compile("^Boise"))).to_be_visible(),

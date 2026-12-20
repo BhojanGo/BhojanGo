@@ -30,7 +30,7 @@ export function CountrySwitch({ current, sites, cookie }: CountrySwitchProps) {
           <a key={s.code} href={href} role={on ? undefined : "link"} aria-current={on ? "true" : undefined}
             aria-label={t("other_site.go", { country: s.label })} data-testid={`country-${s.code}`}
             onClick={on ? undefined : () => remember(cookie.name, s.code, cookie.domain)}
-            className={`inline-flex min-h-7 min-w-7 items-center justify-center rounded-full px-1.5 font-bold min-[420px]:min-h-8 min-[420px]:min-w-9 min-[420px]:px-2 md:min-h-9 ${on ? "bg-[#0B5D66] text-white" : "text-[#111418]"}`}>
+            className={`inline-flex min-h-7 min-w-6 items-center justify-center rounded-full px-1 font-bold min-[420px]:min-h-8 min-[420px]:min-w-9 min-[420px]:px-2 md:min-h-9 ${on ? "bg-[#0B5D66] text-white" : "text-[#111418]"}`}>
             {s.code}
           </a>
         );
