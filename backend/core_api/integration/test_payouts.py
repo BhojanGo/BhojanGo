@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from httpx import ASGITransport, AsyncClient
 
+from core_api.integration.test_commission import commission_deal, spice_route
 from core_api.integration.test_orders_flow import login
 from core_api.integration.test_payments_refunds import delivered_order
 
@@ -76,7 +77,10 @@ async def deliver_last_week(order_id: str) -> None:
 
 async def test_payout_run_end_to_end(client: AsyncClient) -> None:
     cust = await login(client, "customer1.hyd@example.com")
-    order = await delivered_order(client, cust)  # 2 × Veg Dum Biryani, rider1.hyd, today
+    # No kitchen has a commission deal in the seed (0%): this order is priced with a 15% one made for the test,
+    # so the statement still proves commission and GST on it; ended at once (the order's snapshot keeps it)
+    async with commission_deal(client, await spice_route(client), 15):
+        order = await delivered_order(client, cust)  # 2 × Veg Dum Biryani, rider1.hyd, today
     # R37: city ops refund it: with no launch offer the bag is ₹50 dearer, above support's ₹500 an order
     support = await login(client, "ops.hyd@example.com", ADMIN)
     biryani = order["items"][0]["menu_item_id"]
@@ -122,7 +126,7 @@ async def test_payout_run_end_to_end(client: AsyncClient) -> None:
     stmt = (await client.get(f"/api/v1/finance/statements/{spice['id']}", headers=finance)).json()
     line = next(ln for ln in stmt["lines"] if ln["order_id"] == order["id"])
     food, commission = Decimal(line["food"]), -Decimal(line["commission"])
-    assert commission == (food * Decimal("0.15")).quantize(Decimal("0.01"))  # R29: Spice Route's own 15% deal
+    assert commission == (food * Decimal("0.15")).quantize(Decimal("0.01"))  # the test's 15% deal
     # Only the restaurant's own mistake comes off its payout; both are listed with their reason.
     assert -Decimal(line["refunds"]) == (Decimal("240") * (1 - commission / food)).quantize(Decimal("0.01"))
     assert [(d["reason"], d["charged_to"]) for d in line["refund_details"]] == [

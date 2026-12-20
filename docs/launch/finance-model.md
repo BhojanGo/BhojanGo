@@ -13,8 +13,8 @@
     captured − refunded = restaurants + card fees + delivery partners + tax + BhojanGo
 
 Checked to the cent and the paisa by `backend/core_api/integration/test_r40_reconciliation.py` (US: delivery with a
-tip, a BhojanGo-funded offer with an open chargeback, pickup, a cancelled and refunded order; India: Spice Route's 15%
-commission deal, GST on it, a refund for the restaurant's mistake and one for the delivery's). Each order's shares are
+tip, a BhojanGo-funded offer with an open chargeback, pickup, a cancelled and refunded order; India: a 15%
+commission deal the test makes for Spice Route and ends (no restaurant has one in any seed), GST on it, a refund for the restaurant's mistake and one for the delivery's). Each order's shares are
 worked out from its own bill lines; Reconciliation, the payout run, the restaurant statements and the contribution
 report must show the same totals.
 
@@ -22,7 +22,7 @@ report must show the same totals.
 
 | Screen · number | Formula (source) | Was | Now |
 |---|---|---|---|
-| Contribution · Commission | Σ snapshot `split.detail.commission` (`finance/service/contribution.py`) | Matched. The US $0.44/order is not in the seed: the admin e2e's commission test sets a 12% Boise override and delivers an order with it (left in that environment's data). A fresh seed has no US order with commission; the only non-zero rule is Spice Route's 15% (India, dev/QA). | Unchanged (0% in the US) |
+| Contribution · Commission | Σ snapshot `split.detail.commission` (`finance/service/contribution.py`) | Matched. The US $0.44/order is not in the seed: the admin e2e's commission test sets a 12% Boise override and delivers an order with it (left in that environment's data). A fresh seed has no order with commission: no restaurant has a commission deal in any seed (Dec 2026); tests make one and end it. | Unchanged (0% in the US) |
 | Contribution · Customer fees | delivery + platform + service + small-order + busy-hour + late-night fee lines | Matched | Unchanged |
 | Contribution · Offers we fund | Σ `split.detail.platform_funded_offers` | Matched | Unchanged |
 | Contribution · Delivery partner pay | Σ delivery fee (+ busy-hour) to the partner; tips excluded | Matched | Unchanged |
