@@ -18,6 +18,7 @@ import { cuisineTiles } from "@/lib/contract";
 import { libraryPhoto, money, photo } from "@/lib/format";
 import { getContext } from "@/lib/prefs";
 import { discover, exampleBill } from "@/lib/server";
+import { currentSite } from "@/lib/site";
 import { LocationLine } from "./LocationLine";
 import { RecruitCards } from "./Recruit";
 
@@ -101,7 +102,7 @@ export async function Landing() {
         </section>
       )}
 
-      <LandingDirectory dir={dir} country={country?.code ?? null} />
+      <LandingDirectory dir={dir} country={(await currentSite()).code} />
       <div className="container-page pt-6">
         <NotifyMe source="suggest_city" />
       </div>

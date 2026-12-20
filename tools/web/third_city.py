@@ -418,9 +418,19 @@ def approve(page, m: dict) -> None:  # type: ignore[no-untyped-def]
 # ── 3. the website, from data ────────────────────────────────────────────────
 
 def directory(page, m: dict) -> None:  # type: ignore[no-untyped-def]
+    # One site lists one country's cities (the header's US / IN switch is the only way across). A country with no
+    # site of its own yet (NZ) is in Markets' directory, and not on the US site's /cities.
+    if m["country"] not in ("US", "IN"):
+        def absent() -> None:
+            page.goto(f"{WEB}/cities", wait_until="networkidle")
+            expect(page.locator(f"a[href='{m['city_path']}']")).to_have_count(0)
+            d = api("GET", "/markets/directory")
+            cities = [c for k in d["countries"] if k["code"] == m["country"] for r in k["regions"] for c in r["cities"]]  # type: ignore[index]
+            assert any(c["status"] == "live" and c["name"] == m["city"] for c in cities), cities
+        until(f"{m['city']} is in the directory API, and not on this site's /cities", absent)
+        return
+
     def look() -> None:
-        # one site lists one country's cities: ask for this city's country (the header switch's cookie)
-        page.context.add_cookies([{"name": "bg_country_local", "value": m["country"], "url": WEB}])
         page.goto(f"{WEB}/cities", wait_until="networkidle")
         country = page.get_by_role("region", name=m["country_name"])
         link = country.locator(f"xpath=.//h3[normalize-space()='{m['state']}']/following-sibling::div[1]//a[@href='{m['city_path']}']")
