@@ -9,7 +9,6 @@ import type { Metadata } from "next";
 import { FairBill } from "@/components/FairBill";
 import { flatCities } from "@/components/discover/places";
 import { money } from "@/lib/format";
-import { commissionSummary } from "@/lib/kitchenJoin";
 import { getContext } from "@/lib/prefs";
 import { exampleBill, kitchenTerms } from "@/lib/server";
 import { pageAlternates } from "@/lib/site";
@@ -30,31 +29,11 @@ export default async function Partner() {
     country ? kitchenTerms(country.code, language) : Promise.resolve(null),
     billCity ? exampleBill(billCity.code) : Promise.resolve(null),
   ]);
-  const commission = commissionSummary(terms, here?.code);
-  const fmtMoney = (v: string | number) => money(v, terms?.currency ?? country?.currency ?? "USD", formatLocale, { exact: true });
-  const pct = (n: number) => new Intl.NumberFormat(formatLocale, { maximumFractionDigits: 1 }).format(n);
   const weekly = (terms?.payout.frequency ?? "weekly") === "weekly";
   const openCities = terms?.cities.length ?? 0;
 
-  // R30: with no commission, the sign-up terms say exactly what the restaurant receives
-  const commissionLines: string[] = commission.kind === "one" && commission.percent === 0 && !commission.flat
-    ? [t("kitchen_join.terms_payout")]
-    : commission.kind === "unknown"
-      ? [t("kitchen_join.why_commission_unknown")]
-      : [
-          commission.kind === "one"
-            ? t("kitchen_join.why_commission_one", { percent: pct(commission.percent) })
-            : t("kitchen_join.why_commission_range", { min: pct(commission.min), max: pct(commission.max) }),
-          ...(commission.kind === "range" && commission.start !== null
-            ? [commission.city
-                ? t("kitchen_join.why_commission_start_city", { city: commission.city, start: pct(commission.start) })
-                : t("kitchen_join.why_commission_start", { start: pct(commission.start) })]
-            : []),
-          ...(commission.flat ? [t("kitchen_join.why_commission_flat", { amount: fmtMoney(commission.flat) })] : []),
-          t("kitchen_join.why_commission_never"),
-        ];
   const why = [
-    { key: "commission", title: t("kitchen_join.why_commission_title"), body: commissionLines.join(" ") },
+    { key: "commission", title: t("kitchen_join.why_commission_title"), body: t("kitchen_join.why_commission_body") },
     {
       key: "payout",
       title: t(weekly ? "kitchen_join.why_payout_title_weekly" : "kitchen_join.why_payout_title_biweekly"),
@@ -82,15 +61,7 @@ export default async function Partner() {
               <HeroAction />
             </div>
             <dl aria-label={t("kitchen_join.facts_label")} className="m-0 mt-9 grid max-w-[560px] grid-cols-3 gap-3 sm:gap-6">
-              {commission.kind !== "unknown" && (
-                <Fact
-                  value={commission.kind === "one"
-                    ? t("kitchen_join.fact_commission_one", { percent: pct(commission.percent) })
-                    : t("kitchen_join.fact_commission_range", { min: pct(commission.min), max: pct(commission.max) })}
-                  label={t("kitchen_join.fact_commission_note")}
-                  testId="fact-commission"
-                />
-              )}
+              <Fact value="0%" label={t("kitchen_join.fact_commission_note")} testId="fact-commission" />
               <Fact value={t(weekly ? "kitchen_join.fact_weekly" : "kitchen_join.fact_biweekly")} label={t("kitchen_join.fact_payout_note")} />
               {openCities > 0 && (
                 <Fact

@@ -7,7 +7,7 @@ summary: Empieza tu solicitud en Agrega tu restaurante con el nombre de tu resta
 popular: 0
 related: kitchen-documents, kitchen-tablet-app, kitchen-payouts-and-statements
 ---
-Los restaurantes asociados de BhojanGo empiezan con 0% de comisión (los clientes pagan a BhojanGo una tarifa de plataforma), reciben sus pagos cada semana y fijan sus propios precios y ofertas. Verás tus condiciones antes de empezar a operar.
+Los restaurantes asociados de BhojanGo tienen 0% de comisión: conservas el precio de tu menú y de tu pago solo sale el cargo de procesamiento con tarjeta. Los clientes pagan a BhojanGo una tarifa de plataforma, tú cobras cada semana y fijas tus propios precios y ofertas. Verás tus condiciones antes de empezar a operar.
 
 ## Envía tu solicitud
 
@@ -33,7 +33,7 @@ Puedes guardar y volver cuando quieras. El paso en el que estás aparece resalta
 
 ## Tus condiciones
 
-La solicitud muestra la tasa de comisión de tu restaurante: 0% para empezar. Cualquier comisión es un porcentaje solo del total de la comida, nunca del empaque, las tarifas del cliente, los impuestos ni las propinas. La comisión de procesamiento con tarjeta de cada pedido sale de tu pago, y tu estado de cuenta la muestra pedido por pedido.
+La solicitud muestra tus condiciones: 0% de comisión, así que conservas el precio de tu menú. Solo el cargo de procesamiento con tarjeta de cada pedido sale de tu pago, y tu estado de cuenta lo muestra pedido por pedido. El cliente paga la tarifa de plataforma (10% de la comida en pedidos a domicilio, 5% en pedidos para recoger); la tarifa de entrega y las propinas van al 100% al repartidor.
 
 ## Activación
 

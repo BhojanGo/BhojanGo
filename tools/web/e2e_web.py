@@ -258,26 +258,25 @@ with sync_playwright() as p:
         expect(page.get_by_role("combobox", name="Delivery address")).to_be_visible(),
         expect(page.get_by_role("button", name="Find food")).to_be_visible()))
     # R8: nothing known about the visitor's place -> no city named, no city's kitchens or example bill.
-    check("location line, nothing known: only Set your delivery location; no other city's bill", lambda: (
-        expect(page.get_by_test_id("location-line")).to_have_text("Set your delivery location"),
-        expect(page.get_by_test_id("change-city")).to_have_count(0),
-        expect(page.get_by_test_id("location-line")).to_have_attribute("data-source", "none"),
+    check("location line, nothing known: no line and no Set your delivery location label; no other city's bill", lambda: (
+        expect(page.get_by_test_id("location-line")).to_have_count(0),
+        expect(page.get_by_text("Set your delivery location")).to_have_count(0),
         expect(page.get_by_test_id("who-gets")).to_have_count(0),
         expect(page.get_by_role("heading", name="What's cooking near you")).to_have_count(0)))
-
-    def set_location_opens_the_address_box() -> None:
-        page.get_by_test_id("set-location").click()
-        dialog = page.get_by_role("dialog", name="Set your delivery location")
-        expect(dialog).to_be_visible()
-        expect(dialog.get_by_role("combobox", name="Delivery address")).to_be_focused()
-        page.keyboard.press("Escape")
-        expect(dialog).to_have_count(0)
-    check("location line: Set your delivery location opens the address box (Escape closes it)", set_location_opens_the_address_box)
-    check("landing: the directory lists every live and coming-soon city from Markets", lambda: (
-        _assert(bool(live) and bool(soon), "seed has live and soon cities"),
-        [expect(dir_region.get_by_role("link", name=c["name"], exact=True)).to_be_visible() for c in live],
-        [expect(dir_region.get_by_role("link", name=f"{c['name']} · soon")).to_be_visible() for c in soon],
-        expect(dir_region.get_by_text(f"{len(live)} cities live · {len(soon)} coming soon")).to_be_visible()))
+    check("landing: Where we deliver has no country chips and no country count", lambda: (
+        expect(dir_region.get_by_role("tab")).to_have_count(0),
+        expect(dir_region.get_by_text("All countries")).to_have_count(0),
+        expect(dir_region.get_by_text(re.compile(r"\d+ countr"))).to_have_count(0)))
+    # one site = one country: this (unknown-visitor, US-default) site lists the US cities only, live first
+    us_cities = [c for k in directory["countries"] if k["code"] == "US" for r in k["regions"] for c in r["cities"]]
+    us_live = [c for c in us_cities if c["status"] == "live"]
+    us_soon = [c for c in us_cities if c["status"] == "soon"]
+    check("landing: the directory lists this country's live then coming-soon cities from Markets, not the other country's", lambda: (
+        _assert(bool(us_live) and bool(us_soon), "seed has live and soon US cities"),
+        [expect(dir_region.get_by_role("link", name=c["name"], exact=True)).to_be_visible() for c in us_live],
+        [expect(dir_region.get_by_role("link", name=f"{c['name']} · soon")).to_be_visible() for c in us_soon],
+        [expect(dir_region.get_by_text(c["name"])).to_have_count(0) for c in cities if c not in us_cities],
+        expect(dir_region.get_by_text(re.compile(rf"{len(us_live)} cit(?:y|ies) live · {len(us_soon)} coming soon"))).to_be_visible()))
     hero_of = {k["code"]: k["hero_photo"] for k in directory["countries"]}
     check("landing: the hero is the country's photo chosen in Markets (Hero dish)", lambda: (
         expect(page.get_by_test_id("landing-hero")).to_have_attribute("src", re.compile(
@@ -352,9 +351,11 @@ with sync_playwright() as p:
             pg.goto(base + "/cities?choose=1", wait_until="networkidle")
         url_is(pg, r"/cities\?choose=1$")
         card = pg.locator(f'main a[data-city="{city["code"]}"]')
-        if not card.is_visible():  # another country: behind "Other countries"
-            pg.get_by_test_id("other-countries").locator("summary").click()
-        card.click()
+        if not card.count():  # the other country has no list here: its site's own picker (set the city as the cookie)
+            pg.context.add_cookies([{"name": "bg_city", "value": city["code"], "url": base}])
+            pg.goto(base, wait_until="networkidle")
+        else:
+            card.click()
         expect(pg.get_by_test_id("location-line")).to_contain_text(city["name"], timeout=15000)
 
     def split_matches_api(pg) -> None:  # type: ignore[no-untyped-def]
@@ -382,7 +383,6 @@ with sync_playwright() as p:
     page.goto(base + "/cities?choose=1", wait_until="networkidle")
     url_is(page, r"/cities\?choose=1$")
     home_cc = page.get_by_test_id("choose-home").get_attribute("data-country")
-    others = page.get_by_test_id("other-countries")
     home_cities = [c for k in directory["countries"] if k["code"] == home_cc for r in k["regions"] for c in r["cities"]]
     away_cities = [c for k in directory["countries"] if k["code"] != home_cc for r in k["regions"] for c in r["cities"]]
 
@@ -399,18 +399,18 @@ with sync_playwright() as p:
             if c["status"] == "soon":
                 expect(card.get_by_test_id("city-status")).to_have_text(waiting_text(c))
         for c in away_cities:
-            expect(page.locator(f'main a[data-city="{c["code"]}"]')).to_be_hidden()
-        _assert(others.get_attribute("open") is None, "Other countries should start closed")
-    check("change city: only the visitor's country, coming soon with the waiting count, other countries closed", choose_page_country_first)
+            expect(page.locator(f'main a[data-city="{c["code"]}"]')).to_have_count(0)
+        expect(page.get_by_test_id("other-countries")).to_have_count(0)
+    check("change city: only the visitor's country, coming soon with the waiting count, no other-country list", choose_page_country_first)
 
     def choose_page_search() -> None:
         box = page.get_by_role("searchbox", name="Search a city or state")
-        box.fill(hyd_city["name"][:4].lower())
-        expect(page.locator('main a[data-city="IN-TG-HYD"]')).to_be_visible()
-        box.fill(boise_city["name"][:3].lower())  # only another country has it: the disclosure opens by itself
+        box.fill(hyd_city["name"][:4].lower())  # the other country's city is not offered here
+        expect(page.locator('main a[data-city="IN-TG-HYD"]')).to_have_count(0)
+        box.fill(boise_city["name"][:3].lower())
         expect(page.locator('main a[data-city="US-ID-BOI"]')).to_be_visible()
         box.fill("")
-    check("change city: search filters as you type; a match abroad opens Other countries", choose_page_search)
+    check("change city: search filters as you type", choose_page_search)
     page.goto(base, wait_until="networkidle")
     choose_city(page, hyd_city)
     check("landing in a served city: the example bill is there", lambda: expect(
@@ -585,8 +585,10 @@ with sync_playwright() as p:
     # ── /cities, city pages ───────────────────────────────────────────────────
     page.goto(base + "/cities", wait_until="networkidle")
     hyd, boise = next(c for c in live if c["name"] == "Hyderabad"), next(c for c in live if c["name"] == "Boise")
-    check("/cities: every city in the directory", lambda: [
-        expect(page.get_by_role("link", name=re.compile("^" + re.escape(c["name"])))).to_be_visible() for c in cities])
+    # this (US) site lists the US cities only; the India city is on the India site
+    check("/cities: every city of this site's country, none of the other's", lambda: (
+        [expect(page.get_by_role("link", name=re.compile("^" + re.escape(c["name"])))).to_be_visible() for c in us_cities],
+        [expect(page.get_by_role("link", name=re.compile("^" + re.escape(c["name"])))).to_have_count(0) for c in cities if c not in us_cities]))
     page.get_by_role("searchbox", name="Search a city or state").fill("Idah")
     check("/cities: search filters by city or state", lambda: (
         expect(page.get_by_role("link", name=re.compile("^Boise"))).to_be_visible(),
@@ -1224,7 +1226,8 @@ with sync_playwright() as p:
     check("/partner: a landing page with live terms, documents and FAQ (not a sign-in wall)", lambda: (
         expect(k.get_by_role("heading", level=1)).to_be_visible(),
         expect(k.get_by_test_id("partner-hero")).to_be_visible(),
-        expect(k.get_by_test_id("fact-commission")).to_contain_text("%"),
+        expect(k.get_by_test_id("fact-commission")).to_contain_text("0%"),
+        expect(k.get_by_text("Commission on food only")).to_have_count(0),
         expect(k.get_by_test_id("partner-docs").locator("[data-doc=fssai]")).to_be_visible(),
         expect(k.get_by_test_id("partner-bill")).to_be_visible(),
         expect(k.locator("details")).to_have_count(8),
@@ -1308,7 +1311,7 @@ with sync_playwright() as p:
 
     def phone_pill_and_line() -> None:
         expect(anon_phone.locator("header").first.get_by_test_id("language-pill")).to_have_text("EN")
-        expect(anon_phone.get_by_test_id("location-line")).to_have_text("Set your delivery location")
+        expect(anon_phone.get_by_test_id("location-line")).to_have_count(0)
         anon_phone.get_by_test_id("language-pill").click()
         menu = anon_phone.get_by_role("menu", name="Language")
         expect(menu).to_be_visible()
@@ -1316,7 +1319,7 @@ with sync_playwright() as p:
         box = menu.bounding_box()
         _assert(box is not None and box["x"] >= 0 and box["x"] + box["width"] <= 390 and box["height"] < 600, box)
         anon_phone.keyboard.press("Escape")
-    check("phone width: the same language pill (a small dropdown) and the location line", phone_pill_and_line)
+    check("phone width: the same language pill (a small dropdown); no location line for an unknown visitor", phone_pill_and_line)
 
     # The IP's guess counts only inside a live zone, and then names that live city: "Boise, ID · Change" and
     # that city's kitchens and example bill. A guess outside every live zone (Nampa, next to Boise) shows
@@ -1349,15 +1352,14 @@ with sync_playwright() as p:
     pg_in_phone.screenshot(path=f"{OUT}/23-location-known-phone.png", full_page=False)
     c_in_phone.close()
     c_nampa, pg_nampa = ip_visit(nampa_ip, "none", width=390)
-    check("IP guess outside every zone (Nampa): nothing guessed, only Set your delivery location", lambda: (
-        expect(pg_nampa.get_by_test_id("location-line")).to_have_text("Set your delivery location", timeout=15000),
-        expect(pg_nampa.get_by_test_id("location-line")).to_have_attribute("data-source", "none"),
-        expect(pg_nampa.get_by_test_id("location-line")).not_to_contain_text("Nampa")))  # (Nampa may be listed as coming soon below)
+    check("IP guess outside every zone (Nampa): nothing guessed, no location line", lambda: (
+        expect(pg_nampa.get_by_test_id("location-line")).to_have_count(0),
+        expect(pg_nampa.get_by_test_id("who-gets")).to_have_count(0)))  # (Nampa may be listed as coming soon below)
     pg_nampa.screenshot(path=f"{OUT}/23-location-unknown-phone.png", full_page=False)
     c_nampa.close()
     c_out, pg_out = ip_visit({"country": "US", "place": "Challis", "region": "Idaho", "region_code": "ID", "served": False}, "none")
-    check("IP place we don't serve (Challis): only Set your delivery location; no other city's kitchens or bill", lambda: (
-        expect(pg_out.get_by_test_id("location-line")).to_have_text("Set your delivery location", timeout=15000),
+    check("IP place we don't serve (Challis): no location line; no other city's kitchens or bill", lambda: (
+        expect(pg_out.get_by_test_id("location-line")).to_have_count(0),
         expect(pg_out.get_by_test_id("who-gets")).to_have_count(0),
         expect(pg_out.get_by_role("heading", name="What's cooking near you")).to_have_count(0),
         expect(pg_out.get_by_test_id("landing-hero")).to_have_attribute("src", re.compile(

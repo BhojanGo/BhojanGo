@@ -1,9 +1,9 @@
 // node --test: "Add your kitchen" (/partner, R8 F7). The form's checks, the phone
-// number it sends, and the commission line built from GET /kitchens/terms.
+// number it sends.
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { apiProblem, applicationState, cityOptions, commissionSummary, defaultCity, e164, splitLinks, validate, type TermsCity } from "../src/lib/kitchenJoin.ts";
+import { apiProblem, applicationState, cityOptions, defaultCity, e164, splitLinks, validate, type TermsCity } from "../src/lib/kitchenJoin.ts";
 
 const CITIES: TermsCity[] = [
   { code: "AA-BB-SOON", name: "Zeta", region: "R", status: "soon", beta: false, starting_percent: "15" },
@@ -38,16 +38,6 @@ test("the API's refusals land on the right field, without saying which account e
   assert.deepEqual(apiProblem("PASSWORD"), { field: "password", key: "password" });
   assert.deepEqual(apiProblem("PHONE_COUNTRY_MISMATCH"), { field: "phone", key: "phone" });
   assert.deepEqual(apiProblem(undefined), { key: "generic" });
-});
-
-test("commission comes from the live rules: a range, one rate, or not set yet", () => {
-  const terms = { commission: { percent_min: "12", percent_max: "18", starting_percent: "15", flat_per_order: null }, cities: CITIES };
-  assert.deepEqual(commissionSummary(terms, "AA-BB-ONE"), { kind: "range", min: 12, max: 18, start: 12, city: "Beta", flat: null });
-  assert.deepEqual(commissionSummary(terms, null), { kind: "range", min: 12, max: 18, start: 15, city: null, flat: null });
-  assert.deepEqual(commissionSummary({ commission: { percent_min: "20", percent_max: "20", flat_per_order: "1.5" }, cities: [] }, null),
-    { kind: "one", percent: 20, flat: 1.5 });
-  assert.deepEqual(commissionSummary({ commission: null, cities: CITIES }, null), { kind: "unknown" });
-  assert.deepEqual(commissionSummary(null, null), { kind: "unknown" });
 });
 
 test("cities: live first by name, then coming soon; the visitor's own city is chosen when kitchens can apply there", () => {

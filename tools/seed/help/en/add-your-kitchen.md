@@ -7,7 +7,7 @@ summary: Start your application on Add your restaurant with your restaurant's na
 popular: 0
 related: kitchen-documents, kitchen-tablet-app, kitchen-payouts-and-statements
 ---
-Restaurant partners on BhojanGo start at 0% commission (customers pay BhojanGo a platform fee instead), get paid weekly, and set their own prices and offers. You'll see your terms before you go live.
+Restaurant partners on BhojanGo pay 0% commission: you keep your menu price, and only the card payment fee comes off your payout. Customers pay BhojanGo a platform fee instead, you get paid weekly, and you set your own prices and offers. You'll see your terms before you go live.
 
 ## Apply
 
@@ -33,7 +33,7 @@ You can save and come back at any time. The step you're on is highlighted.
 
 ## Your terms
 
-The application shows the commission rate for your restaurant: 0% to start. Any commission is a percentage of your food total only, never of packaging, customer fees, tax or tips. Each order's card processing fee comes out of your payout, and your statement shows it order by order.
+The application shows your terms: 0% commission, so you keep your menu price. Only each order's card processing fee comes out of your payout, and your statement shows it order by order. The customer pays the platform fee (10% of the food on delivery orders, 5% on pickup); the delivery fee and tips go 100% to the delivery partner.
 
 ## Going live
 

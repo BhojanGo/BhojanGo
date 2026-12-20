@@ -9,8 +9,8 @@
     "us",
     "in"
    ],
-   "action": "Use All countries / India / United States / Live now and the search",
-   "expected": "Each lists exactly the cities the API has for it; counts on the tabs equal the lists",
+   "action": "Use Live now and the search (one site lists only its own country's cities, no country chips)",
+   "expected": "No country chips; Live now keeps only live cities; the search finds a city of this site's country",
    "verify": "UI: city cards; API: GET /markets/cities (or /cities)",
    "run": "playwright + API: tools/sweep/functional/run_web.py",
    "test": "web/cities#filters"
