@@ -2335,7 +2335,7 @@
     },
     "why_title": "Why restaurants join BhojanGo",
     "why_commission_title": "0% commission",
-    "why_commission_body": "You keep your menu price. Only the card payment fee comes off your payout, and we pay you every week. Customers pay BhojanGo a platform fee instead (10% of the food on delivery orders, 5% on pickup); the delivery fee and tips go 100% to the delivery partner.",
+    "why_commission_body": "You keep your menu price. Only the card payment fee comes off your payout, and we pay you every week. Customers pay BhojanGo a platform fee instead (10% of the food on delivery orders, 5% on pickup; minimum {min}); the delivery fee and tips go 100% to the delivery partner.",
     "why_payout_title_weekly": "Paid every week",
     "why_payout_title_biweekly": "Paid every two weeks",
     "why_payout_body": {

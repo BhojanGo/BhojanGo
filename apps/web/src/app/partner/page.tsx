@@ -10,7 +10,8 @@ import { FairBill } from "@/components/FairBill";
 import { flatCities } from "@/components/discover/places";
 import { money } from "@/lib/format";
 import { getContext } from "@/lib/prefs";
-import { exampleBill, kitchenTerms } from "@/lib/server";
+import { cityPage, exampleBill, kitchenTerms } from "@/lib/server";
+import { pricingOf } from "@/lib/contract";
 import { pageAlternates } from "@/lib/site";
 import { ApplyPanel, HeroAction } from "./ApplyPanel";
 
@@ -25,15 +26,19 @@ const HERO = "kitchen-cook";
 export default async function Partner() {
   const { t, country, city: here, language, formatLocale, directory: dir } = await getContext();
   const billCity = here?.status === "live" ? here : flatCities(dir).find((c) => c.country === country?.code && c.status === "live") ?? null;
-  const [terms, bill] = await Promise.all([
+  const [terms, bill, page] = await Promise.all([
     country ? kitchenTerms(country.code, language) : Promise.resolve(null),
     billCity ? exampleBill(billCity.code) : Promise.resolve(null),
+    billCity ? cityPage(billCity.country.toLowerCase(), billCity.path.split("/").filter(Boolean).pop() ?? "") : Promise.resolve(null),
   ]);
+  // The platform fee minimum comes from the country's own pricing rule (fee:min_platform_fee), in its own currency.
+  const feeMin = pricingOf(page)?.platform_fee?.min;
+  const minimum = feeMin != null && Number(feeMin) > 0 ? money(feeMin, pricingOf(page)?.currency ?? bill?.currency ?? "USD", formatLocale, { exact: true }) : "";
   const weekly = (terms?.payout.frequency ?? "weekly") === "weekly";
   const openCities = terms?.cities.length ?? 0;
 
   const why = [
-    { key: "commission", title: t("kitchen_join.why_commission_title"), body: t("kitchen_join.why_commission_body") },
+    { key: "commission", title: t("kitchen_join.why_commission_title"), body: t("kitchen_join.why_commission_body", { min: minimum }) },
     {
       key: "payout",
       title: t(weekly ? "kitchen_join.why_payout_title_weekly" : "kitchen_join.why_payout_title_biweekly"),

@@ -33,7 +33,7 @@ Puedes guardar y volver cuando quieras. El paso en el que estás aparece resalta
 
 ## Tus condiciones
 
-La solicitud muestra tus condiciones: 0% de comisión, así que conservas el precio de tu menú. Solo el cargo de procesamiento con tarjeta de cada pedido sale de tu pago, y tu estado de cuenta lo muestra pedido por pedido. El cliente paga la tarifa de plataforma (10% de la comida en pedidos a domicilio, 5% en pedidos para recoger); la tarifa de entrega y las propinas van al 100% al repartidor.
+La solicitud muestra tus condiciones: 0% de comisión, así que conservas el precio de tu menú. Solo el cargo de procesamiento con tarjeta de cada pedido sale de tu pago, y tu estado de cuenta lo muestra pedido por pedido. El cliente paga la tarifa de plataforma (10% de la comida en pedidos a domicilio, 5% en pedidos para recoger; mínimo $0.99 / ₹15); la tarifa de entrega y las propinas van al 100% al repartidor.
 
 ## Activación
 
