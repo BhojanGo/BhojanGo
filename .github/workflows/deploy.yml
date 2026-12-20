@@ -34,13 +34,14 @@ on:
   # QA tasks by hand, from dev (here because the QA deploy role trusts only this workflow on dev):
   #   seed   the test data in each country's own database (infra/scripts/qa-seed.sh; random passwords kept on the
   #          server only; idempotent).   check  read-only: every QA host and API, both countries (qa-check.sh).
+#          tls  Caddy's certificate messages, then a Caddy restart (qa-tls.sh).
   workflow_dispatch:
     inputs:
       qa_task:
         description: QA task
         required: true
         type: choice
-        options: [check, seed]
+        options: [check, seed, tls]
 
 permissions:
   contents: read
@@ -397,6 +398,10 @@ jobs:
       - name: Seed both countries
         if: inputs.qa_task == 'seed'
         run: bash infra/scripts/qa-seed.sh "$GITHUB_SHA"
+      - name: Certificates (Caddy's messages, restart, messages again)
+        if: inputs.qa_task == 'tls'
+        shell: bash
+        run: bash infra/scripts/qa-tls.sh
       - name: Check every QA host
         if: inputs.qa_task == 'check'
         env:
