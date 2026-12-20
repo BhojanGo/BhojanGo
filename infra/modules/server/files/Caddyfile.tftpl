@@ -38,9 +38,9 @@ ${v.hosts.realtime} {
 		import proxy_headers
 	}
 }
-%{ if v.apex != "" ~}
+%{ if v.redirect_host != "" ~}
 
-${v.apex} {
+${v.redirect_host} {
 	redir https://${v.hosts.web}{uri} permanent
 }
 %{ endif ~}

@@ -17,6 +17,7 @@ import { cityFaq } from "./faq";
 import { getContext } from "@/lib/prefs";
 import { jsonLdHtml } from "@/lib/jsonLd";
 import { cityPage, discover, exampleBill, search as searchKitchens, siteUrl, type CityPage, type KitchenCard as Kitchen } from "@/lib/server";
+import { pageAlternates } from "@/lib/site";
 import { DishResults } from "./DishResults";
 
 type Params = Promise<{ country: string; city: string }>;
@@ -26,7 +27,6 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?
 const pathOf = (c: CityPage) => `/${c.country.slug}/${c.slug}`;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const SITE = await siteUrl();
   const { country, city } = await params;
   const [c, { t }] = await Promise.all([cityPage(country, city), getContext()]);
   if (!c) return {};
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description: live
       ? t("city.meta_description", { city: c.name, count: c.restaurants })
       : t("city.meta_description_soon", { city: c.name }),
-    alternates: { canonical: `${SITE}${pathOf(c)}` },
+    alternates: await pageAlternates(pathOf(c)),
   };
 }
 

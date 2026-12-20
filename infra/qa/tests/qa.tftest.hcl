@@ -58,7 +58,7 @@ run "qa" {
     error_message = "Only Caddy publishes ports"
   }
   assert {
-    condition     = length(regexall("(?m)^(qa|admin\\.qa|api\\.qa|rt\\.qa)\\.bhojango\\.(com|in) \\{", module.server.caddyfile)) == 8
+    condition     = length(regexall("(?m)^(qa|admin\\.qa|api\\.qa|rt\\.qa)\\.(in\\.)?bhojango\\.com \\{", module.server.caddyfile)) == 8
     error_message = "Caddy serves the 8 QA hosts"
   }
   assert {
@@ -91,7 +91,7 @@ run "qa_server" {
     web_settings      = { APP_ENV = "qa" }
     generated_secrets = {}
 
-    tls_fallback_internal = true
+    tls_fallback_internal = false
 
     countries = {
       us = { code = "US", domain = "bhojango.com", db = "bhojango_us", valkey = { core = 0, realtime = 3, bus = 5 },
@@ -113,8 +113,8 @@ run "qa_server" {
     error_message = "server.conf: every value quoted (it is sourced; COUNTRIES and DATABASES hold spaces), also synced from S3"
   }
   assert {
-    condition     = strcontains(local.caddyfile, "cert_issuer acme") && strcontains(local.caddyfile, "cert_issuer internal")
-    error_message = "QA Caddy: Let's Encrypt first, its own certificate until DNS points here"
+    condition     = !strcontains(local.caddyfile, "cert_issuer")
+    error_message = "QA Caddy: real Let's Encrypt certificates only (DNS points here), no internal fallback"
   }
   assert {
     condition     = aws_instance.server.metadata_options[0].http_tokens == "required" && aws_instance.server.metadata_options[0].http_put_response_hop_limit == 2

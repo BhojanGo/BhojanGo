@@ -2,8 +2,10 @@
 // /cities. Recruitment (kitchens, riders) lives here as links only.
 import Link from "next/link";
 
+import { countryCookie, type CountryCode } from "@/lib/countryRoute";
 import { getContext } from "@/lib/prefs";
 import { currentSite } from "@/lib/site";
+import { CountryLink } from "./CountrySwitch";
 import { LogoMark } from "./Icons";
 
 export async function SiteFooter() {

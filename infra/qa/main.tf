@@ -41,7 +41,7 @@ locals {
   # spec 03 §3 markets.json "qa": web, admin, api and realtime per country: 8 hosts.
   countries = {
     us = { code = "US", other = "IN", domain = "bhojango.com", db = "bhojango_us", valkey = { core = 0, realtime = 3, bus = 5 } }
-    in = { code = "IN", other = "US", domain = "bhojango.in", db = "bhojango_in", valkey = { core = 1, realtime = 4, bus = 6 } }
+    in = { code = "IN", other = "US", domain = "in.bhojango.com", db = "bhojango_in", valkey = { core = 1, realtime = 4, bus = 6 } }
   }
   hosts = { for c, v in local.countries : c => {
     web = "qa.${v.domain}", admin = "admin.qa.${v.domain}", api = "api.qa.${v.domain}", realtime = "rt.qa.${v.domain}"
@@ -59,9 +59,8 @@ module "server" {
   volume_gb     = 30         # Srini 18 Dec: room for both countries' images, OSRM and 30 days of logs
   swap_mb       = 2048
   osrm          = true
-  # Until the QA A records point here, Caddy serves its own certificate (Let's Encrypt is tried first, at every
-  # renewal, so the real certificates arrive by themselves once DNS is in place). Hosted checks use -k until then.
-  tls_fallback_internal = true
+  # All 8 QA A records point here: real Let's Encrypt certificates only, no internal fallback (checks are strict).
+  tls_fallback_internal = false
   alert_email           = var.alert_email
   # 10:00 UTC: 2-3 a.m. Pacific, 15:30 India (test data; either is fine).
   backup_time_utc    = "10:00"

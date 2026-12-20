@@ -365,7 +365,7 @@ jobs:
           sed 's/^/- /' images.txt >> "$GITHUB_STEP_SUMMARY"
           SMOKE=()
           if [ "$DNS_READY" = "true" ]; then
-            SMOKE=(https://api.qa.bhojango.com/health/ready https://api.qa.bhojango.in/health/ready https://qa.bhojango.com/robots.txt)
+            SMOKE=(https://api.qa.bhojango.com/health/ready https://api.qa.in.bhojango.com/health/ready https://qa.bhojango.com/robots.txt)
           fi
           infra/scripts/release.sh qa us-west-2 images.txt "${SMOKE[@]}"
       - name: Every QA host answers, both countries (read-only)
@@ -422,7 +422,7 @@ jobs:
       matrix:
         include:
           - { country: us, region: us-west-2, domain: bhojango.com, payments: stripe }
-          - { country: in, region: ap-south-1, domain: bhojango.in, payments: razorpay }
+          - { country: in, region: ap-south-1, domain: in.bhojango.com, payments: razorpay }
     concurrency:
       group: aws-production-${{ matrix.country }}
       cancel-in-progress: false
@@ -499,7 +499,7 @@ jobs:
             APP_ENV=production
             NEXT_PUBLIC_CORE_URL=https://api.${{ matrix.domain }}
             NEXT_PUBLIC_REALTIME_URL=https://rt.${{ matrix.domain }}
-            NEXT_PUBLIC_APP_URL=https://www.${{ matrix.domain }}
+            NEXT_PUBLIC_APP_URL=https://${{ matrix.domain }}
             NEXT_PUBLIC_PAYMENTS_PROVIDER=${{ matrix.payments }}
             NEXT_PUBLIC_SENTRY_DSN=${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
           cache-from: type=gha,scope=prod-web
@@ -545,6 +545,6 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           SMOKE=()
           if [ "$DNS_READY" = "true" ]; then
-            SMOKE=("https://api.$DOMAIN/health/ready" "https://www.$DOMAIN/robots.txt")
+            SMOKE=("https://api.$DOMAIN/health/ready" "https://$DOMAIN/robots.txt")
           fi
           infra/scripts/release.sh "production-$C" "$REGION" images.txt "${SMOKE[@]}"

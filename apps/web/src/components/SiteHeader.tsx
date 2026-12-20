@@ -9,12 +9,24 @@ import { cuisineName } from "@bhojango/i18n";
 import Link from "next/link";
 
 import { getContext } from "@/lib/prefs";
+import { countryCookie, type CountryCode } from "@/lib/countryRoute";
 import { discover } from "@/lib/server";
+import { currentSite } from "@/lib/site";
 import { AccountButton, BagButton, LanguageMenu, SearchBox } from "./HeaderParts";
+import { CountrySwitch } from "./CountrySwitch";
 import { LogoMark } from "./Icons";
 
 export async function SiteHeader() {
   const { t, place } = await getContext();
+  const site = await currentSite();
+  const all = [{ code: site.code, label: site.label, web: site.web }, ...site.others.map((o) => ({ code: o.code, label: o.label, web: o.web }))]
+    .sort((a, b) => (a.code === "US" ? -1 : b.code === "US" ? 1 : 0)) as { code: CountryCode; label: string; web: string }[];
+  // Not on a 360 px phone (Tamil, Marathi and Spanish "Sign in" need the room): the footer has the same choice there.
+  const countrySwitch = all.length > 1 ? (
+    <div className="hidden min-[420px]:block">
+      <CountrySwitch current={site.code as CountryCode} sites={all} cookie={countryCookie(site)} />
+    </div>
+  ) : null;
   const brand = (
     <Link href="/" aria-label={t("common.home")} className="flex shrink-0 items-center gap-[10px] text-[#111418] hover:text-[#111418]">
       <LogoMark />
@@ -35,6 +47,7 @@ export async function SiteHeader() {
             <Link href="/partner" className="text-label text-[#111418]">{t("header.add_your_kitchen")}</Link>
             <Link href="/deliver" className="text-label text-[#111418]">{t("header.ride_with_us")}</Link>
           </nav>
+          {countrySwitch}
           <LanguageMenu />
           <AccountButton />
         </div>
@@ -52,7 +65,8 @@ export async function SiteHeader() {
       <div className="hidden h-[76px] container-page items-center gap-4 md:flex">
         {brand}
         <SearchBox cityPath={place.city_path ?? null} placeholder={placeholder} />
-        <LanguageMenu />
+        {countrySwitch}
+          <LanguageMenu />
         <AccountButton />
         <BagButton />
       </div>
@@ -63,6 +77,7 @@ export async function SiteHeader() {
             <LogoMark />
           </Link>
           <span className="flex-grow" />
+          {countrySwitch}
           <LanguageMenu />
           <AccountButton />
         </div>

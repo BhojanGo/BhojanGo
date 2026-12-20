@@ -1,5 +1,5 @@
 # Production on AWS, one server per country (docs/launch/aws-plan.md; spec docs/specs/03-two-country.md):
-#   us  us-west-2 Oregon, bhojango.com      in  ap-south-1 Mumbai, bhojango.in
+#   us  us-west-2 Oregon, bhojango.com      in  ap-south-1 Mumbai, in.bhojango.com
 # ONE t4g.medium on-demand server running the country's stack under docker compose (core-api, realtime, worker,
 # web, admin, Postgres, Valkey, Caddy). India's server, database, backups bucket and SES identity are all in
 # ap-south-1. Select the country with -var-file=regions/<us|in>.tfvars and its own state key
@@ -71,8 +71,8 @@ variable "alert_email" {
 locals {
   env    = "production-${var.country}"
   code   = upper(var.country)
-  domain = { us = "bhojango.com", in = "bhojango.in" }[var.country]
-  hosts  = { web = "www.${local.domain}", admin = "admin.${local.domain}", api = "api.${local.domain}", realtime = "rt.${local.domain}" }
+  domain = { us = "bhojango.com", in = "in.bhojango.com" }[var.country] # the web host is the domain itself
+  hosts  = { web = local.domain, admin = "admin.${local.domain}", api = "api.${local.domain}", realtime = "rt.${local.domain}" }
 
   # Non-secret values Terraform knows. Secrets live in /bhojango/production-<c>/secret/: the server makes its own
   # (generated_secrets below); provider keys and PEER_TOTALS_SECRET (the same in both countries) are set by a
@@ -91,7 +91,8 @@ locals {
     PAYOUT_PROVIDER    = "live"
     PUSH_PROVIDER      = "live"
     EMAIL_PROVIDER     = "ses"
-    SES_REGION         = var.region # spec 03 §7: each country's own SES region
+    SES_REGION         = var.region                # spec 03 §7: each country's own SES region
+    EMAIL_FROM         = "noreply@${local.domain}" # an address on this country's SES identity
     EMAIL_FROM_NAME    = "BhojanGo"
     STORAGE_PROVIDER   = "s3"
     UPLOADS_BUCKET     = "bhojango-${local.env}-uploads"
@@ -128,13 +129,13 @@ module "server" {
 
   countries = {
     (var.country) = {
-      code     = local.code
-      domain   = local.domain
-      db       = "bhojango_${var.country}"
-      valkey   = { core = 0, realtime = 3, bus = 5 }
-      hosts    = local.hosts
-      apex     = local.domain
-      settings = local.settings
+      code          = local.code
+      domain        = local.domain
+      db            = "bhojango_${var.country}"
+      valkey        = { core = 0, realtime = 3, bus = 5 }
+      hosts         = local.hosts
+      redirect_host = var.country == "us" ? "www.${local.domain}" : "" # permanent redirect to the web host
+      settings      = local.settings
     }
   }
 

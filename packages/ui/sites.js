@@ -1,5 +1,5 @@
 // Spec 03 section 5: one web image and one admin image serve both countries, and the request's host decides
-// which. A host is looked up in config/markets.json for the image's APP_ENV ("qa.bhojango.in" is India).
+// which. A host is looked up in config/markets.json for the image's APP_ENV ("qa.in.bhojango.com" is India).
 // Pure: the apps read the file and the environment and pass them in (test/sites.test.js).
 
 // config/markets.json is the single copy: the web and admin images copy config/ in next to the packages

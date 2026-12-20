@@ -15,6 +15,7 @@ import { getContext } from "@/lib/prefs";
 import { jsonLdHtml } from "@/lib/jsonLd";
 import { shownPauses } from "@/lib/pauses";
 import { cityPage, discover, menu, orderingPauses, restaurant, siteUrl, type KitchenCard, type Restaurant } from "@/lib/server";
+import { pageAlternates } from "@/lib/site";
 import { availability } from "./availability";
 import { clock, km, slugify } from "./data";
 import { KitchenActions } from "./KitchenActions";
@@ -37,7 +38,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const title = t("kitchen.meta_title", { name: r.name, city: r.city });
   const description = t("kitchen.meta_description", { name: r.name, cuisines: r.cuisine_types.map((x) => cuisineName(t, x)).join(", "), city: r.city, min: r.delivery_time_min, max: r.delivery_time_max });
   const image = photo(r.cover_url, 1600);
-  return { title, description, alternates: { canonical: path }, openGraph: { title, description, url: path, ...(image ? { images: [image] } : {}) } };
+  return { title, description, alternates: await pageAlternates(path), openGraph: { title, description, url: path, ...(image ? { images: [image] } : {}) } };
 }
 
 function Img({ src, className }: { src: string | null; className?: string }) {
