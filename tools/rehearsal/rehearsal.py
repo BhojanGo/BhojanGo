@@ -952,6 +952,10 @@ def payout() -> None:
     detail = core("GET", f"/finance/payout-runs/{run_['id']}", cm)
     S["run"] = detail
     note(f"run detail: {json.dumps(detail)[:1500]}")
+    # every statement with its lines, so each one can be checked to the cent/paisa (tools/rehearsal/check_statements.py)
+    full = [core("GET", f"/finance/statements/{s['id']}", cm) for s in detail.get("statements", [])]
+    (OUT / "statements.json").write_text(json.dumps({"run": detail, "statements": full}, indent=1, default=str))
+    note(f"{len(full)} statements saved to statements.json")
 
 
 if __name__ == "__main__":
