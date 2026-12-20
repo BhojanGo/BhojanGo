@@ -302,8 +302,10 @@ def run() -> None:
 
     stamp = int(time.time())
     resume = os.environ.get("R57_RESUME")
+    earlier: dict = {}
     if resume:
-        S.update(json.loads(Path(resume).read_text(encoding="utf-8")))
+        earlier = json.loads(Path(resume).read_text(encoding="utf-8"))
+        S.update(earlier)
     keep = {k: S[k] for k in ("owner_email", "partner_email", "kitchen", "tag", "phone_base", "partner_phone", "partner_user") if k in S}
     S.update(city=CITY, started=datetime.now(timezone.utc).isoformat(), tag=f"{stamp % 100000}", phone_base=100 + (stamp % 850))
     tag = S["tag"]
@@ -312,8 +314,11 @@ def run() -> None:
     S["cust1_email"] = f"r57.cust1.{CITY}.{tag}@example.com"
     S["cust2_email"] = f"r57.cust2.{CITY}.{tag}@example.com"
     S["kitchen"] = f"Rehearsal Kitchen {CFG['tag']} R57-{tag}"
-    if resume:  # the owner, partner and kitchen of the earlier run; new customers
+    if resume:  # the owner, partner and kitchen of the earlier run; new customers unless their sign-up already passed
         S.update(keep)
+        for step_, key in (("16", "cust1_email"), ("22", "cust2_email")):
+            if step_ in SKIP and key in earlier:
+                S[key] = earlier[key]
     cc, cur = CFG["cc"], CFG["cur"]
     with sync_playwright() as pw:
         try:
