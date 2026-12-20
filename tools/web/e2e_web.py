@@ -315,12 +315,36 @@ with sync_playwright() as p:
     langs_of = {k["code"]: [own_names[loc.split("-")[0]] for loc in k["locales"]] for k in directory["countries"]}
     header = page.locator("header").first
     pill = page.get_by_test_id("language-pill")
-    check("header: no country selector, no flags; the language pill says EN", lambda: (
+    check("header: no country dropdown, no flags; the language pill says EN", lambda: (
         expect(header.get_by_role("button", name=re.compile("^Country"))).to_have_count(0),
         [expect(header.get_by_text(k["name"], exact=True)).to_have_count(0) for k in directory["countries"]],
         _assert(not re.search("[\U0001F1E6-\U0001F1FF]", header.inner_text()), "a flag in the header"),
         expect(pill).to_have_text("EN"),
         expect(pill).to_have_accessible_name("Language: English")))
+
+    def country_switch() -> None:
+        # R56: the header's US / IN switch remembers the choice in a cookie (here bg_country_local, no Domain) and goes
+        # to that country's web host; on the local stack both are localhost:3000. An India IP on the US host never loops.
+        sw = page.get_by_test_id("country-switch")
+        expect(sw).to_be_visible()
+        expect(sw.get_by_test_id("country-US")).to_have_attribute("aria-current", "true")
+        expect(sw.get_by_test_id("country-IN")).to_have_text("IN")
+        page.screenshot(path=f"{OUT}/country-switch.png", clip={"x": 700, "y": 0, "width": 740, "height": 90})
+        sw.get_by_test_id("country-IN").click()
+        page.wait_for_load_state("networkidle")
+        eventually(lambda: _assert(cookie(ctx, "bg_country_local") == "IN", cookie(ctx, "bg_country_local")))
+        page.get_by_test_id("country-switch").get_by_test_id("country-US").click()
+        page.wait_for_load_state("networkidle")
+        eventually(lambda: _assert(cookie(ctx, "bg_country_local") == "US", cookie(ctx, "bg_country_local")))
+        r = ctx.request.get(base + "/", headers={"X-Real-IP": "1.6.0.1", "Accept-Language": "en-IN"}, max_redirects=0)
+        _assert(r.status == 200, f"India IP on the local host answered {r.status}")
+        bot = ctx.request.get(base + "/cities", headers={"X-Real-IP": "1.6.0.1", "User-Agent": "Googlebot/2.1"}, max_redirects=0)
+        _assert(bot.status == 200, f"a bot answered {bot.status}")
+        html = ctx.request.get(base + "/cities").text()
+        _assert(re.search(r'rel="canonical" href="[^"]+/cities"', html) is not None, "canonical")
+        _assert(all(f'hreflang="{h}"' in html for h in ("en-US", "en-IN", "x-default")), "hreflang")
+
+    check("header: US / IN switch sets the country cookie; an India IP never loops; canonical + hreflang", country_switch)
 
     def choose_city(pg, city: dict) -> None:  # type: ignore[no-untyped-def]
         """The location line's "Change" (a known city) or the city list itself (nothing known) -> the city -> home."""

@@ -6,12 +6,12 @@ import Link from "next/link";
 
 import { flatCities } from "@/components/discover/places";
 import { getContext } from "@/lib/prefs";
-import { deliveryTerms, siteUrl } from "@/lib/server";
+import { deliveryTerms } from "@/lib/server";
+import { pageAlternates } from "@/lib/site";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const SITE = await siteUrl();
   const { t } = await getContext();
-  return { title: t("deliver_page.app_title"), description: t("deliver_page.app_lead"), alternates: { canonical: `${SITE}/deliver/app` } };
+  return { title: t("deliver_page.app_title"), description: t("deliver_page.app_lead"), alternates: await pageAlternates("/deliver/app") };
 }
 
 export default async function DeliveryApp({ searchParams }: { searchParams: Promise<{ country?: string }> }) {

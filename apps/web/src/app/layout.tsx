@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -9,7 +10,7 @@ import { TestSiteBanner } from "@/components/TestSiteBanner";
 import { UpdatedTermsNotice } from "@/components/legal/UpdatedTermsNotice";
 import { I18nProvider } from "@/lib/i18n";
 import { getContext } from "@/lib/prefs";
-import { currentSite } from "@/lib/site";
+import { currentSite, pageAlternates } from "@/lib/site";
 import { INDEXABLE, orderingPauses, siteUrl } from "@/lib/server";
 import { fontVariables } from "./fonts";
 import "./globals.css";
@@ -17,7 +18,10 @@ import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getContext();
+  // Default for every page: canonical = its own host + path, hreflang for both hosts (pages may set their own).
+  const path = (await headers()).get("x-bg-path") || "/";
   return {
+    alternates: await pageAlternates(path),
     metadataBase: new URL(await siteUrl()),
     title: { default: `${t("common.brand")} — ${t("common.tagline")}`, template: `%s · ${t("common.brand")}` },
     description: t("meta.description"),
