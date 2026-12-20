@@ -211,7 +211,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - app: customer  # the longest app: its flows in 4 parts, each on its own emulator and stack (about 1 h instead of 3.5)
+          - app: customer  # the longest app: its flows in 4 parts, each on its own emulator and stack (about 35 min instead of 3.5 h)
             shard: "1/4"
             part: "-1"
             profile: pixel_6
@@ -221,8 +221,8 @@ jobs:
           - { app: customer, shard: "4/4", part: "-4", profile: pixel_6, rider_sim: "1" }
           - app: rider
             profile: pixel_6
-          - app: partner
-            profile: pixel_tablet
+          - { app: partner, shard: "1/2", part: "-1", profile: pixel_tablet }  # 46 flows: 2 h on one emulator, 1 h on two
+          - { app: partner, shard: "2/2", part: "-2", profile: pixel_tablet }
     env:
       COMPOSE_PROJECT_NAME: bhojango
       POSTGRES_DB: bhojango_functional_test  # R42: test runs write only to a test database (tools/target_guard.py)
