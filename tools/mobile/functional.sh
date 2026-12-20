@@ -3,7 +3,9 @@
 # on an Android emulator, against a throwaway stack. Runs on GitHub Actions (.github/workflows/app-screens.yml, suite
 # "functional"), never against QA. The logic is tools/mobile/e2e.sh's (hours open, OTP counters reset, rider geo fix,
 # "isn't responding" dialogs), plus the flows that need core-api stopped, run last.
-#   tools/mobile/functional.sh <app>           (env: OUT, DEVICE, ONLY="flow flow" for a subset)
+#   tools/mobile/functional.sh <app>           (env: OUT, DEVICE, ONLY="flow flow" for a subset,
+#                                               SHARD=k/N: only the k-th of N equal runs of the flow list, each on its own
+#                                               emulator and stack; the core-api-down flows run in the last one)
 # Results: $OUT/results-<app>.txt, one line per flow ("PASS customer/r42-bill-in #1", "FAIL ...: why"; index.py reads them),
 # $OUT/flaky-<app>.txt (flows that failed once and passed on the retry), logs in $OUT/logs, screenshots in $OUT/apps/<app>/.
 set -u
@@ -11,7 +13,9 @@ APP="${1:?usage: functional.sh <customer|rider|partner>}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 DEVICE="${DEVICE:-emulator-5554}"
 OUT="${OUT:-$ROOT/functional-out}"
-LOGS="$OUT/logs"; SHOTS="$OUT/apps/$APP"; RESULTS="$OUT/results-$APP.txt"; FLAKY="$OUT/flaky-$APP.txt"
+SHARD="${SHARD:-1/1}"; K="${SHARD%/*}"; N="${SHARD#*/}"
+TAG="$APP"; [ "$N" != 1 ] && TAG="$APP-$K"   # results-customer-2.txt: index.py reads every results-*.txt
+LOGS="$OUT/logs"; SHOTS="$OUT/apps/$APP"; RESULTS="$OUT/results-$TAG.txt"; FLAKY="$OUT/flaky-$TAG.txt"
 mkdir -p "$LOGS" "$SHOTS" "$OUT/work"
 : > "$RESULTS"; : > "$FLAKY"
 COMPOSE="docker compose -f $ROOT/infra/docker/compose.yaml"
@@ -103,11 +107,15 @@ do_flow() {
 
 python3 "$ROOT/tools/mobile/hours.py" open >/dev/null
 MAIN="${ONLY:-$(python3 "$ROOT/tools/sweep/functional/app_flows.py" "$APP" main | tr -d '\r')}"
+if [ -n "${ONLY:-}" ] && [ "$K" != 1 ]; then MAIN=""   # a chosen subset runs in the first part only
+elif [ -z "${ONLY:-}" ] && [ "$N" != 1 ]; then  # the k-th contiguous run of the list (keeps each flow's neighbours)
+  MAIN="$(echo $MAIN | tr ' ' '\n' | awk -v k="$K" -v n="$N" '{a[NR]=$0} END {per=int((NR+n-1)/n); for (i=(k-1)*per+1; i<=k*per && i<=NR; i++) print a[i]}')"
+fi
 for f in $MAIN; do do_flow "$f"; done
 
 # The flows that need core-api stopped. The api-down flow starts signed in (as an earlier flow left the app): sign in once more.
 DOWN="$(python3 "$ROOT/tools/sweep/functional/app_flows.py" "$APP" down | tr -d '\r')"
-if [ -z "${ONLY:-}" ] && [ -n "$DOWN" ]; then
+if [ -z "${ONLY:-}" ] && [ -n "$DOWN" ] && [ "$K" = "$N" ]; then
   run_flow sign-in-email 0 >/dev/null 2>&1   # not counted: its own result is the main run's
   $COMPOSE stop core-api >/dev/null
   for f in $DOWN; do do_flow "$f"; done
@@ -119,5 +127,5 @@ python3 "$ROOT/tools/mobile/hours.py" close >/dev/null 2>&1
 # depending on its version: gather docs/screenshots/$APP/*.png from both (the names index.py looks for).
 for f in $(find "$HOME/.maestro/tests" "$OUT/work" -path "*docs/screenshots/$APP/*.png" 2>/dev/null); do cp -f "$f" "$SHOTS/"; done
 total=$(wc -l < "$RESULTS")
-echo "== $APP: $total flows, $fail FAIL, $flaky flaky (passed on the retry)"
+echo "== $TAG: $total flows, $fail FAIL, $flaky flaky (passed on the retry)"
 exit 0
