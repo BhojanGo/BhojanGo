@@ -38,6 +38,7 @@ OUT = Path(os.environ.get("OUT", "rehearsal-out"))
 LOGINS = os.environ.get("LOGINS", "")
 PASSWORD = "R57-rehearsal-2026"  # gitleaks:allow (QA-only rehearsal accounts, deleted afterwards)
 OTP = "123456"
+APPROVER = "admin@example.com"  # the payout run's second admin (see payout())
 TAG = os.environ.get("TAG", "")  # the state of an earlier run (payout, cleanup): its state.json is OUT/state.json
 
 CFG = {
@@ -940,15 +941,21 @@ def login_phone(phone: str) -> str:
 
 def payout() -> None:
     ok(S.get("rest_id"), "no state: OUT/state.json from the run is needed")
-    fin, cm = admin_token(CFG["finance"]), admin_token(CFG["cm"])
+    # payouts.approve is finance's and the super admin's (shared/authz.py), never the admin who prepared the run: the
+    # country has one finance admin, so the second admin is the super admin (the country manager can't approve payouts)
+    fin, cm = admin_token(CFG["finance"]), admin_token(APPROVER)
     weeks = core("GET", f"/finance/payout-weeks?country={CFG['cc']}", fin, raw=True)
     note(f"payout weeks: {json.dumps(weeks[1])[:300]}")
     # the week the rehearsal orders fall in is chosen by the caller (PERIOD_START / PERIOD_END)
     ps, pe = os.environ["PERIOD_START"], os.environ["PERIOD_END"]
-    run_ = core("POST", "/finance/payout-runs", fin, {"country": CFG["cc"], "period_start": ps, "period_end": pe})
+    st, run_ = core("POST", "/finance/payout-runs", fin, {"country": CFG["cc"], "period_start": ps, "period_end": pe}, raw=True)
+    if st != 201:  # an earlier attempt already prepared this week: carry on with that run if it is still a draft
+        runs = core("GET", f"/finance/payout-runs?country={CFG['cc']}", fin)
+        run_ = next((r for r in runs if r["period_start"] == ps and r["period_end"] == pe and r["status"] == "draft"), None)
+        ok(run_, f"preparing the run -> {st} {str(run_)[:200]}, and no draft run for {ps}..{pe}")
     note(f"run prepared by finance: {run_.get('id')} {run_.get('status')}")
     appr = core("POST", f"/finance/payout-runs/{run_['id']}/approve", cm)
-    note(f"run approved by the country manager: {appr.get('status')}")
+    note(f"run approved by a second admin ({APPROVER}): {appr.get('status')}")
     detail = core("GET", f"/finance/payout-runs/{run_['id']}", cm)
     S["run"] = detail
     note(f"run detail: {json.dumps(detail)[:1500]}")
