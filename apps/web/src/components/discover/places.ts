@@ -22,10 +22,24 @@ export function km(a: { lat: number; lng: number }, b: { lat: number; lng: numbe
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-/** "2 countries · 2 cities live · 3 coming soon" (plural rules per language). */
+/**
+ * One site shows only its own country's cities (the header's US/IN switch is the only country control):
+ * the directory cut to `country` (everything when it is unknown), cities live first, then coming soon,
+ * and totals counted over what is left.
+ */
+export function ownDirectory(dir: Directory, country: string | null): Directory {
+  const mine = dir.countries.filter((k) => !country || k.code === country);
+  const countries = (mine.length ? mine : dir.countries).map((k) => ({
+    ...k,
+    regions: k.regions.map((r) => ({ ...r, cities: [...r.cities].sort((a, b) => Number(b.status === "live") - Number(a.status === "live")) })),
+  }));
+  const all = countries.flatMap((k) => k.regions.flatMap((r) => r.cities));
+  return { ...dir, countries, totals: { ...dir.totals, countries: countries.length, live: all.filter((c) => c.status === "live").length, soon: all.filter((c) => c.status !== "live").length } };
+}
+
+/** "2 cities live · 3 coming soon" (plural rules per language). */
 export function totalsLine(t: (k: string, v?: Record<string, string | number>) => string, totals: Directory["totals"]): string {
   return [
-    t("cities.totals_countries", { count: totals.countries ?? 0 }),
     t("cities.totals_live", { count: totals.live ?? 0 }),
     t("cities.totals_soon", { count: totals.soon ?? 0 }),
   ].join(" · ");

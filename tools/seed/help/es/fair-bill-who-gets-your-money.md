@@ -11,10 +11,10 @@ Antes de que pagues, BhojanGo te muestra la cuenta completa, línea por línea, 
 
 ## Qué significa cada etiqueta
 
-- **RESTAURANT** [restaurante]: la comida y el empaque, si lo hay. Es el dinero del restaurante; de él sale la comisión de procesamiento con tarjeta de tu pago (y una comisión, si el restaurante la acordó).
+- **RESTAURANT** [restaurante]: la comida y el empaque, si lo hay. Es el dinero del restaurante: BhojanGo cobra 0% de comisión y de él solo sale el cargo de procesamiento con tarjeta de tu pago.
 - **DELIVERY PARTNER** [socio repartidor]: la tarifa de entrega y tu propina. Ambas van completas a la persona que te lleva la comida.
 - **TAX** [impuestos]: las líneas de impuestos, con su propio nombre y tasa, para que veas lo que va al gobierno.
-- **BHOJANGO**: la tarifa de plataforma, un porcentaje de la comida (con un mínimo pequeño), y cualquier otra tarifa que cobre tu ciudad, como una tarifa por pedido pequeño, una tarifa por hora pico o una tarifa nocturna.
+- **BHOJANGO**: la tarifa de plataforma que pagas (10% de la comida en pedidos a domicilio, 5% en pedidos para recoger, con un mínimo pequeño), y cualquier otra tarifa que cobre tu ciudad, como una tarifa por pedido pequeño, una tarifa por hora pico o una tarifa nocturna.
 
 Las ofertas también muestran quién las paga. Una oferta que financia el restaurante aparece como pagada por el restaurante; una que financia BhojanGo aparece como pagada por BhojanGo.
 
