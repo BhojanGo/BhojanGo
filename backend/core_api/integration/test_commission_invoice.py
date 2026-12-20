@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from httpx import AsyncClient
 
+from core_api.integration.test_commission import commission_deal, spice_route
 from core_api.integration.test_orders_flow import login
 from core_api.integration.test_payments_refunds import delivered_order
 from core_api.integration.test_payouts import ADMIN, _no_earlier_runs, client, ist_last_week  # noqa: F401 - fixtures
@@ -74,7 +75,8 @@ async def test_each_invoice_is_its_own_statements_week(client: AsyncClient) -> N
     early = ist_last_week()[0] - timedelta(days=7 * WEEKS_BACK)
     late = early + timedelta(days=7)
     cust = await login(client, "customer1.hyd@example.com")
-    order = await delivered_order(client, cust)  # 2 x Veg Dum Biryani at Spice Route Kitchen
+    async with commission_deal(client, await spice_route(client), 15):  # none in the seed: the test's own, ended at once
+        order = await delivered_order(client, cust)  # 2 x Veg Dum Biryani at Spice Route Kitchen
     spice = order["restaurant_id"]
     # Both biryanis were the kitchen's mistake: the week ends below zero, so the next week's statement
     # exists with no orders, only the balance carried in (as in R24's review).

@@ -454,8 +454,9 @@ PR #222 (R29) and PR #223 (R30), each merged only after every check was green.
   pay. The payment fee estimate is set per method (card, UPI, wallet, net banking; cash has none), and in
   production Razorpay's reported fee replaces it per payment, as Stripe's already did. Restaurant
   sign-up terms say "You receive your dine-in menu price minus the payment processing fee. Commission:
-  0%." in every language. Spice Route's 15% commission deal stays in the dev/QA seed only; the
-  production seed has no restaurant-level rule (tested).
+  0%." in every language. (Dec 2026: Spice Route's 15% commission deal was removed from the dev/QA
+  seed too; no restaurant has a commission deal anywhere. Tests that prove commission and GST on it
+  make a deal through the admin rules API and end it.) The production seed has no restaurant-level rule (tested).
 - **"Restaurant", never "kitchen" (R30).** Every text a customer or restaurant reads, in all 8 languages:
   website, apps, admin, push/SMS/email texts, help articles, legal drafts and the app's name
   (BhojanGo Restaurant). `tools/i18n/kitchen_scan.py` runs in `make ci-i18n` and fails on any hit.

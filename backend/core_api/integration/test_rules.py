@@ -4,6 +4,7 @@ import os
 import random
 import string
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -79,7 +80,8 @@ async def test_every_seeded_rule_is_valid_and_hyderabad_resolves(client: AsyncCl
     assert got["customer_fee:packaging_levy"]["params"]["amount"] == "10"
     assert "customer_fee:service_fee" not in got  # R29: the platform fee replaced it
     assert got["fee:platform_fee_pct"]["params"]["percent"] == "10" and got["fee:platform_fee_pct"]["scope_level"] == "country"
-    assert got["commission:rate"]["scope_level"] == "restaurant" and got["commission:rate"]["params"]["percent"] == "15"
+    # R29: India's commission is 0%, and no restaurant has a commission deal of its own in the seed
+    assert got["commission:rate"]["scope_level"] == "country" and Decimal(got["commission:rate"]["params"]["percent"]) == 0
     assert got["tax:rate_on_lines:gst_food"]["params"]["rate_percent"] == "5"
     assert got["tax:rate_on_lines:gst_fees"]["params"]["rate_percent"] == "18"
     assert got["business:accept_timeout"]["scope_level"] == "platform"

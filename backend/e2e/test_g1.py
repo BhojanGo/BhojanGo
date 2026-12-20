@@ -208,9 +208,9 @@ def test_g1_hyderabad_worked_example() -> None:
     weekly_payout_job(delivered_on, "Asia/Kolkata")
     week_start = delivered_on - timedelta(days=delivered_on.weekday())
     rest = statement_line("restaurant", rid, order["id"], week_start)
-    # 560 food + 10 packaging − 84 commission (Spice Route's own 15% deal) − 15.12 GST on it (R16, 18%)
-    # − 0.00 payment fee (R30: paid by UPI, Razorpay's UPI estimate is 0%) = 470.88
-    assert rest["net"] == "470.88" and Decimal(rest["card_fee"]) == 0, rest
+    # 560 food + 10 packaging − 0 commission (0%: no kitchen has a deal; nor GST on it)
+    # − 0.00 payment fee (R30: paid by UPI, Razorpay's UPI estimate is 0%) = 570.00
+    assert rest["net"] == "570.00" and Decimal(rest["card_fee"]) == 0, rest
     ride = statement_line("rider", rider.user["id"], order["id"], week_start)
     # R30: the partner gets the delivery fee and the whole tip, nothing else
     assert ride["delivery_fee"] == "40.00" and ride["base"] == "0.00" and ride["tip"] == "20.00" and ride["total"] == "60.00", ride

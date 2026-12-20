@@ -5,9 +5,14 @@ migrated, seeded database: an override wins and an ended one falls back, old
 orders keep the rate they were priced with, only admins with the scope can touch
 a rule, tier changes and batching need a second admin, and the preview.
 Everything these tests change is put back, so the rest of the suite (and its
-₹640.72 worked example) sees the seeded rates."""
+₹640.72 worked example) sees the seeded rates.
+
+No restaurant has a commission deal in the seed (0% everywhere, owner's decision Dec 2026): a test that
+needs one makes it with ``commission_deal`` (the real admin path) and ends it when it is done."""
 import os
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from decimal import Decimal
 
 import pytest
@@ -39,6 +44,28 @@ async def spice_route(client: AsyncClient) -> str:
                 if r["name"] == "Spice Route Kitchen")
 
 
+@asynccontextmanager
+async def commission_deal(client: AsyncClient, restaurant_id: str, percent: int = 15) -> AsyncIterator[str]:
+    """A restaurant's own commission deal, made as an admin makes one: India's country manager drafts and
+    submits it, Finance approves it (maker-checker). Ended on the way out, so no other test sees it.
+    Orders priced while it is live keep its rate in their snapshot after it ends."""
+    cm, fin = await login(client, "cm.in@example.com", PW), await login(client, "finance.in@example.com", PW)
+    r = await client.post("/api/v1/rules", headers=cm, json={
+        "family": "commission", "template": "percent", "params": {"percent": percent}, "name": "Test commission deal",
+        "scope_level": "restaurant", "scope_id": restaurant_id})
+    assert r.status_code == 201, r.text
+    rid = r.json()["id"]
+    try:
+        r = await client.post(f"/api/v1/rules/{rid}/submit", headers=cm)
+        assert r.status_code == 200 and r.json()["status"] == "pending_approval", r.text
+        r = await client.post(f"/api/v1/rules/{rid}/approve", headers=fin, json={"note": "test deal"})
+        assert r.status_code == 200 and r.json()["status"] == "published", r.text
+        yield rid
+    finally:
+        await client.post(f"/api/v1/rules/{rid}/end", headers=cm, json={})
+        await client.delete(f"/api/v1/rules/{rid}", headers=cm)  # (only if it never got published)
+
+
 async def snapshot_commission(order_id: str) -> Decimal:
     from sqlalchemy import select
 
@@ -56,37 +83,42 @@ async def test_restaurant_override_wins_ends_and_falls_back(client: AsyncClient)
     rid = await spice_route(client)
     view = f"/api/v1/rules/commission/restaurants/{rid}"
     start = (await client.get(view, headers=cm)).json()
-    # R29 fee model v2: India's commission is 0%; Spice Route has its own seeded 15% deal (a restaurant rule)
-    assert start["rate_source"]["scope_level"] == "restaurant" and start["percent"] == "15"
-    seeded = start["rate_source"]["rule_id"]
+    # R29 fee model v2: India's commission is 0%, and no restaurant has a deal of its own in the seed
+    assert start["rate_source"]["scope_level"] == "country" and Decimal(start["percent"]) == 0
 
-    before = await new_order(client, cust)  # priced at the kitchen's 15%
-    r = await client.post("/api/v1/rules", headers=cm, json={
-        "family": "commission", "template": "percent", "params": {"percent": 12}, "name": "Spice Route launch deal",
-        "scope_level": "restaurant", "scope_id": rid, "priority": 1})  # beats the seeded deal at the same level
-    assert r.status_code == 201, r.text
-    rule = r.json()
-    try:
-        assert (await client.post(f"/api/v1/rules/{rule['id']}/submit", headers=cm)).json()["status"] == "pending_approval"
-        assert (await client.post(f"/api/v1/rules/{rule['id']}/approve", headers=cm, json={})).status_code == 409  # maker can't check
-        r = await client.post(f"/api/v1/rules/{rule['id']}/approve", headers=fin, json={"note": "agreed in the contract"})
-        assert r.status_code == 200 and r.json()["status"] == "published", r.text
-        now = (await client.get(view, headers=cm)).json()
-        assert now["percent"] == "12" and now["rate_source"]["scope_level"] == "restaurant" and now["rate_source"]["rule_id"] == rule["id"]
-        during = await new_order(client, cust)
-        food = Decimal(str(during["subtotal"]))
-        assert await snapshot_commission(during["id"]) == (food * 12 / 100).quantize(Decimal("0.01"))
-        # End it now: the restaurant falls back to its seeded 15% deal.
-        assert (await client.post(f"/api/v1/rules/{rule['id']}/end", headers=cm, json={})).status_code == 200
-        back = (await client.get(view, headers=cm)).json()
-        assert back["percent"] == "15" and back["rate_source"]["rule_id"] == seeded
-        after = await new_order(client, cust)
-        assert await snapshot_commission(after["id"]) == (Decimal(str(after["subtotal"])) * 15 / 100).quantize(Decimal("0.01"))
-        # Orders keep the rate they were priced with, whatever happens to the rule later.
-        assert await snapshot_commission(before["id"]) == (Decimal(str(before["subtotal"])) * 15 / 100).quantize(Decimal("0.01"))
-        assert await snapshot_commission(during["id"]) == (food * 12 / 100).quantize(Decimal("0.01"))
-    finally:
-        await client.post(f"/api/v1/rules/{rule['id']}/end", headers=cm, json={})
+    async with commission_deal(client, rid, 15) as deal:
+        assert (await client.get(view, headers=cm)).json()["rate_source"]["rule_id"] == deal
+        before = await new_order(client, cust)  # priced at the kitchen's 15%
+        r = await client.post("/api/v1/rules", headers=cm, json={
+            "family": "commission", "template": "percent", "params": {"percent": 12}, "name": "Spice Route launch deal",
+            "scope_level": "restaurant", "scope_id": rid, "priority": 1})  # beats the 15% deal at the same level
+        assert r.status_code == 201, r.text
+        rule = r.json()
+        try:
+            assert (await client.post(f"/api/v1/rules/{rule['id']}/submit", headers=cm)).json()["status"] == "pending_approval"
+            assert (await client.post(f"/api/v1/rules/{rule['id']}/approve", headers=cm, json={})).status_code == 409  # maker can't check
+            r = await client.post(f"/api/v1/rules/{rule['id']}/approve", headers=fin, json={"note": "agreed in the contract"})
+            assert r.status_code == 200 and r.json()["status"] == "published", r.text
+            now = (await client.get(view, headers=cm)).json()
+            assert now["percent"] == "12" and now["rate_source"]["scope_level"] == "restaurant" and now["rate_source"]["rule_id"] == rule["id"]
+            during = await new_order(client, cust)
+            food = Decimal(str(during["subtotal"]))
+            assert await snapshot_commission(during["id"]) == (food * 12 / 100).quantize(Decimal("0.01"))
+            # End it now: the restaurant falls back to its 15% deal.
+            assert (await client.post(f"/api/v1/rules/{rule['id']}/end", headers=cm, json={})).status_code == 200
+            back = (await client.get(view, headers=cm)).json()
+            assert back["percent"] == "15" and back["rate_source"]["rule_id"] == deal
+            after = await new_order(client, cust)
+            assert await snapshot_commission(after["id"]) == (Decimal(str(after["subtotal"])) * 15 / 100).quantize(Decimal("0.01"))
+        finally:
+            await client.post(f"/api/v1/rules/{rule['id']}/end", headers=cm, json={})
+    # The 15% deal ended too: back on the country's 0%, and orders keep the rate they were priced with.
+    gone = (await client.get(view, headers=cm)).json()
+    assert gone["rate_source"]["scope_level"] == "country" and Decimal(gone["percent"]) == 0
+    last = await new_order(client, cust)
+    assert await snapshot_commission(last["id"]) == 0
+    assert await snapshot_commission(before["id"]) == (Decimal(str(before["subtotal"])) * 15 / 100).quantize(Decimal("0.01"))
+    assert await snapshot_commission(during["id"]) == (food * 12 / 100).quantize(Decimal("0.01"))
     await pay(client, cust, before)  # (leave nothing unpaid behind for the timeout tests)
 
 
@@ -138,8 +170,8 @@ async def test_tier_change_needs_a_second_admin_and_is_audited(client: AsyncClie
     r = await client.post(f"/api/v1/rules/commission/tier-changes/{change}/approve", headers=fin, json={"note": "ok"})
     assert r.status_code == 200 and r.json()["tier"] == "A", r.text
     now = (await client.get(base, headers=cm)).json()
-    # R29: the kitchen's own deal is one percentage whatever its tier (tiers matter only to a percent_by_tier rule)
-    assert now["tier"] == "A" and now["percent"] == "15" and now["pending_tier_change"] is None
+    # R29: India's commission is one percentage (0%) whatever the tier (tiers matter only to a percent_by_tier rule)
+    assert now["tier"] == "A" and Decimal(now["percent"]) == 0 and now["pending_tier_change"] is None
     audit = (await client.get("/api/v1/audit", headers=await login(client, "admin@example.com", PW),
                               params={"entity_type": "restaurant"})).json()
     assert any(a["action"] == "restaurant.tier_changed" and a["entity_id"] == rid for a in audit)
@@ -158,7 +190,7 @@ async def test_preview_recalculates_the_last_days(client: AsyncClient) -> None:
         p = (await client.get(f"/api/v1/rules/commission/preview/{draft['id']}", headers=cm)).json()
         assert p["days"] == 7 and p["orders"] >= 0
         assert Decimal(p["payout_difference"]) == Decimal(p["commission_now"]) - Decimal(p["commission_new"])
-        if p["orders"]:  # R29: kitchens on the country's 0% would pay 10%; Spice Route's own 15% deal still wins
+        if p["orders"]:  # R29: every kitchen is on the country's 0% (no deals in the seed), so each would pay 10%
             assert Decimal(p["commission_new"]) >= Decimal(p["commission_now"]) and Decimal(p["payout_difference"]) <= 0
     finally:
         assert (await client.delete(f"/api/v1/rules/{draft['id']}", headers=cm)).status_code == 204

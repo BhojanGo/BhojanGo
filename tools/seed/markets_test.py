@@ -79,11 +79,10 @@ class MarketsTests(unittest.TestCase):
         self.assertEqual(len(rules), len([r for r in RULES if r[4] != "restaurant" and r[0] != "promotion"]))
 
     def test_production_seed_has_no_restaurant_overrides(self) -> None:
-        """R30 item 6: Spice Route's 15% commission deal (a restaurant-level override) is in the dev/QA seed
-        only; production's seed has no restaurant-level rule of any kind."""
-        deal = ("commission", "percent", None, "Commission deal", "restaurant", "spice-route-kitchen-madhapur", {"percent": 15})
-        self.assertIn(deal, RULES)
-        self.assertNotIn(deal, md.rules())
+        """R30 item 6: production's seed has no restaurant-level rule of any kind. Dec 2026: no restaurant has
+        a commission deal in any seed either (0% everywhere; tests make their own and end it)."""
+        self.assertEqual([r for r in RULES if r[0] == "commission" and r[4] == "restaurant"], [])
+        self.assertEqual([r for r in md.rules() if r[0] == "commission" and r[4] == "restaurant"], [])
         self.assertEqual([r for r in md.rules() if r[4] == "restaurant"], [])
         keyed = {(r[0], r[1], r[4], r[5]): r[6] for r in md.rules()}
         # R30: ₹15 minimum, no delivery partner pay rules. R31: the delivery fee from distance bands, up to the

@@ -572,9 +572,8 @@ RULES = [
     ("customer_fee", "surge_levy", None, "Busy-hour fee (off)", "city", "IN-TG-HYD",
      {"windows": [{"start": "19:00", "end": "21:30"}], "amount": 0}),
     ("customer_fee", "packaging_levy", None, "Packaging", "restaurant", "spice-route-kitchen-madhapur", {"amount": 10}),
-    # R29: a restaurant's own commission deal (restaurant level beats the country's 0%), so the demo shows an
-    # override. Dev/QA seed only: the production seed (markets_data.rules) takes no restaurant-level rule (R30).
-    ("commission", "percent", None, "Commission deal", "restaurant", "spice-route-kitchen-madhapur", {"percent": 15}),
+    # No restaurant has a commission deal (owner's decision, Dec 2026: 0% everywhere). Tests that need one make
+    # it through the admin rules API and end it (core_api/integration/test_commission.py: commission_deal).
     ("promotion", "percent_off", "hyd_launch", "10% off, up to ₹50", "city", "IN-TG-HYD",
      {"percent": 10, "max_discount": 50, "funded_by": "platform", "budget_cap": 100000}),
     ("business", "max_radius", None, "Max delivery distance", "country", "IN", {"distance": 7}),  # R31: the last band
