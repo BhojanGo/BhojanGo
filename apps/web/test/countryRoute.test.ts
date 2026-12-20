@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  countryCookieName, countryCookieText, countryRedirect, decideCountry, hreflangFor, isBot, isStayPath, localeIsIndia,
+  countryCookieName, countryCookieText, countryRedirect, decideCountry, hreflangFor, isBot, isStayPath, localeIsIn,
   parseCountryCookie, sharedDomain, switchPath,
 } from "../src/lib/countryRoute.ts";
-import { ipv6Hi64, isIndiaIp } from "../src/lib/geo/ip.ts";
+import { ipv6Hi64, isInIp } from "../src/lib/geo/ip.ts";
 import { siteOfHost } from "../src/lib/siteHost.ts";
 import { markets } from "@bhojango/ui/sites";
 
@@ -19,7 +19,7 @@ const host = (env: "qa" | "production", code: "US" | "IN") => new URL(web(env, c
 function go(env: "qa" | "production", over: Partial<Parameters<typeof countryRedirect>[0]> = {}) {
   const site = siteOfHost(host(env, "US"), env)!;
   return countryRedirect({
-    siteCode: site.code, method: "GET", pathname: "/cities", search: "?q=dosa", indiaWeb: web(env, "IN"),
+    siteCode: site.code, method: "GET", pathname: "/cities", search: "?q=dosa", inWeb: web(env, "IN"),
     userAgent: "Mozilla/5.0 (iPhone)", ...over,
   });
 }
@@ -48,8 +48,8 @@ test("the browser language is the fallback when the IP says nothing", () => {
   assert.equal(decideCountry({ acceptLanguage: "te-IN;q=0.8, en;q=0.5" }), "IN");
   assert.equal(decideCountry({ acceptLanguage: "en-US,en;q=0.9,hi;q=0.5" }), "US");
   assert.equal(decideCountry({ acceptLanguage: "en" }), "US");
-  assert.equal(localeIsIndia("sr-Latn-IN"), true);
-  assert.equal(localeIsIndia("en-GB"), false);
+  assert.equal(localeIsIn("sr-Latn-IN"), true);
+  assert.equal(localeIsIn("en-GB"), false);
   assert.equal(decideCountry({ ip: US_IP, acceptLanguage: "en-IN" }), "IN"); // no IP verdict of India: locale decides
 });
 
@@ -93,13 +93,13 @@ test("search bots, other methods, well-known files, assets and the api are never
 });
 
 test("India IP data: known Indian blocks in, US and junk out, IPv6 too", () => {
-  for (const ip of ["1.6.0.1", "1.7.255.255", "103.49.124.9", "219.91.231.255", "::ffff:1.6.0.1"]) assert.equal(isIndiaIp(ip), true, ip);
-  for (const ip of ["8.8.8.8", "1.1.1.1", "73.162.0.1", "192.168.1.1", "10.0.0.1", "", "999.1.1.1", "garbage", null, undefined]) assert.equal(isIndiaIp(ip as string), false, String(ip));
-  assert.equal(isIndiaIp("2001:ca8::1"), true); // an Indian IPv6 /32 (APNIC)
-  assert.equal(isIndiaIp("2001:ca8:ffff:1::5"), true);
-  assert.equal(isIndiaIp("[2001:ca8::1]"), true);
-  assert.equal(isIndiaIp("2606:4700:4700::1111"), false); // Cloudflare
-  assert.equal(isIndiaIp("2001:4860:4860::8888"), false); // Google
+  for (const ip of ["1.6.0.1", "1.7.255.255", "103.49.124.9", "219.91.231.255", "::ffff:1.6.0.1"]) assert.equal(isInIp(ip), true, ip);
+  for (const ip of ["8.8.8.8", "1.1.1.1", "73.162.0.1", "192.168.1.1", "10.0.0.1", "", "999.1.1.1", "garbage", null, undefined]) assert.equal(isInIp(ip as string), false, String(ip));
+  assert.equal(isInIp("2001:ca8::1"), true); // an Indian IPv6 /32 (APNIC)
+  assert.equal(isInIp("2001:ca8:ffff:1::5"), true);
+  assert.equal(isInIp("[2001:ca8::1]"), true);
+  assert.equal(isInIp("2606:4700:4700::1111"), false); // Cloudflare
+  assert.equal(isInIp("2001:4860:4860::8888"), false); // Google
   assert.equal(ipv6Hi64("2001:db8::1"), "20010db800000000");
   assert.equal(ipv6Hi64("1:2:3"), null);
   assert.equal(go("production", { ip: "2001:ca8::1" }), `${web("production", "IN")}/cities?q=dosa`);

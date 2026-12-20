@@ -1,10 +1,10 @@
-// Customers only use the US web host; a visitor from India is sent on to the India host of the same environment.
+// Customers only use the US web host; a visitor from IN is sent on to the IN host of the same environment.
 // Pure (no Next imports): proxy.ts, the header switch and the tests use it. Hosts come from config/markets.json
 // through siteOfHost / the Site's `others`, never typed here.
 //
 // Which country (first match wins): 1. the country cookie (the header switch sets it); 2. the visitor's IP
-// (X-Real-IP, set by Caddy) in India; 3. a browser language with region IN (en-IN, hi-IN, te-IN...); 4. US.
-import { isIndiaIp } from "./geo/ip.ts";
+// (X-Real-IP, set by Caddy) in IN; 3. a browser language with region IN (en-IN, hi-IN, te-IN...); 4. US.
+import { isInIp } from "./geo/ip.ts";
 
 export type CountryCode = "US" | "IN";
 
@@ -19,7 +19,7 @@ export function parseCountryCookie(value: string | null | undefined): CountryCod
 }
 
 /** True when any language in an Accept-Language header carries the region IN (en-IN, hi-IN, te-IN). */
-export function localeIsIndia(acceptLanguage: string | null | undefined): boolean {
+export function localeIsIn(acceptLanguage: string | null | undefined): boolean {
   return (acceptLanguage ?? "").split(",").some((part) => {
     const tag = part.split(";")[0]!.trim();
     return /^[a-z]{2,3}(-[a-z]{4})?-in$/i.test(tag);
@@ -29,8 +29,8 @@ export function localeIsIndia(acceptLanguage: string | null | undefined): boolea
 export function decideCountry(input: { cookie?: string | null; ip?: string | null; acceptLanguage?: string | null }): CountryCode {
   const c = parseCountryCookie(input.cookie);
   if (c) return c;
-  if (isIndiaIp(input.ip)) return "IN";
-  if (localeIsIndia(input.acceptLanguage)) return "IN";
+  if (isInIp(input.ip)) return "IN";
+  if (localeIsIn(input.acceptLanguage)) return "IN";
   return "US";
 }
 
@@ -59,7 +59,7 @@ export function isStayPath(pathname: string): boolean {
 
 /**
  * The address to send the request to, or null (serve here): only a GET/HEAD page request on the US host,
- * not from a bot, and only when the visitor's country is India. The India host never redirects, so no loops.
+ * not from a bot, and only when the visitor's country is IN. The IN host never redirects, so no loops.
  */
 export function countryRedirect(input: {
   siteCode: string;
@@ -70,13 +70,13 @@ export function countryRedirect(input: {
   cookie?: string | null;
   ip?: string | null;
   acceptLanguage?: string | null;
-  indiaWeb: string | undefined;
+  inWeb: string | undefined;
 }): string | null {
-  if (input.siteCode !== "US" || !input.indiaWeb) return null;
+  if (input.siteCode !== "US" || !input.inWeb) return null;
   if (input.method !== "GET" && input.method !== "HEAD") return null;
   if (isStayPath(input.pathname) || isBot(input.userAgent)) return null;
   if (decideCountry(input) !== "IN") return null;
-  return `${input.indiaWeb.replace(/\/+$/, "")}${input.pathname}${input.search}`;
+  return `${input.inWeb.replace(/\/+$/, "")}${input.pathname}${input.search}`;
 }
 
 /** The parent domain two hosts share ("qa.bhojango.com" + "qa.in.bhojango.com" -> "bhojango.com"), or null (localhost). */
@@ -93,7 +93,7 @@ export function countryCookieText(name: string, code: CountryCode, domain: strin
   return `${name}=${code}; Path=/; Max-Age=31536000; SameSite=Lax${domain ? `; Domain=.${domain}` : ""}${secure ? "; Secure" : ""}`;
 }
 
-/** hreflang alternates for a page path: en-US -> US host, en-IN -> India host, x-default -> US host. */
+/** hreflang alternates for a page path: en-US -> US host, en-IN -> IN host, x-default -> US host. */
 export function hreflangFor(usWeb: string, inWeb: string, path: string): Record<string, string> {
   const at = (web: string) => `${web.replace(/\/+$/, "")}${path}`;
   return { "en-US": at(usWeb), "en-IN": at(inWeb), "x-default": at(usWeb) };

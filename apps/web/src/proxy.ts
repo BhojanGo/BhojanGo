@@ -1,5 +1,5 @@
 // Next 16 proxy (was middleware), for every page:
-// - sends a visitor from India on the US host to the India host (lib/countryRoute.ts);
+// - sends a visitor from IN on the US host to the IN host (lib/countryRoute.ts);
 // - passes the page's path to server components, so a first-time visitor on /{country}/...
 //   gets that country in the header (country, currency and languages) before anything else
 //   is known about them;
@@ -18,10 +18,10 @@ export function proxy(request: NextRequest) {
   // Spec 03 section 5: the host picks the country; a host that is not in config/markets.json is a 404.
   const site = siteOfHost(requestHost(request.headers));
   if (!site) return new NextResponse("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
-  // Customers only use the US host: a visitor from India goes on to the India host of this environment.
-  const indiaWeb = site.others.find((o) => o.code === "IN")?.web;
+  // Customers only use the US host: a visitor from IN goes on to the IN host of this environment.
+  const inWeb = site.others.find((o) => o.code === "IN")?.web;
   const host = requestHost(request.headers)?.toLowerCase() ?? "";
-  const to = indiaWeb && new URL(indiaWeb).host !== host
+  const to = inWeb && new URL(inWeb).host !== host
     ? countryRedirect({
         siteCode: site.code,
         method: request.method,
@@ -31,7 +31,7 @@ export function proxy(request: NextRequest) {
         cookie: request.cookies.get(countryCookieName(site.env))?.value,
         ip: request.headers.get("x-real-ip"), // set by Caddy from the remote address, replacing anything the client sent
         acceptLanguage: request.headers.get("accept-language"),
-        indiaWeb,
+        inWeb,
       })
     : null;
   if (to) {

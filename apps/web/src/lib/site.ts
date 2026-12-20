@@ -32,7 +32,7 @@ export async function siteUrl(): Promise<string> {
 
 /**
  * Metadata `alternates` for a page path: canonical is this host + path; hreflang says en-US is the US host,
- * en-IN the India host, x-default the US host (search engines see both hosts, the bots are never redirected).
+ * en-IN the IN host, x-default the US host (search engines see both hosts, the bots are never redirected).
  */
 export async function pageAlternates(path: string): Promise<{ canonical: string; languages: Record<string, string> }> {
   const site = await currentSite();

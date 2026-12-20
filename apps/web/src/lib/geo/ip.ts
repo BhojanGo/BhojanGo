@@ -1,4 +1,4 @@
-// Is this address in India? A binary search in the generated APNIC ranges (inRanges.ts). Nothing leaves the server
+// Is this address in IN? A binary search in the generated APNIC ranges (inRanges.ts). Nothing leaves the server
 // and nothing about the visitor is stored.
 import { IN_V4, IN_V6 } from "./inRanges.ts";
 
@@ -47,8 +47,8 @@ function inRanges<T extends number | string>(ranges: readonly T[], x: T): boolea
   return false;
 }
 
-/** True when the address (IPv4, IPv6 or IPv4-mapped IPv6) is in India. Anything else, or junk, is false. */
-export function isIndiaIp(raw: string | null | undefined): boolean {
+/** True when the address (IPv4, IPv6 or IPv4-mapped IPv6) is in IN. Anything else, or junk, is false. */
+export function isInIp(raw: string | null | undefined): boolean {
   const ip = (raw ?? "").trim().replace(/^\[|\]$/g, "");
   if (!ip) return false;
   const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip);
