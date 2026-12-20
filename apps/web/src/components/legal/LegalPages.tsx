@@ -18,6 +18,7 @@ import { TocLinks } from "@/components/legal/TocLinks";
 import { date } from "@/lib/format";
 import { getContext, type Context } from "@/lib/prefs";
 import { legalDocument, legalHistory, legalVersion, type LegalKind, type LegalPage } from "@/lib/server";
+import { pageAlternates } from "@/lib/site";
 
 export type Search = Promise<Record<string, string | string[] | undefined>>;
 
@@ -196,7 +197,7 @@ function DocumentView({ ctx, kind, doc, blocks }: { ctx: Context; kind: LegalKin
 
 export async function legalMetadata(kind: LegalKind): Promise<Metadata> {
   const { t } = await getContext();
-  return { title: t(`legal.${kind}`), alternates: { canonical: `/${kind}` } };
+  return { title: t(`legal.${kind}`), alternates: await pageAlternates(`/${kind}`) };
 }
 
 export async function CurrentLegalPage({ kind, searchParams }: { kind: LegalKind; searchParams: Search }) {

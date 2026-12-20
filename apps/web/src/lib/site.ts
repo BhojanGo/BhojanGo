@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
+import { hreflangFor } from "./countryRoute.ts";
 import { requestHost, siteOfHost } from "./siteHost";
 
 /** The country this request's host belongs to; an unknown host is a 404 (the proxy already answers it). */
@@ -27,4 +28,15 @@ export async function siteUrl(): Promise<string> {
   const site = await currentSite();
   if (site.env === "local" && process.env.NEXT_PUBLIC_APP_URL) return process.env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
   return site.web.replace(/\/+$/, "");
+}
+
+/**
+ * Metadata `alternates` for a page path: canonical is this host + path; hreflang says en-US is the US host,
+ * en-IN the IN host, x-default the US host (search engines see both hosts, the bots are never redirected).
+ */
+export async function pageAlternates(path: string): Promise<{ canonical: string; languages: Record<string, string> }> {
+  const site = await currentSite();
+  const own = await siteUrl();
+  const web = (code: string) => (site.code === code ? own : site.others.find((o) => o.code === code)?.web ?? own);
+  return { canonical: `${own}${path}`, languages: hreflangFor(web("US"), web("IN"), path) };
 }
