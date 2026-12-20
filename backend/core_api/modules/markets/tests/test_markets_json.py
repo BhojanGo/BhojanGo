@@ -10,7 +10,7 @@ from shared import markets
 
 ROOT = Path(__file__).resolve().parents[5]
 CONFIG = ROOT / "config" / "markets.json"
-DOMAIN = {"US": ".com", "IN": ".in"}
+DOMAIN = {"US": "bhojango.com", "IN": "in.bhojango.com"}
 ADDRESSES = ("web", "admin", "api", "realtime")
 LOCAL_PORTS = {"web": 3000, "admin": 3001, "api": 8001, "realtime": 8004}  # infra/docker/compose.yaml
 
@@ -46,7 +46,7 @@ def test_hosted_addresses_are_https_on_the_countrys_own_domain(env: str) -> None
             url = urlsplit(entry[key])
             assert url.scheme == "https", (env, code, key)
             host = url.hostname or ""
-            assert host.endswith("bhojango" + DOMAIN[code]), (env, code, key, host)
+            assert host == DOMAIN[code] or host.endswith("." + DOMAIN[code]), (env, code, key, host)
             assert not url.path.strip("/") and url.port is None, (env, code, key)
 
 
@@ -58,8 +58,8 @@ def test_us_and_india_hosts_never_repeat(env: str) -> None:
 
 def test_production_hosts() -> None:
     d = data()["production"]
-    for code, tld in (("US", "com"), ("IN", "in")):
-        assert [d[code][k] for k in ADDRESSES] == [f"https://{p}.bhojango.{tld}" for p in ("www", "admin", "api", "rt")]
+    for code, domain in (("US", "bhojango.com"), ("IN", "in.bhojango.com")):
+        assert [d[code][k] for k in ADDRESSES] == [f"https://{domain}"] + [f"https://{p}.{domain}" for p in ("admin", "api", "rt")]
 
 
 def test_local_is_the_compose_ports_for_both() -> None:

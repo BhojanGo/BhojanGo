@@ -39,7 +39,7 @@ test("the CSP for a host allows exactly that country's api and realtime", () => 
   const csp = (host: string) => contentSecurityPolicy(webCsp(siteOfHost(host, "production")!), "n0nce");
   const india = csp("in.bhojango.com");
   for (const allowed of ["https://api.in.bhojango.com", "https://rt.in.bhojango.com", "wss://api.in.bhojango.com", "wss://rt.in.bhojango.com"]) assert.ok(india.includes(allowed), allowed);
-  assert.ok(!india.includes("bhojango.com"), "no US address on India's site");
+  assert.ok(!india.includes("//api.bhojango.com") && !india.includes("//rt.bhojango.com"), "no US address on India's site");
   const us = csp("bhojango.com");
   assert.ok(us.includes("https://api.bhojango.com") && us.includes("https://rt.bhojango.com"));
   assert.ok(!us.includes("in.bhojango.com"), "no India address on the US site");
