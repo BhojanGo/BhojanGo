@@ -62,11 +62,11 @@ test("a local build may override both servers; QA and production never", () => {
 test("the CSP of a host allows exactly its country's api and realtime", () => {
   const csp = (host) => contentSecurityPolicy({ connect: connectFor(siteFor(markets, "production", host)) });
   const india = csp("in.bhojango.com");
-  assert.match(india, /connect-src 'self' https:\/\/api\.bhojango\.in https:\/\/rt\.bhojango\.in wss:\/\/api\.bhojango\.in wss:\/\/rt\.bhojango\.in/);
-  assert.doesNotMatch(india, /bhojango\.com/);
+  assert.match(india, /connect-src 'self' https:\/\/api\.in\.bhojango\.com https:\/\/rt\.in\.bhojango\.com wss:\/\/api\.in\.bhojango\.com wss:\/\/rt\.in\.bhojango\.com/);
+  assert.doesNotMatch(india, /\/\/(api|rt)\.bhojango\.com/);
   const us = csp("bhojango.com");
   assert.match(us, /https:\/\/api\.bhojango\.com https:\/\/rt\.bhojango\.com/);
-  assert.doesNotMatch(us, /bhojango\.in/);
+  assert.doesNotMatch(us, /in\.bhojango/);
 });
 
 test("server-side calls: CORE_INTERNAL_URLS by country, else the one internal address, else the public one", () => {
