@@ -71,7 +71,7 @@ class ApiTests(unittest.TestCase):
     def test_silent_hosted_target_is_refused_silent_local_one_allowed(self) -> None:
         self.assertIsNotNone(g.api_problem("https://core-api-qa.example.org", health(None)))
         # QA's own addresses (both countries) are refused by name, whatever /health says
-        for host in ("api.qa.bhojango.com", "rt.qa.bhojango.com", "qa.bhojango.in", "admin.qa.bhojango.in"):
+        for host in ("api.qa.bhojango.com", "rt.qa.bhojango.com", "qa.in.bhojango.com", "admin.qa.in.bhojango.com"):
             self.assertIsNotNone(g.api_problem(f"https://{host}/api/v1", health("development")), host)
         self.assertIsNotNone(g.api_problem("https://api.qa.bhojango.com/api/v1", health("qa")))
         self.assertIsNone(g.api_problem("http://core-api:8001/api/v1", health(None)))

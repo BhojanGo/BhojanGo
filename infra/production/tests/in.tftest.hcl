@@ -50,12 +50,12 @@ run "production_in" {
     error_message = "Server, database and backups all in ap-south-1"
   }
   assert {
-    condition     = length(regexall("(?m)^(www|admin|api|rt)\\.bhojango.in \\{", module.server.caddyfile)) == 4 && strcontains(module.server.caddyfile, "bhojango.in {\n\tredir https://www.bhojango.in{uri} permanent")
-    error_message = "Caddy serves www, admin, api and rt, and sends the bare domain to www"
+    condition     = length(regexall("(?m)^(admin\\.|api\\.|rt\\.)?in\\.bhojango.com \\{", module.server.caddyfile)) == 4 && !strcontains(module.server.caddyfile, "redir")
+    error_message = "Caddy serves in., admin.in., api.in. and rt.in.bhojango.com, no redirect host"
   }
   assert {
-    condition     = length([for r in module.server.dns_records : r if r.type == "A"]) == 5 && length([for r in module.server.dns_records : r if r.type == "MX"]) == 1
-    error_message = "5 A records and the SES MAIL FROM records"
+    condition     = length([for r in module.server.dns_records : r if r.type == "A"]) == 4 && length([for r in module.server.dns_records : r if r.type == "MX"]) == 1
+    error_message = "4 A records and the SES MAIL FROM records"
   }
   assert {
     condition     = !strcontains(module.server.secrets_list, "PEER_TOTALS_SECRET") && strcontains(module.server.secrets_list, "in JWT_PRIVATE_KEY rsa\n")
@@ -73,13 +73,13 @@ run "production_in_server" {
     region            = "ap-south-1"
     vpc_cidr          = "10.0.0.0/16"
     valkey_persistent = true
-    ses_domain        = "bhojango.in"
+    ses_domain        = "in.bhojango.com"
     backup_time_utc   = "21:30"
     web_settings      = { APP_ENV = "production" }
     generated_secrets = {}
     countries = {
-      in = { code = "IN", domain = "bhojango.in", db = "bhojango_in", valkey = { core = 0, realtime = 3, bus = 5 }, apex = "bhojango.in",
-        hosts = { web = "www.bhojango.in", admin = "admin.bhojango.in", api = "api.bhojango.in", realtime = "rt.bhojango.in" },
+      in = { code = "IN", domain = "in.bhojango.com", db = "bhojango_in", valkey = { core = 0, realtime = 3, bus = 5 }, redirect_host = "",
+        hosts = { web = "in.bhojango.com", admin = "admin.in.bhojango.com", api = "api.in.bhojango.com", realtime = "rt.in.bhojango.com" },
       settings = { APP_ENV = "production" } }
     }
   }
@@ -93,8 +93,8 @@ run "production_in_server" {
     error_message = "The disk (Postgres) outlives the server; encrypted, 20 GB"
   }
   assert {
-    condition     = aws_sesv2_email_identity.domain[0].email_identity == "bhojango.in" && aws_sesv2_email_identity_mail_from_attributes.domain[0].mail_from_domain == "mail.bhojango.in"
-    error_message = "SES identity for bhojango.in in ap-south-1"
+    condition     = aws_sesv2_email_identity.domain[0].email_identity == "in.bhojango.com" && aws_sesv2_email_identity_mail_from_attributes.domain[0].mail_from_domain == "mail.in.bhojango.com"
+    error_message = "SES identity for in.bhojango.com in ap-south-1"
   }
   assert {
     condition     = aws_s3_bucket.backups.bucket == "bhojango-production-in-backups" && aws_s3_bucket.uploads.bucket == "bhojango-production-in-uploads"

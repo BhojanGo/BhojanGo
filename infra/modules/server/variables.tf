@@ -22,13 +22,13 @@ variable "countries" {
     non-secret settings Terraform writes to /bhojango/<env>/<country>/<NAME>.
   EOT
   type = map(object({
-    code     = string
-    domain   = string
-    db       = string
-    valkey   = object({ core = number, realtime = number, bus = number })
-    hosts    = object({ web = string, admin = string, api = string, realtime = string })
-    apex     = optional(string, "") # production: the bare domain, redirected to the web host
-    settings = map(string)
+    code          = string
+    domain        = string
+    db            = string
+    valkey        = object({ core = number, realtime = number, bus = number })
+    hosts         = object({ web = string, admin = string, api = string, realtime = string })
+    redirect_host = optional(string, "") # production US: www.<domain>, permanently redirected to the web host
+    settings      = map(string)
   }))
 }
 

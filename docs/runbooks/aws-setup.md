@@ -38,7 +38,7 @@ no step needs a role switch or an IAM user.
 5. **E-mail confirmations:** after Claude's apply-qa (and each production apply), click "Confirm subscription" in the
    AWS Notifications e-mail at the alert address. Budget e-mails need no confirmation.
 6. **DNS at the registrars:** the A records the apply prints (8 for QA: `qa`, `admin.qa`, `api.qa`, `rt.qa` on
-   bhojango.com and bhojango.in, TTL 600). For production also the SES DKIM CNAMEs and the `mail` MX/TXT records.
+   bhojango.com, including the `in.` names, TTL 600). For production also the SES DKIM CNAMEs and the `mail` MX/TXT records.
 
 ## 2. Claude, after step 3 (in this order)
 
