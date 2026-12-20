@@ -911,8 +911,15 @@ def cleanup() -> None:
     ok(S.get("rest_id"), "no state: OUT/state.json from the run is needed")
     def go() -> str:
         otok = login(S["owner_email"])
-        core("PUT", f"/restaurants/{S['rest_id']}", otok, {"is_open": False, "status": "inactive"}, raw=True)
         res = []
+        # switching a kitchen off is an admin's call (R21 S4: the owner can't change its status): city ops switches off
+        # this run's kitchen and any other R57 rehearsal kitchen left live in the city (earlier dry runs)
+        ops = admin_token(CFG["ops"])
+        listed = core("GET", f"/restaurants/admin/kitchens?country={CFG['cc']}&limit=100", ops, raw=True)[1] or {}
+        rows = listed.get("items") or listed.get("restaurants") or listed.get("data") or []
+        ids = {S["rest_id"]} | {r["id"] for r in rows if str(r.get("name", "")).startswith("Rehearsal Kitchen") and "R57-" in r["name"]}
+        for rid in sorted(ids):
+            res.append(("kitchen off", rid[:8], core("PUT", f"/restaurants/{rid}", ops, {"is_open": False, "status": "inactive"}, raw=True)[0]))
         for who, email in (("cust1", S["cust1_email"]), ("cust2", S["cust2_email"])):
             st, b = core("POST", "/auth/login", None, {"email": email, "password": PASSWORD}, raw=True)
             if st == 200:
