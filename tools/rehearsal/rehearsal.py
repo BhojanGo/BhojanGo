@@ -610,7 +610,7 @@ def _run(pw, cc: str, cur: str) -> None:  # type: ignore[no-untyped-def]
             c1.wait_for_timeout(600)
             if dlg.count():
                 if options and dlg.get_by_role("radio", name=re.compile("Full")).count():
-                    dlg.get_by_role("radio", name=re.compile("Full")).first.click()
+                    dlg.get_by_role("radio", name=re.compile("Full")).first.check(force=True)
                 dlg.get_by_role("button", name=re.compile("^Add to cart")).click()
             c1.wait_for_timeout(400)
         tip = 20 if cc == "IN" else 3
