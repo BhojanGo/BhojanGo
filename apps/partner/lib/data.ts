@@ -66,9 +66,9 @@ export function useFormat() {
   return useMemo(() => ({
     /** cash(250, order.currency): always two decimals, 250.00 (R12). No currency: the country's. */
     cash: (v: string | number | null | undefined, currency?: string | null) => money(Number(v ?? 0), currency),
-    /** menuCash(110, "INR"): whole rupees on the menu list unless the price has paise (lib/menuPrice.ts). */
+    /** menuCash(110, "INR"): whole rupees on the menu list unless the price has paise (lib/menuPrice.ts). */ // data-ok: R36 whole-rupee menu rule
     menuCash: (v: string | number | null | undefined, currency?: string | null) =>
-      menuPrice(v, currency, (n) => formatMoney(n, "INR", "en-IN", { whole: true }), (n) => money(n, currency)),
+      menuPrice(v, currency, (n) => formatMoney(n, "INR", "en-IN", { whole: true }), (n) => money(n, currency)), // data-ok: R36 rupees whole on menus (a currency rule, not a place)
     /** "7:05 pm" in the country's clock, in a time zone: the order's (order.time_zone) or the kitchen's city (today.time_zone), never the tablet's. */
     clock: (iso: string | null | undefined, zone?: string | null) => (iso ? time(iso, inZone(zone)) : ""),
     date,

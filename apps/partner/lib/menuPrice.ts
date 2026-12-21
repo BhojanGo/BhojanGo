@@ -4,5 +4,5 @@
 export function menuPrice(value: string | number | null | undefined, currency: string | null | undefined,
   whole: (n: number) => string, cents: (n: number) => string): string {
   const n = Number(value ?? 0);
-  return currency === "INR" && Number.isFinite(n) && Math.round(n * 100) % 100 === 0 ? whole(n) : cents(n);
+  return currency === "INR" && Number.isFinite(n) && Math.round(n * 100) % 100 === 0 ? whole(n) : cents(n); // data-ok: R36 whole-rupee menu rule
 }
