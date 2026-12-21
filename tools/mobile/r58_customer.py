@@ -21,7 +21,10 @@ from pathlib import Path
 import r58_matrix as m
 
 PKG = "com.bhojango.app"
-PHONES = {"us": ("2085550101", "US"), "in": ("9000000101", "IN"), "us-demo": ("2085550301", "US"), "in-demo": ("9000000301", "IN")}
+PHONES = {"us": ("2085550101", "US"), "in": ("9000000101", "IN"), "us-demo": ("2085550301", "US"), "in-demo": ("9000000301", "IN"),
+          # R59: a QA login is one session: a second sign-in of the same phone ends the first (another agent, the real phone).
+          # These two are this tool's own, so a run on an emulator is never signed out by someone else.
+          "us2": ("2085550102", "US"), "in2": ("9000000102", "IN")}
 STATIC = ["home", "search", "orders", "account", "account/addresses", "account/address", "account/language",
           "account/notifications", "account/payments", "account/privacy", "favourites", "gallery", "where"]
 
