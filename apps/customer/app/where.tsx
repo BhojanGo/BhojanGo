@@ -6,7 +6,7 @@
 // "Coming soon · N people waiting". The choice decides the home's location line and
 // so the country: its currency, its kitchens and the languages on the pill.
 import {
-  Button, cityRegionCode, color, filterCities, formatNumber, Input, LoadError, radius, SafeAreaView, space, type, useCountry, useI18n, type MarketCountry,
+  Button, cityRegionCode, color, filterCities, formatNumber, Input, LoadError, radius, SafeAreaView, space, type, useCountry, useI18n, type MarketCountry, countryName,
 } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
@@ -98,11 +98,11 @@ export default function Where() {
           <Button testID="where-add" title={t("account.addresses.add")} variant="secondary" block onPress={() => router.push("/account/address")} />
         </View>
 
-        <Section title={home?.name ?? country?.name ?? t("cities.title")} testID="where-cities">
+        <Section title={home ? countryName(t, home) : country ? countryName(t, country) : t("cities.title")} testID="where-cities">
           <Input testID="where-city-search" shape="pill" value={q} onChangeText={setQ} placeholder={t("cities.search")}
             accessibilityLabel={t("cities.search")} autoCorrect={false} />
           {marketsDown && !countries.length ? <LoadError error={marketsFailure} onRetry={reloadMarkets} /> : home ? cityRows(home) : (
-            <Text style={ui.muted}>{q.trim() && country ? t("cities.no_match_in", { country: country.name }) : t("cities.no_match")}</Text>
+            <Text style={ui.muted}>{q.trim() && country ? t("cities.no_match_in", { country: countryName(t, country) }) : t("cities.no_match")}</Text>
           )}
         </Section>
         {others.length > 0 ? (
@@ -113,7 +113,7 @@ export default function Where() {
               <View style={othersShown ? { transform: [{ rotate: "180deg" }] } : null}><Icon name="chevron" size={18} stroke={color.peacock} /></View>
             </Pressable>
             {othersShown ? others.map((k) => (
-              <Section key={k.code} title={k.name}>{cityRows(k)}</Section>
+              <Section key={k.code} title={countryName(t, k)}>{cityRows(k)}</Section>
             )) : null}
           </View>
         ) : null}
