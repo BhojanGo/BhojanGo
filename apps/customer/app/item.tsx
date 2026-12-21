@@ -1,7 +1,7 @@
 // CustomerMenu.html: customise a dish (size cards, segmented choices, add-ons), then add to bag.
 // The dish's own photo on top when it has one; otherwise no photo frame at all.
 import {
-  color, defaultPicks, num, type OptionGroup, type Pick, radius, Segmented, space, Txt, type, useBag, useI18n,
+  color, defaultPicks, num, type OptionGroup, type Pick, radius, Segmented, space, Txt, type, useBag, useI18n, touch,
 } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
@@ -54,7 +54,7 @@ export default function Item() {
         <Icon name="back" />
       </Pressable>
       <View style={{ position: "absolute", right: 16, top: 16 }}>
-        <FavouriteHeart kind="item" id={item.id} name={item.name} size={44} testID="item-heart" />
+        <FavouriteHeart kind="item" id={item.id} name={item.name} size={touch.min} testID="item-heart" />
       </View>
       <View testID="item" style={[styles.sheet, !pic && styles.sheetTop]} accessibilityLabel={t("app.item.customise", { name: item.name })}>
         <ScrollView contentContainerStyle={{ padding: space[5], paddingTop: space[6], gap: space[5] }}>
@@ -148,7 +148,7 @@ export default function Item() {
 
 const styles = StyleSheet.create({
   back: {
-    position: "absolute", left: 16, top: 16, width: 44, height: 44, borderRadius: radius.pill, backgroundColor: color.white,
+    position: "absolute", left: 16, top: 16, width: touch.min, height: touch.min, borderRadius: radius.pill, backgroundColor: color.white,
     alignItems: "center", justifyContent: "center",
   },
   sheet: { position: "absolute", left: 0, right: 0, top: 256, bottom: 0, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, backgroundColor: color.white },

@@ -3,7 +3,7 @@
 // Live from realtime's /ws/track/{order}: a snapshot, then rider assigned,
 // location + ETA and status changes (a slow poll as a safety net). The map is
 // MapLibre over OpenFreeMap's free tiles (components/LiveMap.tsx).
-import { api, cancelReasonKey, color, inZone, laterOrder, liveSocket, LoadError, loadFailure, nextLiveStatus, QuickChat, radius, shownStatus, space, StatusPill, textFont, trackingSteps, Txt, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { api, cancelReasonKey, color, inZone, laterOrder, liveSocket, LoadError, loadFailure, nextLiveStatus, QuickChat, radius, shownStatus, space, StatusPill, textFont, trackingSteps, Txt, type, unwrap, useI18n, touch } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
   },
   screen: { flex: 1, backgroundColor: color.mapGround },
   float: {
-    position: "absolute", width: 44, height: 44, borderRadius: radius.pill, backgroundColor: color.white,
+    position: "absolute", width: touch.min, height: touch.min, borderRadius: radius.pill, backgroundColor: color.white,
     alignItems: "center", justifyContent: "center", shadowColor: color.kohl, shadowOpacity: 0.1, shadowRadius: 14, elevation: 4,
   },
   sheet: {

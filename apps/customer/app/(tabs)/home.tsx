@@ -8,7 +8,7 @@
 // "<City>, ID"); anything else only "Set your delivery location" (it opens Change
 // city). Never a city we guessed, never a city we don't serve.
 import {
-  Button, color, cuisineName, LanguagePill, LoadError, radius, SafeAreaView, space, Txt, type, useBag, useCountry, useI18n, useSession,
+  Button, color, cuisineName, LanguagePill, LoadError, radius, SafeAreaView, space, Txt, type, useBag, useCountry, useI18n, useSession, touch,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -194,12 +194,12 @@ function initials(name?: string | null): string {
 
 const styles = StyleSheet.create({
   top: { paddingHorizontal: space[5], paddingTop: space[4], flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] },
-  where: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 44, paddingHorizontal: space[5], paddingTop: space[3] },
+  where: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: touch.min, paddingHorizontal: space[5], paddingTop: space[3] },
   // Rounded, so the Android focus highlight (after a tap) follows the link instead of a grey box.
-  change: { minHeight: 44, justifyContent: "center", borderRadius: radius.pill, paddingHorizontal: space[1] },
+  change: { minHeight: touch.min, justifyContent: "center", borderRadius: radius.pill, paddingHorizontal: space[1] },
   avatar: {
     // min, not fixed: the largest phone font setting (200 %) clipped the initial (R9).
-    minWidth: 44, minHeight: 44, paddingHorizontal: space[1], borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, backgroundColor: color.white,
+    minWidth: touch.min, minHeight: touch.min, paddingHorizontal: space[1], borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, backgroundColor: color.white,
     alignItems: "center", justifyContent: "center",
   },
   search: {

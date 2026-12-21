@@ -3,7 +3,7 @@
 // where the phone is ("Use my location", asked only when tapped); the country
 // is the pin's (Markets). Then the street, city, state, postal code, a name
 // (Home, Work) and delivery notes for the rider.
-import { Button, color, Input, LoadError, radius, SafeAreaView, space, type, useI18n } from "@bhojango/mobile-core";
+import { Button, color, Input, LoadError, radius, SafeAreaView, space, type, useI18n, touch } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Switch, Text, View } from "react-native";
@@ -55,7 +55,7 @@ function PinPicker({ pin, onPin }: { pin: Pin | null; onPin: (p: Pin) => void })
         <Pressable key={`${a.label}-${a.lat}-${a.lng}`} testID={`area-${i}`} accessibilityRole="button"
           onPress={() => { onPin({ lat: a.lat, lng: a.lng, country: a.country, label: a.label, city: a.city_name, // R49: a street fills street and postcode
             ...(a.kind === "street" ? { street: a.street ?? undefined, postal: a.postal_code ?? undefined } : {}) }); setQ(""); }}
-          style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 44, paddingHorizontal: space[2], borderRadius: space[3] }, pressed && { backgroundColor: color.peacockMist }]}>
+          style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: space[3], minHeight: touch.min, paddingHorizontal: space[2], borderRadius: space[3] }, pressed && { backgroundColor: color.peacockMist }]}>
           <Icon name="pin" size={18} stroke={color.muted} />
           <Text style={[type.label, { color: color.kohl, flex: 1 }]}>{a.label}</Text>
         </Pressable>
@@ -64,7 +64,7 @@ function PinPicker({ pin, onPin }: { pin: Pin | null; onPin: (p: Pin) => void })
         <Text testID="address-osm" style={[type.caption, { color: color.muted, paddingHorizontal: space[2] }]}>{t("address.osm_credit")}</Text>
       ) : null}
       <Pressable testID="use-my-location" accessibilityRole="button" onPress={here} disabled={locating}
-        style={{ flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 44, opacity: locating ? 0.6 : 1 }}>
+        style={{ flexDirection: "row", alignItems: "center", gap: space[2], minHeight: touch.min, opacity: locating ? 0.6 : 1 }}>
         <Icon name="map" size={18} stroke={color.peacock} />
         <Text style={[type.label, { color: color.peacock }]}>{locating ? t("address.locating") : t("address.use_my_location")}</Text>
       </Pressable>

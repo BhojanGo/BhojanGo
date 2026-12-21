@@ -1,6 +1,6 @@
 // Favourites (GET /me/favourites): saved kitchens and dishes, as on the website's
 // account favourites. Reached from home (the heart) and from Account (link to /favourites).
-import { Button, color, cuisineName, num, radius, SafeAreaView, space, Txt, type, useI18n } from "@bhojango/mobile-core";
+import { Button, color, cuisineName, num, radius, SafeAreaView, space, Txt, type, useI18n, touch } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -91,7 +91,7 @@ export default function FavouritesScreen() {
 
 const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", gap: space[1], paddingLeft: space[2], paddingRight: space[5], paddingTop: space[3], paddingBottom: space[2] },
-  back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  back: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },
   kitchen: { backgroundColor: color.white, borderRadius: radius.card, overflow: "hidden" },
   dish: { flexDirection: "row", alignItems: "center", gap: space[3], backgroundColor: color.white, borderRadius: radius.card, padding: space[3] },
 });

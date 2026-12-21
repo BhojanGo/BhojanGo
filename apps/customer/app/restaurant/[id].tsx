@@ -5,7 +5,7 @@
 // "Pickup · 5% fee"); every dish has a visible "+" (on its photo's corner, or round), which becomes
 // "− 1 +" once added. Too far: "Too far to deliver · Pickup available" (locked to Pickup), or no adds at
 // all; closed: "Closed · opens 11:00 am", browse only.
-import { color, LoadError, radius, SafeAreaView, Segmented, space, Txt, type, useBag, useI18n, type BagLine } from "@bhojango/mobile-core";
+import { color, LoadError, radius, SafeAreaView, Segmented, space, Txt, type, useBag, useI18n, type BagLine, touch } from "@bhojango/mobile-core";
 import { useEffect } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from "react-native";
@@ -125,7 +125,7 @@ export default function RestaurantScreen() {
         <Icon name="back" />
       </Pressable>
       <View style={{ position: "absolute", right: 16, top: floatTop }}>
-        <FavouriteHeart kind="restaurant" id={r.id} name={r.name} size={44} testID="kitchen-heart" />
+        <FavouriteHeart kind="restaurant" id={r.id} name={r.name} size={touch.min} testID="kitchen-heart" />
       </View>
       {inBag > 0 ? (
         <Pressable testID="view-bag" accessibilityRole="button" onPress={() => router.push("/bag")} style={styles.bagBar}>
@@ -235,16 +235,16 @@ const styles = StyleSheet.create({
   // R36: the "+" (or "− 1 +") sits on the photo's bottom-right corner
   onPhoto: { position: "absolute", right: -6, bottom: -6 },
   stepper: {
-    flexDirection: "row", alignItems: "center", gap: space[2], height: 40, paddingHorizontal: space[2], borderRadius: radius.pill,
+    flexDirection: "row", alignItems: "center", gap: space[2], height: touch.min, paddingHorizontal: space[2], borderRadius: radius.pill,
     backgroundColor: color.white, borderWidth: 1.5, borderColor: color.lineStrong,
   },
   stepBtn: { width: 28, height: 28, alignItems: "center", justifyContent: "center" },
   banner: { alignSelf: "stretch", marginTop: space[2], borderRadius: radius.card, backgroundColor: color.chiliTint, paddingHorizontal: space[3], paddingVertical: space[2] },
-  add: { width: 44, height: 44, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, backgroundColor: color.white,
+  add: { width: touch.min, height: touch.min, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, backgroundColor: color.white,
     alignItems: "center", justifyContent: "center" },
   addOff: { borderColor: color.line, backgroundColor: color.porcelain, opacity: 0.6 },
   round: {
-    position: "absolute", width: 44, height: 44, borderRadius: radius.pill, backgroundColor: color.white,
+    position: "absolute", width: touch.min, height: touch.min, borderRadius: radius.pill, backgroundColor: color.white,
     alignItems: "center", justifyContent: "center",
   },
   bagBar: {
