@@ -1,6 +1,6 @@
 // The mobile component gallery (P16): every design-system component on a
 // phone, for design review. Open it at bhojango://gallery (not linked in the app).
-// R19: test builds only; a production build sends the link home.
+// R59: development builds only (__DEV__): a release build, QA or production, sends the link home.
 import { appEnv, Button, Card, Chip, color, dark, FairBill, Input, LanguagePicker, LogoMark, phonePlaceholder, PlateImage, radius, Segmented, Sheet, space, StatusPill, TabBar, TestBanner, Txt, useCountry, useI18n } from "@bhojango/mobile-core";
 import { Redirect } from "expo-router";
 import { useState } from "react";
@@ -29,7 +29,7 @@ function icon(d: string) {
 }
 
 export default function GalleryScreen() {
-  if (appEnv() === "production") return <Redirect href="/" />;
+  if (!__DEV__ || appEnv() === "production") return <Redirect href="/" />;
   return <Gallery />;
 }
 
