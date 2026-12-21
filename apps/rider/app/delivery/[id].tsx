@@ -6,7 +6,7 @@
 // The screen polls the order and the rider's live state, shows whatever step the
 // server is at, reloads after a refused action instead of insisting, and says so
 // plainly when the order is no longer this rider's.
-import { api, ApiError, field, LoadError, num, QuickChat, SafeAreaView, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { api, ApiError, field, LoadError, num, QuickChat, SafeAreaView, touch, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -340,14 +340,14 @@ const styles = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center", gap: space[3], padding: space[5] },
   top: { position: "absolute", left: 20, right: 20, top: 16, flexDirection: "row", justifyContent: "space-between" },
   sos: {
-    height: 44, paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1.5, borderColor: night.sosBorder,
+    minHeight: touch.min, paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1.5, borderColor: night.sosBorder,
     backgroundColor: `${night.surface}EB`, justifyContent: "center",
   },
   sheetBody: { paddingTop: space[6], paddingHorizontal: space[5], paddingBottom: space[2] },
   name: { color: night.text },
   note: { marginTop: space[4], padding: space[4], borderRadius: radius.card, backgroundColor: night.noteBg },
   seg: { marginTop: space[3], flexDirection: "row", padding: space[1], borderRadius: radius.pill, backgroundColor: night.map },
-  segBtn: { flex: 1, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  segBtn: { flex: 1, minHeight: touch.min, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   shot: {
     marginTop: space[3], height: 112, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: night.dashed,
     backgroundColor: night.map, alignItems: "center", justifyContent: "center", gap: space[2], overflow: "hidden",

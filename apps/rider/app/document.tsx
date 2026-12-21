@@ -1,5 +1,5 @@
 // Upload a licence or insurance photo for review (from the onboarding checklist).
-import { api, ApiError, SafeAreaView, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { api, ApiError, SafeAreaView, touch, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -83,7 +83,7 @@ export default function Document() {
 }
 
 const styles = StyleSheet.create({
-  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  close: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },
   preview: {
     height: 220, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: night.dashed, backgroundColor: night.map,
     alignItems: "center", justifyContent: "center", gap: space[2], overflow: "hidden",

@@ -5,7 +5,7 @@
 // simulator on QA, the same rider on another phone), so this tab follows
 // /riders/me (WebSocket + a poll) and shares this phone's GPS only when the
 // rider went online here (lib/location.ts trackingHere).
-import { api, ApiError, LanguagePill, LoadError, num, SafeAreaView, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { api, ApiError, LanguagePill, LoadError, num, SafeAreaView, touch, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, Vibration, View } from "react-native";
@@ -17,6 +17,7 @@ import { askForBackgroundLocation, askForLocation, hasBackgroundLocation, lastSe
   trackingHere } from "../../lib/location";
 import { locationLost, SEND_EVERY_MS } from "../../lib/locationLogic";
 import { RouteMap } from "../../lib/map";
+import { resumeTarget } from "../../lib/resume";
 import { useFormat, useLive, useLiveRider, useOnboarding, useWeek, type Offer } from "../../lib/rider";
 import { night, radius, space, ui } from "../../lib/theme";
 
@@ -92,6 +93,20 @@ export default function Drive() {
       router.push({ pathname: "/delivery/[id]", params: { id: busyWith } });
     }
   }, [busyWith, focused]);
+  // R58: realtime forgot the delivery (it keeps who is busy in memory) but the orders service still has it: reopen it.
+  const resumed = useRef<string | null>(null);
+  useEffect(() => {
+    if (!known || !focused || status === "busy" || status === "offered") return;
+    let live = true;
+    void api.core.GET("/api/v1/orders/driver/active").then((r) => {
+      const id = resumeTarget(status, r?.data as { id?: string; status?: string } | undefined, finished, resumed.current);
+      if (live && id) {
+        resumed.current = id;
+        router.push({ pathname: "/delivery/[id]", params: { id } });
+      }
+    }).catch(() => undefined); // none (404), or several at once on a batch: nothing to resume here
+    return () => { live = false; };
+  }, [known, focused, status, finished]);
   useEffect(() => {
     // Keep GPS going while the server thinks we're online (e.g. after a restart), but only
     // on the phone that went online: on a second phone, or as the demo rider whose GPS the
@@ -209,7 +224,7 @@ export default function Drive() {
           <View testID="today-total" style={ui.pill}>
             <Text style={[ui.pillText, { fontVariant: ["tabular-nums"] }]}>{t("rider.drive.today", { amount: today })}</Text>
           </View>
-          <LanguagePill tone="dark" style={{ height: 44 }} />
+          <LanguagePill tone="dark" style={{ minHeight: touch.min }} />
         </View>
       </SafeAreaView>
       {status === "offered" && now?.offer ? (
