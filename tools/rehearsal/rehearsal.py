@@ -158,7 +158,8 @@ def admin_token(email: str) -> str:
     if not _admin_rows:
         for line in Path(LOGINS).read_text(encoding="utf-8").splitlines()[1:]:
             c = line.split("\t")
-            if len(c) >= 4:
+            # Column 6 is the row's country (qa-fetch-logins.sh): admin@example.com is in both, each its own password.
+            if len(c) >= 4 and (len(c) < 6 or c[5] == CFG["cc"]):
                 _admin_rows[c[2]] = (c[3], c[4] if len(c) > 4 else "")
     ok(email in _admin_rows, f"no login for {email} in the QA logins file")
     pw, key = _admin_rows[email]

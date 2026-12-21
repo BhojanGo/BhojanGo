@@ -14,7 +14,8 @@ read -r -d '' REMOTE <<'SCRIPT' || true
 set -euo pipefail
 grep -qE "^ENV='?qa'?$" /opt/bhojango/server.conf || { echo "not the QA server: refused"; exit 3; }
 head -1 /root/qa-logins/us.tsv
-tail -n +2 -q /root/qa-logins/us.tsv /root/qa-logins/in.tsv
+# Both countries seed admin@example.com with its own password: each row ends with its country (column 6).
+for c in us in; do tail -n +2 "/root/qa-logins/$c.tsv" | awk -v c="${c^^}" 'BEGIN{FS=OFS="\t"} {if (NF<5) $5=""; print $0, c}'; done
 SCRIPT
 PARAMS=$(jq -n --arg s "$REMOTE" '{commands: [$s]}')
 CMD=$(aws ssm send-command --region "$REGION" --instance-ids "$ID" --document-name AWS-RunShellScript \
