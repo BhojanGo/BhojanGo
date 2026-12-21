@@ -32,6 +32,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from totp_signin import next_code  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "payments"))
+import web_pay  # noqa: E402
+
 CITY = os.environ.get("CITY", "hyd")
 TASK = os.environ.get("TASK", "run")
 OUT = Path(os.environ.get("OUT", "rehearsal-out"))
@@ -676,10 +679,10 @@ def _run(pw, cc: str, cur: str) -> None:  # type: ignore[no-untyped-def]
         ok(pay.count() and pay.last.is_enabled(), "Pay is not enabled")
         shot(f"{fulfillment}-checkout")
         pay.last.click()
-        dlg = p.get_by_role("dialog", name="Pay (test mode)")
-        dlg.wait_for(timeout=30000)
-        shot(f"{fulfillment}-pay-test-mode")
-        dlg.get_by_role("button", name=re.compile("^Approve")).click()
+        # the fake's "Pay (test mode)" Approve, or the real gateway in TEST mode (Stripe card / Razorpay UPI)
+        via = web_pay.pay(p, OUT / "shots")
+        note(f"{fulfillment} order paid via {via}")
+        shot(f"{fulfillment}-paid-{via}")
         p.wait_for_url(re.compile(r"/orders/[0-9a-f-]{36}"), timeout=60000)
         return re.search(r"/orders/([0-9a-f-]{36})", p.url).group(1)  # type: ignore[union-attr]
 

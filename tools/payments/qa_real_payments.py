@@ -20,7 +20,6 @@ from __future__ import annotations
 import base64
 import json
 import os
-import re
 import sys
 import time
 import urllib.error
@@ -29,6 +28,9 @@ import urllib.request
 import uuid
 from decimal import Decimal
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import web_pay
 
 CITY = os.environ.get("CITY", "boi")
 OUT = Path(os.environ.get("OUT", "payments-proof")) / CITY
@@ -214,29 +216,8 @@ def razorpay_proof(oid: str, want: int, init: dict, tok: str) -> None:
                 rz.on('payment.failed', (e) => { window.__rzp_failed = (e && e.error && e.error.description) || 'failed'; });
                 rz.open(); res(true); };
             s.onerror = () => rej(new Error('checkout.js did not load')); document.head.appendChild(s); })""", opts)
-        frame = p.frame_locator("iframe.razorpay-checkout-frame")
-        p.wait_for_timeout(6000)
-        p.screenshot(path=str(shots / "1-opened.png"))
         done = lambda: p.evaluate("() => !!window.__rzp || !!window.__rzp_failed || !!window.__rzp_dismissed")
-        # UPI id: Razorpay's test VPA success@razorpay succeeds on its own in test mode.
-        for attempt in range(6):
-            if done():
-                break
-            vpa = frame.locator("input[name=vpa], input[placeholder*='UPI' i], input[placeholder*='@' i], input[aria-label*='UPI' i]")
-            if vpa.count() and vpa.first.is_visible():
-                vpa.first.fill("success@razorpay")
-                p.screenshot(path=str(shots / f"2-vpa-{attempt}.png"))
-                btn = frame.get_by_role("button", name=re.compile(r"verify|pay", re.IGNORECASE))
-                (btn.last if btn.count() else frame.locator("#redesign-v15-cta, button[type=submit]").first).click()
-                break
-            for label in ("UPI ID", "Enter UPI ID", "Add UPI ID", "UPI"):
-                t = frame.get_by_text(label, exact=False)
-                if t.count() and t.first.is_visible():
-                    t.first.click()
-                    p.wait_for_timeout(1500)
-                    break
-            p.wait_for_timeout(1500)
-            p.screenshot(path=str(shots / f"1-step-{attempt}.png"))
+        web_pay.razorpay(p, done, shots)  # Razorpay's test UPI id
         for i in range(45):
             if done():
                 break
