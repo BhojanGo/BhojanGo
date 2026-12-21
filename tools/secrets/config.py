@@ -11,6 +11,8 @@ from pathlib import Path
 ENV = "BHOJANGO_SECRETS_DIR"
 DEFAULT_DIR = Path.home() / "OneDrive - DeepTrics LLC" / "Products"
 FILE_NAMES = ("BhojanGo_QA_Logins.txt", "BhojanGo_Stripe_Keys.txt")
+# Masked when present, not required: Razorpay keys ("name: value"), India payments.
+OPTIONAL_FILE_NAMES = ("BhojanGo_Razorpay_Keys.txt",)
 
 
 def secrets_dir() -> Path:
