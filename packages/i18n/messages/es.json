@@ -2718,6 +2718,10 @@
     "paused_area": "Los pedidos en {area} están en pausa mientras arreglamos un problema. Los pedidos en camino llegarán.",
     "paused_everywhere": "Los pedidos están en pausa mientras arreglamos un problema. Los pedidos en camino llegarán."
   },
+  "country_names": {
+    "in": "India",
+    "us": "Estados Unidos"
+  },
   "cuisine_names": {
     "american": "Americana",
     "andhra": "Andhra",

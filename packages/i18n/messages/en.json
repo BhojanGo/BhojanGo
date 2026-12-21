@@ -2718,6 +2718,10 @@
     "paused_area": "Ordering in {area} is paused for now while we fix a problem. Orders already on their way will still arrive.",
     "paused_everywhere": "Ordering is paused for now while we fix a problem. Orders already on their way will still arrive."
   },
+  "country_names": {
+    "in": "India",
+    "us": "United States"
+  },
   "cuisine_names": {
     "american": "American",
     "andhra": "Andhra",

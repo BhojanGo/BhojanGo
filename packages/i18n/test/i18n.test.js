@@ -208,3 +208,14 @@ test("R27: counted words agree with their number (no '1 stars', 'from 1 ratings'
   const bad = flat(en).filter(([, v]) => typeof v === "string" && /\{count\} [a-z]+s\b/.test(v)).map(([k]) => k);
   assert.deepEqual(bad, []);
 });
+
+test("a country's name is shown in the person's language (R58: Hindi screens said India)", () => {
+  const { countryName } = require("..");
+  const en = require("../messages/en.json");
+  const hi = require("../messages/hi.json");
+  const th = createTranslator("hi", hi, en);
+  assert.equal(countryName(th, { code: "IN", name: "India" }), "भारत");
+  assert.equal(countryName(createTranslator("en", en, en), { code: "US", name: "United States" }), "United States");
+  assert.equal(countryName(th, { code: "ZZ", name: "Zedland" }), "Zedland"); // unknown: as Markets names it
+  assert.equal(countryName(th, null), "");
+});
