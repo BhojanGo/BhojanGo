@@ -219,6 +219,12 @@ async def test_orders_again_from_an_open_kitchen(services: Services, monkeypatch
             return SimpleNamespace(all=lambda: [SimpleNamespace(id="past-1"), SimpleNamespace(id="past-2")])
 
     monkeypatch.setattr(runner, "AsyncSessionLocal", Db)
+    topped: list[tuple[str, str]] = []
+
+    async def top_up(uid: str, cur: str) -> None:
+        topped.append((uid, cur))
+
+    monkeypatch.setattr(runner, "top_up_wallet", top_up)
     services.closed_kitchens = {"kitchen-of-past-1"}
     api = api_for(services)
     city = runner.City(api, "hyd", [RIDER])
@@ -229,9 +235,11 @@ async def test_orders_again_from_an_open_kitchen(services: Services, monkeypatch
     assert quotes[-1]["deliver_to"] == {"address_id": "addr-1"}
     assert quotes[-1]["items"] == [{"menu_item_id": "item-1", "quantity": 2, "options": [{"group": "Size", "option": "Full"}]}]
     placed = next(b for m, p, b in calls if p == "/api/v1/orders" and m == "POST")
-    assert placed["quote_token"] == "q" * 30 and placed["payment_method"] == "card"
+    # India pays through Razorpay Checkout (a person's step): the demo customer pays from a topped-up wallet
+    assert placed["quote_token"] == "q" * 30 and placed["payment_method"] == "wallet"
+    assert topped == [(CUSTOMER.id, "INR")]
     assert placed["delivery_address"]["lat"] == HOME[0] and placed["delivery_address"]["zip"] == "500081"
-    assert ("POST", "/api/v1/payments/initiate", {"order_id": "new-order", "payment_method_type": "card", "payment_method_id": "pm_card_visa"}) in calls
+    assert ("POST", "/api/v1/payments/initiate", {"order_id": "new-order", "payment_method_type": "wallet"}) in calls
     assert await (await runner.get_redis()).smembers(runner.OURS) == {"new-order"}, "marked as the simulator's"
 
 
@@ -506,3 +514,9 @@ async def test_cities_group_the_pool_by_city(monkeypatch) -> None:  # type: igno
     assert found["hyd"].pool == [RIDER.id, RIDER2.id] and found["boi"].pool == ["b1"]
     again = await runner.cities(api, list(found.values()))
     assert {c.key: c for c in again}["hyd"] is found["hyd"], "a running city keeps its state"
+
+
+def test_demo_payment_method_per_country() -> None:
+    assert runner.method_for("US") == "card" and runner.method_for("IN") == "wallet"
+    assert runner.PAY_BODY("o", "US") == {"order_id": "o", "payment_method_type": "card", "payment_method_id": "pm_card_visa"}
+    assert runner.PAY_BODY("o", "IN") == {"order_id": "o", "payment_method_type": "wallet"}
