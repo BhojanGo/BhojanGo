@@ -42,7 +42,7 @@ function hourRows(h: Hours, day: (d: number) => string, hm: Clock, closed: strin
 }
 
 export default function MenuScreen() {
-  const { cash, clock, date } = useFormat();
+  const { cash, menuCash, clock, date } = useFormat();
   const { t: tr } = useI18n();
   const { width, narrow } = useLayout();
   const stacked = width < 1000; // a phone (or a small tablet): the menu first, the store panels below
@@ -192,7 +192,7 @@ export default function MenuScreen() {
           // R43: why customers don't see it, or when it's served
           const tags = [!i.is_available ? tr("partner.edit.off_tag") : null,
             i.available_from && i.available_until ? `${hm(i.available_from)} – ${hm(i.available_until)}` : null].filter(Boolean);
-          const price = <Text style={[type.label, num, { width: narrow ? undefined : 96, paddingLeft: narrow ? 0 : space[2] }]}>{cash(i.price, cur)}</Text>;
+          const price = <Text style={[type.label, num, { width: narrow ? undefined : 96, paddingLeft: narrow ? 0 : space[2] }]}>{menuCash(i.price, cur)}</Text>;
           const stock = (
             <Pressable accessibilityRole="switch" accessibilityState={{ checked: inStock }} accessibilityLabel={tr("partner.menu.in_stock_label", { name: i.name })}
               onPress={() => toggle(i)} style={{ width: narrow ? undefined : stacked ? 150 : 190, flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 44 }}>

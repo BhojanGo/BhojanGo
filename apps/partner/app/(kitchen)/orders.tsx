@@ -331,8 +331,8 @@ function CookingCard({ order: o, act }: { order: Order; act: Act }) {
   const almost = o.status === "almost_ready";
   return (
     <Card>
-      <View style={s.row}>
-        <Text style={[k.code, { flex: 1, minWidth: 0 }]}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
+      <View style={s.head}>
+        <Text style={[k.code, s.headTitle]}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
         <Text style={[k.item, num, { color: left < 0 ? color.chili : tone.kesarInk }]}>{cookingLabel(o, now, tr)}</Text>
       </View>
       <PickupBadge order={o} />
@@ -384,8 +384,8 @@ function PickupReadyCard({ order: o, act }: { order: Order; act: Act }) {
   }
   return (
     <Card>
-      <View style={s.row}>
-        <Text style={[k.code, { flex: 1, minWidth: 0 }]}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
+      <View style={s.head}>
+        <Text style={[k.code, s.headTitle]}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
         <Text style={[k.item, num, { color: color.peacockDeep }]}>{tr("partner.orders.ready_at", { time: clock(o.actual_ready_at, o.time_zone) })}</Text>
       </View>
       <PickupBadge order={o} />
@@ -429,8 +429,8 @@ function ReadyCard({ order: o }: { order: Order }) {
   const rname = rider?.name ?? rider?.first_name;
   return (
     <Card>
-      <View style={s.row}>
-        <Text style={[k.code, { flex: 1, minWidth: 0 }]}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
+      <View style={s.head}>
+        <Text style={[k.code, s.headTitle]}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
         <Text style={[k.item, num, { color: color.peacockDeep }]}>{tr("partner.orders.ready_at", { time: clock(o.actual_ready_at, o.time_zone) })}</Text>
       </View>
       <Text style={k.item}>{[...items.map((i) => `${i.quantity ?? 1}× ${i.name}`), tr("partner.orders.bags", { count: bags })].join(" · ")}</Text>
@@ -467,6 +467,10 @@ const s = StyleSheet.create({
   col: { flex: 1, minWidth: 0, gap: space[3] },
   colHead: { height: 28, flexDirection: "row", alignItems: "center", gap: space[2] },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space[3] },
+  // R58: the card's title, then its status/time on the next line. Side by side, Tamil "ready at 5:28 pm" squeezed the title
+  // ("#5AD4F8 · Srini R.") to a letter or two per line; stacked, the title has the whole card width in every language.
+  head: { gap: space[1] },
+  headTitle: { alignSelf: "stretch" },
   note: { padding: space[3], borderRadius: radius.chip, backgroundColor: tone.kesarSoft },
   track: { height: 6, borderRadius: space[1], backgroundColor: color.divider },
   fill: { height: 6, borderRadius: space[1], backgroundColor: color.kesar },

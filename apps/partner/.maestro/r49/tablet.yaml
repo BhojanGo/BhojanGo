@@ -45,6 +45,11 @@ appId: com.bhojango.partner
 - takeScreenshot: docs/screenshots/partner/r49-served-${MARKET}-after
 - tapOn:
     id: "dish-editor-close"
+- runFlow:  # R58: Cancel on an edited dish now asks before it throws the edit away
+    when:
+      visible: "Discard your changes?"
+    commands:
+      - tapOn: "(?i)discard"
 - extendedWaitUntil:
     notVisible:
       id: "dish-editor"
