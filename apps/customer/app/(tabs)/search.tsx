@@ -2,7 +2,7 @@
 // (the same /discover answer as home). R36: once something is typed the cuisine row goes, and
 // /discover/search answers with "Restaurants" (name, cuisine, tag) and "Dishes" (dish names: "curry" finds
 // every kitchen's curries), each dish with its kitchen, price and an add button.
-import { api, color, Input, LoadError, radius, SafeAreaView, space, Txt, type, unwrap, useBag, useI18n, type CoreSchemas } from "@bhojango/mobile-core";
+import { api, color, Input, LoadError, radius, SafeAreaView, space, Txt, type, unwrap, useBag, useI18n, type CoreSchemas, touch } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, SectionList, Text, View } from "react-native";
@@ -140,7 +140,7 @@ function DishResult({ d, currency }: { d: Dish; currency: string | null }) {
       </View>
       {d.sold_out ? null : <Pressable testID={`dish-hit-add-${d.id}`} accessibilityRole="button" accessibilityLabel={t("kitchen.add_dish", { name: d.name })}
         accessibilityState={{ disabled: !orderable }} disabled={!orderable} onPress={add} hitSlop={6}
-        style={{ minWidth: 44, height: 44, paddingHorizontal: qty ? space[3] : 0, borderRadius: radius.pill, borderWidth: 1.5,
+        style={{ minWidth: touch.min, height: touch.min, paddingHorizontal: qty ? space[3] : 0, borderRadius: radius.pill, borderWidth: 1.5,
           borderColor: orderable ? color.lineStrong : color.line, alignItems: "center", justifyContent: "center", opacity: orderable ? 1 : 0.5 }}>
         <Text style={[type.h3, { color: orderable ? color.peacock : color.muted }]}>{qty ? `${qty} +` : "+"}</Text>
       </Pressable>}

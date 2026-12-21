@@ -1,5 +1,5 @@
 // CustomerOTP.html: six boxes, filled from the SMS where the phone allows.
-import { Button, codeSendErrorText, color, errorMessage, formatPhone, radius, SafeAreaView, space, textFont, Txt, type, useI18n, useSession } from "@bhojango/mobile-core";
+import { Button, codeSendErrorText, color, errorMessage, formatPhone, radius, SafeAreaView, space, textFont, Txt, type, useI18n, useSession, touch } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -99,7 +99,7 @@ export default function Code() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.white },
-  back: { width: 44, height: 44, margin: space[2], alignItems: "center", justifyContent: "center" },
+  back: { width: touch.min, height: touch.min, margin: space[2], alignItems: "center", justifyContent: "center" },
   body: { flex: 1, paddingHorizontal: space[5], gap: space[4] },
   boxes: { flexDirection: "row", gap: space[2], marginTop: space[2] },
   box: {

@@ -8,7 +8,7 @@ import { appEnv, isTestEnvironment, type AppEnv } from "../env";
 import { LANGUAGES, useI18n, type Language } from "../i18n";
 import { deployments } from "../session";
 import type { SignInCountry } from "../signin-country";
-import { color, dark, elevation, radius, space } from "./theme";
+import { color, dark, elevation, radius, space, touch } from "./theme";
 import { type } from "./type";
 
 /** "light" on the customer and partner apps' porcelain screens, "dark" on the rider app. */
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
   radio: { width: 22, height: 22, borderRadius: space[3], borderWidth: 2, alignItems: "center", justifyContent: "center" },
   dot: { width: 10, height: 10, borderRadius: space[1] },
   pill: {
-    height: 40, flexDirection: "row", alignItems: "center", gap: space[2], paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1,
+    height: touch.min, flexDirection: "row", alignItems: "center", gap: space[2], paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1,
   },
   menu: {
     position: "absolute", minWidth: 200, maxWidth: 280, paddingVertical: space[2], borderRadius: radius.card, borderWidth: 1, ...elevation.float,

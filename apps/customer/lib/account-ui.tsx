@@ -1,6 +1,6 @@
 // Building blocks the account screens share: the top bar with a back button,
 // section cards, labelled rows, menu rows, stars and a status line.
-import { color, radius, space, textStyles, type, useI18n } from "@bhojango/mobile-core";
+import { color, radius, space, textStyles, type, useI18n, touch } from "@bhojango/mobile-core";
 import { router, type Href } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
@@ -67,7 +67,7 @@ export function MenuRow({ label, value, icon, href, testID, last }: {
 /** A text button in Peacock (edit, remove, make default). */
 export function LinkButton({ title, onPress, danger, testID, disabled }: { title: string; onPress: () => void; danger?: boolean; testID?: string; disabled?: boolean }) {
   return (
-    <Pressable testID={testID} accessibilityRole="button" hitSlop={8} onPress={onPress} disabled={disabled} style={{ opacity: disabled ? 0.5 : 1, minHeight: 32, justifyContent: "center" }}>
+    <Pressable testID={testID} accessibilityRole="button" hitSlop={8} onPress={onPress} disabled={disabled} style={{ opacity: disabled ? 0.5 : 1, minHeight: touch.min, justifyContent: "center" }}>
       <Text style={[type.label, { color: danger ? color.chili : color.peacock }]}>{title}</Text>
     </Pressable>
   );
@@ -105,7 +105,7 @@ export const ui: Readonly<Record<ViewKey, ViewStyle> & Record<TextKey, TextStyle
   screen: { flex: 1, backgroundColor: color.porcelain },
   scroll: { padding: space[5], gap: space[4], paddingBottom: space[8] * 2 },
   bar: { flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[5], paddingVertical: space[3] },
-  back: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: color.white, alignItems: "center", justifyContent: "center" },
+  back: { width: touch.min, height: touch.min, borderRadius: radius.pill, backgroundColor: color.white, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: color.white, borderRadius: radius.card, padding: space[4], gap: space[3] },
   row: { flexDirection: "row", alignItems: "center", gap: space[3], paddingVertical: space[3], borderBottomWidth: 1, borderBottomColor: color.line },
   menu: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 60, paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: color.line },
