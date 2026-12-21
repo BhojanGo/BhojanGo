@@ -1762,7 +1762,9 @@
       "takeover_more": {
         "one": "{count} more new order waiting",
         "other": "{count} more new orders waiting"
-      }
+      },
+      "push_off": "Notifications are off. You won't hear new orders when this app is in the background or closed.",
+      "push_off_open": "Turn on notifications"
     },
     "offline": {
       "banner": "Not receiving orders: reconnecting"

@@ -13,6 +13,7 @@ import { code, collectPickup, move, useFormat, riderEta, setPickup, useKitchen, 
 import { useLayout } from "../../lib/layout";
 import { acceptLeft, offlineGapNote } from "../../lib/liveness";
 import { acceptText, k, KITCHEN_BUTTON, name, NewCard, PickupBadge, useNow, type Act, type Item } from "../../lib/orderCards";
+import { PushOffBar } from "../../lib/pushOff";
 import { RatingChip } from "../../lib/ratings";
 import { Btn, Card, color, Count, Icon, radius, t, tone } from "../../lib/ui";
 
@@ -59,6 +60,7 @@ export default function Orders() {
   return (
     <SafeAreaView testID="orders-screen" edges={["top", "right"]} style={{ flex: 1 }}>
       <Header today={today} onBusy={busy} onPause={() => (today?.paused ? pause(null, false) : setPausing(true))} onPickup={pickupToggle} />
+      <PushOffBar />
       {/* R27: customers couldn't order for a while because this tablet wasn't connected: say when (for an hour). */}
       {gap ? (
         <Text testID="offline-gap" accessibilityRole="alert" style={[k.text, { color: color.chili, paddingHorizontal: space[6], paddingTop: space[2] }]}>

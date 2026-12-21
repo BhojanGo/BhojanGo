@@ -1762,7 +1762,9 @@
       "takeover_more": {
         "one": "{count} pedido nuevo más en espera",
         "other": "{count} pedidos nuevos más en espera"
-      }
+      },
+      "push_off": "Las notificaciones están desactivadas. No oirás pedidos nuevos si la app está en segundo plano o cerrada.",
+      "push_off_open": "Activar notificaciones"
     },
     "offline": {
       "banner": "No se reciben pedidos: reconectando"
