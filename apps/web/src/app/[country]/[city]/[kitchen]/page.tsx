@@ -91,7 +91,10 @@ export default async function KitchenPage({ params }: { params: Params }) {
   const pickupOnly = tooFar && pickupOn;
   const deliveryLabel = free ? t("common.free_delivery") : fee != null ? t("common.delivery_fee", { fee: fmt(fee) })
     : feeFrom != null ? t("common.delivery_from", { fee: fmt(feeFrom) }) : t("checkout.delivery");
-  const pickupLabel = card?.pickup_fee_percent ? t("kitchen.pickup_fee", { pct: number(Number(card.pickup_fee_percent), formatLocale) }) : t("checkout.pickup");
+  const pickupPct = card?.pickup_fee_percent ? number(Number(card.pickup_fee_percent), formatLocale) : null;
+  const pickupLabel = !pickupPct ? t("checkout.pickup")
+    : card?.pickup_fee_min ? t("kitchen.pickup_fee_min", { pct: pickupPct, min: fmt(card.pickup_fee_min) })
+    : t("kitchen.pickup_fee", { pct: pickupPct });
   const feeText = tooFar ? t("common.too_far") : free ? t("common.free_delivery") : fee == null ? (feeFrom != null ? t("common.delivery_from", { fee: fmt(feeFrom) }) : null)
     : t("kitchen.fee_to_address", { fee: fmt(fee) });
   const feeChip = tooFar ? t("common.too_far") : free ? t("common.free_delivery") : fee == null ? (feeFrom != null ? t("common.delivery_from", { fee: fmt(feeFrom) }) : null)
