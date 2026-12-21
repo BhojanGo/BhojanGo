@@ -2,7 +2,7 @@
 // Stripe Connect: R10) and past weekly statements. Set-up happens on the provider's
 // own pages; when the delivery partner comes back to the app we ask again.
 import { api, ApiError, errorMessage, field, LoadError, num, payoutCopy, type PayoutCopy, type PayoutSetup, providerName, repayDay, SafeAreaView, STATEMENT_NOTES,
-  type, unwrap, useI18n, weekLabel } from "@bhojango/mobile-core";
+  touch, type, unwrap, useI18n, weekLabel } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
   input: { height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, paddingHorizontal: space[4],
     color: night.text, backgroundColor: night.surface },
   head: { flexDirection: "row", alignItems: "center", gap: space[1], paddingHorizontal: space[2], paddingTop: space[2] },
-  back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  back: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   card: { flexDirection: "row", gap: space[3], alignItems: "flex-start", padding: space[4], borderRadius: radius.card, backgroundColor: night.surface },
   badge: { alignSelf: "flex-start", borderRadius: radius.pill, paddingHorizontal: space[3], paddingVertical: space[1] },

@@ -1,7 +1,7 @@
 // RiderOnboarding.html: "Almost ready to ride", five steps, one action.
 // The API sends each step's key and status; the words are the app's (rider.checklist.*,
 // in the rider's language). A reviewer's note on a rejected document is shown as written.
-import { SafeAreaView, type Translate, type, useI18n } from "@bhojango/mobile-core";
+import { SafeAreaView, type Translate, touch, type, useI18n } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -141,9 +141,9 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: space[5], paddingBottom: space[6] },
   // The same header row as Payouts: a 44 pt Back button, then the title.
   head: { flexDirection: "row", alignItems: "center", gap: space[1], marginLeft: -space[3], paddingTop: space[2] },
-  back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  back: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },
   top: { paddingTop: space[4], height: 60, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  help: { minHeight: 44, justifyContent: "center" },
+  help: { minHeight: touch.min, justifyContent: "center" },
   progressRow: { marginTop: space[4], flexDirection: "row", alignItems: "center", gap: space[3] },
   track: { flex: 1, height: 8, borderRadius: radius.pill, backgroundColor: night.raised },
   fill: { height: 8, borderRadius: radius.pill, backgroundColor: night.kesar },

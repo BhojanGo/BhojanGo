@@ -2,7 +2,7 @@
 // The emergency number is the rider's country's (Markets settings
 // `emergency_number`, in GET /markets/directory); a country without one gets
 // "your local emergency number" and no call button rather than a guess.
-import { api, ApiError, SafeAreaView, type, unwrap, useCountry, useI18n } from "@bhojango/mobile-core";
+import { api, ApiError, SafeAreaView, touch, type, unwrap, useCountry, useI18n } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
@@ -67,7 +67,7 @@ export default function Sos() {
 }
 
 const styles = StyleSheet.create({
-  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  close: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },
   call: { height: 72, borderRadius: radius.pill, backgroundColor: night.chili, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[3] },
   sent: { flexDirection: "row", gap: space[3], padding: space[4], borderRadius: radius.card, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg, alignItems: "center" },
 });

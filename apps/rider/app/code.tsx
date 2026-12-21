@@ -1,5 +1,5 @@
 // The 6-digit code. Only rider accounts get in: anyone else is signed out again.
-import { codeSendErrorText, errorMessage, formatPhone, SafeAreaView, type, useI18n, useSession } from "@bhojango/mobile-core";
+import { codeSendErrorText, errorMessage, formatPhone, SafeAreaView, touch, type, useI18n, useSession } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -109,7 +109,7 @@ export default function Code() {
 }
 
 const styles = StyleSheet.create({
-  back: { width: 44, height: 44, margin: space[2], alignItems: "center", justifyContent: "center" },
+  back: { width: touch.min, height: touch.min, margin: space[2], alignItems: "center", justifyContent: "center" },
   body: { flex: 1, paddingHorizontal: space[5], gap: space[4] },
   boxes: { flexDirection: "row", gap: space[2], marginTop: space[2] },
   box: {

@@ -1,6 +1,6 @@
 // RiderEarnings.html: the week so far, by day, the hourly floor, today's
 // deliveries and the next payout. Money and dates by the country (Markets).
-import { inZone, LoadError, num, SafeAreaView, type, useI18n } from "@bhojango/mobile-core";
+import { inZone, LoadError, num, SafeAreaView, touch, type, useI18n } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -171,7 +171,7 @@ export default function Earnings() {
 const styles = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center" },
   head: { paddingHorizontal: space[5], paddingTop: space[4], flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  week: { height: 44, paddingHorizontal: space[4], borderRadius: radius.pill, backgroundColor: night.surface, flexDirection: "row", alignItems: "center", gap: space[2] },
+  week: { minHeight: touch.min, paddingHorizontal: space[4], borderRadius: radius.pill, backgroundColor: night.surface, flexDirection: "row", alignItems: "center", gap: space[2] },
   big: { color: night.text, marginTop: space[1] },
   box: { marginHorizontal: space[5], marginTop: space[4] },
   mid: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: night.line },
