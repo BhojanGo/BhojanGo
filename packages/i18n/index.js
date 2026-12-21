@@ -228,6 +228,26 @@ function createTranslator(language, messages, fallback) {
   };
 }
 
+/**
+ * R59: a refusal from the API in the person's language. The API sends a stable `code` (and, for an order refused at
+ * checkout, the quote's own `reason`) with the `details` that fill its words; the catalog's apierr.<CODE> is the
+ * translation. Null for an error without a code, or a code this build doesn't know: the caller then shows the
+ * English `message` the API sent (never a bare key).
+ */
+function apiErrorText(body, t) {
+  const d = body && typeof body === "object" ? body.detail : null;
+  if (!d || typeof d !== "object" || Array.isArray(d)) return null;
+  const vars = {};
+  for (const [k, v] of Object.entries(d)) if (v == null || typeof v !== "object") vars[k] = v == null ? "" : v;
+  for (const code of [d.reason, d.code]) {
+    if (typeof code !== "string" || !/^[A-Z_]+$/.test(code)) continue;
+    const key = `apierr.${code}`;
+    const out = t(key, vars);
+    if (out !== key) return typeof d.note === "string" && d.note.trim() && code.startsWith("ORDERING_PAUSED") ? `${out} ${d.note.trim()}` : out;
+  }
+  return null;
+}
+
 /** "Middle Eastern" -> "cuisine_names.middle_eastern": a cuisine's key in the catalog. */
 function cuisineKey(name) {
   const slug = String(name || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
@@ -287,5 +307,5 @@ const { opensWhen, opensLabel, wallClock, localizePeriod } = require("./hours.js
 module.exports = {
   formatPhone, parsePhone, toE164, isValidPhone, callingCode, phonePlaceholder, phoneExample, formatAsYouType, typePhone, reformatPhone, opensWhen, opensLabel, wallClock, localizePeriod,
   LANGUAGES, DEFAULT_LANGUAGE, languageOf, languagesFor, languageList, pickLanguage, chooseLanguage, detectCountry,
-  resolveLocation, formatLocale, dateLocale, createTranslator, pluralSelector, cuisineKey, cuisineName, countryName, billLineLabel,
+  resolveLocation, formatLocale, dateLocale, createTranslator, apiErrorText, pluralSelector, cuisineKey, cuisineName, countryName, billLineLabel,
 };

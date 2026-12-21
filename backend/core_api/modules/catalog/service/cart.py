@@ -19,7 +19,21 @@ from core_api.modules.catalog.service.menu_edit import schedule_of, served_now
 
 
 class CartError(ValueError):
-    """The cart doesn't match the menu; the message is shown to the customer."""
+    """The cart doesn't match the menu; the message is shown to the customer.
+
+    R59: ``code`` and ``details`` are the stable error code (shared/error_codes.py) for the clients' own translation;
+    CANNOT_QUOTE (the default) has none, so they show the English message."""
+
+    def __init__(self, message: str, *, code: str = "CANNOT_QUOTE", details: dict | None = None) -> None:
+        super().__init__(message)
+        self.code = code
+        self.details = details or {}
+
+
+def _refuse(code: str, **details: object) -> CartError:
+    from shared.error_codes import text
+
+    return CartError(text(code, **details), code=code, details=dict(details))
 
 
 @dataclass(frozen=True)
@@ -52,7 +66,7 @@ async def price_cart(db: AsyncSession, restaurant_id: uuid.UUID, items: list[dic
     ``check_schedule=False`` also prices a dish outside its hours (R43; the admin simulator)."""
     r = await db.get(Restaurant, restaurant_id)
     if r is None or not r.is_active or r.deleted_at is not None:
-        raise CartError("This restaurant isn't taking orders")
+        raise _refuse("RESTAURANT_NOT_TAKING_ORDERS")
     local = None
     if check_open:
         avail = await availability(db, r.id, now)
@@ -77,18 +91,18 @@ async def price_cart(db: AsyncSession, restaurant_id: uuid.UUID, items: list[dic
     for raw in items:
         m = menu.get(uuid.UUID(str(raw["menu_item_id"])))
         if m is None or m.restaurant_id != r.id or m.deleted_at is not None:
-            raise CartError("An item in your cart is no longer on the menu")
+            raise _refuse("ITEM_GONE")
         if not m.is_available or is_sold_out(m, now):
-            raise CartError(f"{m.name} is sold out today")
+            raise _refuse("ITEM_SOLD_OUT", name=m.name)
         cat = cats.get(m.category_id) if m.category_id else None
         if cat is not None and not cat.is_active:  # R43: its category is hidden
-            raise CartError("An item in your cart is no longer on the menu")
+            raise _refuse("ITEM_GONE")
         if check_schedule and local is not None and not served_now(m, cat, local):  # R43: e.g. breakfast 07:00-11:00
             w = schedule_of(m, cat) or {}
-            raise CartError(f"{m.name} is served {w.get('from')}–{w.get('until')}")
+            raise _refuse("ITEM_NOT_SERVED_NOW", name=m.name, from_time=w.get("from"), until_time=w.get("until"))
         qty = int(raw["quantity"])
         if not 1 <= qty <= 50:
-            raise CartError("Quantity must be between 1 and 50")
+            raise _refuse("QUANTITY_RANGE")
 
         groups = groups_by_item.get(m.id, [])
         picks: dict[uuid.UUID, list] = {g.id: [] for g in groups}
@@ -100,7 +114,7 @@ async def price_cart(db: AsyncSession, restaurant_id: uuid.UUID, items: list[dic
             if o is None:
                 raise CartError(f"{pick['option']!r} isn't an option for {m.name}")
             if not o.is_available:
-                raise CartError(f"{o.name} is unavailable today")
+                raise _refuse("OPTION_UNAVAILABLE", name=o.name)
             picks[g.id].append(o)
 
         price = Decimal(m.price)

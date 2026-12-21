@@ -42,8 +42,14 @@ def _money(value: object) -> Decimal:
     return Decimal(str(value)).quantize(_CENTS, rounding=ROUND_HALF_UP)
 
 
-def _err(code: int, key: str, message: str) -> HTTPException:
-    return HTTPException(status_code=code, detail={"code": key, "message": message})
+def _err(code: int, key: str, message: str, **extra: object) -> HTTPException:
+    return HTTPException(status_code=code, detail={"code": key, "message": message, **extra})
+
+
+def _quote_invalid(e) -> HTTPException:  # type: ignore[no-untyped-def]
+    """R59: 409 QUOTE_INVALID (code unchanged) with ``reason``: why, as the quote's own error code (PRICES_CHANGED,
+    CART_CHANGED, QUOTE_EXPIRED ...) and its details, for the client's translation."""
+    return _err(status.HTTP_409_CONFLICT, "QUOTE_INVALID", str(e), reason=e.code, **(e.details or {}))
 
 
 PICKUP_CODE_TRIES = 5  # R32: then the order is locked until support helps
@@ -189,7 +195,7 @@ class OrderService:
         try:
             q = await quotes.redeem(data.quote_token, customer_id, data.restaurant_id, items)
         except QuoteError as e:  # R36: BELOW_MINIMUM (the restaurant's own minimum) keeps its code
-            raise _err(status.HTTP_409_CONFLICT, "BELOW_MINIMUM" if e.code == "BELOW_MINIMUM" else "QUOTE_INVALID", str(e))
+            raise (_err(status.HTTP_409_CONFLICT, "BELOW_MINIMUM", str(e)) if e.code == "BELOW_MINIMUM" else _quote_invalid(e))
 
         def line_sum(*codes: str) -> Decimal:
             return _money(sum((Decimal(ln["amount"]) for ln in q["lines"] if ln["code"] in codes), Decimal(0)))
@@ -273,7 +279,7 @@ class OrderService:
         try:
             await quotes.attach(q, order.id)
         except QuoteError as e:  # R37: OFFER_ENDED: the month's offer budget ran out since the quote
-            raise _err(status.HTTP_409_CONFLICT, "OFFER_ENDED" if e.code == "OFFER_ENDED" else "QUOTE_INVALID", str(e))
+            raise (_err(status.HTTP_409_CONFLICT, "OFFER_ENDED", str(e)) if e.code == "OFFER_ENDED" else _quote_invalid(e))
         await outbox.add(self.db, "order.created", "order", order.id,
                          _event_payload(order, payment_due_at=order.payment_due_at.isoformat()), SOURCE)  # type: ignore[union-attr]
         logger.info("order_created", order_id=str(order.id), customer_id=str(customer_id), quote_id=q["quote_id"])

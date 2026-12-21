@@ -37,6 +37,7 @@ from core_api.modules.markets.service import delivery, kitchen_docs, legal, offe
 from core_api.modules.markets.service.rules import MarketRuleError, ZoneState
 from core_api.modules.markets.service.website import website_status
 from shared import authz
+from shared.error_codes import text as error_text
 from shared.providers.routing import haversine_km
 
 MAX_ZONE_DISTANCE_KM = 80  # a zone's corners must be this close to its city centre
@@ -432,9 +433,9 @@ class MarketService:
                 )
         if hits:
             zone, city, _, _ = hits[0]
-            why = (
-                f"Delivery in {zone.name} is paused: {zone.pause_reason}" if zone.status == "paused"
-                else f"We're not delivering in {city.name} yet"
-            )
-            return LocateResult(serviceable=False, reason=why, city_code=city.code, city_name=city.name)
-        return LocateResult(serviceable=False, reason="We don't deliver here yet")
+            paused = zone.status == "paused"
+            code = "ZONE_PAUSED" if paused else "CITY_NOT_LIVE"
+            details = {"zone": zone.name, "reason": zone.pause_reason or ""} if paused else {"city": city.name}
+            return LocateResult(serviceable=False, reason=error_text(code, **details), reason_code=code, reason_details=details,
+                                city_code=city.code, city_name=city.name)
+        return LocateResult(serviceable=False, reason=error_text("NOT_DELIVERING"), reason_code="NOT_DELIVERING")

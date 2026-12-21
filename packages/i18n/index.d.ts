@@ -48,6 +48,8 @@ export declare function cuisineName(t: (key: string, vars?: Record<string, strin
 /** A fair-bill line's name in the language: the engine's lines by code, known tax lines by name (R27). */
 export declare function billLineLabel(t: (key: string, vars?: Record<string, string | number>) => string,
   line: { code: string; label: string }): string;
+/** R59: the API refusal's `code` (or `reason`) in the person's language, or null (show the English message). */
+export declare function apiErrorText(body: unknown, t: Translate): string | null;
 export declare function createTranslator(language: string, messages: Messages, fallback: Messages): Translate;
 export declare function pluralSelector(language: string): (count: number) => string;
 

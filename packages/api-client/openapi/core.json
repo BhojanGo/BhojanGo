@@ -7558,6 +7558,33 @@
             "description": "Why not, in plain words",
             "title": "Reason"
           },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "R59: why not, as a stable code (NOT_DELIVERING, CITY_NOT_LIVE, ZONE_PAUSED) the app words in its language",
+            "title": "Reason Code"
+          },
+          "reason_details": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "R59: the values that fill the reason's placeholders",
+            "title": "Reason Details"
+          },
           "region_code": {
             "anyOf": [
               {

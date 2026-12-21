@@ -2795,5 +2795,32 @@
     "go": "Ir a BhojanGo {country}",
     "dismiss": "Descartar",
     "footer": "BhojanGo {country}"
+  },
+  "apierr": {
+    "CITY_NOT_FOUND": "No encontramos la ciudad",
+    "ADDRESS_NOT_ON_MAP": "No encontramos esa dirección en el mapa; coloca un pin",
+    "PICKUP_OFF": "{name} no acepta pedidos para recoger",
+    "RESTAURANT_NOT_ON_MAP": "Este restaurante aún no está en el mapa",
+    "CHOOSE_ADDRESS": "Elige dónde entregar",
+    "NOT_DELIVERING": "Todavía no entregamos aquí",
+    "CITY_NOT_LIVE": "Todavía no entregamos en {city}",
+    "ZONE_PAUSED": "La entrega en {zone} está en pausa: {reason}",
+    "ORDERING_PAUSED": "Los pedidos están en pausa por ahora mientras arreglamos un problema.",
+    "ORDERING_PAUSED_IN": "Los pedidos en {area} están en pausa por ahora mientras arreglamos un problema.",
+    "RESTAURANT_TOO_FAR": "Este restaurante no entrega en esa dirección",
+    "QUOTE_EXPIRED": "Este precio venció; volveremos a calcular tu carrito",
+    "PRICES_CHANGED": "Los precios cambiaron desde que abriste tu carrito; revisa el nuevo total",
+    "QUOTE_NOT_YOURS": "Este precio no es tuyo",
+    "CART_CHANGED": "Tu carrito cambió después de calcular el precio; revisa el nuevo total",
+    "QUOTE_TAMPERED": "Este precio fue alterado",
+    "QUOTE_USED": "Este precio ya se usó",
+    "OFFER_ENDED": "Esta oferta acaba de terminar; volveremos a calcular tu carrito",
+    "RESTAURANT_NOT_TAKING_ORDERS": "Este restaurante no está aceptando pedidos",
+    "ITEM_GONE": "Un artículo de tu carrito ya no está en el menú",
+    "ITEM_SOLD_OUT": "{name} está agotado hoy",
+    "ITEM_NOT_SERVED_NOW": "{name} se sirve de {from_time} a {until_time}",
+    "QUANTITY_RANGE": "La cantidad debe estar entre 1 y 50",
+    "OPTION_UNAVAILABLE": "{name} no está disponible hoy",
+    "QUOTE_INVALID": "Tu carrito cambió; revisa el nuevo total"
   }
 }
