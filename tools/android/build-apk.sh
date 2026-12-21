@@ -21,6 +21,8 @@ if [ "$VARIANT" = release ]; then sh tools/mobile/env-profile.sh qa; fi
 cd "apps/$APP"
 CI=1 npx expo prebuild --platform android --no-install
 cd android
+# Release (R8) fails on Stripe's optional push-provisioning classes, which its public Maven artifacts leave out.
+echo '-dontwarn com.stripe.android.pushProvisioning.**' >> app/proguard-rules.pro
 # Release lint ("vital") is skipped: Stripe's lint classpath needs play-services-tapandpay, which is not on a public Maven.
 if [ "$VARIANT" = release ]; then SKIP="-x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease"; TASK=assembleRelease; else SKIP=""; TASK=assembleDebug; fi
 # shellcheck disable=SC2086
