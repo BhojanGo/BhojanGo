@@ -1661,7 +1661,7 @@ with sync_playwright() as p:
     def add_on_photo() -> None:
         rp.goto(base + US_KITCHEN_PATH, wait_until="networkidle")
         expect(rp.get_by_test_id("kitchen-meta")).to_contain_text(re.compile(r"min$"))
-        expect(rp.get_by_test_id("how-pickup")).to_have_text(re.compile(r"^Pickup · \d+% fee$"))
+        expect(rp.get_by_test_id("how-pickup")).to_have_text(re.compile(r"^Pickup · \d+% fee \(minimum \$0\.99\)$"))
         expect(rp.get_by_test_id("how-delivery")).to_have_text(re.compile(r"delivery$"))
         row = rp.locator("div.flex.gap-4").filter(has=rp.locator("img")).first
         plus = row.get_by_role("button", name=re.compile(r"^Add "))

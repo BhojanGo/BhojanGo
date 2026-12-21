@@ -6081,10 +6081,10 @@ export interface components {
              * @default false
              */
             pickup_enabled?: boolean;
-            /** Pickup Fee Percent */
-            pickup_fee_percent?: string | null;
             /** Pickup Fee Min */
             pickup_fee_min?: string | null;
+            /** Pickup Fee Percent */
+            pickup_fee_percent?: string | null;
             /**
              * Pickup Only
              * @default false

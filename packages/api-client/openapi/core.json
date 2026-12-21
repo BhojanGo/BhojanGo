@@ -2087,6 +2087,17 @@
             "title": "Pickup Enabled",
             "type": "boolean"
           },
+          "pickup_fee_min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Fee Min"
+          },
           "pickup_fee_percent": {
             "anyOf": [
               {
