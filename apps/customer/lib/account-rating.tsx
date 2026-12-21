@@ -1,7 +1,7 @@
 // "Rate this order" after delivery (the website's RateOrder): 1-5 stars and an
 // optional comment -> POST /orders/{id}/rating. Once rated, "Your rating" is
 // shown, with a change button until the API's editable_until (7 days).
-import { Button, color, Input, inZone, type, useI18n } from "@bhojango/mobile-core";
+import { Button, color, Input, inZone, space, type, useI18n } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -69,7 +69,7 @@ export function RateOrder({ order }: { order: Order }) {
 
   return (
     <Section title={t("rating.title")} note={t(order.fulfillment === "pickup" ? "rating.sub_pickup" : "rating.sub")} testID="rate-order">
-      <View accessibilityRole="radiogroup" accessibilityLabel={t("rating.stars_label")} style={{ flexDirection: "row", gap: 4 }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel={t("rating.stars_label")} style={{ flexDirection: "row", gap: space[1] }}>
         {[1, 2, 3, 4, 5].map((n) => (
           <Pressable key={n} testID={`star-${n}`} accessibilityRole="radio" accessibilityState={{ checked: stars === n }}
             accessibilityLabel={t("rating.stars", { count: n })} onPress={() => setStars(n)} hitSlop={4}

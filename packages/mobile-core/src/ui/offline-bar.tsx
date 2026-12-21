@@ -21,7 +21,7 @@ export function WithOfflineBar({ children }: { children: ReactNode }) {
       {offline ? (
         <View testID="offline-bar" accessibilityRole="alert" accessibilityLiveRegion="polite"
           style={{ paddingTop: insets.top, backgroundColor: color.kohl }}>
-          <Text maxFontSizeMultiplier={1.5} style={[type.small, { color: color.white, textAlign: "center", paddingVertical: 6, paddingHorizontal: space[4] }]}>
+          <Text maxFontSizeMultiplier={1.5} style={[type.small, { color: color.white, textAlign: "center", paddingVertical: space[2], paddingHorizontal: space[4] }]}>
             {t("app.offline.bar")}
           </Text>
         </View>

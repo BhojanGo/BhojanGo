@@ -217,7 +217,7 @@ export default function Delivery() {
             <>
               <View>
                 <Text testID="delivery-name" style={[type.h1, styles.name]}>{name}</Text>
-                <Text style={[ui.muted, { marginTop: 4 }]}>
+                <Text style={[ui.muted, { marginTop: space[1] }]}>
                   {[addr.street, dDrop, t("rider.delivery.order_code", { code })].filter(Boolean).join(" · ")}
                 </Text>
               </View>
@@ -228,13 +228,13 @@ export default function Delivery() {
                   </Text>
                 </View>
               ) : null}
-              <Pressable testID="navigate" accessibilityRole="button" onPress={() => navigate(drop, name)} style={[ui.outline, { marginTop: 12 }]}>
+              <Pressable testID="navigate" accessibilityRole="button" onPress={() => navigate(drop, name)} style={[ui.outline, { marginTop: space[3] }]}>
                 <Icon name="navigate" size={20} stroke={night.link} />
                 <Text style={ui.bold}>{t("rider.delivery.navigate")}</Text>
               </Pressable>
               <ChatButton orderId={order.id} />
 
-              <Text style={[ui.bold, { marginTop: 24 }]}>{t("rider.delivery.proof_title")}</Text>
+              <Text style={[ui.bold, { marginTop: space[6] }]}>{t("rider.delivery.proof_title")}</Text>
               <View accessibilityRole="radiogroup" accessibilityLabel={t("rider.delivery.proof_type")} style={styles.seg}>
                 {(["photo", "pin"] as const).map((k) => (
                   <Pressable key={k} testID={`proof-${k}`} accessibilityRole="radio" accessibilityState={{ checked: proof === k }} onPress={() => { setProof(k); setMsg(null); }}
@@ -258,7 +258,7 @@ export default function Delivery() {
                   )}
                 </Pressable>
               ) : (
-                <View style={{ marginTop: 12, gap: 8 }}>
+                <View style={{ marginTop: space[3], gap: space[2] }}>
                   <Text style={ui.muted}>{t("rider.delivery.ask_pin", { name: name.split(" ")[0] ?? name })}</Text>
                   <TextInput testID="pin" accessibilityLabel={t("rider.delivery.pin_label")} value={pin} onChangeText={(v) => setPin(v.replace(/\D/g, "").slice(0, 4))}
                     keyboardType="number-pad" maxLength={4} placeholder="• • • •" placeholderTextColor={night.muted}
@@ -270,7 +270,7 @@ export default function Delivery() {
             <>
               <View>
                 <Text testID="delivery-name" style={[type.h1, styles.name]}>{order.restaurant_name}</Text>
-                <Text style={[ui.muted, { marginTop: 4 }]}>
+                <Text style={[ui.muted, { marginTop: space[1] }]}>
                   {[toPickup != null ? dist(toPickup, unit) : null, t("rider.delivery.order_code", { code }), t("rider.delivery.items", { count })]
                     .filter(Boolean).join(" · ")}
                 </Text>
@@ -281,26 +281,26 @@ export default function Delivery() {
                   {order.status === "ready" ? t("rider.delivery.ready_pickup") : t("rider.delivery.preparing")}
                 </Text>
               </View>
-              <Pressable testID="navigate" accessibilityRole="button" onPress={() => navigate(pickup, order.restaurant_name)} style={[ui.outline, { marginTop: 12 }]}>
+              <Pressable testID="navigate" accessibilityRole="button" onPress={() => navigate(pickup, order.restaurant_name)} style={[ui.outline, { marginTop: space[3] }]}>
                 <Icon name="navigate" size={20} stroke={night.link} />
                 <Text style={ui.bold}>{t("rider.delivery.navigate")}</Text>
               </Pressable>
               <ChatButton orderId={order.id} />
-              <Text style={[ui.bold, { marginTop: 24 }]}>{t("rider.delivery.in_bag")}</Text>
+              <Text style={[ui.bold, { marginTop: space[6] }]}>{t("rider.delivery.in_bag")}</Text>
               {items.map((it, i) => (
                 <View key={i} style={styles.itemRow}>
                   <Text style={[ui.bold, { width: 32 }]}>{it.quantity ?? 1}×</Text>
                   <Text style={[ui.body, { flex: 1 }]}>{it.name}</Text>
                 </View>
               ))}
-              <Text style={[ui.muted, { marginTop: 8 }]}>
+              <Text style={[ui.muted, { marginTop: space[2] }]}>
                 {t("rider.delivery.drop_near", { area: addr.area ?? addr.city ?? t("rider.delivery.the_customer") })}
               </Text>
             </>
           )}
-          {msg ? <Text testID="delivery-message" style={[type.label, { color: night.sosText, marginTop: 12 }]}>{msg}</Text> : null}
+          {msg ? <Text testID="delivery-message" style={[type.label, { color: night.sosText, marginTop: space[3] }]}>{msg}</Text> : null}
         </ScrollView>
-        <View style={{ padding: 20, paddingTop: 8 }}>
+        <View style={{ padding: space[5], paddingTop: space[2] }}>
           {picked ? (
             <Pressable testID="complete" accessibilityRole="button" disabled={!canComplete || !!busy} onPress={complete}
               style={[ui.cta, { opacity: canComplete && !busy ? 1 : 0.5 }]}>
@@ -327,7 +327,7 @@ function ChatButton({ orderId }: { orderId: string }) {
     <QuickChat orderId={orderId} tone="dark" render={(open, unread, who) => {
       const label = unread ? t("rider.delivery.message_new", { who, count: unread }) : t("rider.delivery.message", { who });
       return (
-        <Pressable testID="chat-open" accessibilityRole="button" onPress={open} style={[ui.outline, { marginTop: 12 }]} accessibilityLabel={label}>
+        <Pressable testID="chat-open" accessibilityRole="button" onPress={open} style={[ui.outline, { marginTop: space[3] }]} accessibilityLabel={label}>
           <Icon name="message" size={20} stroke={night.link} />
           <Text style={ui.bold}>{label}</Text>
         </Pressable>
@@ -340,23 +340,23 @@ const styles = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center", gap: space[3], padding: space[5] },
   top: { position: "absolute", left: 20, right: 20, top: 16, flexDirection: "row", justifyContent: "space-between" },
   sos: {
-    height: 44, paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1.5, borderColor: night.sosBorder,
-    backgroundColor: "rgba(20, 34, 37, 0.92)", justifyContent: "center",
+    height: 44, paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1.5, borderColor: night.sosBorder,
+    backgroundColor: `${night.surface}EB`, justifyContent: "center",
   },
-  sheetBody: { paddingTop: 24, paddingHorizontal: 20, paddingBottom: 8 },
+  sheetBody: { paddingTop: space[6], paddingHorizontal: space[5], paddingBottom: space[2] },
   name: { color: night.text },
-  note: { marginTop: 16, padding: 16, borderRadius: 16, backgroundColor: night.noteBg },
-  seg: { marginTop: 12, flexDirection: "row", padding: 4, borderRadius: radius.pill, backgroundColor: night.map },
+  note: { marginTop: space[4], padding: space[4], borderRadius: radius.card, backgroundColor: night.noteBg },
+  seg: { marginTop: space[3], flexDirection: "row", padding: space[1], borderRadius: radius.pill, backgroundColor: night.map },
   segBtn: { flex: 1, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   shot: {
-    marginTop: 12, height: 112, borderRadius: 16, borderWidth: 1.5, borderStyle: "dashed", borderColor: night.dashed,
-    backgroundColor: night.map, alignItems: "center", justifyContent: "center", gap: 8, overflow: "hidden",
+    marginTop: space[3], height: 112, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: night.dashed,
+    backgroundColor: night.map, alignItems: "center", justifyContent: "center", gap: space[2], overflow: "hidden",
   },
   pin: {
-    height: 64, borderRadius: 16, borderWidth: 1.5, borderColor: night.lineStrong, backgroundColor: night.map, color: night.text,
+    height: 64, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, backgroundColor: night.map, color: night.text,
     letterSpacing: 12, textAlign: "center",
   },
-  itemRow: { flexDirection: "row", paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: night.raised },
+  itemRow: { flexDirection: "row", paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: night.raised },
 });
 
 /**
@@ -380,7 +380,7 @@ function TripPaid({ orderId, currency }: { orderId: string; currency: string | n
   const tip = Number(line.tip ?? 0);
   const fee = Math.max(0, Number(line.total) - tip);
   return (
-    <View testID="trip-paid" style={{ gap: 4 }}>
+    <View testID="trip-paid" style={{ gap: space[1] }}>
       <Text style={[ui.h2, num]}>{t("rider.delivery.trip_paid", { total: cash(line.total, currency) })}</Text>
       <Text style={[ui.muted, num]}>{t("rider.delivery.trip_parts", { fee: cash(fee, currency), tip: cash(tip, currency) })}</Text>
       <Text style={ui.muted}>{t("rider.delivery.trip_in_week")}</Text>

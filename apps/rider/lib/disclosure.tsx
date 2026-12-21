@@ -5,7 +5,7 @@
 // location to while the app is open. Shown only while the delivery partner is
 // online: going online (once per app run) or the Drive tab's banner.
 // The exact words are in docs/launch/store/play-location-declaration.md.
-import { useI18n } from "@bhojango/mobile-core";
+import { color, radius, useI18n } from "@bhojango/mobile-core";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Icon } from "./icons";
@@ -41,7 +41,7 @@ export function BackgroundDisclosure({ visible, onAllow, onNoThanks }: {
 }
 
 const s = StyleSheet.create({
-  scrim: { flex: 1, backgroundColor: "rgba(0, 0, 0, 0.6)", justifyContent: "center", padding: space[5] },
-  card: { maxHeight: "90%", borderRadius: 28, backgroundColor: night.surface, padding: space[5], gap: space[3] },
-  icon: { width: 56, height: 56, borderRadius: 28, backgroundColor: night.raised, alignItems: "center", justifyContent: "center" },
+  scrim: { flex: 1, backgroundColor: `${color.kohl}99`, justifyContent: "center", padding: space[5] },
+  card: { maxHeight: "90%", borderRadius: radius.sheet, backgroundColor: night.surface, padding: space[5], gap: space[3] },
+  icon: { width: 56, height: 56, borderRadius: radius.sheet, backgroundColor: night.raised, alignItems: "center", justifyContent: "center" },
 });

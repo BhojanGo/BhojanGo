@@ -126,7 +126,7 @@ export default function Payouts() {
         <ScrollView contentContainerStyle={{ padding: space[5], gap: space[4] }}>
           <View testID="payout-account" style={styles.card}>
             <Icon name="bank" stroke={night.link} />
-            <View style={{ flex: 1, gap: 6 }}>
+            <View style={{ flex: 1, gap: space[2] }}>
               <View testID={`payout-state-${setup.state}`} style={[styles.badge, { backgroundColor: BADGE[copy.tone].bg }]}>
                 <Text style={[type.caption, { color: BADGE[copy.tone].fg }]}>{copy.badge}</Text>
               </View>
@@ -134,7 +134,7 @@ export default function Payouts() {
             </View>
           </View>
           {email !== null && copy.action ? (
-            <View style={{ gap: 6 }}>
+            <View style={{ gap: space[2] }}>
               <Text style={ui.bold}>{t("rider.payouts.email_label")}</Text>
               <TextInput testID="payout-email" accessibilityLabel={t("rider.payouts.email_label")} value={email} onChangeText={setEmail}
                 keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder="name@example.com" placeholderTextColor={night.muted}
@@ -188,10 +188,10 @@ export default function Payouts() {
 const styles = StyleSheet.create({
   input: { height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, paddingHorizontal: space[4],
     color: night.text, backgroundColor: night.surface },
-  head: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space[2], paddingTop: space[2] },
+  head: { flexDirection: "row", alignItems: "center", gap: space[1], paddingHorizontal: space[2], paddingTop: space[2] },
   back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  card: { flexDirection: "row", gap: 12, alignItems: "flex-start", padding: 16, borderRadius: 16, backgroundColor: night.surface },
-  badge: { alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
-  row: { flexDirection: "row", alignItems: "center", paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: night.raised, gap: 12 },
+  card: { flexDirection: "row", gap: space[3], alignItems: "flex-start", padding: space[4], borderRadius: radius.card, backgroundColor: night.surface },
+  badge: { alignSelf: "flex-start", borderRadius: radius.pill, paddingHorizontal: space[3], paddingVertical: space[1] },
+  row: { flexDirection: "row", alignItems: "center", paddingVertical: space[3], borderBottomWidth: 1, borderBottomColor: night.raised, gap: space[3] },
 });

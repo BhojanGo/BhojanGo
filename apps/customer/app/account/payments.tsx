@@ -3,9 +3,7 @@
 // payment_methods). Card numbers never touch BhojanGo: real cards are added in
 // the payment provider's form at checkout. On a test site you can save a test
 // card here (a fake token with the brand, last 4 digits and expiry).
-import {
-  appEnv, Button, Chip, color, Input, isTestEnvironment, SafeAreaView, space, type, useCountry, useI18n,
-} from "@bhojango/mobile-core";
+import { appEnv, Button, Chip, color, Input, isTestEnvironment, radius, SafeAreaView, space, type, useCountry, useI18n } from "@bhojango/mobile-core";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, ScrollView, Text, View } from "react-native";
 
@@ -114,7 +112,7 @@ export default function Payments() {
                   note={[t("account.payments.expires", { month: String(m.exp_month).padStart(2, "0"), year: String(m.exp_year).slice(-2) }),
                     m.is_default ? t("account.payments.default") : null].filter(Boolean).join(" · ")}
                   action={
-                    <View style={{ alignItems: "flex-end", gap: 4 }}>
+                    <View style={{ alignItems: "flex-end", gap: space[1] }}>
                       {!m.is_default ? <LinkButton title={t("account.payments.make_default")} onPress={() => void act(m, "default")} /> : null}
                       <LinkButton testID={`remove-card-${m.last4}`} danger title={t("account.payments.remove")} onPress={() => confirmRemove(m)} />
                     </View>
@@ -133,7 +131,7 @@ export default function Payments() {
           <Section title={t("app.payments.offered", { country: country.name })} note={t("app.payments.offered_note")} testID="offered-methods">
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
               {offered.map((p) => (
-                <View key={p} testID={`method-${p}`} style={{ paddingHorizontal: 14, height: 36, justifyContent: "center", borderRadius: 999, backgroundColor: color.peacockMist }}>
+                <View key={p} testID={`method-${p}`} style={{ paddingHorizontal: space[4], height: 36, justifyContent: "center", borderRadius: radius.pill, backgroundColor: color.peacockMist }}>
                   <Text style={[type.label, { color: color.peacockDeep }]}>{payLabel(t, p)}</Text>
                 </View>
               ))}

@@ -55,21 +55,21 @@ function PinPicker({ pin, onPin }: { pin: Pin | null; onPin: (p: Pin) => void })
         <Pressable key={`${a.label}-${a.lat}-${a.lng}`} testID={`area-${i}`} accessibilityRole="button"
           onPress={() => { onPin({ lat: a.lat, lng: a.lng, country: a.country, label: a.label, city: a.city_name, // R49: a street fills street and postcode
             ...(a.kind === "street" ? { street: a.street ?? undefined, postal: a.postal_code ?? undefined } : {}) }); setQ(""); }}
-          style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 8, borderRadius: 10 }, pressed && { backgroundColor: color.peacockMist }]}>
+          style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 44, paddingHorizontal: space[2], borderRadius: space[3] }, pressed && { backgroundColor: color.peacockMist }]}>
           <Icon name="pin" size={18} stroke={color.muted} />
           <Text style={[type.label, { color: color.kohl, flex: 1 }]}>{a.label}</Text>
         </Pressable>
       ))}
       {shown.some((a) => a.kind === "street") ? (
-        <Text testID="address-osm" style={[type.caption, { color: color.muted, paddingHorizontal: 8 }]}>{t("address.osm_credit")}</Text>
+        <Text testID="address-osm" style={[type.caption, { color: color.muted, paddingHorizontal: space[2] }]}>{t("address.osm_credit")}</Text>
       ) : null}
       <Pressable testID="use-my-location" accessibilityRole="button" onPress={here} disabled={locating}
-        style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, opacity: locating ? 0.6 : 1 }}>
+        style={{ flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 44, opacity: locating ? 0.6 : 1 }}>
         <Icon name="map" size={18} stroke={color.peacock} />
         <Text style={[type.label, { color: color.peacock }]}>{locating ? t("address.locating") : t("address.use_my_location")}</Text>
       </Pressable>
       {pin ? (
-        <View testID="pin-set" style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: space[3], borderRadius: radius.card, backgroundColor: color.peacockMist }}>
+        <View testID="pin-set" style={{ flexDirection: "row", alignItems: "center", gap: space[2], padding: space[3], borderRadius: radius.card, backgroundColor: color.peacockMist }}>
           <Icon name="pin" size={18} stroke={color.peacockDeep} />
           <Text style={[type.label, { color: color.peacockDeep, flex: 1 }]}>{t("account.addresses.location_set", { place: pin.label })}</Text>
         </View>
@@ -125,7 +125,7 @@ function AddressForm({ address }: { address: Address | null }) {
 
   return (
     <>
-      <ScrollView contentContainerStyle={[ui.scroll, { paddingBottom: 140 }]} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[ui.scroll, { paddingBottom: space[12] * 3 }]} keyboardShouldPersistTaps="handled">
         <PinPicker pin={pin} onPin={onPin} />
         <Section>
           <Input testID="address-label" label={t("account.addresses.label")} value={label} onChangeText={setLabel} maxLength={50} />

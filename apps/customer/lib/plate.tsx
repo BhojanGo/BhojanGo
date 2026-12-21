@@ -4,7 +4,7 @@
 // plate glyph, no text, so nothing is drawn over the kitchen's name); a dish's
 // own photo, else no frame at all (the row is clean text). A photo that fails to
 // load falls back the same way.
-import { color } from "@bhojango/mobile-core";
+import { color, space } from "@bhojango/mobile-core";
 import { useState, type ReactNode } from "react";
 import { Image, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -82,5 +82,5 @@ export function KitchenCover({ name, cover, height, rounded = 0, width = 800 }: 
 /** A small square photo for rows (order again, favourites); the branded tile when there is none. */
 export function Thumb({ name, uri, size = 52 }: { name: string; uri: string | null | undefined; size?: number }) {
   const tile = <BrandTile width={size} height={size} rounded={12} />;
-  return <Photo uri={photo(uri, 400)} label={name} style={{ width: size, height: size, borderRadius: 12 }} fallback={tile} />;
+  return <Photo uri={photo(uri, 400)} label={name} style={{ width: size, height: size, borderRadius: space[3] }} fallback={tile} />;
 }

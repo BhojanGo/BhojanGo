@@ -3,7 +3,7 @@
 // Live from realtime's /ws/track/{order}: a snapshot, then rider assigned,
 // location + ETA and status changes (a slow poll as a safety net). The map is
 // MapLibre over OpenFreeMap's free tiles (components/LiveMap.tsx).
-import { api, cancelReasonKey, color, inZone, LoadError, loadFailure, QuickChat, radius, space, StatusPill, trackingSteps, Txt, type, unwrap, useI18n, liveSocket, laterOrder, nextLiveStatus, shownStatus } from "@bhojango/mobile-core";
+import { api, cancelReasonKey, color, inZone, laterOrder, liveSocket, LoadError, loadFailure, nextLiveStatus, QuickChat, radius, shownStatus, space, StatusPill, textFont, trackingSteps, Txt, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
@@ -200,16 +200,16 @@ export default function Tracking() {
         <Icon name="back" />
       </Pressable>
       {delivered ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push(`/report/${id}`)} style={[styles.float, { top: floatTop, right: 20, width: undefined, paddingHorizontal: 18 }]}>
+        <Pressable accessibilityRole="button" onPress={() => router.push(`/report/${id}`)} style={[styles.float, { top: floatTop, right: 20, width: undefined, paddingHorizontal: space[5] }]}>
           <Text style={type.label}>{t("track.help")}</Text>
         </Pressable>
       ) : null}
       <ScrollView style={styles.sheet} contentContainerStyle={{ padding: space[6], paddingHorizontal: space[5], gap: space[5] }} accessibilityLabel={t("track.status")}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: space[3] }}>
           <View style={{ flex: 1 }}>
             <Text testID="track-headline" style={[type.label, { color: color.muted }]}>{headline}</Text>
             {!cancelled ? (
-              <Text testID="eta" style={[type.display, { color: color.kohl, marginTop: 6 }]}>
+              <Text testID="eta" style={[type.display, { color: color.kohl, marginTop: space[2] }]}>
                 {delivered ? t(isPickup ? "track.collected" : "track.delivered") : pickupReady ? t("track.s_pickup_ready") : minutes != null ? t("track.minutes", { count: minutes }) : "—"}
               </Text>
             ) : null}
@@ -219,7 +219,7 @@ export default function Tracking() {
               <Text style={[type.small, { color: color.muted }]}>{t("track.around", { time: time(arrivesAt, tz) })}</Text>
             ) : null}
           </View>
-          <View style={{ alignItems: "flex-end", gap: 2 }}>
+          <View style={{ alignItems: "flex-end", gap: space[1] }}>
             {leftText ? <Text testID="distance-left" style={[type.label, { color: color.kohl }]}>{t("track.away", { left: leftText })}</Text> : null}
             {live.slow && !assigned ? <Text testID="slow-search" style={[type.small, { color: color.chili, maxWidth: 220, textAlign: "right" }]}>{t("track.s_slow_search")}</Text> : null}
             {/* R55: no separate "Finding a delivery partner" line: the steps say "Waiting for delivery partner" */}
@@ -235,7 +235,7 @@ export default function Tracking() {
           </View>
         </View>
         {rider ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }} accessibilityLabel={t("track.rider_card", { rider })}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }} accessibilityLabel={t("track.rider_card", { rider })}>
             <View style={styles.avatar}><Text style={[type.h3, { color: color.peacockDeep }]}>{rider.slice(0, 2).toUpperCase()}</Text></View>
             <View style={{ flex: 1 }}>
               <Text testID="rider-name" style={type.label}>{rider}</Text>
@@ -246,7 +246,7 @@ export default function Tracking() {
           </View>
         ) : (
           // R55 (the r54 review): the pill on its own line, the restaurant's name below it in full (never "Sawtooth Sma…")
-          <View testID="status-row" style={{ alignItems: "flex-start", gap: 6 }}>
+          <View testID="status-row" style={{ alignItems: "flex-start", gap: space[2] }}>
             <StatusPill status={status} label={statusLabel(t, status, order?.fulfillment)} />
             <Txt testID="status-kitchen" variant="small" style={{ color: color.muted }}>{kitchen}</Txt>
           </View>
@@ -260,7 +260,7 @@ export default function Tracking() {
         {/* R32: a pickup order: where to collect it, and the code once it's ready */}
         {order?.fulfillment === "pickup" && !cancelled ? (
           <View testID="pickup-card" style={styles.pinRow}>
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, gap: space[1] }}>
               <Text style={[type.small, { color: color.muted }]}>{t("checkout.pickup_at")}</Text>
               <Text style={type.label}>{[order.pickup_address?.street, order.pickup_address?.city].filter(Boolean).join(", ") || kitchen}</Text>
               {order.pickup_address?.lat != null && order.pickup_address?.lng != null ? (
@@ -291,7 +291,7 @@ export default function Tracking() {
                 <View key={st.key} testID={`step-${st.key}`} style={styles.stepRow}
                   accessibilityState={{ selected: current }} accessibilityLabel={`${label}${st.at ? `, ${time(st.at, tz)}` : ""}`}>
                   <View style={[styles.dot, st.state === "done" ? styles.dotDone : current ? styles.dotNow : null]} />
-                  <Text style={[type.body, { flex: 1, color: st.state === "todo" ? color.muted : color.kohl, fontWeight: current ? "700" : "400" }]}>{label}</Text>
+                  <Text style={[type.body, { flex: 1, color: st.state === "todo" ? color.muted : color.kohl, ...textFont(current ? "700" : "400") }]}>{label}</Text>
                   {st.at ? <Text style={[type.small, { color: color.muted }]}>{time(st.at, tz)}</Text> : null}
                 </View>
               );
@@ -319,7 +319,7 @@ export default function Tracking() {
 const styles = StyleSheet.create({
   report: { minHeight: 48, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: "center", justifyContent: "center", paddingHorizontal: space[4] },
   pinRow: {
-    flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 16,
+    flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], borderRadius: radius.card,
     backgroundColor: color.peacockMist,
   },
   screen: { flex: 1, backgroundColor: color.mapGround },
@@ -334,11 +334,11 @@ const styles = StyleSheet.create({
   },
   track: { height: 8, borderRadius: radius.pill, backgroundColor: color.divider },
   fill: { height: 8, borderRadius: radius.pill, backgroundColor: color.peacock },
-  knob: { position: "absolute", top: -6, width: 20, height: 20, marginLeft: -10, borderRadius: radius.pill, backgroundColor: color.kesar, borderWidth: 3, borderColor: color.white },
-  steps: { marginTop: 14, gap: 12 },
-  stepRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 24 },
+  knob: { position: "absolute", top: -6, width: 20, height: 20, marginLeft: -space[2], borderRadius: radius.pill, backgroundColor: color.kesar, borderWidth: 3, borderColor: color.white },
+  steps: { marginTop: space[4], gap: space[3] },
+  stepRow: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 24 },
   dot: { width: 12, height: 12, borderRadius: radius.pill, backgroundColor: color.divider },
   dotDone: { backgroundColor: color.peacock },
-  dotNow: { backgroundColor: color.kesar, borderWidth: 3, borderColor: color.white, width: 16, height: 16, marginLeft: -2, marginRight: -2 },
+  dotNow: { backgroundColor: color.kesar, borderWidth: 3, borderColor: color.white, width: 16, height: 16, marginLeft: -space[1], marginRight: -space[1] },
   avatar: { width: 52, height: 52, borderRadius: radius.pill, backgroundColor: color.peacockTint, alignItems: "center", justifyContent: "center" },
 });

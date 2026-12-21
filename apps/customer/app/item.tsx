@@ -57,11 +57,11 @@ export default function Item() {
         <FavouriteHeart kind="item" id={item.id} name={item.name} size={44} testID="item-heart" />
       </View>
       <View testID="item" style={[styles.sheet, !pic && styles.sheetTop]} accessibilityLabel={t("app.item.customise", { name: item.name })}>
-        <ScrollView contentContainerStyle={{ padding: space[5], paddingTop: space[6], gap: 20 }}>
+        <ScrollView contentContainerStyle={{ padding: space[5], paddingTop: space[6], gap: space[5] }}>
           <View>
             <Text style={[type.small, { color: color.muted }]}>{menu.restaurant.name}</Text>
-            <Txt variant="h1" accessibilityRole="header" style={{ marginTop: 4 }}>{item.name}</Txt>
-            {item.description ? <Txt style={{ color: color.muted, marginTop: 8 }}>{item.description}</Txt> : null}
+            <Txt variant="h1" accessibilityRole="header" style={{ marginTop: space[1] }}>{item.name}</Txt>
+            {item.description ? <Txt style={{ color: color.muted, marginTop: space[2] }}>{item.description}</Txt> : null}
           </View>
           {groups.map((g) => (
             <View key={g.id} accessibilityRole="radiogroup" accessibilityLabel={g.name}>
@@ -154,18 +154,18 @@ const styles = StyleSheet.create({
   sheet: { position: "absolute", left: 0, right: 0, top: 256, bottom: 0, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, backgroundColor: color.white },
   // No photo: the sheet starts under the back button (no empty frame above it).
   sheetTop: { top: 72 },
-  legend: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 },
+  legend: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginBottom: space[2] },
   cards: { flexDirection: "row", gap: space[3] },
-  card: { flex: 1, padding: 14, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.line, gap: 2 },
+  card: { flex: 1, padding: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: color.line, gap: space[1] },
   cardOn: { borderWidth: 2, borderColor: color.peacock, backgroundColor: color.peacockMist },
-  addon: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, borderBottomWidth: 1, borderBottomColor: color.divider },
-  check: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
+  addon: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 48, borderBottomWidth: 1, borderBottomColor: color.divider },
+  check: { width: 22, height: 22, borderRadius: space[2], borderWidth: 1.5, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
   checkOn: { backgroundColor: color.peacock, borderColor: color.peacock },
-  footer: { flexDirection: "row", gap: 10, alignItems: "center", paddingHorizontal: space[5], paddingTop: space[3], paddingBottom: space[6] },
+  footer: { flexDirection: "row", gap: space[3], alignItems: "center", paddingHorizontal: space[5], paddingTop: space[3], paddingBottom: space[6] },
   stepper: { flexDirection: "row", alignItems: "center", borderRadius: radius.pill, backgroundColor: color.porcelain, height: 56 },
   step: { width: 48, height: 56, alignItems: "center", justifyContent: "center" },
   addBtn: {
     flex: 1, height: 56, borderRadius: radius.pill, backgroundColor: color.peacock, flexDirection: "row",
-    alignItems: "center", justifyContent: "center", paddingHorizontal: 22,
+    alignItems: "center", justifyContent: "center", paddingHorizontal: space[6],
   },
 });

@@ -127,6 +127,6 @@ export default function PaymentFailed() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.porcelain, justifyContent: "flex-end" },
   sheet: { backgroundColor: color.white, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, padding: space[6], gap: space[4] },
-  icon: { width: 56, height: 56, borderRadius: radius.pill, backgroundColor: "#FCE8E6", alignItems: "center", justifyContent: "center" },
+  icon: { width: 56, height: 56, borderRadius: radius.pill, backgroundColor: color.chiliTint, alignItems: "center", justifyContent: "center" },
   held: { flexDirection: "row", justifyContent: "space-between", padding: space[4], borderRadius: radius.card, backgroundColor: color.porcelain },
 });

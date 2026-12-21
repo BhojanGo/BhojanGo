@@ -2,9 +2,10 @@ export declare const color: {
   peacock: string; peacockDeep: string; peacockTint: string; peacockMist: string; kohl: string; kesar: string;
   kesarBright: string; porcelain: string; white: string; line: string; lineStrong: string; divider: string;
   muted: string; faint: string; chili: string; plate: string; mapGround: string;
+  scrim: string; chiliDeep: string; chiliTint: string; kesarTint: string; kesarInk: string; veg: string; onPeacock: string;
 };
 export declare const dark: {
-  ground: string; surface: string; raised: string; line: string; lineStrong: string; text: string; muted: string; link: string;
+  ground: string; surface: string; raised: string; line: string; lineStrong: string; text: string; muted: string; link: string; danger: string;
 };
 export declare const space: { 1: 4; 2: 8; 3: 12; 4: 16; 5: 20; 6: 24; 8: 32; 12: 48 };
 export declare const radius: { chip: 8; card: 16; sheet: 24; pill: 999 };

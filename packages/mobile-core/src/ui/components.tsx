@@ -225,14 +225,16 @@ export function FairBill({ lines, currency, totalLabel }: { lines: BillLine[]; c
 export function PlateArt({ size = 96, label }: { size?: number; label?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 120 120" accessibilityLabel={label} accessible={!!label}>
-      <Circle cx="60" cy="60" r="56" fill="#FFFFFF" stroke="#D5DEDF" strokeWidth="2" />
+      {/* eslint-disable bhojango-native/no-raw-color -- the empty-plate illustration is artwork (food colours), not UI theme */}
+      <Circle cx="60" cy="60" r="56" fill={color.white} stroke="#D5DEDF" strokeWidth="2" />
       <Circle cx="60" cy="60" r="44" fill="#FBFAF7" />
       <Ellipse cx="64" cy="66" rx="27" ry="21" fill="#E2B866" />
       <Circle cx="56" cy="60" r="3" fill="#8A4B2A" />
       <Circle cx="70" cy="70" r="3" fill="#8A4B2A" />
       <Circle cx="66" cy="58" r="2.5" fill="#4F7F52" />
-      <Circle cx="35" cy="38" r="13" fill="#FFFFFF" stroke="#D5DEDF" strokeWidth="2" />
+      <Circle cx="35" cy="38" r="13" fill={color.white} stroke="#D5DEDF" strokeWidth="2" />
       <Circle cx="35" cy="38" r="9" fill="#F1EFE8" />
+      {/* eslint-enable bhojango-native/no-raw-color */}
     </Svg>
   );
 }
@@ -378,7 +380,7 @@ export function TabBar({ items, current, onSelect, testID = "tab-bar" }: {
 // ── logo ─────────────────────────────────────────────────────────────────────
 
 export function LogoMark({ size = 40, tone = "teal" }: { size?: number; tone?: "teal" | "white" }) {
-  const stroke = tone === "white" ? "#FFFFFF" : color.peacock;
+  const stroke = tone === "white" ? color.white : color.peacock;
   const steam = tone === "white" ? color.kesarBright : color.kesar;
   return (
     <Svg width={size} height={size} viewBox="0 0 40 40" accessibilityLabel="BhojanGo" accessible>
@@ -406,12 +408,12 @@ const styles = StyleSheet.create({
     height: 40, borderRadius: radius.chip, borderWidth: 1, borderColor: color.line, backgroundColor: color.white,
     paddingHorizontal: space[3], flexDirection: "row", alignItems: "center", gap: space[2],
   },
-  count: { minWidth: 20, height: 20, borderRadius: radius.pill, backgroundColor: color.kesar, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
-  segmented: { flexDirection: "row", padding: 4, borderRadius: radius.pill, backgroundColor: color.porcelain },
+  count: { minWidth: 20, height: 20, borderRadius: radius.pill, backgroundColor: color.kesar, alignItems: "center", justifyContent: "center", paddingHorizontal: space[1] },
+  segmented: { flexDirection: "row", padding: space[1], borderRadius: radius.pill, backgroundColor: color.porcelain },
   segment: { flex: 1, height: 42, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: color.white, borderRadius: radius.card, overflow: "hidden" },
-  billHead: { flexDirection: "row", flexWrap: "wrap", columnGap: 12, justifyContent: "space-between", alignItems: "baseline", marginBottom: 10 }, // wraps at the largest font (R9)
-  billRow: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 4 },
+  billHead: { flexDirection: "row", flexWrap: "wrap", columnGap: space[3], justifyContent: "space-between", alignItems: "baseline", marginBottom: space[3] }, // wraps at the largest font (R9)
+  billRow: { flexDirection: "row", alignItems: "flex-start", gap: space[3], paddingVertical: space[1] },
   billTotal: {
     marginTop: space[3], paddingTop: space[3], borderTopWidth: 1.5, borderStyle: "dashed", borderTopColor: color.lineStrong,
     flexDirection: "row", justifyContent: "space-between",
@@ -421,16 +423,16 @@ const styles = StyleSheet.create({
     height: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong,
     backgroundColor: color.white, paddingHorizontal: space[4], color: color.kohl,
   },
-  scrim: { flex: 1, backgroundColor: "rgba(17, 20, 24, 0.4)" },
+  scrim: { flex: 1, backgroundColor: color.scrim },
   sheet: {
     position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: color.white,
     borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, padding: space[6], gap: space[4], ...elevation.sheet,
   },
-  grabber: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: color.lineStrong },
+  grabber: { alignSelf: "center", width: 40, height: 4, borderRadius: space[1], backgroundColor: color.lineStrong },
   tabBar: {
-    flexDirection: "row", alignItems: "center", gap: 4, height: TAB_BAR_HEIGHT, paddingHorizontal: 8,
+    flexDirection: "row", alignItems: "center", gap: space[1], height: TAB_BAR_HEIGHT, paddingHorizontal: space[2],
     borderRadius: radius.pill, backgroundColor: color.kohl, alignSelf: "center", ...elevation.bar,
   },
-  tab: { height: 48, minWidth: 52, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 },
-  tabOn: { backgroundColor: color.peacock, paddingHorizontal: 18 },
+  tab: { height: 48, minWidth: 52, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: space[2] },
+  tabOn: { backgroundColor: color.peacock, paddingHorizontal: space[5] },
 });

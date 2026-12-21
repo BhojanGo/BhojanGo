@@ -3,7 +3,7 @@
 // R54 (the r53 review: a kitchen reads the tablet from across the counter): the board's text is at
 // least 18 dp, an order's number, items and countdown at least 24 dp (mobile-core KITCHEN_FLOOR),
 // and its buttons at least 56 dp tall.
-import { KITCHEN_FLOOR, kitchenStyles, num, type Translate, useI18n } from "@bhojango/mobile-core";
+import { KITCHEN_FLOOR, kitchenStyles, num, space, type Translate, useI18n } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
 import { Alert, Text, View } from "react-native";
 
@@ -64,7 +64,7 @@ export function PickupBadge({ order: o }: { order: Order }) {
   const { t: tr } = useI18n();
   if (o.fulfillment !== "pickup") return null;
   return (
-    <View testID="pickup-badge" style={{ alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: tone.kesarSoft }}>
+    <View testID="pickup-badge" style={{ alignSelf: "flex-start", paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.pill, backgroundColor: tone.kesarSoft }}>
       <Text style={[k.label, { color: tone.kesarInk }]}>{tr("partner.orders.pickup_badge")}</Text>
     </View>
   );
@@ -90,11 +90,11 @@ export function NewCard({ order: o, first, defaultPrep, act, big = false }: { or
   };
   const button = big ? 72 : KITCHEN_BUTTON;
   return (
-    <Card highlight={first} style={big ? { padding: 28, gap: 20 } : undefined}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+    <Card highlight={first} style={big ? { padding: space[6], gap: space[5] } : undefined}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space[3] }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text testID="new-order-code" style={k.code}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
-          <Text style={[k.muted, { marginTop: 2 }]}>{tr(o.fulfillment === "pickup" ? "partner.orders.pickup_paid" : "partner.orders.delivery_paid", { time: clock(o.placed_at ?? o.created_at, o.time_zone) })}</Text>
+          <Text style={[k.muted, { marginTop: space[1] }]}>{tr(o.fulfillment === "pickup" ? "partner.orders.pickup_paid" : "partner.orders.delivery_paid", { time: clock(o.placed_at ?? o.created_at, o.time_zone) })}</Text>
           <PickupBadge order={o} />
         </View>
         {left != null ? (
@@ -105,25 +105,25 @@ export function NewCard({ order: o, first, defaultPrep, act, big = false }: { or
           </View>
         ) : null}
       </View>
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: space[3] }}>
         {items.map((it, i) => (
           <View key={i}>
             <Text style={k.item}><Text style={textFont("700")}>{it.quantity ?? 1}×</Text> {it.name}</Text>
-            {it.options?.length ? <Text style={[k.muted, { marginTop: 2 }]}>{it.options.join(" · ")}</Text> : null}
+            {it.options?.length ? <Text style={[k.muted, { marginTop: space[1] }]}>{it.options.join(" · ")}</Text> : null}
           </View>
         ))}
         {o.special_instructions ? (
-          <View style={{ padding: 12, borderRadius: radius.chip, backgroundColor: tone.kesarSoft }}>
+          <View style={{ padding: space[3], borderRadius: radius.chip, backgroundColor: tone.kesarSoft }}>
             <Text style={[k.text, { color: tone.kesarInk }]}>{tr("partner.orders.note", { note: o.special_instructions })}</Text>
           </View>
         ) : null}
       </View>
       <View>
-        <Text style={[k.label, { marginBottom: 8 }]}>{tr("partner.orders.ready_in")}</Text>
+        <Text style={[k.label, { marginBottom: space[2] }]}>{tr("partner.orders.ready_in")}</Text>
         <Segmented label={tr("partner.orders.ready_in")} value={prep} onChange={setPrep} height={KITCHEN_BUTTON} textStyle={k.label}
           options={PREP.map((m) => ({ value: m, label: m === prep ? tr("partner.orders.minutes", { min: m }) : String(m) }))} />
       </View>
-      <View style={{ flexDirection: "row", gap: 12 }}>
+      <View style={{ flexDirection: "row", gap: space[3] }}>
         <Btn testID={first ? "reject" : undefined} title={tr("partner.orders.reject")} kind="danger" height={button} textStyle={k.label} busy={busy === "reject"}
           onPress={() => Alert.alert(tr("partner.orders.reject_title"), tr("partner.orders.reject_body"), [
             { text: tr("partner.orders.keep"), style: "cancel" }, { text: tr("partner.orders.reject"), style: "destructive", onPress: run("reject", () => reject(o.id)) }])} />

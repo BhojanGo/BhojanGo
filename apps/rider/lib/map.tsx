@@ -15,6 +15,8 @@ import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 import { night, ui } from "./theme";
 
+
+import { space } from "@bhojango/mobile-core";
 type Pt = [number, number] | null | undefined; // [lat, lng]
 type MapLibre = typeof import("@maplibre/maplibre-react-native");
 
@@ -117,7 +119,7 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
         onPress={() => void Linking.openURL(COPYRIGHT).catch(() => undefined)}
         style={[ui.muted, {
           position: "absolute", right: 16, bottom: covered + 8, maxWidth: "80%", textAlign: "right",
-          color: night.muted, backgroundColor: "rgba(15, 27, 29, 0.8)", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, overflow: "hidden",
+          color: night.muted, backgroundColor: `${night.map}CC`, paddingHorizontal: space[2], paddingVertical: space[1], borderRadius: space[1], overflow: "hidden",
         }]}
       >
         {ATTRIBUTION}

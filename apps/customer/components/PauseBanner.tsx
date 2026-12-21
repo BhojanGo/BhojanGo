@@ -2,7 +2,7 @@
 // for the city the app is in (or everywhere, or the whole country). Checked every minute; orders already
 // on their way carry on. Text in the app's language; the admin's note as written.
 // R18: useOrderingPauses() also tells the bag, which then can't be paid for.
-import { api, space, type, useI18n } from "@bhojango/mobile-core";
+import { api, color, space, type, useI18n } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
@@ -52,7 +52,7 @@ export function PauseBanner() {
   return (
     <View accessibilityRole="alert" testID="ordering-paused">
       {shown.map((p) => (
-        <Text key={p.id} style={[type.label, { backgroundColor: "#F1E3E1", color: "#8C1D18", paddingHorizontal: space[4], paddingVertical: space[2], textAlign: "center" }]}>
+        <Text key={p.id} style={[type.label, { backgroundColor: color.chiliTint, color: color.chiliDeep, paddingHorizontal: space[4], paddingVertical: space[2], textAlign: "center" }]}>
           {p.scope === "*" ? t("incident.paused_everywhere") : t("incident.paused_area", { area: p.area })}{p.note ? ` ${p.note}` : ""}
         </Text>
       ))}

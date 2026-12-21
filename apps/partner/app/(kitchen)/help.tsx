@@ -2,9 +2,7 @@
 // support console), this tablet (kitchen, the alert sound, the language: the
 // country's languages from Markets), sign out, and Account and legal (R19:
 // Privacy policy, Terms, delete the account: app/account.tsx).
-import {
-  api, ApiError, type CoreSchemas, field, LanguagePicker, LoadError, SafeAreaView, type, unwrap, useFirstLoad, useI18n, useSession,
-} from "@bhojango/mobile-core";
+import { api, ApiError, type CoreSchemas, field, LanguagePicker, LoadError, SafeAreaView, space, type, unwrap, useFirstLoad, useI18n, useSession } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
@@ -22,9 +20,9 @@ export default function Help() {
   return (
     <SafeAreaView testID="help-screen" edges={["top", "right"]} style={{ flex: 1 }}>
       <View style={s.header}><Text accessibilityRole="header" style={t.h1}>{tr("partner.help.title")}</Text></View>
-      <ScrollView contentContainerStyle={{ padding: stacked ? 16 : 24, gap: 16, flexDirection: stacked ? "column" : "row", alignItems: stacked ? "stretch" : "flex-start" }}>
+      <ScrollView contentContainerStyle={{ padding: stacked ? space[4] : space[6], gap: space[4], flexDirection: stacked ? "column" : "row", alignItems: stacked ? "stretch" : "flex-start" }}>
         {kitchen ? <CallBack restaurantId={kitchen.id} /> : null}
-        <View style={{ flex: 1, gap: 16 }}>
+        <View style={{ flex: 1, gap: space[4] }}>
           <View style={s.panel}>
             <Text style={type.h3}>{tr("partner.help.tablet")}</Text>
             <Text style={t.body}>{tr("partner.help.signed_in_as", { kitchen: kitchen?.name ?? "", name: user?.full_name ?? "" })}</Text>
@@ -101,7 +99,7 @@ function CallBack({ restaurantId }: { restaurantId: string }) {
       ) : (
         <Text style={t.body}>{tr("partner.help.ask_intro")}</Text>
       )}
-      <View accessibilityRole="radiogroup" accessibilityLabel={tr("partner.help.what_about")} style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel={tr("partner.help.what_about")} style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
         {TOPICS.map((k) => (
           <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: topic === k }} onPress={() => setTopic(k)}
             style={[s.chip, topic === k && { borderColor: color.peacock, backgroundColor: color.peacockMist }]}>
@@ -119,9 +117,9 @@ function CallBack({ restaurantId }: { restaurantId: string }) {
 }
 
 const s = StyleSheet.create({
-  done: { padding: 16, borderRadius: radius.card, backgroundColor: color.peacockMist, gap: 6 },
-  chip: { paddingHorizontal: 16, height: 48, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
-  input: { height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: 16, backgroundColor: color.white },
-  header: { height: 80, paddingHorizontal: 24, backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, justifyContent: "center" },
-  panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: 20, gap: 12 },
+  done: { padding: space[4], borderRadius: radius.card, backgroundColor: color.peacockMist, gap: space[2] },
+  chip: { paddingHorizontal: space[4], height: 48, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
+  input: { height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4], backgroundColor: color.white },
+  header: { height: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, justifyContent: "center" },
+  panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[3] },
 });

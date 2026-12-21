@@ -1,6 +1,6 @@
 // The kitchen shell (PartnerOrders.html): the dark rail on the left, the screen on the right.
 // On a phone (portrait, lib/layout.ts) the rail becomes a tab bar along the bottom.
-import { DENSE_FONT_SCALE, SafeAreaView, type, useI18n, useSession } from "@bhojango/mobile-core";
+import { DENSE_FONT_SCALE, radius, SafeAreaView, space, type, useI18n, useSession } from "@bhojango/mobile-core";
 import { Redirect, router, Slot, usePathname, type Href } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -84,7 +84,7 @@ export default function KitchenLayout() {
   return (
     <View style={s.screen}>
       <SafeAreaView edges={["left", "top", "bottom"]} style={[s.rail, hide]}>
-        <View style={{ marginBottom: 12 }}><Mark size={40} /></View>
+        <View style={{ marginBottom: space[3] }}><Mark size={40} /></View>
         {RAIL.map((r) => item(r))}
         <View style={{ flex: 1 }} />
         {item(help)}
@@ -99,11 +99,11 @@ export default function KitchenLayout() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, flexDirection: "row", backgroundColor: tone.porcelain },
-  rail: { width: 88, backgroundColor: tone.rail, alignItems: "center", paddingVertical: 20, gap: 8 },
-  item: { width: 72, height: 64, borderRadius: 16, alignItems: "center", justifyContent: "center", gap: 4 },
-  bar: { flexDirection: "row", backgroundColor: tone.rail, paddingHorizontal: 8, paddingTop: 6, paddingBottom: 6, gap: 4 },
+  rail: { width: 88, backgroundColor: tone.rail, alignItems: "center", paddingVertical: space[5], gap: space[2] },
+  item: { width: 72, height: 64, borderRadius: radius.card, alignItems: "center", justifyContent: "center", gap: space[1] },
+  bar: { flexDirection: "row", backgroundColor: tone.rail, paddingHorizontal: space[2], paddingTop: space[2], paddingBottom: space[2], gap: space[1] },
   tab: { flex: 1, width: undefined, height: 56 },
-  applying: { flexDirection: "row", alignItems: "center", gap: 16, backgroundColor: tone.rail, paddingHorizontal: 16, paddingVertical: 8 },
-  back: { minHeight: 44, justifyContent: "center", paddingRight: 8 },
-  dot: { position: "absolute", top: 8, right: 14, width: 10, height: 10, borderRadius: 5, backgroundColor: tone.chili },
+  applying: { flexDirection: "row", alignItems: "center", gap: space[4], backgroundColor: tone.rail, paddingHorizontal: space[4], paddingVertical: space[2] },
+  back: { minHeight: 44, justifyContent: "center", paddingRight: space[2] },
+  dot: { position: "absolute", top: 8, right: 14, width: 10, height: 10, borderRadius: space[1], backgroundColor: tone.chili },
 });

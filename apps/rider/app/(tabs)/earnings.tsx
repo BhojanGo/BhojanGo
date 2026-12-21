@@ -63,11 +63,11 @@ export default function Earnings() {
             <Icon name="chevronDown" size={14} width={2.4} />
           </Pressable>
         </View>
-        <View style={{ paddingHorizontal: 20, paddingTop: 24 }}>
+        <View style={{ paddingHorizontal: space[5], paddingTop: space[6] }}>
           <Text style={ui.muted}>{t("rider.earnings.so_far")}</Text>
           <Text testID="week-total" style={[type.display, num, styles.big]}>{cash(w.total, cur)}</Text>
         </View>
-        <View style={[ui.stats, styles.box, { borderRadius: 16, backgroundColor: night.surface, paddingVertical: 16 }]}>
+        <View style={[ui.stats, styles.box, { borderRadius: radius.card, backgroundColor: night.surface, paddingVertical: space[4] }]}>
           <View style={ui.stat}>
             <Text style={ui.statValue}>{t("rider.earnings.hours", { value: number(hours, hours < 10 ? 1 : 0) })}</Text>
             <Text style={ui.statLabel}>{t("rider.earnings.active")}</Text>
@@ -94,13 +94,13 @@ export default function Earnings() {
                   {/* R55: whole units on one line (a full amount wrapped as "52.5 0"); the chart's label reads the full amounts */}
                   <Text testID={`bar-${d.date}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
                     style={[type.caption, num, { color: today ? night.text : night.muted }]}>{future ? "–" : cashShort(v, cur)}</Text>
-                  <View style={{ width: "100%", borderRadius: 6, height: future || v === 0 ? 4 : Math.max(8, (v / max) * 110),
+                  <View style={{ width: "100%", borderRadius: space[2], height: future || v === 0 ? 4 : Math.max(8, (v / max) * 110),
                     backgroundColor: today ? night.kesar : future ? night.raised : night.line }} />
                 </View>
               );
             })}
           </View>
-          <View style={[styles.bars, { height: undefined, marginTop: 8 }]}>
+          <View style={[styles.bars, { height: undefined, marginTop: space[2] }]}>
             {w.days.map((d) => (
               <Text key={d.date} style={[type.caption, styles.dayLabel, d.date === todayIso && { color: night.text }]}>
                 {dayInitial(d.date, date)}
@@ -130,8 +130,8 @@ export default function Earnings() {
           </Text>
         </View>
 
-        <View style={{ marginHorizontal: 20, marginTop: 24 }}>
-          <Text style={[ui.bold, { marginBottom: 8 }]}>{t("rider.earnings.today")}</Text>
+        <View style={{ marginHorizontal: space[5], marginTop: space[6] }}>
+          <Text style={[ui.bold, { marginBottom: space[2] }]}>{t("rider.earnings.today")}</Text>
           {lines.length === 0 ? <Text style={ui.muted}>{t("rider.earnings.none_today")}</Text> : null}
           {lines.map((ln, i) => (
             <View key={ln.order_id} style={[styles.line, i < lines.length - 1 && styles.lineBorder]}>
@@ -170,18 +170,18 @@ export default function Earnings() {
 
 const styles = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center" },
-  head: { paddingHorizontal: 20, paddingTop: 16, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  week: { height: 44, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: night.surface, flexDirection: "row", alignItems: "center", gap: 6 },
-  big: { color: night.text, marginTop: 4 },
-  box: { marginHorizontal: 20, marginTop: 16 },
+  head: { paddingHorizontal: space[5], paddingTop: space[4], flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  week: { height: 44, paddingHorizontal: space[4], borderRadius: radius.pill, backgroundColor: night.surface, flexDirection: "row", alignItems: "center", gap: space[2] },
+  big: { color: night.text, marginTop: space[1] },
+  box: { marginHorizontal: space[5], marginTop: space[4] },
   mid: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: night.line },
-  chart: { padding: 20, borderRadius: 16, backgroundColor: night.surface },
-  bars: { height: 132, flexDirection: "row", gap: 8, alignItems: "flex-end" },
-  barCol: { flex: 1, alignItems: "center", gap: 6 },
+  chart: { padding: space[5], borderRadius: radius.card, backgroundColor: night.surface },
+  bars: { height: 132, flexDirection: "row", gap: space[2], alignItems: "flex-end" },
+  barCol: { flex: 1, alignItems: "center", gap: space[2] },
   dayLabel: { flex: 1, textAlign: "center", color: night.muted },
-  floor: { padding: 16, borderRadius: 16, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg, flexDirection: "row", gap: 12, alignItems: "center" },
-  line: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 12, gap: space[3] },
+  floor: { padding: space[4], borderRadius: radius.card, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg, flexDirection: "row", gap: space[3], alignItems: "center" },
+  line: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: space[3], gap: space[3] },
   lineBorder: { borderBottomWidth: 1, borderBottomColor: night.raised },
-  footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16, flexDirection: "row", gap: 12, borderTopWidth: 1, borderTopColor: night.raised, backgroundColor: night.ground },
-  payout: { flex: 1, minHeight: 64, paddingHorizontal: 16, paddingVertical: 8, gap: 2, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, alignItems: "center", justifyContent: "center", backgroundColor: night.ground },
+  footer: { paddingHorizontal: space[5], paddingTop: space[3], paddingBottom: space[4], flexDirection: "row", gap: space[3], borderTopWidth: 1, borderTopColor: night.raised, backgroundColor: night.ground },
+  payout: { flex: 1, minHeight: 64, paddingHorizontal: space[4], paddingVertical: space[2], gap: space[1], borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, alignItems: "center", justifyContent: "center", backgroundColor: night.ground },
 });

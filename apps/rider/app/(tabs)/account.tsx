@@ -1,7 +1,7 @@
 // Account: who you are, your language (the country's, from Markets), documents,
 // payouts, safety, legal (the country's Privacy policy and Terms on the website),
 // sign-out and deleting the account (R19: location sharing stops first).
-import { DeleteAccount, formatPhone, LanguagePicker, LegalLinks, SafeAreaView, type, useCountry, useI18n, useSession } from "@bhojango/mobile-core";
+import { DeleteAccount, formatPhone, LanguagePicker, LegalLinks, radius, SafeAreaView, type, useCountry, useI18n, useSession } from "@bhojango/mobile-core";
 import { router, type Href } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -73,6 +73,6 @@ export default function Account() {
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 16, borderRadius: 16, backgroundColor: night.surface, gap: 4 },
-  row: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16 },
+  card: { padding: space[4], borderRadius: radius.card, backgroundColor: night.surface, gap: space[1] },
+  row: { flexDirection: "row", alignItems: "center", gap: space[4], padding: space[4] },
 });

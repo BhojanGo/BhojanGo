@@ -153,8 +153,8 @@ function CityRow({ c, region, on, disabled, onPick, locale }: {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56, borderBottomWidth: 1, borderBottomColor: color.divider },
-  city: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingVertical: space[2] },
+  row: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 56, borderBottomWidth: 1, borderBottomColor: color.divider },
+  city: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 52, paddingVertical: space[2] },
   disclosure: {
     flexDirection: "row", alignItems: "center", minHeight: 48, paddingHorizontal: space[4], borderRadius: radius.card,
     backgroundColor: color.white,

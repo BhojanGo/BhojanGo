@@ -31,7 +31,7 @@ export default function Name() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.white }}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <View testID="name-screen" style={{ flex: 1, padding: space[5], paddingTop: 40, gap: space[4] }}>
+        <View testID="name-screen" style={{ flex: 1, padding: space[5], paddingTop: space[8] + space[2], gap: space[4] }}>
           <Txt variant="h1" accessibilityRole="header">{t("signin.name_title")}</Txt>
           <Txt style={{ color: color.muted }}>{t("signin.name_sub")}</Txt>
           <Input testID="first-name" label={t("signin.name_label")} value={name} onChangeText={setName} autoFocus maxLength={80}

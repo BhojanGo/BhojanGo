@@ -92,7 +92,7 @@ export default function SignIn() {
           <Text style={[ui.bold, { flex: 1 }]}>{t("rider.brand")}</Text>
           <LanguagePill tone="dark" />
         </View>
-        <Text accessibilityRole="header" style={[ui.display, { marginTop: 48 }]}>{t("rider.sign_in.hero")}</Text>
+        <Text accessibilityRole="header" style={[ui.display, { marginTop: space[12] }]}>{t("rider.sign_in.hero")}</Text>
         <Text style={[ui.body, { color: night.muted, marginTop: space[3] }]}>{t("rider.sign_in.sub")}</Text>
         <View style={{ flex: 1, minHeight: space[6] }} />
         {unreachable ? <LoadError error={failure} onRetry={reload} tone="dark" /> : null}
@@ -137,7 +137,7 @@ export default function SignIn() {
 
 const styles = StyleSheet.create({
   body: { flexGrow: 1, padding: space[5], gap: space[3] },
-  brand: { flexDirection: "row", alignItems: "center", gap: 8, height: 44 },
+  brand: { flexDirection: "row", alignItems: "center", gap: space[2], height: 44 },
   phone: { flexDirection: "row", gap: space[2] },
   cc: {
     height: 56, paddingHorizontal: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong,

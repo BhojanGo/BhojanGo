@@ -13,7 +13,7 @@
 // the delivery partner is online (on shift): it starts when they go online, and
 // stops when they go offline, sign out or delete the account (stopTracking), or
 // when the server says they are offline.
-import { api, useSession, urls } from "@bhojango/mobile-core";
+import { api, color, urls, useSession } from "@bhojango/mobile-core";
 import * as Location from "expo-location";
 import * as SecureStore from "expo-secure-store";
 import * as TaskManager from "expo-task-manager";
@@ -146,7 +146,7 @@ export async function startTracking(): Promise<void> {
         foregroundService: {
           notificationTitle: notice.title,
           notificationBody: notice.body,
-          notificationColor: "#E8A93C",
+          notificationColor: color.kesarBright,
           killServiceOnDestroy: false,
         },
       });

@@ -213,17 +213,17 @@ const styles = StyleSheet.create({
     minHeight: 56, flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[4],
     borderRadius: radius.card, borderWidth: 1.5,
   },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  dot: { width: 10, height: 10, borderRadius: 5 },
+  radio: { width: 22, height: 22, borderRadius: space[3], borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  dot: { width: 10, height: 10, borderRadius: space[1] },
   pill: {
-    height: 40, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1,
+    height: 40, flexDirection: "row", alignItems: "center", gap: space[2], paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1,
   },
   menu: {
     position: "absolute", minWidth: 200, maxWidth: 280, paddingVertical: space[2], borderRadius: radius.card, borderWidth: 1, ...elevation.float,
   },
   option: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[4] },
   cc: { height: 56, paddingHorizontal: space[4], borderRadius: radius.card, borderWidth: 1.5, justifyContent: "center" },
-  banner: { paddingHorizontal: space[4], paddingVertical: 6, alignItems: "center" },
+  banner: { paddingHorizontal: space[4], paddingVertical: space[2], alignItems: "center" },
   bannerLight: { backgroundColor: color.kesarBright },
   bannerDark: { backgroundColor: dark.raised },
   bannerText: { textAlign: "center", alignSelf: "stretch" }, // at 200 % font the centred line overflowed both edges (R9)

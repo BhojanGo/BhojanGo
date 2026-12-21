@@ -4,16 +4,16 @@
 // the right with the Add button over its bottom edge; with no photo, a text-only
 // row with the Add button at the end. The partner app shows it as the live
 // preview while a kitchen changes a dish's photo.
-import { num, type, useI18n } from "@bhojango/mobile-core";
+import { num, space, type, useI18n } from "@bhojango/mobile-core";
 import { Image, StyleSheet, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { color, radius } from "./ui";
 
 // The website's veg marks and muted tones (KitchenMenu.tsx).
-const VEG = "#2E7D32";
-const NON_VEG = "#8C1D18";
-const LINE = "#E2E7E8";
+const VEG = color.veg;
+const NON_VEG = color.chiliDeep;
+const LINE = color.line;
 const MUTED = color.muted;
 
 export interface DishLook {
@@ -62,7 +62,7 @@ export function DishPreview({ dish, testID }: { dish: DishLook; testID?: string 
         <Text style={[type.h3, s.name]}>{dish.name}</Text>
         <Text style={[type.label, num, s.price]}>{dish.price}</Text>
         {dish.description ? <Text style={[type.small, s.desc]}>{dish.description}</Text> : null}
-        {dish.soldOut ? <Text style={[type.label, { marginTop: 8, color: NON_VEG }]}>{t("kitchen.sold_out_today")}</Text> : null}
+        {dish.soldOut ? <Text style={[type.label, { marginTop: space[2], color: NON_VEG }]}>{t("kitchen.sold_out_today")}</Text> : null}
       </View>
       {pic ? (
         <View style={s.photoBox}>
@@ -85,21 +85,21 @@ export function DishPreview({ dish, testID }: { dish: DishLook; testID?: string 
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: "row", gap: 16, borderBottomWidth: 1, borderBottomColor: LINE, backgroundColor: color.white },
-  rowPic: { paddingTop: 22, paddingBottom: 30 },
-  rowText: { alignItems: "center", paddingVertical: 22 },
-  veg: { width: 14, height: 14, borderWidth: 1.5, borderRadius: 3, alignItems: "center", justifyContent: "center" },
-  vegDot: { width: 6, height: 6, borderRadius: 3 },
-  name: { marginTop: 8, color: color.kohl },
-  price: { marginTop: 4, color: color.kohl },
-  desc: { marginTop: 8, color: MUTED },
+  row: { flexDirection: "row", gap: space[4], borderBottomWidth: 1, borderBottomColor: LINE, backgroundColor: color.white },
+  rowPic: { paddingTop: space[6], paddingBottom: space[8] },
+  rowText: { alignItems: "center", paddingVertical: space[6] },
+  veg: { width: 14, height: 14, borderWidth: 1.5, borderRadius: space[1], alignItems: "center", justifyContent: "center" },
+  vegDot: { width: 6, height: 6, borderRadius: space[1] },
+  name: { marginTop: space[2], color: color.kohl },
+  price: { marginTop: space[1], color: color.kohl },
+  desc: { marginTop: space[2], color: MUTED },
   photoBox: { width: 112, height: 104 },
-  photoClip: { width: 112, height: 104, borderRadius: radius.card, overflow: "hidden", backgroundColor: "#EFF6F6" },
-  elsewhere: { alignItems: "center", justifyContent: "center", padding: 8 },
+  photoClip: { width: 112, height: 104, borderRadius: radius.card, overflow: "hidden", backgroundColor: color.peacockMist },
+  elsewhere: { alignItems: "center", justifyContent: "center", padding: space[2] },
   addOver: { position: "absolute", bottom: -18, left: 0, right: 0, alignItems: "center" },
   add: {
-    height: 40, paddingHorizontal: 22, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.peacock, backgroundColor: color.white,
+    height: 40, paddingHorizontal: space[6], borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.peacock, backgroundColor: color.white,
     alignItems: "center", justifyContent: "center",
-    shadowColor: "#111418", shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 6 }, elevation: 3,
+    shadowColor: color.kohl, shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 6 }, elevation: 3,
   },
 });
