@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 # the Razorpay domestic Visa test card (test mode only; any future expiry, any CVV)
-RZP_CARD = ("4100280000001007", "12 / 34", "123")
+RZP_CARD = ("4100280000001007", "1234", "123")
 STRIPE_CARD = ("4242424242424242", "12 / 34", "123", "83702")
 
 
@@ -26,7 +26,9 @@ def _fill(frame, selectors: list[str], value: str) -> bool:  # type: ignore[no-u
     for sel in selectors:
         loc = frame.locator(sel)
         if loc.count() and loc.first.is_visible():
-            loc.first.fill(value)
+            loc.first.click()
+            loc.first.fill("")
+            loc.first.press_sequentially(value, delay=40)  # typed: the checkout formats and checks as keys arrive
             return True
     return False
 
@@ -48,6 +50,7 @@ def razorpay(page, done, shots: Path | None = None) -> None:  # type: ignore[no-
     _shot(page, shots, "rzp-2-card")
     if not ok:
         raise AssertionError("Razorpay Checkout: no card number field (see the rzp-* screenshots)")
+    page.wait_for_timeout(800)
     cont = frame.get_by_role("button", name="Continue", exact=True)
     (cont.first if cont.count() else frame.get_by_role("button", name=re.compile(r"^pay ", re.IGNORECASE)).first).click()
     for i in range(40):
