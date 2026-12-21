@@ -1,5 +1,5 @@
 # R36: compact list cards (photo, the full name, rating · cuisine · distance, minutes · fee); the menu's header
-# (rating · distance · time, Delivery / Pickup with "Pickup · 5% fee"); "+" on the dish photo's corner, which
+# (rating · distance · time, Delivery / Pickup with "Pickup · 5% fee (minimum $0.99)"); "+" on the dish photo's corner, which
 # becomes "− 1 +"; the cart under Boise Bowl Co.'s own $15 minimum: the whole bill, "Add $0.50 more to order
 # from Boise Bowl Co.", Pay off.
 appId: com.bhojango.app
@@ -40,7 +40,7 @@ appId: com.bhojango.app
     text: ".* min"
 - assertVisible:
     id: "how-pickup"
-    text: "Pickup · 5% fee"
+    text: 'Pickup · 5% fee \(minimum \$0\.99\)'
 - assertVisible:
     id: "how-delivery"
     text: ".*delivery"
