@@ -79,7 +79,7 @@ async function LiveCity({ c, search }: { c: CityPage; search: Awaited<Query> }) 
   const merged = (k: Kitchen): Kitchen => {
     const e = exact.get(k.id);
     return e ? { ...k, delivery_fee: e.delivery_fee, free_delivery: e.free_delivery, distance: e.distance, eta_min: e.eta_min, eta_max: e.eta_max,
-      offer: e.offer ?? k.offer, deliverable: e.deliverable, pickup_only: e.pickup_only, pickup_fee_percent: e.pickup_fee_percent } : k;
+      offer: e.offer ?? k.offer, deliverable: e.deliverable, pickup_only: e.pickup_only, pickup_fee_percent: e.pickup_fee_percent, pickup_fee_min: e.pickup_fee_min } : k;
   };
   const kitchens = (d?.restaurants ?? []).map(merged).sort(byListOrder);
   const pricing = pricingOf(c);

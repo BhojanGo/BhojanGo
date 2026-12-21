@@ -409,6 +409,7 @@
     "too_far_note": "This restaurant is too far from your address to deliver. Pick a restaurant nearer to you, or change your address.",
     "too_far_pickup": "Too far to deliver · Pickup available",
     "pickup_fee": "Pickup · {pct}% fee",
+    "pickup_fee_min": "Pickup · {pct}% fee (minimum {min})",
     "spice_1": "Mild",
     "spice_2": "Medium",
     "spice_3": "Hot",

@@ -224,6 +224,7 @@ async def test_search_finds_dishes_and_old_city_is_pickup_only(client: AsyncClie
     spice = next(k for k in d["restaurants"] if k["slug"] == "spice-route-kitchen-madhapur")
     assert spice["deliverable"] is False and spice["pickup_enabled"] is True and spice["pickup_only"] is True
     assert spice["pickup_fee_percent"] == "5" and spice["delivery_fee"] is None
+    assert spice["pickup_fee_min"] == "15"  # India's minimum platform fee (fee:min_platform_fee): "Pickup · 5% fee (minimum ₹15)"
 
     def group(k: dict) -> int:
         if k["open_now"] and k["deliverable"]:
