@@ -39,6 +39,7 @@ from core_api.modules.pricing.service.summary import tip_presets
 from core_api.modules.rules.service.resolver import Context
 from core_api.modules.rules.service.rules import RuleService
 from shared.auth import InvalidTokenError, decode_jwt, encode_jwt
+from shared.error_codes import text as error_text
 from shared.money import format_money
 from shared.providers.routing import get_routing_provider
 from core_api.modules.pricing.service.routing_stats import record_routing
@@ -61,6 +62,12 @@ class QuoteError(ValueError):
         super().__init__(message)
         self.code = code
         self.details = details or {}
+
+
+def refuse(code: str, **details: object) -> QuoteError:
+    """R59: a QuoteError with a stable code (shared/error_codes.py): the English text as before, the details fill it in
+    and travel in the API's error detail for the client's own translation."""
+    return QuoteError(error_text(code, **details), code=code, details={k: v for k, v in details.items()})
 
 
 def taxable_set(rules) -> set[str] | None:  # type: ignore[no-untyped-def]
@@ -123,7 +130,7 @@ def split_out(q: QuoteResult) -> SplitOut:
 async def city_chain(db: AsyncSession, code: str) -> tuple[City, Region, Country, ZoneInfo]:
     city = await MarketService(db).repo.city(code)
     if city is None:
-        raise QuoteError("City not found")
+        raise refuse("CITY_NOT_FOUND")
     region = await db.get(Region, city.region_id)
     country = await db.get(Country, city.country_id)
     assert region is not None and country is not None
@@ -157,7 +164,7 @@ class QuoteService:
 
         a = await address_details(self.db, user_id, w.address_id)
         if a is None or a["lat"] is None:
-            raise QuoteError("We couldn't find that address on the map; drop a pin instead")
+            raise refuse("ADDRESS_NOT_ON_MAP")
         return a["lat"], a["lng"], a
 
     async def _with_tax(self, inputs: QuoteInputs, rules, result: QuoteResult, region_code: str,  # type: ignore[no-untyped-def]
@@ -193,12 +200,12 @@ class QuoteService:
 
             found = await self.db.get(Restaurant, req.restaurant_id)
             if found is not None and not found.pickup_enabled:
-                raise QuoteError(f"{found.name} doesn't take pickup orders", code="PICKUP_OFF")
+                raise refuse("PICKUP_OFF", name=found.name)
         try:
             # R27: a closed kitchen is refused below, once the city's tip buttons are known (the bag still shows them).
             rest, priced = await price_cart(self.db, req.restaurant_id, items, check_open=False, now=now)
         except CartError as e:
-            raise QuoteError(str(e))
+            raise QuoteError(str(e), code=e.code, details=e.details)
         from core_api.modules.catalog.service.menu import availability
 
         avail = await availability(self.db, uuid.UUID(rest.id), now)
@@ -211,36 +218,38 @@ class QuoteService:
 
             model = await self.db.get(Restaurant, uuid.UUID(rest.id))
             if model is None or not model.pickup_enabled:
-                raise QuoteError(f"{rest.name} doesn't take pickup orders", code="PICKUP_OFF")
+                raise refuse("PICKUP_OFF", name=rest.name)
             if rest.lat is None or rest.lng is None:
-                raise QuoteError("This restaurant isn't on the map yet")
+                raise refuse("RESTAURANT_NOT_ON_MAP")
             a = model.address or {}
             lat, lng = rest.lat, rest.lng
             postal = {"street": a.get("street"), "city": a.get("city"), "postal_code": a.get("zip")}
             pickup_address = {"street": a.get("street"), "city": a.get("city"), "state": a.get("state"),
                               "zip": a.get("zip"), "lat": lat, "lng": lng}
         elif req.deliver_to is None:
-            raise QuoteError("Choose where to deliver")
+            raise refuse("CHOOSE_ADDRESS")
         else:
             lat, lng, postal = await self._deliver_to(user_id, req)
 
         where = await MarketService(self.db).locate(lat, lng)
         if not where.serviceable:
-            raise QuoteError(where.reason or "We don't deliver here yet")
+            raise QuoteError(where.reason or error_text("NOT_DELIVERING"), code=where.reason_code or "NOT_DELIVERING",
+                             details=where.reason_details or {})
         from core_api.modules.incidents.service import pause_for, pause_message
 
         paused = await pause_for(self.db, where.city_code)  # R17: an admin paused ordering here (an incident)
         if paused is not None:
-            raise QuoteError(pause_message(paused))
+            raise QuoteError(pause_message(paused), code="ORDERING_PAUSED_IN" if paused.scope != "*" else "ORDERING_PAUSED",
+                             details={"area": paused.area, "note": paused.note or ""})
         city, region, country, tz = await city_chain(self.db, where.city_code)  # type: ignore[arg-type]
         # R20: a review-only city prices for its review accounts only, and their orders cost nothing.
         review_order = review.is_review_account(city.settings, user_id)
         if review.is_review_only(city.settings) and not review_order:
-            raise QuoteError("We don't deliver here yet")
+            raise refuse("NOT_DELIVERING")
         if rest.country != country.code:
-            raise QuoteError("This restaurant doesn't deliver to that address")
+            raise refuse("RESTAURANT_TOO_FAR")
         if rest.lat is None or rest.lng is None:
-            raise QuoteError("This restaurant isn't on the map yet")
+            raise refuse("RESTAURANT_NOT_ON_MAP")
 
         routing = "none"
         if pickup:
@@ -344,10 +353,10 @@ class QuoteService:
     async def get(self, user_id: uuid.UUID, quote_id: uuid.UUID) -> dict:
         raw = await (await get_redis()).get(_key(str(quote_id)))
         if raw is None:
-            raise QuoteError("This quote has expired; we'll price your cart again")
+            raise refuse("QUOTE_EXPIRED")
         q = json.loads(raw)
         if q["user_id"] != str(user_id):
-            raise QuoteError("This quote has expired; we'll price your cart again")
+            raise refuse("QUOTE_EXPIRED")
         return q
 
     async def redeem(self, token: str, user_id: uuid.UUID, restaurant_id: uuid.UUID, items: list[dict]) -> dict:
@@ -356,14 +365,14 @@ class QuoteService:
         try:
             claims = decode_jwt(token)
         except InvalidTokenError:
-            raise QuoteError("Prices have changed since you opened your cart; please review the new total")
+            raise refuse("PRICES_CHANGED")
         if claims.get("type") != "quote" or claims.get("sub") != str(user_id):
-            raise QuoteError("This quote isn't yours")
+            raise refuse("QUOTE_NOT_YOURS")
         q = await self.get(user_id, uuid.UUID(claims["qid"]))
         if q["cart"] != json.loads(json.dumps(_cart_signature(str(restaurant_id), items))):
-            raise QuoteError("Your cart changed after it was priced; please review the new total")
+            raise refuse("CART_CHANGED")
         if q["total"] != claims["total"]:
-            raise QuoteError("This quote has been tampered with")
+            raise refuse("QUOTE_TAMPERED")
         if Decimal(q.get("short_by") or 0) > 0:  # R36: under the restaurant's own minimum
             from shared.money import customer_money
 
@@ -378,7 +387,7 @@ class QuoteService:
         use: the quote is deleted, so it can't price a second order."""
         redis = await get_redis()
         if not await redis.delete(_key(q["quote_id"])):
-            raise QuoteError("This quote was already used")
+            raise refuse("QUOTE_USED")
         snap = OrderPricingSnapshot(
             order_id=order_id, quote_id=uuid.UUID(q["quote_id"]), currency=q["currency"], total=Decimal(q["total"]),
             lines=q["lines"], rule_versions=q["rules_used"], split=q["split"],
@@ -423,7 +432,7 @@ class QuoteService:
         try:
             await offer_budget.record(self.db, pool, date.fromisoformat(where["month"]), cost, datetime.now(UTC))
         except offer_budget.OfferEnded:
-            raise QuoteError("This offer has just ended; we'll price your cart again", code="OFFER_ENDED")
+            raise refuse("OFFER_ENDED")
         # R38: the pool it was spent from, for give_back (a cancelled or refunded order returns it there)
         snap.context = {**snap.context, "offer_pool": {**where, "key": pool.key}}
 

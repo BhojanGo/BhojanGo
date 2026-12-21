@@ -2796,5 +2796,32 @@
     "go": "Go to BhojanGo {country}",
     "dismiss": "Dismiss",
     "footer": "BhojanGo {country}"
+  },
+  "apierr": {
+    "CITY_NOT_FOUND": "City not found",
+    "ADDRESS_NOT_ON_MAP": "We couldn't find that address on the map; drop a pin instead",
+    "PICKUP_OFF": "{name} doesn't take pickup orders",
+    "RESTAURANT_NOT_ON_MAP": "This restaurant isn't on the map yet",
+    "CHOOSE_ADDRESS": "Choose where to deliver",
+    "NOT_DELIVERING": "We don't deliver here yet",
+    "CITY_NOT_LIVE": "We're not delivering in {city} yet",
+    "ZONE_PAUSED": "Delivery in {zone} is paused: {reason}",
+    "ORDERING_PAUSED": "Ordering is paused for now while we fix a problem.",
+    "ORDERING_PAUSED_IN": "Ordering in {area} is paused for now while we fix a problem.",
+    "RESTAURANT_TOO_FAR": "This restaurant doesn't deliver to that address",
+    "QUOTE_EXPIRED": "This quote has expired; we'll price your cart again",
+    "PRICES_CHANGED": "Prices have changed since you opened your cart; please review the new total",
+    "QUOTE_NOT_YOURS": "This quote isn't yours",
+    "CART_CHANGED": "Your cart changed after it was priced; please review the new total",
+    "QUOTE_TAMPERED": "This quote has been tampered with",
+    "QUOTE_USED": "This quote was already used",
+    "OFFER_ENDED": "This offer has just ended; we'll price your cart again",
+    "RESTAURANT_NOT_TAKING_ORDERS": "This restaurant isn't taking orders",
+    "ITEM_GONE": "An item in your cart is no longer on the menu",
+    "ITEM_SOLD_OUT": "{name} is sold out today",
+    "ITEM_NOT_SERVED_NOW": "{name} is served {from_time}–{until_time}",
+    "QUANTITY_RANGE": "Quantity must be between 1 and 50",
+    "OPTION_UNAVAILABLE": "{name} is unavailable today",
+    "QUOTE_INVALID": "Your cart changed; please review the new total"
   }
 }

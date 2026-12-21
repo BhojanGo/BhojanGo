@@ -1,6 +1,6 @@
 // CustomerCheckout.html: your bag, the tip, the fair bill (from a quote), pay.
 import {
-  api, ApiError, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, SafeAreaView, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch,
+  api, ApiError, apiErrorText, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, SafeAreaView, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -158,7 +158,7 @@ export default function Bag() {
         const body = (e as { body?: unknown }).body;
         const why = quoteRefusal(body);
         setQuote(null);
-        setError(errorMessage(body));
+        setError(apiErrorText(body, t) ?? errorMessage(body)); // R59: by error code, in the app's language
         setRefusal(why);
         if (why && "tip_presets" in why) setPresets(why.tip_presets ?? null);
       });
@@ -274,7 +274,7 @@ export default function Bag() {
       else if (r.kind === "unavailable") setError(t("checkout.stripe_update_app"));
       // cancelled: stay on the bag; the order waits with its price held
     } catch (e) {
-      setError(errorMessage((e as { body?: unknown }).body));
+      setError(apiErrorText((e as { body?: unknown }).body, t) ?? errorMessage((e as { body?: unknown }).body));
     } finally {
       payingRef.current = false;
       setPaying(false);
@@ -289,7 +289,7 @@ export default function Bag() {
     try {
       await settle(await placeOrder());
     } catch (e) {
-      setError(errorMessage((e as { body?: unknown }).body));
+      setError(apiErrorText((e as { body?: unknown }).body, t) ?? errorMessage((e as { body?: unknown }).body));
     } finally {
       payingRef.current = false;
       setPaying(false);
@@ -309,7 +309,7 @@ export default function Bag() {
       await startPayment(orderId, method, outcome);
       await settle(orderId);
     } catch (e) {
-      setError(errorMessage((e as { body?: unknown }).body));
+      setError(apiErrorText((e as { body?: unknown }).body, t) ?? errorMessage((e as { body?: unknown }).body));
     } finally {
       payingRef.current = false;
       setPaying(false);
