@@ -1,0 +1,268 @@
+"""Real TEST-mode payments on QA, one per country, each refunded (deploy.yml qa_task payments-proof).
+
+    CITY=boi|hyd OUT=<dir> STRIPE_TEST_SECRET_KEY=sk_test_... python tools/payments/qa_real_payments.py
+
+Writes to QA on purpose (authorised by Srini for proving real test payments; tools/target_guard.py is for tests):
+a new @example.com customer (email code 123456 on QA) orders one dish for pickup from an open kitchen, pays, and
+the order must reach "placed" through the real gateway; then the customer cancels it and the gateway refunds it.
+
+boi  Stripe: the PaymentIntent core_api made is confirmed with Stripe's test card pm_card_visa (what the web's
+     Payment Element does); the payment_intent.succeeded webhook to https://api.qa.bhojango.com places the order.
+     Stripe's own PaymentIntent and Refund must carry exactly the order's total in cents.
+hyd  Razorpay: Razorpay Checkout (checkout.js, the options core_api returned, as the web's pay.ts opens it) in a
+     browser on the QA site, paid with Razorpay's test UPI id success@razorpay; what Checkout hands back goes to
+     POST /payments/razorpay/verify (the signature, made with the key secret, is checked there). Razorpay's own
+     order (as Checkout loads it) must carry exactly the order's total in paise.
+The account is deleted at the end; money records stay. Nothing secret is printed or written to OUT.
+"""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from decimal import Decimal
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import web_pay
+
+CITY = os.environ.get("CITY", "boi")
+OUT = Path(os.environ.get("OUT", "payments-proof")) / CITY
+OUT.mkdir(parents=True, exist_ok=True)
+CFG = {
+    "boi": {"api": "https://api.qa.bhojango.com/api/v1", "web": "https://qa.bhojango.com", "city": "Boise", "country": "US",
+                "method": "card", "provider": "stripe", "currency": "USD"},
+    "hyd": {"api": "https://api.qa.in.bhojango.com/api/v1", "web": "https://qa.in.bhojango.com", "city": "Hyderabad", "country": "IN",
+                "method": "upi", "provider": "razorpay", "currency": "INR"},
+}[CITY]
+API, WEB = CFG["api"], CFG["web"]
+PASSWORD = "PayProof-QA-2026!"  # gitleaks:allow (a QA-only test customer, deleted at the end)
+OTP = "123456"
+RESULT: dict = {"city": CITY, "steps": []}
+
+
+def log(msg: str) -> None:
+    print(msg, flush=True)
+    RESULT["steps"].append(msg)
+
+
+def call(method: str, path: str, token: str | None = None, body=None, *, base: str = API, raw: bool = False):  # type: ignore[no-untyped-def]
+    h = {"Accept": "application/json", **({"Authorization": f"Bearer {token}"} if token else {})}
+    data = None
+    if body is not None or method in ("POST", "PUT", "PATCH"):
+        data, h["Content-Type"] = json.dumps(body or {}).encode(), "application/json"
+    if method == "POST" and path == "/orders":
+        h["X-Idempotency-Key"] = str(uuid.uuid4())
+    req = urllib.request.Request(f"{base}{path}", method=method, headers=h, data=data)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            status, out = r.status, r.read()
+    except urllib.error.HTTPError as e:
+        status, out = e.code, e.read()
+    parsed = json.loads(out) if out else {}
+    if raw:
+        return status, parsed
+    if status >= 400:
+        raise SystemExit(f"{method} {path} -> {status}: {str(parsed)[:300]}")
+    return parsed
+
+
+def stripe(method: str, path: str, form: dict | None = None) -> dict:
+    key = os.environ["STRIPE_TEST_SECRET_KEY"]
+    assert key.startswith(("sk_test_", "rk_test_")), "a Stripe TEST key only"
+    auth = base64.b64encode(f"{key}:".encode()).decode()
+    req = urllib.request.Request(f"https://api.stripe.com/v1{path}", method=method, headers={"Authorization": f"Basic {auth}"},
+                                 data=urllib.parse.urlencode(form or {}).encode() if method == "POST" else None)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        raise SystemExit(f"Stripe {method} {path}: {e.code} {json.loads(e.read() or b'{}').get('error', {}).get('message', '')[:200]}") from e
+
+
+def minor(amount) -> int:  # type: ignore[no-untyped-def]
+    return int((Decimal(str(amount)) * 100).to_integral_value())
+
+
+def sign_up() -> str:
+    email = f"pay.proof.{CITY}.{int(time.time())}@example.com"
+    call("POST", "/auth/email/sign-up", None, {"email": email, "password": PASSWORD, "country": CFG["country"], "full_name": "Payment Proof"})
+    tok = call("POST", "/auth/email/verify", None, {"email": email, "code": OTP})["access_token"]
+    RESULT["customer"] = email
+    log(f"customer {email} signed up (email code)")
+    return tok
+
+
+def choose(tok: str) -> tuple[dict, list[dict], dict]:
+    """An open kitchen and the cheapest dish without required options that quotes for pickup (its minimum met)."""
+    rests = call("GET", f"/restaurants?city={urllib.parse.quote(CFG['city'])}&is_open=true&limit=50")["items"]
+    for r in rests:
+        menu = call("GET", f"/restaurants/{r['id']}/menu")
+        dishes = sorted((i for c in menu.get("categories", []) for i in c.get("items", [])
+                         if i.get("is_available") and not any((g.get("min") or g.get("min_select") or 0) > 0 or g.get("required")
+                                                              for g in i.get("option_groups") or [])),
+                        key=lambda i: i["price"])
+        for d in dishes[:3]:
+            for qty in (1, 2, 3, 4):
+                items = [{"menu_item_id": d["id"], "quantity": qty}]
+                st, q = call("POST", "/pricing/quote", tok, {"restaurant_id": r["id"], "items": items, "fulfillment": "pickup"}, raw=True)
+                if st >= 400:
+                    break
+                if Decimal(str(q.get("short_by") or 0)) <= 0:
+                    log(f"kitchen {r['name']}: {qty} x {d['name']}, quoted total {q['total']} {q['currency']}")
+                    return r, items, q
+    raise SystemExit(f"no open kitchen in {CFG['city']} quotes a pickup order")
+
+
+def place(tok: str) -> tuple[str, int, dict]:
+    r, items, q = choose(tok)
+    order = call("POST", "/orders", tok, {"restaurant_id": r["id"], "items": items, "payment_method": CFG["method"], "quote_token": q["token"]})
+    oid = order["id"]
+    want = minor(q["total"])
+    init = call("POST", "/payments/initiate", tok, {"order_id": oid, "payment_method_type": CFG["method"]})
+    assert init["provider"] == CFG["provider"], f"the gateway is {init['provider']}, not {CFG['provider']} (keys loaded? PAYMENT_PROVIDER?)"
+    assert init["amount"] == want and init["currency"].upper() == CFG["currency"], f"initiate asks {init['amount']} {init['currency']}, the bill is {want}"
+    RESULT.update(order_id=oid, kitchen=r["name"], bill_total=str(q["total"]), currency=CFG["currency"], amount_minor=want)
+    log(f"order {oid} placed for payment: {want} {CFG['currency']} minor units via {init['provider']}")
+    return oid, want, init
+
+
+def wait_paid(oid: str, tok: str, seconds: int = 120) -> dict:
+    s: dict = {}
+    for _ in range(seconds // 2):
+        s = call("GET", f"/payments/orders/{oid}/status", tok)
+        if s["payment_status"] == "succeeded" and s["order_status"] not in ("pending_payment",):
+            log(f"paid: payment {s['payment_status']}, order {s['order_status']}")
+            return s
+        if s["payment_status"] == "failed":
+            break
+        time.sleep(2)
+    raise SystemExit(f"order {oid} did not reach paid: {s}")
+
+
+def cancel_and_refund(oid: str, tok: str) -> list[dict]:
+    call("POST", f"/orders/{oid}/cancel", tok, {"reason": "other", "note": "QA real test payment proof: refunded"})
+    refunds: list = []
+    for _ in range(30):
+        st, body = call("GET", f"/payments/orders/{oid}/refunds", tok, raw=True)
+        refunds = body if st < 400 and isinstance(body, list) else []
+        if refunds:
+            break
+        time.sleep(2)
+    log(f"cancelled; refunds: {json.dumps(refunds, default=str)[:400]}")
+    return refunds
+
+
+def stripe_proof(oid: str, want: int, init: dict, tok: str) -> None:
+    pi = init["payment_intent_id"]
+    assert pi.startswith("pi_"), pi
+    stripe("POST", f"/payment_intents/{pi}/confirm", {"payment_method": "pm_card_visa", "return_url": f"{WEB}/checkout/return?order={oid}"})
+    log(f"{pi} confirmed with pm_card_visa; waiting for the webhook to place the order")
+    wait_paid(oid, tok)
+    got = stripe("GET", f"/payment_intents/{pi}")
+    assert got["status"] == "succeeded" and got["amount_received"] == want and got["currency"] == "usd", \
+        f"Stripe says {got['status']} {got['amount_received']} {got['currency']}, the bill is {want} usd"
+    RESULT.update(provider_payment_id=pi, charged_minor=got["amount_received"], charged_currency="USD", livemode=got["livemode"])
+    log(f"Stripe: {pi} succeeded, amount_received {got['amount_received']} usd (bill {want}), livemode {got['livemode']}")
+    cancel_and_refund(oid, tok)
+    refunds: list = []
+    for _ in range(20):
+        refunds = stripe("GET", f"/refunds?payment_intent={pi}")["data"]
+        if refunds and refunds[0]["status"] == "succeeded":
+            break
+        time.sleep(3)
+    assert refunds and sum(r["amount"] for r in refunds if r["status"] == "succeeded") == want, f"Stripe refunds: {[(r['amount'], r['status']) for r in refunds]}"
+    RESULT.update(refund_ids=[r["id"] for r in refunds], refunded_minor=sum(r["amount"] for r in refunds))
+    log(f"Stripe refund {refunds[0]['id']} succeeded: {refunds[0]['amount']} usd")
+
+
+def razorpay_proof(oid: str, want: int, init: dict, tok: str) -> None:
+    from playwright.sync_api import sync_playwright
+
+    c = dict(init["checkout"])
+    assert c.get("sdk") == "razorpay_checkout" and str(c.get("key_id", "")).startswith("rzp_test_"), "Razorpay TEST checkout only"
+    assert str(c["order_id"]).startswith("order_") and c["amount"] == want
+    seen: list[dict] = []
+    shots = OUT / "shots"
+    shots.mkdir(exist_ok=True)
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        ctx = b.new_context(viewport={"width": 1280, "height": 900})
+        p = ctx.new_page()
+
+        def on_response(r) -> None:  # type: ignore[no-untyped-def]
+            if "razorpay.com" in r.url and "json" in (r.headers.get("content-type") or ""):
+                try:
+                    body = r.json()
+                except Exception:  # noqa: BLE001
+                    return
+                order = body.get("order") if isinstance(body, dict) else None
+                if isinstance(order, dict) and order.get("amount") is not None:
+                    seen.append({"url": r.url.split("?")[0], "amount": order.get("amount"), "currency": order.get("currency"), "id": order.get("id")})
+        ctx.on("response", on_response)
+        p.goto(f"{WEB}/", wait_until="domcontentloaded")
+        opts = {"key": c["key_id"], "order_id": c["order_id"], "amount": c["amount"], "currency": c["currency"], "name": c.get("name", "BhojanGo"),
+                "prefill": {**(c.get("prefill") or {}), "contact": "+919000090001", "method": "upi"}, "method": c.get("method")}
+        p.evaluate("""(o) => new Promise((res, rej) => {
+            const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+            s.onload = () => { const rz = new window.Razorpay({...o, handler: (r) => { window.__rzp = r; },
+                modal: { ondismiss: () => { window.__rzp_dismissed = true; } } });
+                rz.on('payment.failed', (e) => { window.__rzp_failed = (e && e.error && e.error.description) || 'failed'; });
+                rz.open(); res(true); };
+            s.onerror = () => rej(new Error('checkout.js did not load')); document.head.appendChild(s); })""", opts)
+        done = lambda: p.evaluate("() => !!window.__rzp || !!window.__rzp_failed || !!window.__rzp_dismissed")
+        web_pay.razorpay(p, done, shots)  # Razorpay's test UPI id
+        for i in range(45):
+            if done():
+                break
+            p.wait_for_timeout(2000)
+            if i % 5 == 0:
+                p.screenshot(path=str(shots / f"3-wait-{i}.png"))
+        got = p.evaluate("() => ({ok: window.__rzp || null, failed: window.__rzp_failed || null, dismissed: !!window.__rzp_dismissed})")
+        p.screenshot(path=str(shots / "4-end.png"))
+        b.close()
+    RESULT["razorpay_order_seen"] = seen
+    if not got["ok"]:
+        raise SystemExit(f"Razorpay Checkout did not complete: failed={got['failed']} dismissed={got['dismissed']} (screenshots in {shots})")
+    r = got["ok"]
+    assert r["razorpay_order_id"] == c["order_id"]
+    call("POST", "/payments/razorpay/verify", tok, {k: r[k] for k in ("razorpay_order_id", "razorpay_payment_id", "razorpay_signature")})
+    log(f"Razorpay Checkout paid {r['razorpay_payment_id']} on {r['razorpay_order_id']}; signature verified by QA")
+    wait_paid(oid, tok)
+    rz_amounts = {(s["amount"], s["currency"]) for s in seen if s.get("id") in (None, c["order_id"])}
+    assert rz_amounts == {(want, "INR")}, f"Razorpay's order says {rz_amounts}, the bill is {want} INR"
+    RESULT.update(provider_payment_id=r["razorpay_payment_id"], razorpay_order_id=c["order_id"], charged_minor=want, charged_currency="INR")
+    log(f"Razorpay's own order {c['order_id']}: {want} paise INR (bill {want})")
+    refunds = cancel_and_refund(oid, tok)
+    assert refunds, "no refund recorded after the cancel"
+    total = sum(x["amount"] for x in refunds)
+    RESULT.update(refund_ids=[x["provider_refund_id"] for x in refunds], refund_status=[x["status"] for x in refunds], refunded=str(total))
+    assert all(str(x["provider_refund_id"]).startswith("rfnd_") for x in refunds), "not a Razorpay refund"
+    assert total == want, f"refunded {total} paise, the bill is {want} paise"
+    log(f"Razorpay refund(s) {RESULT['refund_ids']}: {total} paise, {RESULT['refund_status']}")
+
+
+def main() -> None:
+    tok = sign_up()
+    try:
+        oid, want, init = place(tok)
+        (stripe_proof if CITY == "boi" else razorpay_proof)(oid, want, init, tok)
+        RESULT["result"] = "PASS"
+    except BaseException as e:
+        RESULT["result"] = f"FAIL: {e}"[:500]
+        raise
+    finally:
+        st, _ = call("DELETE", "/users/me", tok, raw=True)
+        RESULT["account_deleted"] = st
+        (OUT / "result.json").write_text(json.dumps(RESULT, indent=1, default=str), encoding="utf-8")
+        print(json.dumps({k: v for k, v in RESULT.items() if k != "steps"}, default=str))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
