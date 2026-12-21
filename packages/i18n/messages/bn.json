@@ -1392,7 +1392,9 @@
       "seconds_left": {
         "one": "গ্রহণ করতে {count} সেকেন্ড বাকি",
         "other": "গ্রহণ করতে {count} সেকেন্ড বাকি"
-      }
+      },
+      "notice_title": "নতুন ডেলিভারি অফার",
+      "notice_body": "গ্রহণ করতে BhojanGo Delivery খুলুন। আপনার হাতে 30 সেকেন্ড আছে।"
     },
     "delivery": {
       "customer": "গ্রাহক",

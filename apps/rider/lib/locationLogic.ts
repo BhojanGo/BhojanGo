@@ -26,3 +26,8 @@ export function locationLost(online: boolean, lastSentAt: number | null, onlineS
 export function mustGoOffline(serverStatus: string, known: boolean, here: boolean, permissionGranted: boolean): boolean {
   return known && here && !permissionGranted && serverStatus !== "offline" && serverStatus !== "busy";
 }
+
+/** R59: raise the notification for an offer once, and only when the app isn't on screen (the offer sheet shows it then). */
+export function shouldAlertOffer(orderId: string, lastAlerted: string | null, appState: string): boolean {
+  return orderId !== lastAlerted && appState !== "active";
+}

@@ -1392,7 +1392,9 @@
       "seconds_left": {
         "one": "ಒಪ್ಪಲು {count} ಸೆಕೆಂಡ್ ಉಳಿದಿದೆ",
         "other": "ಒಪ್ಪಲು {count} ಸೆಕೆಂಡುಗಳು ಉಳಿದಿವೆ"
-      }
+      },
+      "notice_title": "ಹೊಸ ಡೆಲಿವರಿ ಆಫರ್",
+      "notice_body": "ಸ್ವೀಕರಿಸಲು BhojanGo Delivery ತೆರೆಯಿರಿ. ನಿಮಗೆ 30 ಸೆಕೆಂಡುಗಳಿವೆ."
     },
     "delivery": {
       "customer": "ಗ್ರಾಹಕ",

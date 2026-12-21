@@ -22,6 +22,10 @@ class DriverLocationResponse(BaseModel):
     speed: float | None
     accuracy: float | None
     timestamp: str
+    # R59: an offer waiting for this partner right now, so the phone's location service can raise a notification
+    # while the app is in the background or closed (no push service is needed for that).
+    offer_order_id: str | None = None
+    offer_expires_in: int | None = None
 
 
 class DeliveryAssignRequest(BaseModel):

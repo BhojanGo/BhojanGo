@@ -1392,7 +1392,9 @@
       "seconds_left": {
         "one": "स्वीकारण्यासाठी {count} सेकंद बाकी",
         "other": "स्वीकारण्यासाठी {count} सेकंद बाकी"
-      }
+      },
+      "notice_title": "नवीन डिलिव्हरी ऑफर",
+      "notice_body": "स्वीकारण्यासाठी BhojanGo Delivery उघडा. तुमच्याकडे 30 सेकंद आहेत."
     },
     "delivery": {
       "customer": "ग्राहक",

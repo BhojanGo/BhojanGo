@@ -1392,7 +1392,9 @@
       "seconds_left": {
         "one": "ஏற்க {count} வினாடி உள்ளது",
         "other": "ஏற்க {count} வினாடிகள் உள்ளன"
-      }
+      },
+      "notice_title": "புதிய டெலிவரி வாய்ப்பு",
+      "notice_body": "ஏற்க BhojanGo Delivery-ஐத் திறக்கவும். உங்களுக்கு 30 வினாடிகள் உள்ளன."
     },
     "delivery": {
       "customer": "வாடிக்கையாளர்",

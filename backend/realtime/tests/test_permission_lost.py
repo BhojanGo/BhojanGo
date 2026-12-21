@@ -31,3 +31,19 @@ async def test_an_offer_open_when_permission_is_lost_goes_to_the_next_partner(r,
     await riders.offline(CurrentUser(RIDER_NEAR, "driver", "IN"))
     assert (await dispatch.rider_state(RIDER_MID))["status"] == "offered"
     assert (await dispatch.rider_state(RIDER_NEAR))["status"] == "offline"
+
+
+async def test_the_location_answer_carries_an_open_offer_for_the_phone_s_notification(r, core) -> None:  # type: ignore[no-untyped-def]
+    """R59: with the app in the background or closed, the phone's location service raises the offer notification itself."""
+    from app.api.v1 import delivery
+    from app.schemas.delivery import DriverLocationUpdateRequest
+
+    await three_riders()
+    fix = DriverLocationUpdateRequest(lat=17.4520, lng=78.3940)
+    before = await delivery.update_driver_location(fix, CurrentUser(RIDER_NEAR, "driver", "IN"))
+    assert before.offer_order_id is None
+    assert await dispatch.start_dispatch(ORDER) == RIDER_NEAR
+    near = await delivery.update_driver_location(fix, CurrentUser(RIDER_NEAR, "driver", "IN"))
+    assert near.offer_order_id == ORDER and near.offer_expires_in == 30
+    mid = await delivery.update_driver_location(fix, CurrentUser(RIDER_MID, "driver", "IN"))
+    assert mid.offer_order_id is None, "only the partner the offer is for"

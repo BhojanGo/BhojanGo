@@ -13,7 +13,7 @@ import Svg, { Circle, Text as SvgText } from "react-native-svg";
 
 import { Checklist } from "../../lib/checklist";
 import { BackgroundDisclosure } from "../../lib/disclosure";
-import { askForBackgroundLocation, askForLocation, hasBackgroundLocation, hasForegroundLocation, lastSentAt, sendNow, setTrackingNotice, startTracking, stopTracking,
+import { askForBackgroundLocation, askForLocation, hasBackgroundLocation, hasForegroundLocation, lastSentAt, prepareOfferAlerts, sendNow, setOfferNotice, setTrackingNotice, startTracking, stopTracking,
   trackingHere } from "../../lib/location";
 import { locationLost, mustGoOffline, SEND_EVERY_MS } from "../../lib/locationLogic";
 import { RouteMap } from "../../lib/map";
@@ -47,6 +47,8 @@ export default function Drive() {
   const { cash, cityName, cityCentre } = useFormat();
   const { t } = useI18n();
   setTrackingNotice(t("rider.drive.notice_title"), t("rider.drive.notice_body"));
+  const offerTitle = t("rider.offer.notice_title"), offerBody = t("rider.offer.notice_body");
+  useEffect(() => setOfferNotice(offerTitle, offerBody), [offerTitle, offerBody]);
   const onboarding = useOnboarding();
   const week = useWeek();
   const ready = onboarding.data?.ready ?? false;
@@ -179,6 +181,7 @@ export default function Drive() {
       }
       unwrap(await api.realtime.POST("/api/v1/riders/me/online", { body: fix }));
       await startTracking();
+      void prepareOfferAlerts();
       setHere(true);
       await sendNow();
       await refresh();

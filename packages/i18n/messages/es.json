@@ -1392,7 +1392,9 @@
       "seconds_left": {
         "one": "Queda {count} segundo para aceptar",
         "other": "Quedan {count} segundos para aceptar"
-      }
+      },
+      "notice_title": "Nueva oferta de entrega",
+      "notice_body": "Abre BhojanGo Delivery para aceptar. Tienes 30 segundos."
     },
     "delivery": {
       "customer": "Cliente",
