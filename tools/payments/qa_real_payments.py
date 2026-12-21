@@ -188,7 +188,9 @@ def cancel_and_refund(oid: str, tok: str) -> list[dict]:
 
 
 def stripe_proof(oid: str, want: int, init: dict, tok: str) -> None:
-    pi = init["payment_intent_id"]
+    # payment_intent_id is BhojanGo's own id; Stripe's PaymentIntent id is the
+    # part of the client secret before "_secret_".
+    pi = (init.get("client_secret") or "").split("_secret_")[0]
     assert pi.startswith("pi_"), pi
     stripe("POST", f"/payment_intents/{pi}/confirm", {"payment_method": "pm_card_visa", "return_url": f"{WEB}/checkout/return?order={oid}"})
     log(f"{pi} confirmed with pm_card_visa; waiting for the webhook to place the order")
