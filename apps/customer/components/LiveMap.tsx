@@ -9,7 +9,7 @@
 // dev build) has no MLRN modules, and importing the package would throw. So it
 // is loaded only when its native module is there; otherwise (or if the style
 // can't load) the route is drawn on a plain ground as before.
-import { color, type } from "@bhojango/mobile-core";
+import { color, space, type } from "@bhojango/mobile-core";
 import { useMemo, useState } from "react";
 import { Linking, Text, TurboModuleRegistry, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, Path, Polyline, Rect } from "react-native-svg";
@@ -133,7 +133,7 @@ function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom
           // bottom right, just above the sheet: clear of the back button and the status bar
           // (a map's credit sits at its foot); readable size, not the uppercase caption
           position: "absolute", right: 8, bottom: coverBottom + 8, maxWidth: "80%", color: color.kohl, textAlign: "right",
-          backgroundColor: "rgba(255,255,255,0.85)", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, overflow: "hidden",
+          backgroundColor: `${color.white}D9`, paddingHorizontal: space[2], paddingVertical: space[1], borderRadius: space[1], overflow: "hidden",
         }]}
       >
         {ATTRIBUTION}
@@ -182,8 +182,8 @@ function DrawnMap({ pickup, dropoff, rider, trail, leg, labels, height }: LiveMa
   return (
     <Svg testID="drawn-map" width="100%" height={H} viewBox={`0 0 ${W} ${H}`}>
       <Rect width={W} height={H} fill={color.mapGround} />
-      {[80, 160, 240, 320].map((y) => <Path key={y} d={`M0 ${y} H${W}`} stroke="#DDE4E4" strokeWidth={10} />)}
-      {[70, 190, 310].map((x) => <Path key={x} d={`M${x} 0 V${H}`} stroke="#DDE4E4" strokeWidth={10} />)}
+      {[80, 160, 240, 320].map((y) => <Path key={y} d={`M0 ${y} H${W}`} stroke={color.line} strokeWidth={10} />)}
+      {[70, 190, 310].map((x) => <Path key={x} d={`M${x} 0 V${H}`} stroke={color.line} strokeWidth={10} />)}
       {ahead.length === 2 ? <Path d={`M${xy(ahead[0]!).join(" ")} L${xy(ahead[1]!).join(" ")}`} stroke={color.peacockDeep} strokeWidth={4} strokeDasharray="8 8" /> : null}
       {done.length > 1 ? <Polyline points={done.map((p) => xy(p).join(",")).join(" ")} fill="none" stroke={color.peacock} strokeWidth={5} strokeLinecap="round" /> : null}
       {pickup ? <Circle accessibilityLabel={labels.kitchen} cx={xy(pickup)[0]} cy={xy(pickup)[1]} r={10} fill={color.kohl} /> : null}

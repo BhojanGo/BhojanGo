@@ -16,7 +16,7 @@ export function RatingBadge({ x, testID }: { x: Parameters<typeof ratingOf>[0]; 
   const r = ratingOf(x);
   if (r.new) {
     return (
-      <View testID={testID ?? "rating-new"} style={{ borderRadius: 6, backgroundColor: color.peacockTint, paddingHorizontal: 8, paddingVertical: 3 }}>
+      <View testID={testID ?? "rating-new"} style={{ borderRadius: space[2], backgroundColor: color.peacockTint, paddingHorizontal: space[2], paddingVertical: space[1] }}>
         <Text style={[type.caption, { color: color.peacockDeep }]}>{t("common.new")}</Text>
       </View>
     );
@@ -68,15 +68,15 @@ export function KitchenCard({ k, currency, unit, compact = false }: { k: Kitchen
         <View testID="card-photo" style={{ height }}>
           <KitchenCover name={k.name} cover={kitchenPhoto(k)} height={height} />
           {k.offer ? (
-            <View testID="offer-badge" style={{ position: "absolute", left: 10, top: 10, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: color.kohl }}>
+            <View testID="offer-badge" style={{ position: "absolute", left: 10, top: 10, paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.pill, backgroundColor: color.kohl }}>
               <Text style={[type.caption, { color: color.white }]}>{offerBadge(k.offer, t, money, currency)}</Text>
             </View>
           ) : null}
-          {dim ? <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(255,255,255,0.4)" }} /> : null}
+          {dim ? <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: `${color.white}66` }} /> : null}
         </View>
-        <View style={{ paddingHorizontal: space[4], paddingTop: space[3], paddingBottom: space[4], gap: 3 }}>
+        <View style={{ paddingHorizontal: space[4], paddingTop: space[3], paddingBottom: space[4], gap: space[1] }}>
           <Txt testID="card-name" variant="h3" numberOfLines={2}>{k.name}</Txt>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], flexWrap: "wrap" }}>
             <RatingBadge x={k} />
             {meta ? <Text numberOfLines={1} style={[type.small, { color: color.muted, flexShrink: 1 }]}>· {meta}</Text> : null}
           </View>

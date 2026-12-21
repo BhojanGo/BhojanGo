@@ -79,7 +79,7 @@ export default function RestaurantScreen() {
         sections={menu.categories.map((c) => ({ title: c.name || t("kitchen.more"), data: c.items }))}
         keyExtractor={(i) => i.id}
         stickySectionHeadersEnabled={false}
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={{ paddingBottom: space[12] * 2.5 }}
         ListHeaderComponent={
           <View>
             <KitchenCover name={r.name} cover={kitchenPhoto(r)} height={220} width={1600} />
@@ -102,7 +102,7 @@ export default function RestaurantScreen() {
                 </View>
               ) : null}
               {pickupOn ? (
-                <View testID="kitchen-how" style={{ marginTop: 4 }}>
+                <View testID="kitchen-how" style={{ marginTop: space[1] }}>
                   <Segmented label={t("checkout.how")} value={how} onChange={setHow} disabled={lockPickup ? ["delivery"] : []}
                     options={[{ value: "delivery", label: deliveryLabel, testID: "how-delivery" }, { value: "pickup", label: pickupLabel, testID: "how-pickup" }]} />
                 </View>
@@ -196,7 +196,7 @@ function DishRow({ item, restaurant, currency, blocked, lines, otherCart }: {
       onPress={open}
       style={[styles.item, off && { opacity: 0.5 }]}
     >
-      <View style={{ flex: 1, gap: 4 }}>
+      <View style={{ flex: 1, gap: space[1] }}>
         <Text style={[type.label, { color: color.kohl }]}>{item.name}</Text>
         <Text style={[type.label, { color: color.kohl }]}>
           {off && !later ? t("kitchen.sold_out_today") : money(item.price, currency)}
@@ -222,10 +222,10 @@ function DishRow({ item, restaurant, currency, blocked, lines, otherCart }: {
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   head: {
-    marginTop: -24, backgroundColor: color.white, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
-    padding: space[5], gap: 6,
+    marginTop: -space[6], backgroundColor: color.white, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
+    padding: space[5], gap: space[2],
   },
-  offer: { alignSelf: "flex-start", marginTop: 4, borderRadius: radius.pill, backgroundColor: color.plate, paddingHorizontal: 12, paddingVertical: 6 },
+  offer: { alignSelf: "flex-start", marginTop: space[1], borderRadius: radius.pill, backgroundColor: color.plate, paddingHorizontal: space[3], paddingVertical: space[2] },
   item: {
     marginHorizontal: space[5], marginBottom: space[3], padding: space[4], borderRadius: radius.card, backgroundColor: color.white,
     flexDirection: "row", gap: space[3], alignItems: "center",
@@ -235,11 +235,11 @@ const styles = StyleSheet.create({
   // R36: the "+" (or "− 1 +") sits on the photo's bottom-right corner
   onPhoto: { position: "absolute", right: -6, bottom: -6 },
   stepper: {
-    flexDirection: "row", alignItems: "center", gap: 6, height: 40, paddingHorizontal: 6, borderRadius: radius.pill,
+    flexDirection: "row", alignItems: "center", gap: space[2], height: 40, paddingHorizontal: space[2], borderRadius: radius.pill,
     backgroundColor: color.white, borderWidth: 1.5, borderColor: color.lineStrong,
   },
   stepBtn: { width: 28, height: 28, alignItems: "center", justifyContent: "center" },
-  banner: { alignSelf: "stretch", marginTop: 6, borderRadius: radius.card, backgroundColor: "#F8ECEA", paddingHorizontal: 12, paddingVertical: 8 },
+  banner: { alignSelf: "stretch", marginTop: space[2], borderRadius: radius.card, backgroundColor: color.chiliTint, paddingHorizontal: space[3], paddingVertical: space[2] },
   add: { width: 44, height: 44, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, backgroundColor: color.white,
     alignItems: "center", justifyContent: "center" },
   addOff: { borderColor: color.line, backgroundColor: color.porcelain, opacity: 0.6 },
@@ -249,6 +249,6 @@ const styles = StyleSheet.create({
   },
   bagBar: {
     position: "absolute", left: space[5], right: space[5], bottom: space[6], height: 56, borderRadius: radius.pill,
-    backgroundColor: color.peacock, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3], paddingHorizontal: 22,
+    backgroundColor: color.peacock, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3], paddingHorizontal: space[6],
   },
 });

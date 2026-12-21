@@ -2,7 +2,7 @@
 // on the website, and deleting the account (the kitchen closes and leaves BhojanGo;
 // the server waits while a payout is still owed or orders are on their way).
 // Reached from Help and settings, and from the application screen.
-import { DeleteAccount, LegalLinks, SafeAreaView, type, useI18n, useSession } from "@bhojango/mobile-core";
+import { DeleteAccount, LegalLinks, SafeAreaView, space, type, useI18n, useSession } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -20,7 +20,7 @@ export default function Account() {
         </Pressable>
         <Text accessibilityRole="header" style={t.h1}>{tr("partner.account.title")}</Text>
       </View>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 16, width: "100%", maxWidth: 720, alignSelf: "center" }}>
+      <ScrollView contentContainerStyle={{ padding: space[4], gap: space[4], width: "100%", maxWidth: 720, alignSelf: "center" }}>
         <View testID="legal-section" style={s.panel}>
           <Text accessibilityRole="header" style={type.h3}>{tr("account.legal.title")}</Text>
           <LegalLinks country={user?.country} />
@@ -37,9 +37,9 @@ export default function Account() {
 
 const s = StyleSheet.create({
   header: {
-    minHeight: 80, paddingHorizontal: 16, backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line,
-    flexDirection: "row", alignItems: "center", gap: 8,
+    minHeight: 80, paddingHorizontal: space[4], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line,
+    flexDirection: "row", alignItems: "center", gap: space[2],
   },
   back: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
-  panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: 20, gap: 12 },
+  panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[3] },
 });

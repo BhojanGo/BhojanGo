@@ -74,7 +74,7 @@ export default function Code() {
           autoComplete="sms-otp"
           style={styles.hidden}
         />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
           <Icon name="message" size={18} stroke={color.muted} />
           <Txt variant="small" style={{ color: color.muted }}>We&apos;ll fill it in from the SMS automatically.</Txt>
         </View>
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.white },
   back: { width: 44, height: 44, margin: space[2], alignItems: "center", justifyContent: "center" },
   body: { flex: 1, paddingHorizontal: space[5], gap: space[4] },
-  boxes: { flexDirection: "row", gap: 8, marginTop: space[2] },
+  boxes: { flexDirection: "row", gap: space[2], marginTop: space[2] },
   box: {
     flex: 1, height: 60, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong,
     alignItems: "center", justifyContent: "center",

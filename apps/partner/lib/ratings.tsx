@@ -2,7 +2,7 @@
 // ("★ 4.6 · 23 ratings", or "New" until 5 ratings, as customers see it on the
 // website) that opens the summary: the average, how many gave each star, and the
 // latest comments (no customer names). GET /restaurants/{id}/ratings/summary.
-import { num, type, useI18n } from "@bhojango/mobile-core";
+import { num, space, type, useI18n } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
@@ -75,13 +75,13 @@ export function RatingSummaryCard({ summary, onClose }: { summary: RatingSummary
   const most = Math.max(1, ...summary.distribution);
   return (
     <View testID="rating-summary" style={[s.card, { width: Math.min(760, width - 32), maxHeight: height - 48 }]}>
-      <ScrollView contentContainerStyle={{ gap: 16 }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+      <ScrollView contentContainerStyle={{ gap: space[4] }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space[3] }}>
           <Text accessibilityRole="header" style={t.h1}>{tr("partner.ratings.title")}</Text>
           {onClose ? <Btn testID="rating-close" title={tr("common.close")} onPress={onClose} /> : null}
         </View>
-        <View style={{ flexDirection: wide ? "row" : "column", gap: 24 }}>
-          <View style={{ width: wide ? 220 : undefined, gap: 6 }}>
+        <View style={{ flexDirection: wide ? "row" : "column", gap: space[6] }}>
+          <View style={{ width: wide ? 220 : undefined, gap: space[2] }}>
             {d.new ? (
               <>
                 <Text testID="rating-average" style={[type.display, s.big]}>{tr("common.new")}</Text>
@@ -97,7 +97,7 @@ export function RatingSummaryCard({ summary, onClose }: { summary: RatingSummary
               <Text style={t.body}>{tr("partner.ratings.average_so_far", { stars: number(summary.average, 1) })}</Text>
             ) : null}
           </View>
-          <View testID="rating-distribution" style={{ flex: 1, gap: 8 }} accessibilityLabel={tr("partner.ratings.distribution")}>
+          <View testID="rating-distribution" style={{ flex: 1, gap: space[2] }} accessibilityLabel={tr("partner.ratings.distribution")}>
             {[5, 4, 3, 2, 1].map((star) => {
               const n = summary.distribution[star - 1] ?? 0;
               return (
@@ -112,12 +112,12 @@ export function RatingSummaryCard({ summary, onClose }: { summary: RatingSummary
             })}
           </View>
         </View>
-        <View style={{ gap: 8 }}>
+        <View style={{ gap: space[2] }}>
           <Text style={type.label}>{tr("partner.ratings.recent")}</Text>
           {summary.recent.length === 0 ? <Text style={t.muted}>{tr("partner.ratings.no_comments")}</Text> : null}
           {summary.recent.map((c, i) => (
             <View key={i} testID={`rating-comment-${i}`} style={s.comment}>
-              <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space[3] }}>
                 <Text style={[type.label, { color: tone.kesarInk }]}
                   accessibilityLabel={tr("partner.ratings.stars_label", { count: c.stars })}>{"★".repeat(c.stars)}</Text>
                 <Text style={t.muted}>{date(c.created_at)}</Text>
@@ -133,13 +133,13 @@ export function RatingSummaryCard({ summary, onClose }: { summary: RatingSummary
 }
 
 const s = StyleSheet.create({
-  chip: { height: 48, paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong,
+  chip: { height: 48, paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong,
     backgroundColor: color.white, justifyContent: "center", maxWidth: 220 },
-  scrim: { flex: 1, backgroundColor: "rgba(17,20,24,0.4)", alignItems: "center", justifyContent: "center" },
-  card: { backgroundColor: color.white, borderRadius: radius.sheet, padding: 28 },
+  scrim: { flex: 1, backgroundColor: color.scrim, alignItems: "center", justifyContent: "center" },
+  card: { backgroundColor: color.white, borderRadius: radius.sheet, padding: space[6] },
   big: { color: color.kohl },
-  barRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  track: { flex: 1, height: 10, borderRadius: 5, backgroundColor: color.divider, overflow: "hidden" },
-  fill: { height: 10, borderRadius: 5, backgroundColor: color.kesar },
-  comment: { padding: 14, borderRadius: 12, backgroundColor: color.porcelain, gap: 4 },
+  barRow: { flexDirection: "row", alignItems: "center", gap: space[3] },
+  track: { flex: 1, height: 10, borderRadius: space[1], backgroundColor: color.divider, overflow: "hidden" },
+  fill: { height: 10, borderRadius: space[1], backgroundColor: color.kesar },
+  comment: { padding: space[4], borderRadius: space[3], backgroundColor: color.porcelain, gap: space[1] },
 });

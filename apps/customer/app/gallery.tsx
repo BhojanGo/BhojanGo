@@ -1,9 +1,7 @@
 // The mobile component gallery (P16): every design-system component on a
 // phone, for design review. Open it at bhojango://gallery (not linked in the app).
 // R19: test builds only; a production build sends the link home.
-import {
-  appEnv, Button, Card, Chip, color, dark, FairBill, Input, LanguagePicker, LogoMark, phonePlaceholder, PlateImage, Segmented, Sheet, StatusPill, TabBar, TestBanner, Txt, useCountry, useI18n,
-} from "@bhojango/mobile-core";
+import { appEnv, Button, Card, Chip, color, dark, FairBill, Input, LanguagePicker, LogoMark, phonePlaceholder, PlateImage, radius, Segmented, Sheet, space, StatusPill, TabBar, TestBanner, Txt, useCountry, useI18n } from "@bhojango/mobile-core";
 import { Redirect } from "expo-router";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
@@ -45,70 +43,70 @@ function Gallery() {
   const { country, countries } = useCountry();
   const cur = country?.currency ?? countries[0]?.currency;
   return (
-    <ScrollView style={{ backgroundColor: color.porcelain }} contentContainerStyle={{ padding: 20, gap: 32, paddingBottom: 64 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 32 }}>
+    <ScrollView style={{ backgroundColor: color.porcelain }} contentContainerStyle={{ padding: space[5], gap: space[8], paddingBottom: space[12] + space[4] }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space[3], marginTop: space[8] }}>
         <LogoMark size={40} />
         <Txt variant="h2">Design system</Txt>
       </View>
 
-      <View style={{ gap: 12 }}>
+      <View style={{ gap: space[3] }}>
         <Txt variant="h2">Colour</Txt>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
           {[...Object.values(color), ...Object.values(dark)].map((v, i) => (
-            <View key={i} style={{ width: 40, height: 40, borderRadius: 8, backgroundColor: v, borderWidth: 1, borderColor: color.line }} />
+            <View key={i} style={{ width: 40, height: 40, borderRadius: radius.chip, backgroundColor: v, borderWidth: 1, borderColor: color.line }} />
           ))}
         </View>
       </View>
 
-      <View style={{ gap: 8 }}>
+      <View style={{ gap: space[2] }}>
         <Txt variant="h1">Good evening, Srini.</Txt>
         <Txt variant="h1" style={{ color: color.muted }}>What&apos;s for dinner?</Txt>
         <Txt variant="caption" style={{ color: color.muted }}>Tonight&apos;s table</Txt>
         <Txt>Slow-cooked basmati, saffron and fried onion, sealed and steamed for two hours.</Txt>
       </View>
 
-      <View style={{ gap: 12 }}>
+      <View style={{ gap: space[3] }}>
         <Txt variant="h2">Buttons and chips</Txt>
         <Button title={`Pay ${bill(596.92, cur)}`} size="lg" block />
         <Button title="Details" variant="secondary" />
         <Button title="Accept order" variant="rider" block />
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
           {["Biryani", "Dosa", "Thali", "Pizza"].map((c) => <Chip key={c} label={c} selected={chip === c} onPress={() => setChip(c)} />)}
         </View>
         <Segmented label="Tip your delivery partner" value={tip} onChange={setTip}
           options={[{ value: "0", label: "None" }, ...[10, 20, 30].map((n) => ({ value: String(n), label: money(n, cur) }))]} />
       </View>
 
-      <View style={{ gap: 12 }}>
+      <View style={{ gap: space[3] }}>
         <Txt variant="h2">Card, plate, status</Txt>
         <Card padded={false}>
           <PlateImage label="Hyderabadi Dum Biryani" />
-          <View style={{ padding: 16, gap: 4 }}>
+          <View style={{ padding: space[4], gap: space[1] }}>
             <Txt variant="h3">Spice Route Kitchen</Txt>
             <Txt variant="small" style={{ color: color.muted }}>4.6 · Hyderabadi · 25–30 min · {distance(2.1)}</Txt>
           </View>
         </Card>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
           {["placed", "preparing", "picked_up", "delivered", "cancelled"].map((s) => <StatusPill key={s} status={s} />)}
         </View>
       </View>
 
       {cur ? <FairBill lines={BILL} currency={cur} /> : null}
 
-      <View style={{ gap: 12 }}>
+      <View style={{ gap: space[3] }}>
         <Txt variant="h2">Language and test site</Txt>
         <TestBanner />
         <LanguagePicker />
       </View>
 
-      <View style={{ gap: 12 }}>
+      <View style={{ gap: space[3] }}>
         <Txt variant="h2">Inputs and sheet</Txt>
         <Input shape="pill" placeholder="Dishes, restaurants, cravings" />
         <Input label="Phone number" placeholder={phonePlaceholder(country?.code)} hint="We'll text you a 6-digit code." keyboardType="phone-pad" />
         <Button title="Open the customise sheet" variant="secondary" onPress={() => setSheet(true)} />
       </View>
 
-      <Card tone="dark" style={{ gap: 12 }}>
+      <Card tone="dark" style={{ gap: space[3] }}>
         <Txt variant="h3" style={{ color: dark.text }}>BhojanGo Delivery (dark)</Txt>
         <Input dark label="Vehicle number" placeholder="TS 09 AB 7316" />
         <Button title="Go online" variant="rider" block />

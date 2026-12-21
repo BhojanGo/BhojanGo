@@ -51,7 +51,7 @@ export default function Sos() {
       {sent ? (
         <View testID="sos-sent" style={styles.sent} accessibilityLiveRegion="polite">
           <Icon name="shield" stroke={night.link} />
-          <Text style={[ui.body, { flex: 1, lineHeight: 21 }]}>
+          <Text style={[ui.body, { flex: 1 }]}>
             <Text style={ui.bold}>{t("rider.sos.sent_title")}</Text> {t("rider.sos.sent_body")}
           </Text>
         </View>
@@ -68,6 +68,6 @@ export default function Sos() {
 
 const styles = StyleSheet.create({
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  call: { height: 72, borderRadius: radius.pill, backgroundColor: night.chili, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
-  sent: { flexDirection: "row", gap: 12, padding: 16, borderRadius: 16, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg, alignItems: "center" },
+  call: { height: 72, borderRadius: radius.pill, backgroundColor: night.chili, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[3] },
+  sent: { flexDirection: "row", gap: space[3], padding: space[4], borderRadius: radius.card, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg, alignItems: "center" },
 });

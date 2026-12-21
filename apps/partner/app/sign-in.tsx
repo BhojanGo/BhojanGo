@@ -1,26 +1,6 @@
 // Kitchen partners sign in with their email (first: the kitchen's account is an email
 // and a password) or the kitchen's phone and a code by SMS (round 8, D5).
-import {
-  codeSendErrorText,
-  EmailSignIn,
-  errorMessage,
-  field,
-  LoadError,
-  PhoneCountryButton,
-  phoneExample,
-  phonePlaceholder,
-  reformatPhone,
-  SignInLegal,
-  SignInWays,
-  toE164,
-  type,
-  type SignInWay,
-  typePhone,
-  useCountry,
-  useI18n,
-  useSignInCountry,
-  useSession,
-} from "@bhojango/mobile-core";
+import { codeSendErrorText, EmailSignIn, errorMessage, field, LoadError, PhoneCountryButton, phoneExample, phonePlaceholder, reformatPhone, SignInLegal, type SignInWay, SignInWays, space, toE164, type, typePhone, useCountry, useI18n, useSession, useSignInCountry } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
@@ -96,8 +76,8 @@ export default function SignIn() {
       ) : (
         <>
           <Text style={t.muted}>{tr("partner.sign_in.sub")}</Text>
-          <Text style={[t.label, { marginTop: 8 }]}>{tr("partner.sign_in.mobile")}</Text>
-          <View style={{ flexDirection: "row", gap: 8 }}>
+          <Text style={[t.label, { marginTop: space[2] }]}>{tr("partner.sign_in.mobile")}</Text>
+          <View style={{ flexDirection: "row", gap: space[2] }}>
             <PhoneCountryButton value={country} onChange={(c) => { pick(c); setNumber((n) => reformatPhone(n, c?.code)); }} />
             <TextInput disableFullscreenUI testID="phone" accessibilityLabel={tr("partner.sign_in.mobile")} value={number} onChangeText={(v) => setNumber((n) => typePhone(n, v, country?.code))} keyboardType="phone-pad"
               placeholder={phonePlaceholder(country?.code)} placeholderTextColor={color.muted} maxLength={20}
@@ -109,11 +89,11 @@ export default function SignIn() {
         </>
       )}
       {/* R20: the Terms and Privacy policy of the phone number's country, on the website. */}
-      {unreachable ? null : <SignInLegal country={country?.code} style={{ marginTop: 8 }} />}
+      {unreachable ? null : <SignInLegal country={country?.code} style={{ marginTop: space[2] }} />}
     </Split>
   );
 }
 
 const s = StyleSheet.create({
-  number: { flex: 1, height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: 16 },
+  number: { flex: 1, height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
 });

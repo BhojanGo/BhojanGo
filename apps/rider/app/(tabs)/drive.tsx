@@ -205,7 +205,7 @@ export default function Drive() {
           <View style={[styles.dot, { backgroundColor: online ? night.online : night.muted }]} />
           <Text style={ui.pillText}>{statusText}</Text>
         </View>
-        <View style={{ flexDirection: "row", gap: 8 }}>
+        <View style={{ flexDirection: "row", gap: space[2] }}>
           <View testID="today-total" style={ui.pill}>
             <Text style={[ui.pillText, { fontVariant: ["tabular-nums"] }]}>{t("rider.drive.today", { amount: today })}</Text>
           </View>
@@ -313,7 +313,7 @@ function OfferSheet({ offer, onDone, onAccepted }: { offer: Offer; onDone: () =>
             {batch ? t("rider.offer.batch_title", { count: batch.length }) : t("rider.offer.new_delivery")}
           </Text>
           <Text testID="offer-pay" style={[type.display, num, styles.pay]}>{cash(pay, cur)}</Text>
-          <Text style={[ui.muted, { marginTop: 8 }]}>
+          <Text style={[ui.muted, { marginTop: space[2] }]}>
             {[batch ? t("rider.offer.guaranteed_all") : t("rider.offer.guaranteed"), tip].filter(Boolean).join(" · ")}
           </Text>
         </View>
@@ -332,7 +332,7 @@ function OfferSheet({ offer, onDone, onAccepted }: { offer: Offer; onDone: () =>
           </View>
         ) : null}
       </View>
-      <View style={{ gap: 14 }}>
+      <View style={{ gap: space[4] }}>
         <View style={styles.stop}>
           <View style={[styles.stopDot, { backgroundColor: night.kesar, borderRadius: radius.pill }]} />
           <View style={{ flex: 1 }}>
@@ -346,7 +346,7 @@ function OfferSheet({ offer, onDone, onAccepted }: { offer: Offer; onDone: () =>
         </View>
         {batch ? batch.map((b, i) => (
           <View key={b.order_id} style={styles.stop} testID={`offer-drop-${i + 1}`}>
-            <View style={[styles.stopDot, { backgroundColor: night.text, borderRadius: 3 }]} />
+            <View style={[styles.stopDot, { backgroundColor: night.text, borderRadius: space[1] }]} />
             <View style={{ flex: 1 }}>
               <Text style={ui.bold}>
                 {[t("rider.offer.drop_n", { n: i + 1 }), b.batch_rate ? t("rider.offer.batch_rate") : null].filter(Boolean).join(" · ")}
@@ -358,7 +358,7 @@ function OfferSheet({ offer, onDone, onAccepted }: { offer: Offer; onDone: () =>
           </View>
         )) : (
         <View style={styles.stop}>
-          <View style={[styles.stopDot, { backgroundColor: night.text, borderRadius: 3 }]} />
+          <View style={[styles.stopDot, { backgroundColor: night.text, borderRadius: space[1] }]} />
           <View style={{ flex: 1 }}>
             <Text style={ui.bold}>{offer.drop_area ? t("rider.offer.near_title", { area: offer.drop_area }) : t("rider.offer.dropoff")}</Text>
             <Text style={ui.muted}>
@@ -369,7 +369,7 @@ function OfferSheet({ offer, onDone, onAccepted }: { offer: Offer; onDone: () =>
         )}
       </View>
       {error ? <Text style={[type.label, { color: night.sosText }]}>{error}</Text> : null}
-      <View style={{ flexDirection: "row", gap: 10, marginTop: "auto" }}>
+      <View style={{ flexDirection: "row", gap: space[3], marginTop: "auto" }}>
         <Pressable testID="offer-pass" accessibilityRole="button" onPress={() => act("pass")} disabled={!!busy} style={styles.pass}>
           <Text style={ui.bold}>{busy === "pass" ? "…" : t("rider.offer.pass")}</Text>
         </Pressable>
@@ -408,13 +408,13 @@ const styles = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center", gap: space[3] },
   top: { position: "absolute", left: 16, right: 16, top: 16, flexDirection: "row", justifyContent: "space-between" },
   dot: { width: 9, height: 9, borderRadius: radius.pill },
-  panel: { padding: 22, gap: space[3] },
-  bg: { padding: 14, borderRadius: 16, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg },
-  offer: { height: 470, paddingTop: 26, paddingHorizontal: 22, paddingBottom: 22, gap: 18 },
-  pay: { color: night.text, marginTop: 8 },
+  panel: { padding: space[6], gap: space[3] },
+  bg: { padding: space[4], borderRadius: radius.card, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg },
+  offer: { height: 470, paddingTop: space[6], paddingHorizontal: space[6], paddingBottom: space[6], gap: space[5] },
+  pay: { color: night.text, marginTop: space[2] },
   statMid: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: night.divider },
-  stop: { flexDirection: "row", gap: 14 },
-  stopDot: { marginTop: 4, width: 12, height: 12 },
+  stop: { flexDirection: "row", gap: space[4] },
+  stopDot: { marginTop: space[1], width: 12, height: 12 },
   pass: {
     width: 112, height: 64, borderRadius: radius.pill, borderWidth: 1.5, borderColor: night.lineStrong,
     alignItems: "center", justifyContent: "center",

@@ -41,11 +41,5 @@ export function sheetParams(c: StripeCheckout, opts: { name?: string; email?: st
     },
     ...(country ? { googlePay: { merchantCountryCode: country, testEnv: c.google_pay?.test_env === true, currencyCode: c.currency } } : {}),
     ...(country && opts.applePayMerchant ? { applePay: { merchantCountryCode: country } } : {}),
-    appearance: {
-      font: { scale: 1 },
-      colors: { primary: "#0B5D66", componentBorder: "#C9D3D4", error: "#8C1D18" },
-      shapes: { borderRadius: 12 },
-      primaryButton: { shapes: { borderRadius: 999 } },
-    },
   };
 }

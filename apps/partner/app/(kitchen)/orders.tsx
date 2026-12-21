@@ -4,7 +4,7 @@
 // On a phone (portrait, lib/layout.ts) the three columns become tabs over one list,
 // and tapping an order opens its detail (the same card); Back returns to the list.
 // R27: a tablet held upright gets the same tabs, with the full cards in the list.
-import { api, ApiError, LanguagePill, LoadError, loadErrorText, num, SafeAreaView, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { api, ApiError, LanguagePill, LoadError, loadErrorText, num, SafeAreaView, space, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
 import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -61,18 +61,18 @@ export default function Orders() {
       <Header today={today} onBusy={busy} onPause={() => (today?.paused ? pause(null, false) : setPausing(true))} onPickup={pickupToggle} />
       {/* R27: customers couldn't order for a while because this tablet wasn't connected: say when (for an hour). */}
       {gap ? (
-        <Text testID="offline-gap" accessibilityRole="alert" style={[k.text, { color: color.chili, paddingHorizontal: 24, paddingTop: 8 }]}>
+        <Text testID="offline-gap" accessibilityRole="alert" style={[k.text, { color: color.chili, paddingHorizontal: space[6], paddingTop: space[2] }]}>
           {tr(gap.key, gap.values)}
         </Text>
       ) : null}
       {/* R9: the first load failed: the error state and Retry; later polls that fail: one line over the board (it keeps polling). */}
       {failure && today ? (
-        <Text testID="board-offline" accessibilityRole="alert" style={[k.text, { color: color.chili, paddingHorizontal: 24, paddingTop: 8 }]}>
+        <Text testID="board-offline" accessibilityRole="alert" style={[k.text, { color: color.chili, paddingHorizontal: space[6], paddingTop: space[2] }]}>
           {`${loadErrorText(failure, tr).title}. ${loadErrorText(failure, tr).reason}`}
         </Text>
       ) : null}
       {failure && !today ? (
-        <View style={{ flex: 1, padding: 24 }}><LoadError error={failure} onRetry={() => refresh(kitchen.id)} fill /></View>
+        <View style={{ flex: 1, padding: space[6] }}><LoadError error={failure} onRetry={() => refresh(kitchen.id)} fill /></View>
       ) : narrow || portrait ? (
         <TabBoard fresh={fresh} cooking={cooking} ready={ready} defaultPrep={today?.prep_minutes ?? 20} act={act} cards={!narrow} />
       ) : (
@@ -86,16 +86,16 @@ export default function Orders() {
         </Column>
         <Column testID="column-ready" title={tr("partner.orders.ready")} count={ready.length} badge={[color.peacockTint, color.peacockDeep]}>
           {ready.map((o) => o.fulfillment === "pickup" ? <PickupReadyCard key={o.id} order={o} act={act} /> : <ReadyCard key={o.id} order={o} />)}
-          <Text style={[k.muted, { textAlign: "center", marginTop: 4 }]}>{tr("partner.orders.ready_note")}</Text>
+          <Text style={[k.muted, { textAlign: "center", marginTop: space[1] }]}>{tr("partner.orders.ready_note")}</Text>
         </Column>
       </View>
       )}
       <Modal visible={pausing} transparent animationType="fade" supportedOrientations={["landscape", "portrait"]} onRequestClose={() => setPausing(false)}>
         <Pressable style={s.scrim} onPress={() => setPausing(false)}>
-          <View style={[s.sheet, narrow && { padding: 24 }]} accessibilityLabel={tr("partner.orders.pause_title")}>
+          <View style={[s.sheet, narrow && { padding: space[6] }]} accessibilityLabel={tr("partner.orders.pause_title")}>
             <Text style={t.h1}>{tr("partner.orders.pause_title")}</Text>
             <Text style={k.muted}>{tr("partner.orders.pause_sub")}</Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[3] }}>
               {[15, 30, 60].map((m) => <Btn key={m} title={tr("partner.orders.minutes", { min: m })} grow height={KITCHEN_BUTTON} textStyle={k.label} onPress={() => pause(m)} />)}
               <Btn title={tr("partner.orders.until_resume")} grow kind="dark" height={KITCHEN_BUTTON} textStyle={k.label} onPress={() => pause(null)} />
             </View>
@@ -140,7 +140,7 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
     <View style={{ flex: 1, minWidth: 0 }}>
       {/* R54: the restaurant's name is never cut off (it wraps); the buttons sit on their own row below */}
       <Text testID="kitchen-name" accessibilityRole="header" style={t.h1}>{today?.name ?? kitchen.name}</Text>
-      <Text style={[phone ? t.muted : k.muted, { marginTop: 2 }]} numberOfLines={phone ? 2 : undefined}>
+      <Text style={[phone ? t.muted : k.muted, { marginTop: space[1] }]} numberOfLines={phone ? 2 : undefined}>
         {[today?.area, today ? tr("partner.orders.today_orders", { count: today.today_orders }) : null, today ? cash(today.today_sales, cur) : null,
           // R27: sales are net of the refunds charged to the kitchen; say how much came off
           today && Number(today.today_refunds ?? 0) > 0 ? tr("partner.orders.today_refunds", { amount: cash(today.today_refunds, cur) }) : null]
@@ -157,15 +157,15 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
         <View style={[s.dot, { backgroundColor: open ? color.peacock : tone.kesarInk }]} />
         <Text style={[phone ? type.label : k.label, { color: open ? color.peacockDeep : tone.kesarInk, flexShrink: 1 }]} numberOfLines={2}>{status}</Text>
       </View>
-      <Btn testID="busy" height={phone ? 44 : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: 14 }}
+      <Btn testID="busy" height={phone ? 44 : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
         title={today && today.busy_extra_minutes > 0 ? tr("partner.orders.busy_undo", { min: today.busy_extra_minutes })
           : compact ? tr("partner.orders.busy_short") : tr("partner.orders.busy")}
         label={today && today.busy_extra_minutes > 0 ? undefined : tr("partner.orders.busy")} onPress={onBusy} />
-      <Btn testID="pause" height={phone ? 44 : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: 14 }}
+      <Btn testID="pause" height={phone ? 44 : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
         title={today?.paused ? tr("partner.orders.resume") : compact ? tr("partner.orders.pause_short") : tr("partner.orders.pause")}
         label={today?.paused ? undefined : tr("partner.orders.pause")} kind={today?.paused ? "dark" : "outline"} onPress={onPause} />
       {/* R32: customers may collect orders at the counter */}
-      <Btn testID="pickup-toggle" height={phone ? 44 : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: 14 }}
+      <Btn testID="pickup-toggle" height={phone ? 44 : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
         title={today?.pickup_enabled ? tr("partner.orders.pickup_on") : tr("partner.orders.pickup_off")}
         label={tr("partner.orders.pickup_toggle")} kind={today?.pickup_enabled ? "dark" : "outline"} onPress={onPickup} />
     </>
@@ -174,9 +174,9 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
   // below, so the name has the whole width (beside four buttons it was cut short).
   if (narrow || !phone) {
     return (
-      <View style={[s.header, s.headerNarrow, !phone && { paddingHorizontal: 24 }]}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>{title}{chip}{pill}</View>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>{controls}</View>
+      <View style={[s.header, s.headerNarrow, !phone && { paddingHorizontal: space[6] }]}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>{title}{chip}{pill}</View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }}>{controls}</View>
       </View>
     );
   }
@@ -197,7 +197,7 @@ function Column({ title, count, badge, children, testID }: { title: string; coun
         <Text style={k.label}>{title}</Text>
         <Count n={count} bg={badge[0]} fg={badge[1]} />
       </View>
-      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>{children}</ScrollView>
+      <ScrollView contentContainerStyle={{ gap: space[3], paddingBottom: space[6] }} showsVerticalScrollIndicator={false}>{children}</ScrollView>
     </View>
   );
 }
@@ -231,7 +231,7 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
 
   if (open && !cards) {
     return (
-      <ScrollView testID="order-detail" contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 32 }}>
+      <ScrollView testID="order-detail" contentContainerStyle={{ padding: space[4], gap: space[3], paddingBottom: space[8] }}>
         <Pressable testID="order-back" accessibilityRole="button" accessibilityLabel={tr("common.back")} onPress={() => setOpenId(null)}
           hitSlop={8} style={s.back}>
           <Icon name="back" size={20} />
@@ -252,7 +252,7 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
   const current = tabs.find((x) => x.key === tab)!;
   return (
     <View style={{ flex: 1 }}>
-      <View accessibilityRole="tablist" style={[s.tabs, cards && { paddingHorizontal: 24, paddingTop: 16, gap: 12 }]}>
+      <View accessibilityRole="tablist" style={[s.tabs, cards && { paddingHorizontal: space[6], paddingTop: space[4], gap: space[3] }]}>
         {tabs.map((x) => {
           const on = x.key === tab;
           // New orders waiting while another tab is open: the count turns red.
@@ -266,14 +266,14 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
           );
         })}
       </View>
-      <ScrollView testID="order-list" contentContainerStyle={cards ? { padding: 24, gap: 12, paddingBottom: 32 } : { padding: 16, gap: 10, paddingBottom: 24 }}>
+      <ScrollView testID="order-list" contentContainerStyle={cards ? { padding: space[6], gap: space[3], paddingBottom: space[8] } : { padding: space[4], gap: space[3], paddingBottom: space[6] }}>
         {tab === "new" && fresh.length === 0 ? <Text style={k.muted}>{tr("partner.orders.new_empty")}</Text> : null}
         {cards ? current.list.map((o, i) => (
           tab === "new" ? <NewCard key={o.id} order={o} first={i === 0} defaultPrep={defaultPrep} act={act} />
             : tab === "preparing" ? <CookingCard key={o.id} order={o} act={act} />
             : o.fulfillment === "pickup" ? <PickupReadyCard key={o.id} order={o} act={act} /> : <ReadyCard key={o.id} order={o} />
         )) : current.list.map((o, i) => <OrderRow key={o.id} order={o} index={i} onOpen={() => setOpenId(o.id)} />)}
-        {tab === "ready" ? <Text style={[k.muted, { textAlign: "center", marginTop: 4 }]}>{tr("partner.orders.ready_note")}</Text> : null}
+        {tab === "ready" ? <Text style={[k.muted, { textAlign: "center", marginTop: space[1] }]}>{tr("partner.orders.ready_note")}</Text> : null}
       </ScrollView>
     </View>
   );
@@ -302,7 +302,7 @@ function OrderRow({ order: o, index, onOpen }: { order: Order; index: number; on
   return (
     <Pressable testID={`order-row-${index}`} accessibilityRole="button" accessibilityLabel={tr("partner.orders.open_order", { order: who })} onPress={onOpen}
       style={({ pressed }) => [s.orderRow, fresh && index === 0 && { borderColor: color.peacock, borderWidth: 2 }, pressed && { opacity: 0.85 }]}>
-      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
         <Text style={t.title} numberOfLines={1}>{who}</Text>
         <Text style={t.muted} numberOfLines={2}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
       </View>
@@ -338,7 +338,7 @@ function CookingCard({ order: o, act }: { order: Order; act: Act }) {
       <PickupBadge order={o} />
       <Text style={k.item}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
       <View style={s.track}><View style={[s.fill, { width: `${Math.round(done * 100)}%` }]} /></View>
-      <View style={{ flexDirection: "row", gap: 8, marginTop: 4 }}>
+      <View style={{ flexDirection: "row", gap: space[2], marginTop: space[1] }}>
         {!almost ? (
           <Btn title={tr("partner.orders.almost_ready")} height={KITCHEN_BUTTON} textStyle={k.label} onPress={() => act(async () => {
             if (o.status === "accepted") await move(o.id, "preparing");
@@ -390,13 +390,13 @@ function PickupReadyCard({ order: o, act }: { order: Order; act: Act }) {
       </View>
       <PickupBadge order={o} />
       <Text style={k.item}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
-      <View style={[s.rider, { flexDirection: "column", alignItems: "stretch", gap: 8 }]}>
+      <View style={[s.rider, { flexDirection: "column", alignItems: "stretch", gap: space[2] }]}>
         <Text style={k.label}>{locked ? tr("partner.orders.waiting_customer") : tr("partner.orders.enter_code")}</Text>
         {!locked ? (
-          <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+          <View style={{ flexDirection: "row", gap: space[2], alignItems: "center" }}>
             <TextInput testID="pickup-code-input" value={pin} onChangeText={(v) => { setPin(v.replace(/\D/g, "").slice(0, 4)); setWhy(null); }}
               keyboardType="number-pad" maxLength={4} accessibilityLabel={tr("partner.orders.enter_code")} placeholder="0000"
-              style={[type.h2, { flex: 1, height: 56, letterSpacing: 8, textAlign: "center", borderRadius: 12, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white }]} />
+              style={[type.h2, { flex: 1, height: 56, letterSpacing: 8, textAlign: "center", borderRadius: space[3], borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white }]} />
             <Btn testID="pickup-hand-over" title={tr("partner.orders.hand_over")} kind="primary" height={KITCHEN_BUTTON} textStyle={k.label} busy={busy}
               onPress={() => { if (pin.length === 4) void handOver(); }} />
           </View>
@@ -450,28 +450,28 @@ function ReadyCard({ order: o }: { order: Order }) {
 
 const s = StyleSheet.create({
   header: {
-    minHeight: 80, paddingHorizontal: 24, paddingVertical: 8, backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line,
-    flexDirection: "row", alignItems: "center", gap: 16,
+    minHeight: 80, paddingHorizontal: space[6], paddingVertical: space[2], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line,
+    flexDirection: "row", alignItems: "center", gap: space[4],
   },
-  headerNarrow: { flexDirection: "column", alignItems: "stretch", paddingHorizontal: 16, paddingVertical: 12, gap: 10 },
-  tabs: { flexDirection: "row", gap: 6, paddingHorizontal: 16, paddingTop: 12 },
-  tab: { flex: 1, minWidth: 0, height: 44, borderRadius: radius.pill, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
-    paddingHorizontal: 8, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
+  headerNarrow: { flexDirection: "column", alignItems: "stretch", paddingHorizontal: space[4], paddingVertical: space[3], gap: space[3] },
+  tabs: { flexDirection: "row", gap: space[2], paddingHorizontal: space[4], paddingTop: space[3] },
+  tab: { flex: 1, minWidth: 0, height: 44, borderRadius: radius.pill, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[2],
+    paddingHorizontal: space[2], borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
   tabOn: { borderColor: color.kohl },
-  orderRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderRadius: radius.card, borderWidth: 1, borderColor: color.line,
+  orderRow: { flexDirection: "row", alignItems: "center", gap: space[3], padding: space[4], borderRadius: radius.card, borderWidth: 1, borderColor: color.line,
     backgroundColor: color.white },
-  back: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", height: 40 },
-  status: { flexDirection: "row", alignItems: "center", gap: 8, height: 48, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: color.peacockTint },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  board: { flex: 1, flexDirection: "row", padding: 24, gap: 16 },
-  col: { flex: 1, minWidth: 0, gap: 12 },
-  colHead: { height: 28, flexDirection: "row", alignItems: "center", gap: 8 },
-  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 },
-  note: { padding: 12, borderRadius: radius.chip, backgroundColor: tone.kesarSoft },
-  track: { height: 6, borderRadius: 3, backgroundColor: color.divider },
-  fill: { height: 6, borderRadius: 3, backgroundColor: color.kesar },
-  rider: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 12, backgroundColor: color.porcelain },
-  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: color.peacockTint, alignItems: "center", justifyContent: "center" },
-  scrim: { flex: 1, backgroundColor: "rgba(17,20,24,0.4)", alignItems: "center", justifyContent: "center" },
-  sheet: { width: 640, maxWidth: "92%", backgroundColor: color.white, borderRadius: radius.sheet, padding: 32, gap: 16 },
+  back: { flexDirection: "row", alignItems: "center", gap: space[2], alignSelf: "flex-start", height: 40 },
+  status: { flexDirection: "row", alignItems: "center", gap: space[2], height: 48, paddingHorizontal: space[4], borderRadius: radius.pill, backgroundColor: color.peacockTint },
+  dot: { width: 8, height: 8, borderRadius: space[1] },
+  board: { flex: 1, flexDirection: "row", padding: space[6], gap: space[4] },
+  col: { flex: 1, minWidth: 0, gap: space[3] },
+  colHead: { height: 28, flexDirection: "row", alignItems: "center", gap: space[2] },
+  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space[3] },
+  note: { padding: space[3], borderRadius: radius.chip, backgroundColor: tone.kesarSoft },
+  track: { height: 6, borderRadius: space[1], backgroundColor: color.divider },
+  fill: { height: 6, borderRadius: space[1], backgroundColor: color.kesar },
+  rider: { flexDirection: "row", alignItems: "center", gap: space[3], padding: space[3], borderRadius: space[3], backgroundColor: color.porcelain },
+  avatar: { width: 40, height: 40, borderRadius: space[5], backgroundColor: color.peacockTint, alignItems: "center", justifyContent: "center" },
+  scrim: { flex: 1, backgroundColor: color.scrim, alignItems: "center", justifyContent: "center" },
+  sheet: { width: 640, maxWidth: "92%", backgroundColor: color.white, borderRadius: radius.sheet, padding: space[8], gap: space[4] },
 });

@@ -111,7 +111,7 @@ export default function Code() {
 const styles = StyleSheet.create({
   back: { width: 44, height: 44, margin: space[2], alignItems: "center", justifyContent: "center" },
   body: { flex: 1, paddingHorizontal: space[5], gap: space[4] },
-  boxes: { flexDirection: "row", gap: 8, marginTop: space[2] },
+  boxes: { flexDirection: "row", gap: space[2], marginTop: space[2] },
   box: {
     flex: 1, height: 60, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, backgroundColor: night.surface,
     alignItems: "center", justifyContent: "center",

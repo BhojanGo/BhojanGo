@@ -3,7 +3,7 @@
 // the total, how it was paid and where it went; the PDF (a tax invoice where
 // the bill carries GST) through the share sheet, order again, track, rate a
 // delivered order, report a problem. Money in the order's currency.
-import { ApiError, Button, color, errorMessage, FairBill, inZone, num, receiptRefunds, reorderToBag, SafeAreaView, space, type, useBag, useCountry, useI18n } from "@bhojango/mobile-core";
+import { ApiError, Button, color, errorMessage, FairBill, inZone, num, radius, receiptRefunds, reorderToBag, SafeAreaView, space, type, useBag, useCountry, useI18n } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -99,7 +99,7 @@ export default function Receipt() {
     <SafeAreaView style={ui.screen} edges={["top", "left", "right"]}>
       <ScreenBar title={code} fallback="/orders" testID="receipt-title" />
       <ScrollView testID="receipt" contentContainerStyle={ui.scroll}>
-        <View accessible accessibilityLabel={t("account.receipt.label", { code })} style={{ gap: 4 }}>
+        <View accessible accessibilityLabel={t("account.receipt.label", { code })} style={{ gap: space[1] }}>
           <Text accessibilityRole="header" style={[type.h2, { color: color.kohl }]}>{order.restaurant_name}</Text>
           <Text testID="receipt-status" style={ui.muted}>
             {delivered
@@ -123,7 +123,7 @@ export default function Receipt() {
           ) : null}
           {problem ? <Text accessibilityRole="alert" style={ui.error}>{problem}</Text> : null}
           {missing ? (
-            <View accessibilityRole="alert" style={{ backgroundColor: color.plate, borderRadius: 16, padding: space[4], gap: 6 }}>
+            <View accessibilityRole="alert" style={{ backgroundColor: color.plate, borderRadius: radius.card, padding: space[4], gap: space[2] }}>
               {missing.notes.map((n) => <Text key={n} style={[type.body, { color: color.kohl }]}>{n}</Text>)}
               <Text testID="reorder-result" style={[type.label, { color: color.kohl }]}>
                 {missing.added ? t("account.receipt.reorder.rest_added") : t("account.receipt.none_available")}
@@ -165,7 +165,7 @@ export default function Receipt() {
             </Section>
           )}
           {bill && back.refunds.length ? (
-            <View testID="receipt-refunds" style={{ gap: 6 }}>
+            <View testID="receipt-refunds" style={{ gap: space[2] }}>
               {back.refunds.map((r, n) => (
                 <View key={n} style={{ flexDirection: "row", justifyContent: "space-between", gap: space[3] }}>
                   <Text style={[type.body, { flex: 1, color: color.kohl }]}>

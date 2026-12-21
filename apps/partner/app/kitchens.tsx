@@ -1,7 +1,7 @@
 // A partner with several kitchens picks the one this tablet runs (remembered).
 // R55 (the r54 review): sorted A–Z (in the tablet's language) with a search box, so a partner with many restaurants
 // finds theirs without scrolling.
-import { field, SafeAreaView, useI18n } from "@bhojango/mobile-core";
+import { field, SafeAreaView, space, useI18n } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -24,14 +24,14 @@ export default function Kitchens() {
   const shown = needle ? sorted.filter((k) => fold(`${k.name} ${k.city ?? ""}`).includes(needle)) : sorted;
   return (
     <SafeAreaView testID="kitchens-screen" style={{ flex: 1, alignItems: "center", backgroundColor: color.porcelain }}>
-      <View style={{ width: "100%", maxWidth: 640, flex: 1, paddingTop: 48, paddingHorizontal: 24, gap: 16 }}>
+      <View style={{ width: "100%", maxWidth: 640, flex: 1, paddingTop: space[12], paddingHorizontal: space[6], gap: space[4] }}>
         <Mark />
         <Text accessibilityRole="header" style={t.big}>{tr("partner.kitchens.title")}</Text>
         <Text style={t.muted}>{tr("partner.kitchens.sub")}</Text>
         <TextInput testID="kitchens-search" accessibilityLabel={tr("partner.kitchens.search")} placeholder={tr("partner.kitchens.search")}
           placeholderTextColor={color.muted} value={q} onChangeText={setQ} autoCorrect={false} clearButtonMode="while-editing"
           style={[field.body, s.search]} />
-        <ScrollView contentContainerStyle={{ gap: 12, paddingVertical: 8 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ gap: space[3], paddingVertical: space[2] }} keyboardShouldPersistTaps="handled">
           {shown.map((k) => (
             <Pressable key={k.id} testID={`kitchen-${k.id}`} accessibilityRole="button" accessibilityLabel={k.name}
               onPress={async () => { await choose(k); router.replace(k.status === "active" ? "/orders" : "/apply"); }} style={s.row}>
@@ -51,10 +51,10 @@ export default function Kitchens() {
 
 const s = StyleSheet.create({
   row: {
-    flexDirection: "row", alignItems: "center", padding: 20, borderRadius: radius.card, backgroundColor: color.white,
+    flexDirection: "row", alignItems: "center", padding: space[5], borderRadius: radius.card, backgroundColor: color.white,
     borderWidth: 1, borderColor: color.line,
   },
   search: {
-    minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white, paddingHorizontal: 18,
+    minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white, paddingHorizontal: space[5],
   },
 });

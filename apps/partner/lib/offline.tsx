@@ -3,7 +3,7 @@
 // lib/board.ts, lib/liveness.ts). It goes away by itself once updates come back. The alarm that
 // goes with it is board.ts's. Like the test-site banner (mobile-core WithTestBanner) it takes the
 // status bar's inset, and the screens under it get a top inset of 0.
-import { color, type, useI18n } from "@bhojango/mobile-core";
+import { color, space, type, useI18n } from "@bhojango/mobile-core";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -31,9 +31,9 @@ export function WithOfflineBanner({ children, watching }: { children: ReactNode;
 
 const s = StyleSheet.create({
   banner: {
-    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingBottom: 10,
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[3], paddingBottom: space[3],
     backgroundColor: color.chili, alignSelf: "stretch",
   },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.white },
+  dot: { width: 10, height: 10, borderRadius: space[1], backgroundColor: color.white },
   text: { color: color.white, textAlign: "center", flexShrink: 1 },
 });

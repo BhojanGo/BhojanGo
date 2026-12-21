@@ -6,8 +6,7 @@
 // R24: below zero, this week's own result and the balance still owed from earlier weeks are
 // separate lines (belowZeroLines, shared with admin); "never from your bank" is said once.
 // R25: an invoice refused because our legal name isn't set yet says it isn't ready (not "try again").
-import { api, ApiError, belowZeroLines, LoadError, num, payoutCopy, type PayoutCopy, providerName, type PayoutSetup, repayDay, SafeAreaView, STATEMENT_NOTES, type,
-  unwrap, useI18n, weekLabel } from "@bhojango/mobile-core";
+import { api, ApiError, belowZeroLines, LoadError, num, payoutCopy, type PayoutCopy, type PayoutSetup, providerName, repayDay, SafeAreaView, space, STATEMENT_NOTES, textFont, type, unwrap, useI18n, weekLabel } from "@bhojango/mobile-core";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -126,16 +125,16 @@ export default function Payouts() {
   const copy = setup ? payoutCopy(tr, setup) : null;
   return (
     <SafeAreaView testID="payouts-screen" edges={["top", "right"]} style={{ flex: 1 }}>
-      <View style={[s.header, narrow && { height: 64, paddingHorizontal: 16 }]}><Text accessibilityRole="header" style={t.h1}>{tr("partner.payouts.title")}</Text></View>
+      <View style={[s.header, narrow && { height: 64, paddingHorizontal: space[4] }]}><Text accessibilityRole="header" style={t.h1}>{tr("partner.payouts.title")}</Text></View>
       {/* R9: until the account and statements load, a spinner (or the error and Retry), never "Set up payouts" for an account we haven't read. */}
       {!data.data || !copy || !setup ? (
-        <View style={{ flex: 1, padding: 24, justifyContent: "center" }}>
+        <View style={{ flex: 1, padding: space[6], justifyContent: "center" }}>
           {data.failure ? <LoadError error={data.failure} onRetry={data.reload} /> : <ActivityIndicator accessibilityLabel={tr("common.loading")} color={color.peacock} />}
         </View>
       ) : (
-      <ScrollView contentContainerStyle={{ padding: narrow ? 12 : width < 1000 ? 16 : 24, gap: narrow ? 12 : 16, flexDirection: stack ? "column" : "row", alignItems: "stretch" }}>
-        <View testID="payout-account" style={[s.panel, { flex: stack ? undefined : 1 }, narrow && { padding: 16 }]}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+      <ScrollView contentContainerStyle={{ padding: narrow ? space[3] : width < 1000 ? space[4] : space[6], gap: narrow ? space[3] : space[4], flexDirection: stack ? "column" : "row", alignItems: "stretch" }}>
+        <View testID="payout-account" style={[s.panel, { flex: stack ? undefined : 1 }, narrow && { padding: space[4] }]}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], flexWrap: "wrap" }}>
             <Text style={[type.h3, { flexShrink: 1 }]}>{tr("partner.payouts.where")}</Text>
             <View testID={`payout-state-${setup.state}`} style={[s.badge, { backgroundColor: BADGE[copy.tone].bg }]}>
               <Text style={[type.caption, { color: BADGE[copy.tone].fg }]}>{copy.badge}</Text>
@@ -147,10 +146,10 @@ export default function Payouts() {
           {setup.state !== "ready" && setup.account ? <Btn testID="payout-check" title={tr("payout_setup.check_again")} busy={checking} onPress={() => void check()} /> : null}
           {msg ? <Text accessibilityRole="alert" style={[type.small, { color: tone.reject }]}>{msg}</Text> : null}
         </View>
-        <View testID="payout-statements" style={[s.panel, { flex: stack ? undefined : 2 }, narrow && { padding: 16 }]}>
+        <View testID="payout-statements" style={[s.panel, { flex: stack ? undefined : 2 }, narrow && { padding: space[4] }]}>
           {soFar.data ? (
-            <View testID="week-so-far" style={{ gap: 4, padding: 14, borderRadius: 14, backgroundColor: color.porcelain }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <View testID="week-so-far" style={{ gap: space[1], padding: space[4], borderRadius: space[4], backgroundColor: color.porcelain }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], flexWrap: "wrap" }}>
                 <Text style={type.label}>{tr("partner.payouts.week_so_far")}</Text>
                 <View style={[s.badge, { backgroundColor: tone.kesarSoft }]}><Text style={[type.caption, { color: tone.kesarInk }]}>{tr("partner.payouts.not_final")}</Text></View>
               </View>
@@ -182,7 +181,7 @@ export default function Payouts() {
                   </View>
                 ) : null}
                 {st.amount < 0 ? (
-                  <View testID={`payout-note-carried-${st.id}`} style={{ marginTop: 4, gap: 2 }}>
+                  <View testID={`payout-note-carried-${st.id}`} style={{ marginTop: space[1], gap: space[1] }}>
                     {belowZeroLines(st.amount, st.carried_in).map((l) => (
                       <Text key={l.kind} testID={`below-zero-${l.kind}-${st.id}`} style={t.body}>
                         {l.kind === "carried" ? tr("partner.payouts.carried_next")
@@ -193,9 +192,9 @@ export default function Payouts() {
                   </View>
                 ) : null}
                 {st.lines?.length ? (
-                  <View style={{ marginTop: 4, gap: 2 }}>
+                  <View style={{ marginTop: space[1], gap: space[1] }}>
                     <Text testID={`statement-orders-${st.id}`} accessibilityRole="button" onPress={() => setOpen(open === st.id ? null : st.id)}
-                      style={[t.body, { color: color.peacockDeep, fontWeight: "600" }]}>
+                      style={[t.body, { color: color.peacockDeep, ...textFont("600") }]}>
                       {tr(open === st.id ? "partner.payouts.hide_orders" : "partner.payouts.show_orders")}
                     </Text>
                     {open === st.id ? st.lines.map((l) => (
@@ -213,7 +212,7 @@ export default function Payouts() {
                   <Btn testID={`tax-invoice-${st.id}`} title={tr("partner.payouts.tax_invoice")} onPress={() => void openInvoice(st.id)} />
                 ) : null}
                 {STATEMENT_NOTES.includes(st.status) && repayDay(st.repay_on) ? (
-                  <Text testID={`payout-note-${st.status}`} style={[t.body, { marginTop: 4 }]}>
+                  <Text testID={`payout-note-${st.status}`} style={[t.body, { marginTop: space[1] }]}>
                     {tr(`partner.payouts.status.${st.status}`, { amount: cash(st.amount / 100, st.currency), date: date(repayDay(st.repay_on)!) })}
                   </Text>
                 ) : null}
@@ -223,7 +222,7 @@ export default function Payouts() {
           ))}
           {/* R24: said once for the screen, not on every line below zero */}
           {data.data?.statements.some((st) => st.amount < 0) ? (
-            <Text testID="payout-never-bank" style={[t.muted, { marginTop: 4 }]}>{tr("partner.payouts.never_bank")}</Text>
+            <Text testID="payout-never-bank" style={[t.muted, { marginTop: space[1] }]}>{tr("partner.payouts.never_bank")}</Text>
           ) : null}
         </View>
       </ScrollView>
@@ -240,7 +239,7 @@ function Breakdown({ id, lines, currency, total }: { id: string; lines: Line[]; 
   const signed = (v: string) => (Number(v) < 0 ? `− ${cash(Math.abs(Number(v)), currency)}` : cash(Number(v), currency));
   const label = (l: Line) => tr(l.code === "total" ? total : `partner.payouts.line.${l.code}`);
   return (
-    <View testID={`breakdown-${id}`} style={{ marginTop: 4, gap: 2 }}>
+    <View testID={`breakdown-${id}`} style={{ marginTop: space[1], gap: space[1] }}>
       {/* 0% commission: no commission lines to show */}
       {lines.filter((l) => !(l.code.startsWith("commission") && Number(l.amount) === 0)).map((l) => (
         <View key={l.code} testID={`breakdown-${id}-${l.code}`} style={[s.line, l.code === "total" && s.total]}>
@@ -253,12 +252,12 @@ function Breakdown({ id, lines, currency, total }: { id: string; lines: Line[]; 
 }
 
 const s = StyleSheet.create({
-  line: { flexDirection: "row", alignItems: "center", gap: 8 },
-  total: { borderTopWidth: 1, borderTopColor: color.line, paddingTop: 4, marginTop: 2 },
-  badge: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
-  header: { height: 80, paddingHorizontal: 24, backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, justifyContent: "center" },
-  panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: 20, gap: 10 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: color.divider },
-  carry: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.chip,
+  line: { flexDirection: "row", alignItems: "center", gap: space[2] },
+  total: { borderTopWidth: 1, borderTopColor: color.line, paddingTop: space[1], marginTop: space[1] },
+  badge: { borderRadius: radius.pill, paddingHorizontal: space[3], paddingVertical: space[1] },
+  header: { height: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, justifyContent: "center" },
+  panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[3] },
+  row: { flexDirection: "row", alignItems: "center", gap: space[3], paddingVertical: space[3], borderBottomWidth: 1, borderBottomColor: color.divider },
+  carry: { flexDirection: "row", alignItems: "center", gap: space[2], marginTop: space[1], paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.chip,
     backgroundColor: tone.kesarSoft },
 });

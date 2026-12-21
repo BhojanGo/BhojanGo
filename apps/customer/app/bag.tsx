@@ -436,7 +436,7 @@ export default function Bag() {
         {changes.length ? (
           <View testID="price-changed" accessibilityRole="alert" style={styles.changed}>
             {changes.map((c) => (
-              <Text key={c.key} style={[type.label, num, { color: "#6B4A0C" }]}>
+              <Text key={c.key} style={[type.label, num, { color: color.kesarInk }]}>
                 {t("checkout.price_changed", { name: c.name, was: bill(c.was, quote?.currency), now: bill(c.now, quote?.currency) })}
               </Text>
             ))}
@@ -478,19 +478,19 @@ export default function Bag() {
 }
 
 const styles = StyleSheet.create({
-  minimum: { gap: 8, padding: space[4], borderRadius: radius.card, backgroundColor: color.white, borderWidth: 1, borderColor: color.line },
-  minTrack: { height: 8, borderRadius: 4, backgroundColor: color.porcelain, overflow: "hidden" },
-  minFill: { height: 8, borderRadius: 4, backgroundColor: color.peacock },
+  minimum: { gap: space[2], padding: space[4], borderRadius: radius.card, backgroundColor: color.white, borderWidth: 1, borderColor: color.line },
+  minTrack: { height: 8, borderRadius: space[1], backgroundColor: color.porcelain, overflow: "hidden" },
+  minFill: { height: 8, borderRadius: space[1], backgroundColor: color.peacock },
   screen: { flex: 1, backgroundColor: color.porcelain },
   empty: { alignItems: "center", justifyContent: "center", gap: space[4], paddingHorizontal: space[6] },
-  top: { flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: space[2], paddingRight: space[5], paddingTop: space[3], paddingBottom: space[2] },
+  top: { flexDirection: "row", alignItems: "center", gap: space[1], paddingLeft: space[2], paddingRight: space[5], paddingTop: space[3], paddingBottom: space[2] },
   back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  changed: { borderRadius: radius.card, backgroundColor: "#FBF1DC", paddingHorizontal: space[4], paddingVertical: space[3], gap: 4 },
-  held: { borderRadius: radius.pill, backgroundColor: color.white, borderWidth: 1, borderColor: "#D5E4E5", paddingHorizontal: 11, paddingVertical: 7 },
-  card: { backgroundColor: color.white, borderRadius: radius.card, padding: space[4], gap: 10 },
+  changed: { borderRadius: radius.card, backgroundColor: color.kesarTint, paddingHorizontal: space[4], paddingVertical: space[3], gap: space[1] },
+  held: { borderRadius: radius.pill, backgroundColor: color.white, borderWidth: 1, borderColor: color.peacockTint, paddingHorizontal: space[3], paddingVertical: space[2] },
+  card: { backgroundColor: color.white, borderRadius: radius.card, padding: space[4], gap: space[3] },
   rule: { height: 1, backgroundColor: color.divider },
-  line: { flexDirection: "row", justifyContent: "space-between", gap: 10 },
+  line: { flexDirection: "row", justifyContent: "space-between", gap: space[3] },
   footer: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[6], gap: space[2] },
-  method: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 4 },
-  methodTag: { height: 28, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.white, justifyContent: "center" },
+  method: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 44, paddingHorizontal: space[1] },
+  methodTag: { height: 28, paddingHorizontal: space[2], borderRadius: radius.chip, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.white, justifyContent: "center" },
 });

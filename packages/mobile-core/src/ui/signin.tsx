@@ -120,7 +120,7 @@ export function EmailSignIn({ country, onSignedIn, tone = "light", buttonVariant
   const muted = d ? dark.muted : color.muted;
   const ink = d ? dark.text : color.kohl;
   const linkColor = d ? dark.link : color.peacock;
-  const errorColor = d ? "#FFB4AB" : color.chili;
+  const errorColor = d ? dark.danger : color.chili;
 
   useEffect(() => {
     if (mode !== "code") return;
@@ -279,10 +279,10 @@ export function EmailSignIn({ country, onSignedIn, tone = "light", buttonVariant
 }
 
 const s = StyleSheet.create({
-  ways: { flexDirection: "row", gap: 4, padding: 4, borderRadius: radius.pill, backgroundColor: color.line },
+  ways: { flexDirection: "row", gap: space[1], padding: space[1], borderRadius: radius.pill, backgroundColor: color.line },
   way: { flex: 1, minHeight: touch.min, alignItems: "center", justifyContent: "center", borderRadius: radius.pill,
     borderWidth: 2, borderColor: "transparent" },
-  wayOn: { backgroundColor: color.white, borderColor: color.peacock, shadowColor: "#111418", shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  wayOn: { backgroundColor: color.white, borderColor: color.peacock, shadowColor: color.kohl, shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   stack: { gap: space[3] },
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: space[3] },
   link: { minHeight: touch.min, justifyContent: "center" },

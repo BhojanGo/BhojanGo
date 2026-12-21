@@ -21,6 +21,14 @@ const color = {
   chili: "#B3261E", // alerts only
   plate: "#F6E7CC", // food image ground
   mapGround: "#E9EEEE",
+  // Round 58: shades the apps repeated as literals.
+  scrim: "rgba(17, 20, 24, 0.4)", // behind a modal sheet
+  chiliDeep: "#8C1D18", // reject, non-veg mark, error text on a tint
+  chiliTint: "#F8E6E4", // error / paused banner ground
+  kesarTint: "#FBF1DC", // warning / changed-price ground
+  kesarInk: "#5C4100", // text on kesarTint
+  veg: "#2E7D32", // the veg mark
+  onPeacock: "#CFE3E5", // secondary text on a peacock ground
 };
 
 // Rider app (dark theme).
@@ -33,6 +41,7 @@ const dark = {
   text: "#F2F5F5",
   muted: "#A9B8BA",
   link: "#7FCFD4",
+  danger: "#F2B8B5", // error text on a dark ground
 };
 
 // 4-point grid. Names say what they're for (Spacing.html).

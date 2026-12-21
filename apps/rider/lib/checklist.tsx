@@ -69,7 +69,7 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
           </View>
         ) : (
           <View style={styles.top}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
               <RiderMark />
               <Text style={ui.bold}>{t("rider.brand")}</Text>
             </View>
@@ -78,7 +78,7 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
             </Pressable>
           </View>
         )}
-        <Text accessibilityRole="header" style={[ui.h1, { marginTop: onBack ? 8 : 24 }]}>
+        <Text accessibilityRole="header" style={[ui.h1, { marginTop: onBack ? space[2] : space[6] }]}>
           {o.ready ? t("rider.checklist.ready_title", { name: o.first_name }) : t("rider.checklist.almost_title", { name: o.first_name })}
         </Text>
         <View style={styles.progressRow} accessibilityLabel={t("rider.checklist.progress", { done: o.done, total: o.total })}>
@@ -140,16 +140,16 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
 const styles = StyleSheet.create({
   body: { paddingHorizontal: space[5], paddingBottom: space[6] },
   // The same header row as Payouts: a 44 pt Back button, then the title.
-  head: { flexDirection: "row", alignItems: "center", gap: 4, marginLeft: -space[3], paddingTop: space[2] },
+  head: { flexDirection: "row", alignItems: "center", gap: space[1], marginLeft: -space[3], paddingTop: space[2] },
   back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  top: { paddingTop: 16, height: 60, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  top: { paddingTop: space[4], height: 60, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   help: { minHeight: 44, justifyContent: "center" },
-  progressRow: { marginTop: 16, flexDirection: "row", alignItems: "center", gap: 12 },
+  progressRow: { marginTop: space[4], flexDirection: "row", alignItems: "center", gap: space[3] },
   track: { flex: 1, height: 8, borderRadius: radius.pill, backgroundColor: night.raised },
   fill: { height: 8, borderRadius: radius.pill, backgroundColor: night.kesar },
-  list: { marginTop: 24, borderRadius: 16, backgroundColor: night.surface, overflow: "hidden" },
-  item: { flexDirection: "row", alignItems: "center", gap: 16, padding: 16 },
+  list: { marginTop: space[6], borderRadius: radius.card, backgroundColor: night.surface, overflow: "hidden" },
+  item: { flexDirection: "row", alignItems: "center", gap: space[4], padding: space[4] },
   itemLine: { borderBottomWidth: 1, borderBottomColor: night.raised },
   dot: { width: 32, height: 32, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
-  info: { marginTop: 16, padding: 16, borderRadius: 16, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg },
+  info: { marginTop: space[4], padding: space[4], borderRadius: radius.card, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg },
 });
