@@ -70,23 +70,32 @@ function Toggle({ on, label, onPress, testID }: { on: boolean; label: string; on
   );
 }
 
-function Sheet({ testID, title, onClose, children, footer, msg }: {
+function Sheet({ testID, title, onClose, children, footer, msg, dirty }: {
   testID: string; title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; msg?: string | null;
+  /** R58: unsaved edits: Cancel and the Back button ask before throwing them away. */
+  dirty?: boolean;
 }) {
   const { tr } = useTr();
+  const leave = () => {
+    if (!dirty) { onClose(); return; }
+    Alert.alert(tr("partner.edit.unsaved_title"), tr("partner.edit.unsaved_body"), [
+      { text: tr("partner.edit.keep_editing"), style: "cancel" },
+      { text: tr("partner.edit.discard"), style: "destructive", onPress: onClose },
+    ]);
+  };
   const { width, height, narrow } = useLayout();
   // R49 (the R48 rehearsal's S6/S19): the keyboard covered the Categories sheet and the hours sheet's Save on a
   // landscape tablet. With the keyboard up the sheet sits at the top, as tall as the space above it; the form
   // scrolls and the footer (Save) stays in sight.
   const kb = useKeyboardHeight();
   return (
-    <Modal visible transparent animationType="fade" supportedOrientations={["landscape", "portrait"]} onRequestClose={onClose}>
+    <Modal visible transparent animationType="fade" supportedOrientations={["landscape", "portrait"]} onRequestClose={leave}>
       <View style={[s.scrim, kb > 0 && { justifyContent: "flex-start", paddingTop: space[2] }]}>
         <View testID={testID} style={[s.sheet, { width: Math.min(900, width - (narrow ? 16 : 32)), maxHeight: kb > 0 ? height - kb - 16 : height - 32 },
           (narrow || kb > 0) && { padding: space[5] }]}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[3], marginBottom: space[3] }}>
             <Text accessibilityRole="header" style={[t.h1, { flex: 1 }]} numberOfLines={2}>{title}</Text>
-            <Btn testID={`${testID}-close`} title={tr("common.cancel")} onPress={onClose} />
+            <Btn testID={`${testID}-close`} title={tr("common.cancel")} onPress={leave} />
           </View>
           <ScrollView contentContainerStyle={{ gap: space[4], paddingBottom: space[2] }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
           {/* the save's answer next to Save, so it's seen on any screen (a long form scrolls) */}
@@ -253,6 +262,11 @@ export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory, w
   const [allGroups, setAllGroups] = useState(data.option_groups);
   const [busy, setBusy] = useState(false);
 
+  const dirty = name !== (dish?.name ?? "") || description !== (dish?.description ?? "") || categoryId !== (dish?.category_id ?? data.categories[0]?.id ?? null)
+    || veg !== (dish?.is_veg ?? false) || spice !== (dish?.spice_level ?? 0) || onMenu !== (dish?.is_available ?? true) || soldOut !== (dish?.sold_out_today ?? false)
+    || price !== (dish ? (data.whole_units ? String(Math.round(Number(dish.price))) : dish.price) : "")
+    || timed !== (dish?.available_from ? "set" : "all") || groups.join() !== (dish?.option_group_ids ?? []).join();
+
   const problem = name.trim().length < 2 ? tr("partner.edit.name_required")
     : priceProblem(price, data.whole_units, tr)
     ?? (timed === "set" && (!okTime(from) || !okTime(until) || from === until) ? tr("partner.edit.time_invalid") : null);
@@ -320,7 +334,7 @@ export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory, w
   }
 
   return (
-    <Sheet testID="dish-editor" title={dish ? tr("partner.edit.edit_title", { name: dish.name }) : tr("partner.edit.new_title")} onClose={onClose} msg={msg}
+    <Sheet testID="dish-editor" title={dish ? tr("partner.edit.edit_title", { name: dish.name }) : tr("partner.edit.new_title")} onClose={onClose} msg={msg} dirty={dirty}
       footer={<>
         {dish ? <Btn testID="dish-history" title={tr("partner.edit.history")} onPress={() => onHistory(dish)} /> : null}
         {dish ? <Btn testID="dish-delete" title={tr("partner.edit.delete")} kind="danger" onPress={remove} /> : null}

@@ -2,7 +2,7 @@
 // Up to the city's limit it's refunded at once to the original payment;
 // above it, support looks at it and gets back to you.
 import {
-  api, ApiError, Button, color, type CoreSchemas, field, LoadError, radius, SafeAreaView, space, textStyles, type, unwrap, useFirstLoad, useI18n,
+  api, ApiError, Button, color, type CoreSchemas, field, LoadError, radius, SafeAreaView, space, textStyles, type, unwrap, useFirstLoad, useI18n, touch,
 } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
@@ -163,11 +163,11 @@ function loadedRefused(error: unknown): boolean {
 const s = textStyles(StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.porcelain, padding: space[5] },
   bar: { flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[5], paddingVertical: space[3] },
-  back: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: color.white, alignItems: "center", justifyContent: "center" },
+  back: { width: touch.min, height: touch.min, borderRadius: radius.pill, backgroundColor: color.white, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: color.white, borderRadius: radius.card, padding: space[4], gap: space[3] },
   row: { flexDirection: "row", alignItems: "center", gap: space[2] },
-  step: { width: 44, height: 44, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
-  chip: { paddingHorizontal: space[4], height: 44, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
+  step: { width: touch.min, height: touch.min, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
+  chip: { paddingHorizontal: space[4], height: touch.min, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
   input: { height: 52, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
   photo: { height: 120, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: color.lineStrong, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   footer: { position: "absolute", left: 0, right: 0, bottom: 0, padding: space[5], backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line },

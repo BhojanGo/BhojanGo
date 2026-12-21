@@ -1,6 +1,6 @@
 // CustomerCheckout.html: your bag, the tip, the fair bill (from a quote), pay.
 import {
-  api, ApiError, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, SafeAreaView, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline,
+  api, ApiError, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, SafeAreaView, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -323,7 +323,7 @@ export default function Bag() {
           <Icon name="back" />
         </Pressable>
         {/* R54 (the r53 review: the cart's header said only "Your cart" and its first row the city): whose food it is */}
-        <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flexGrow: 1, flexBasis: 160, minWidth: 0 }}>
           <Text style={[type.small, { color: color.muted }]}>{t("kitchen.your_bag")}</Text>
           <Txt testID="bag-restaurant" variant="h2" accessibilityRole="header" numberOfLines={2}>{bag.restaurantName ?? rest?.name ?? t("kitchen.your_bag")}</Txt>
         </View>
@@ -483,14 +483,14 @@ const styles = StyleSheet.create({
   minFill: { height: 8, borderRadius: space[1], backgroundColor: color.peacock },
   screen: { flex: 1, backgroundColor: color.porcelain },
   empty: { alignItems: "center", justifyContent: "center", gap: space[4], paddingHorizontal: space[6] },
-  top: { flexDirection: "row", alignItems: "center", gap: space[1], paddingLeft: space[2], paddingRight: space[5], paddingTop: space[3], paddingBottom: space[2] },
-  back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  top: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[1], paddingLeft: space[2], paddingRight: space[5], paddingTop: space[3], paddingBottom: space[2] },
+  back: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },
   changed: { borderRadius: radius.card, backgroundColor: color.kesarTint, paddingHorizontal: space[4], paddingVertical: space[3], gap: space[1] },
   held: { borderRadius: radius.pill, backgroundColor: color.white, borderWidth: 1, borderColor: color.peacockTint, paddingHorizontal: space[3], paddingVertical: space[2] },
   card: { backgroundColor: color.white, borderRadius: radius.card, padding: space[4], gap: space[3] },
   rule: { height: 1, backgroundColor: color.divider },
   line: { flexDirection: "row", justifyContent: "space-between", gap: space[3] },
   footer: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[6], gap: space[2] },
-  method: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 44, paddingHorizontal: space[1] },
+  method: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: touch.min, paddingHorizontal: space[1] },
   methodTag: { height: 28, paddingHorizontal: space[2], borderRadius: radius.chip, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.white, justifyContent: "center" },
 });

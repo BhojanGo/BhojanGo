@@ -3,7 +3,7 @@
 // Live from realtime's /ws/track/{order}: a snapshot, then rider assigned,
 // location + ETA and status changes (a slow poll as a safety net). The map is
 // MapLibre over OpenFreeMap's free tiles (components/LiveMap.tsx).
-import { api, cancelReasonKey, color, inZone, laterOrder, liveSocket, LoadError, loadFailure, nextLiveStatus, QuickChat, radius, shownStatus, space, StatusPill, textFont, trackingSteps, Txt, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { api, cancelReasonKey, color, inZone, laterOrder, liveSocket, LoadError, loadFailure, nextLiveStatus, QuickChat, radius, shownStatus, space, StatusPill, textFont, trackingSteps, Txt, type, unwrap, useI18n, touch } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
@@ -22,7 +22,11 @@ const SHEET = 400; // the sheet's height over the map's bottom
 export default function Tracking() {
   const { t, time, number, distance } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { height: screen } = useWindowDimensions();
+  const { height: windowHeight } = useWindowDimensions();
+  // R58: the screen's real height (under the QA banner and the system bars), not the window's: the map's foot, with its
+  // credit, must sit just above the sheet, not behind it.
+  const [boxHeight, setBoxHeight] = useState(0);
+  const screen = boxHeight || windowHeight;
   // Under the test banner this top inset is 0 (the banner has the status bar); in production it is the status bar.
   const { top: safeTop } = useSafeAreaInsets();
   const floatTop = safeTop + space[3];
@@ -184,7 +188,7 @@ export default function Tracking() {
   }
 
   return (
-    <View testID="tracking" style={styles.screen}>
+    <View testID="tracking" style={styles.screen} onLayout={(e) => setBoxHeight(Math.round(e.nativeEvent.layout.height))}>
       <LiveMap
         pickup={pickup}
         dropoff={dropoff}
@@ -324,7 +328,7 @@ const styles = StyleSheet.create({
   },
   screen: { flex: 1, backgroundColor: color.mapGround },
   float: {
-    position: "absolute", width: 44, height: 44, borderRadius: radius.pill, backgroundColor: color.white,
+    position: "absolute", width: touch.min, height: touch.min, borderRadius: radius.pill, backgroundColor: color.white,
     alignItems: "center", justifyContent: "center", shadowColor: color.kohl, shadowOpacity: 0.1, shadowRadius: 14, elevation: 4,
   },
   sheet: {

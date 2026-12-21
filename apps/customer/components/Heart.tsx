@@ -1,6 +1,6 @@
 // The heart on kitchen cards, the kitchen page and dishes: saves a favourite
 // (PUT/DELETE /me/favourites/{kind}/{id}). The list is loaded once and shared.
-import { color, useI18n } from "@bhojango/mobile-core";
+import { color, useI18n, touch } from "@bhojango/mobile-core";
 import { useEffect } from "react";
 import { Pressable } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -17,7 +17,7 @@ export function HeartIcon({ on, size = 20 }: { on: boolean; size?: number }) {
   );
 }
 
-export function FavouriteHeart({ kind, id, name, size = 40, testID }: { kind: FavKind; id: string; name: string; size?: number; testID?: string }) {
+export function FavouriteHeart({ kind, id, name, size = touch.min, testID }: { kind: FavKind; id: string; name: string; size?: number; testID?: string }) {
   const { t } = useI18n();
   const ids = useFavourites((s) => s.ids);
   const load = useFavourites((s) => s.load);

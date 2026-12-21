@@ -17,7 +17,7 @@ import {
   typePhone,
   unwrap,
   useCountry,
-  useI18n,
+  useI18n, touch,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -77,7 +77,7 @@ export default function OutOfArea() {
           </>
         )}
         <Pressable testID="try-another" accessibilityRole="link" onPress={() => router.replace("/home")}
-          style={{ minHeight: 44, justifyContent: "center", marginTop: space[3] }}>
+          style={{ minHeight: touch.min, justifyContent: "center", marginTop: space[3] }}>
           <Text style={[type.label, { color: color.peacock, textAlign: "center" }]}>{t("home.try_another")}</Text>
         </Pressable>
       </View>

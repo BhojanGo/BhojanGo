@@ -66,14 +66,14 @@ export function Button({ title, variant = "primary", size = "md", loading, disab
       disabled={disabled || loading}
       style={({ pressed }) => [
         styles.button,
-        { height, backgroundColor: v.bg, borderColor: v.border ?? v.bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
+        { minHeight: height, paddingVertical: space[2], backgroundColor: v.bg, borderColor: v.border ?? v.bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
         block ? { alignSelf: "stretch" } : { alignSelf: "flex-start" },
         style,
       ]}
       {...rest}
     >
       {loading ? <ActivityIndicator color={v.fg} /> : null}
-      <Text numberOfLines={1} style={[variant === "rider" ? type.h3 : type.label, { color: v.fg, flexShrink: 1 }]}>{title}</Text>
+      <Text style={[variant === "rider" ? type.h3 : type.label, { color: v.fg, flexShrink: 1, textAlign: "center" }]}>{title}</Text>
     </Pressable>
   );
 }
@@ -405,12 +405,12 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[2],
   },
   chip: {
-    height: 40, borderRadius: radius.chip, borderWidth: 1, borderColor: color.line, backgroundColor: color.white,
+    height: touch.min, borderRadius: radius.chip, borderWidth: 1, borderColor: color.line, backgroundColor: color.white,
     paddingHorizontal: space[3], flexDirection: "row", alignItems: "center", gap: space[2],
   },
   count: { minWidth: 20, height: 20, borderRadius: radius.pill, backgroundColor: color.kesar, alignItems: "center", justifyContent: "center", paddingHorizontal: space[1] },
   segmented: { flexDirection: "row", padding: space[1], borderRadius: radius.pill, backgroundColor: color.porcelain },
-  segment: { flex: 1, height: 42, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  segment: { flex: 1, height: touch.min, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: color.white, borderRadius: radius.card, overflow: "hidden" },
   billHead: { flexDirection: "row", flexWrap: "wrap", columnGap: space[3], justifyContent: "space-between", alignItems: "baseline", marginBottom: space[3] }, // wraps at the largest font (R9)
   billRow: { flexDirection: "row", alignItems: "flex-start", gap: space[3], paddingVertical: space[1] },

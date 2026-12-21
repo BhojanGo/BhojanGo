@@ -1762,7 +1762,9 @@
       "takeover_more": {
         "one": "{count} more new order waiting",
         "other": "{count} more new orders waiting"
-      }
+      },
+      "push_off": "Notifications are off. You won't hear new orders when this app is in the background or closed.",
+      "push_off_open": "Turn on notifications"
     },
     "offline": {
       "banner": "Not receiving orders: reconnecting"
@@ -2097,7 +2099,11 @@
       "field_order": "Order",
       "served_never": "Served while you're closed: customers never see it.",
       "served_partly": "Partly outside your opening hours: customers can order it only while you're open.",
-      "category_schedule_note": "Outside these hours customers don't see this category's dishes."
+      "category_schedule_note": "Outside these hours customers don't see this category's dishes.",
+      "unsaved_title": "Discard your changes?",
+      "unsaved_body": "You have changes that are not saved. If you leave now they are lost.",
+      "keep_editing": "Keep editing",
+      "discard": "Discard"
     },
     "bulk": {
       "select": "Select dishes",

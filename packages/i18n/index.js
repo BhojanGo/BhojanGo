@@ -245,6 +245,14 @@ function cuisineName(t, name) {
   return out === key ? String(name) : out;
 }
 
+/** A country's name in the person's language ("India" -> "भारत"); a country the catalog doesn't know shows as Markets names it. */
+function countryName(t, country) {
+  const code = String((country && country.code) || "").toLowerCase();
+  const key = `country_names.${code}`;
+  const out = code ? t(key) : key;
+  return out === key ? String((country && country.name) || "") : out;
+}
+
 // Bill lines the catalog names (bill.line_<code>).
 const BILL_LINES = new Set(["food", "packaging", "delivery_fee", "platform_fee", "service_fee", "small_order_fee", "surge", "late_night_fee", "tip"]);
 // Tax rules' names (Markets / the tax provider) the catalog translates (R27); others show as named.
@@ -279,5 +287,5 @@ const { opensWhen, opensLabel, wallClock } = require("./hours.js");
 module.exports = {
   formatPhone, parsePhone, toE164, isValidPhone, callingCode, phonePlaceholder, phoneExample, formatAsYouType, typePhone, reformatPhone, opensWhen, opensLabel, wallClock,
   LANGUAGES, DEFAULT_LANGUAGE, languageOf, languagesFor, languageList, pickLanguage, chooseLanguage, detectCountry,
-  resolveLocation, formatLocale, dateLocale, createTranslator, pluralSelector, cuisineKey, cuisineName, billLineLabel,
+  resolveLocation, formatLocale, dateLocale, createTranslator, pluralSelector, cuisineKey, cuisineName, countryName, billLineLabel,
 };
