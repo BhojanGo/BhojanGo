@@ -30,8 +30,8 @@ import {
   useSession,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
-import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { SignInCollage } from "../components/SignInCollage";
 
@@ -49,6 +49,16 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const digits = number.replace(/\D/g, "");
+  // R58: with the keyboard up, bring the sheet's end (the field AND the Send code button) above it. The root pads
+  // itself for the keyboard a moment after it opens, so scroll again when the scroll view's height settles.
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const keyboardUp = useRef(false);
+  const toEnd = () => { if (keyboardUp.current) scroll.current?.scrollToEnd({ animated: false }); };
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () => { keyboardUp.current = true; setTimeout(toEnd, 250); });
+    const hide = Keyboard.addListener("keyboardDidHide", () => { keyboardUp.current = false; });
+    return () => { show.remove(); hide.remove(); };
+  }, []);
 
   async function send() {
     if (!country) return;
@@ -75,7 +85,7 @@ export default function SignIn() {
   return (
     <SafeAreaView testID="sign-in-screen" style={styles.screen}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scroll} onLayout={toEnd} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
           <View style={styles.brand}>
             <LogoMark size={34} />
             <Text style={[type.h2, styles.word, { flex: 1 }]}>{t("common.brand")}</Text>
