@@ -56,6 +56,12 @@ def razorpay(page, done, shots: Path | None = None) -> None:  # type: ignore[no-
             return
         if i % 3 == 0:
             _shot(page, shots, f"rzp-3-after-{i}")
+            for k, other in enumerate(page.context.pages[1:]):
+                print(f"razorpay pop-up {k}: {other.url[:80]}", flush=True)
+                if shots is not None:
+                    other.screenshot(path=str(shots / f"rzp-5-popup{k}-{i}.png"))
+            if i == 0:
+                print("razorpay frame buttons:", [b.inner_text()[:30] for b in frame.get_by_role("button").all()[:30]], flush=True)
         for other in page.context.pages[1:]:  # the test bank's page, when it opens as a pop-up
             btn = other.get_by_role("button", name="Success")
             if btn.count():
