@@ -38,6 +38,8 @@ export function sheetParams(c: StripeCheckout, opts: { name?: string; email?: st
       ...(opts.name ? { name: opts.name } : {}),
       ...(opts.email ? { email: opts.email } : {}),
       ...(opts.phone ? { phone: opts.phone } : {}),
+      // R58D: the billing country starts at the market's (the sheet otherwise guesses from the phone's region: UK on a Boise order)
+      ...(country ? { address: { country } } : {}),
     },
     ...(country ? { googlePay: { merchantCountryCode: country, testEnv: c.google_pay?.test_env === true, currencyCode: c.currency } } : {}),
     ...(country && opts.applePayMerchant ? { applePay: { merchantCountryCode: country } } : {}),
