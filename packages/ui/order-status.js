@@ -64,7 +64,8 @@ export function customerStatusKey(status, fulfillment) {
  *   pickup:   Placed → Accepted → Preparing → Ready for pickup → Picked up
  * "Picked up" is only done once the partner (or, for a pickup, the counter) confirmed it: status picked_up (delivered for
  * a pickup). While a delivery is picked_up it is on its way, so "On the way" is the current step. A delivered order has
- * every step done. Labels are i18n keys (track.steps.*); `at` is the status that stamps the step's time.
+ * every step done. Labels are i18n keys (track.steps.*); `at` is the status that stamps the step's time. R59: with a partner
+ * `assigned`, the "Waiting for delivery partner" step reads "Partner on the way to restaurant" once a partner is assigned.
  */
 const DELIVERY_TRACK = [
   { key: "placed", states: ["pending_payment", "placed"], at: "placed" },
@@ -87,14 +88,15 @@ const PICKUP_TRACK = [
  * The steps for an order: [{ key, label, state: "done" | "current" | "todo", at: ISO time | null }]. A cancelled order
  * has no steps (it shows "Cancelled" with its reason instead). `history` is the order's status_history.
  */
-export function trackingSteps(status, fulfillment, history) {
+export function trackingSteps(status, fulfillment, history, assigned = false) {
   if (status === "cancelled") return [];
   const steps = fulfillment === "pickup" ? PICKUP_TRACK : DELIVERY_TRACK;
   const current = status === "delivered" ? steps.length : Math.max(0, steps.findIndex((s) => s.states.includes(status ?? "placed")));
   const stamp = (st) => (st && (history ?? []).find((h) => h && h.status === st)?.at) || null;
   return steps.map((s, i) => ({
     key: s.key,
-    label: `track.steps.${s.key}`,
+    // R59: a partner who is assigned is already driving to the restaurant: that step is no longer "Waiting for delivery partner"
+    label: `track.steps.${s.key === "waiting_partner" && assigned ? "partner_heading" : s.key}`,
     state: i < current ? "done" : i === current ? "current" : "todo",
     at: i <= current ? stamp(s.at) : null,
   }));

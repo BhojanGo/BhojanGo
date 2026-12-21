@@ -607,7 +607,8 @@
       "on_the_way": "On the way",
       "delivered": "Delivered",
       "ready_pickup": "Ready for pickup",
-      "collected": "Picked up"
+      "collected": "Picked up",
+      "partner_heading": "Partner on the way to restaurant"
     },
     "cancel_until_cooking": "You can cancel until {time}, as long as the restaurant hasn't started cooking.",
     "cancel_reason": {
@@ -621,7 +622,9 @@
       "restaurant_no_response": "The restaurant didn't answer in time.",
       "other": "This order was cancelled."
     },
-    "not_charged": "You weren't charged for this order."
+    "not_charged": "You weren't charged for this order.",
+    "partner_min": "{rider} is {min} min from the restaurant",
+    "arriving_now": "Arriving now"
   },
   "signin": {
     "title": "Sign in",
@@ -1207,6 +1210,10 @@
     "offline": {
       "bar": "You're offline — showing saved info",
       "pay": "You're offline. Pay once you're back online."
+    },
+    "time": {
+      "am": "am",
+      "pm": "pm"
     }
   },
   "rider": {

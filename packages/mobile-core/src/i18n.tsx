@@ -14,7 +14,7 @@
 // country's first Markets locale, never the language. The language is kept on the
 // device in SecureStore.
 import { chooseLanguage, createTranslator, dateLocale, formatLocale as countryLocale, LANGUAGES, languageList, languagesFor,
-  opensLabel, wallClock, type Language, type Translate } from "@bhojango/i18n";
+  localizePeriod, opensLabel, wallClock, type Language, type Translate } from "@bhojango/i18n";
 import MESSAGES from "@bhojango/i18n/all-messages";
 import { unwrap } from "@bhojango/api-client";
 import * as SecureStore from "expo-secure-store";
@@ -231,6 +231,7 @@ export function useI18n(): I18n {
     const options = languageList(locales);
     const loc = country ? countryLocale(country.locales) : undefined;
     const t = createTranslator(language, MESSAGES[language], MESSAGES.en);
+    const period = { am: t("app.time.am"), pm: t("app.time.pm") };
     return {
       t, language, languages, options, setLanguage, formatLocale: loc, script,
       money: (amount, currency) => {
@@ -253,9 +254,10 @@ export function useI18n(): I18n {
       // R27: dates (day, month, weekday words) in the person's language ("17 nov", not "Nov 17", in
       // Spanish), the country's region and Latin digits; times, money and numbers keep the country's format.
       date: (iso, opts) => formatDate(iso, loc ? dateLocale(language, loc) : undefined, opts),
-      time: (iso, opts) => formatTime(iso, loc, opts),
-      opens: (iso, timeZone, keys) => opensLabel(t, iso, { timeZone, formatLocale: loc, language }, keys),
-      wall: (hhmm) => wallClock(hhmm, loc),
+      // R59: the language's own words for am and pm (the digits stay the country's)
+      time: (iso, opts) => localizePeriod(formatTime(iso, loc, opts), period),
+      opens: (iso, timeZone, keys) => opensLabel(t, iso, { timeZone, formatLocale: loc, language, period }, keys),
+      wall: (hhmm) => wallClock(hhmm, loc, period),
     };
   }, [country, countries, chosen, setLanguage, script, rule]);
 }

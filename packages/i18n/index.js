@@ -282,10 +282,10 @@ function billLineLabel(t, line) {
 }
 
 const { formatPhone, parsePhone, toE164, isValidPhone, callingCode, phonePlaceholder, phoneExample, formatAsYouType, typePhone, reformatPhone } = require("./phone.js");
-const { opensWhen, opensLabel, wallClock } = require("./hours.js");
+const { opensWhen, opensLabel, wallClock, localizePeriod } = require("./hours.js");
 
 module.exports = {
-  formatPhone, parsePhone, toE164, isValidPhone, callingCode, phonePlaceholder, phoneExample, formatAsYouType, typePhone, reformatPhone, opensWhen, opensLabel, wallClock,
+  formatPhone, parsePhone, toE164, isValidPhone, callingCode, phonePlaceholder, phoneExample, formatAsYouType, typePhone, reformatPhone, opensWhen, opensLabel, wallClock, localizePeriod,
   LANGUAGES, DEFAULT_LANGUAGE, languageOf, languagesFor, languageList, pickLanguage, chooseLanguage, detectCountry,
   resolveLocation, formatLocale, dateLocale, createTranslator, pluralSelector, cuisineKey, cuisineName, countryName, billLineLabel,
 };

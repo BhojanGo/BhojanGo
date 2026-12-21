@@ -22,6 +22,7 @@ export default function Item() {
   const groups = useMemo(() => (item?.option_groups ?? []).filter((g) => g.options.length > 0), [item]);
   const [picks, setPicks] = useState<Pick[] | null>(null);
   const [qty, setQty] = useState(1);
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const add = useBag((s) => s.add);
   // R19: the city's ordering paused or the kitchen closed: no adding, and the button says why.
   const avail = useAvailability(restaurantId); // R27: closed by its hours too
@@ -29,7 +30,8 @@ export default function Item() {
   if (!menu || !item) return null;
   const chosen = picks ?? defaultPicks(groups);
   const currency = menu.restaurant.currency;
-  const pic = photo(item.image_url, 800);
+  // R59: a photo that fails to load leaves no empty frame: the sheet moves up as if the dish had none
+  const pic = failedPhoto === item.image_url ? null : photo(item.image_url, 800);
 
   const isPicked = (g: OptionGroup, o: string) => chosen.some((p) => p.group === g.name && p.option === o);
   const toggle = (g: OptionGroup, o: string) => {
@@ -49,7 +51,7 @@ export default function Item() {
 
   return (
     <View style={{ flex: 1, backgroundColor: pic ? color.plate : color.porcelain }}>
-      {pic ? <Photo uri={pic} label={item.name} style={{ height: 284 }} testID="item-photo" fallback={<View style={{ height: 284 }} />} /> : null}
+      {pic ? <Photo uri={pic} label={item.name} style={{ height: 284 }} testID="item-photo" onFail={() => setFailedPhoto(item.image_url)} /> : null}
       <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}>
         <Icon name="back" />
       </Pressable>

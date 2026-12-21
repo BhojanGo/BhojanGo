@@ -39,3 +39,15 @@ test("wall-clock times from the API", () => {
   assert.equal(opensWhen(null, BOISE), null);
   assert.equal(opensWhen("not a time", BOISE), null);
 });
+
+test("R59: am and pm in the language's own words; 24-hour times and English stay as they are", () => {
+  const { localizePeriod } = require("..");
+  const hi = { am: te.app.time.am, pm: te.app.time.pm };
+  assert.equal(localizePeriod("7:05 pm", hi), `7:05 ${te.app.time.pm}`);
+  assert.equal(localizePeriod("12:00 am", hi), `12:00 ${te.app.time.am}`);
+  assert.equal(localizePeriod("19:05", hi), "19:05");
+  assert.equal(localizePeriod("7:05 pm", { am: en.app.time.am, pm: en.app.time.pm }), "7:05 pm");
+  assert.equal(localizePeriod("7:05 pm", null), "7:05 pm");
+  assert.equal(opensWhen("2026-11-21T13:30:00Z", { ...BOISE, now, period: hi }).time, `6:30 ${hi.am}`);
+  assert.equal(wallClock("20:30", "en-IN", hi), `8:30 ${hi.pm}`);
+});

@@ -146,3 +146,24 @@ test("paidAfterRefunds: an order cancelled before it was paid cost nothing", () 
   assert.deepEqual(paidAfterRefunds({ total: "21.01", status: "cancelled", status_history: [] }), { paid: 21.01, refunded: null });
   assert.deepEqual(paidAfterRefunds({ total: "24.54", status: "delivered", status_history: unpaid.slice(0, 1) }), { paid: 24.54, refunded: null });
 });
+
+test("R59: the partner's drive to the restaurant is a secondary line, only while one is assigned and the food is still there", async () => {
+  const { isArrivingNow, partnerToRestaurantMinutes } = await import("../lib/contract.ts");
+  const eta = { to_pickup_minutes: 6, to_customer_minutes: 25, arrives_at: "2026-12-21T20:00:00Z" };
+  assert.equal(partnerToRestaurantMinutes(eta, "ready", true), 6);
+  assert.equal(partnerToRestaurantMinutes(eta, "preparing", true), 6);
+  assert.equal(partnerToRestaurantMinutes(eta, "ready", false), null);
+  assert.equal(partnerToRestaurantMinutes(eta, "picked_up", true), null);
+  assert.equal(partnerToRestaurantMinutes({ ...eta, to_pickup_minutes: 0 }, "ready", true), null);
+  assert.equal(partnerToRestaurantMinutes(null, "ready", true), null);
+  assert.equal(isArrivingNow({ value: 0 }), true);
+  assert.equal(isArrivingNow({ value: 0.04 }), true);
+  assert.equal(isArrivingNow({ value: 0.4 }), false);
+  assert.equal(isArrivingNow(null), false);
+});
+
+test("R59: paid while the kitchen's tablet was offline (cancelled from pending_payment, refunded) shows its refund, not a bare 0.00", () => {
+  const h = [{ status: "pending_payment" }, { status: "cancelled" }];
+  assert.deepEqual(paidAfterRefunds({ total: "354.88", refunded: 354.88, status: "cancelled", status_history: h }), { paid: 0, refunded: 354.88 });
+  assert.deepEqual(paidAfterRefunds({ total: "354.88", status: "cancelled", status_history: h }), { paid: 0, refunded: null });
+});

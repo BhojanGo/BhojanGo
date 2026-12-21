@@ -209,7 +209,7 @@ export function Tracking({ id }: { id: string }) {
 
   // R55 (the r54 review): one step per real status, the same as the app (packages/ui trackingSteps). The current step is
   // the order's status; "Picked up" only once the partner confirmed it; while it's picked up, "On the way" is current.
-  const steps = trackingSteps(status, order.fulfillment, order.status_history as { status?: unknown; at?: unknown }[] | undefined);
+  const steps = trackingSteps(status, order.fulfillment, order.status_history as { status?: unknown; at?: unknown }[] | undefined, assigned);
   const now0 = steps.findIndex((x) => x.state === "current");
   const done = steps.filter((x) => x.state === "done").length;
   const onTheWay = !isPickup && status === "picked_up";
