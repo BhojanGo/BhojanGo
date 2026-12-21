@@ -1,7 +1,7 @@
 name: CI/CD Pipeline
 
 # Merge to dev: full checks. AWS images and the QA deploy are .github/workflows/deploy.yml
-# (docs/launch/aws-plan.md); the old ECS staging deploy is archived in archive/infra-terraform-ecs/.
+# (docs/launch/aws-plan.md); the old ECS staging deploy is in git history (git show e8fc767e23:archive/infra-terraform-ecs).
 on:
   push:
     branches: [dev]

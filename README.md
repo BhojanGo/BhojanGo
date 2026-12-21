@@ -370,7 +370,7 @@ infra/scripts/                    release and run-on-server (SSM Run Command)
 
 BhojanGo has its own AWS account. `infra.yml` (main only) applies the Terraform; `deploy.yml` releases the code.
 Nothing has been applied yet; the steps are in [docs/runbooks/aws-setup.md](docs/runbooks/aws-setup.md). The old ECS
-Terraform (us-east-1, never applied) is in `archive/infra-terraform-ecs/`.
+Terraform (us-east-1, never applied) is kept in git history: `git show e8fc767e23:archive/infra-terraform-ecs`.
 
 ## CI/CD
 
