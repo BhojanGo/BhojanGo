@@ -10,11 +10,12 @@
 // is loaded only when its native module is there; otherwise (or if the style
 // can't load) the route is drawn on a plain ground as before.
 import { color, space, type } from "@bhojango/mobile-core";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, Text, TurboModuleRegistry, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, Path, Polyline, Rect } from "react-native-svg";
 
 import { boundsOf, type Pt } from "../lib/contract";
+import { GLIDE_MS, glidePoint, shouldSnap } from "../lib/glide";
 import { routeLines } from "../lib/route";
 
 type MapLibre = typeof import("@maplibre/maplibre-react-native");
@@ -74,8 +75,46 @@ export function LiveMap(props: LiveMapProps) {
   );
 }
 
+/** R59: the position to draw: glides from the last drawn point to each new fix (about 25 frames a second). */
+function useGlide(target: Pt | null | undefined): Pt | null {
+  const lat = target?.[0], lng = target?.[1];
+  const [pos, setPos] = useState<Pt | null>(target ?? null);
+  const drawn = useRef<Pt | null>(target ?? null);
+  useEffect(() => {
+    if (lat == null || lng == null) {
+      drawn.current = null;
+      const id = requestAnimationFrame(() => setPos(null));
+      return () => cancelAnimationFrame(id);
+    }
+    const to: Pt = [lat, lng];
+    const from = drawn.current;
+    if (shouldSnap(from, to) || !from) {
+      drawn.current = to;
+      const id = requestAnimationFrame(() => setPos(to));
+      return () => cancelAnimationFrame(id);
+    }
+    const started = Date.now();
+    let id = 0, lastDraw = 0;
+    const step = () => {
+      const now = Date.now();
+      const k = (now - started) / GLIDE_MS;
+      if (k >= 1 || now - lastDraw >= 40) {
+        const p = glidePoint(from, to, k);
+        drawn.current = p;
+        lastDraw = now;
+        setPos(p);
+      }
+      if (k < 1) id = requestAnimationFrame(step);
+    };
+    id = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(id);
+  }, [lat, lng]);
+  return pos;
+}
+
 function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom = 0, coverTop = 0, onFail }: LiveMapProps & { ML: MapLibre; onFail: () => void }) {
   const { Map, Camera, GeoJSONSource, Layer, Marker } = ML;
+  const glided = useGlide(rider);
   const route = useMemo(() => routeLines({ pickup, dropoff, rider, trail, leg }), [pickup, dropoff, rider, trail, leg]);
   // Fit what is drawn in view when the places change (not on every step, so panning isn't undone).
   const fitKey = JSON.stringify([pickup, dropoff, !!rider, leg]);
@@ -119,8 +158,8 @@ function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom
             <View testID="map-home" accessibilityLabel={labels.home}><HomePin /></View>
           </Marker>
         ) : null}
-        {rider ? (
-          <Marker id="rider" lngLat={ll(rider)} anchor="center">
+        {rider && glided ? (
+          <Marker id="rider" lngLat={ll(glided)} anchor="center">
             <View testID="map-rider" accessibilityLabel={labels.rider}><RiderPin /></View>
           </Marker>
         ) : null}
