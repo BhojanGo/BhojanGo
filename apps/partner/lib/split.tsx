@@ -1,8 +1,8 @@
 // The sign-in frame: a Peacock panel on the left, the form on the right; on a
 // phone (portrait) the panel is a band across the top and the form below it.
-import { LanguagePill, SafeAreaView, space, type, useI18n } from "@bhojango/mobile-core";
-import React, { useEffect, useRef, type ReactNode } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { LanguagePill, SafeAreaView, space, type, useI18n, useScrollToEndOnKeyboard } from "@bhojango/mobile-core";
+import React, { type ReactNode } from "react";
+import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useKeyboardHeight, useLayout } from "./layout";
 import { color, Mark } from "./ui";
@@ -13,13 +13,13 @@ import { color, Mark } from "./ui";
 export function Split({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const { width, height, narrow, portrait } = useLayout();
-  // R58 (tab9 landscape): the keyboard covered "Send code" and nothing moved. Pad the form by the keyboard's height
-  // and scroll to the end when it opens, so the focused field and the button stay in view.
+  // R58 (tab9 landscape): the keyboard covered "Send code" and nothing moved. Scroll to the end when it opens, so the
+  // focused field and the button stay in view. On Android the app root already pads itself by the keyboard
+  // (WithKeyboardInset), so the form is only padded here on iOS (padding twice left a gap and clipped the button on a
+  // 360x640 phone); the phone's hero band folds away while the keyboard is up, so the form gets the room.
   const kb = useKeyboardHeight();
-  const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  useEffect(() => {
-    if (kb > 0) setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 120);
-  }, [kb]);
+  const pad = Platform.OS === "ios" ? kb : 0;
+  const { ref: scroller, toEnd } = useScrollToEndOnKeyboard("field");
   // R27: a tablet upright gets the band too (a side panel would squeeze the form).
   if (narrow || portrait) {
     return (
@@ -30,9 +30,9 @@ export function Split({ children }: { children: ReactNode }) {
             <Text style={[type.label, { color: color.white, flex: 1 }]}>{t("partner.brand")}</Text>
             <LanguagePill />
           </View>
-          <Text style={[type.h2, s.hero]}>{t("partner.split.hero")}</Text>
+          {kb > 0 ? null : <Text style={[type.h2, s.hero]}>{t("partner.split.hero")}</Text>}
         </SafeAreaView>
-        <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={[s.form, { paddingHorizontal: space[5], paddingVertical: space[6], paddingBottom: space[6] + kb, justifyContent: "flex-start" }]}
+        <ScrollView ref={scroller} onLayout={toEnd} style={{ flex: 1 }} contentContainerStyle={[s.form, { paddingHorizontal: space[5], paddingVertical: space[6], paddingBottom: space[6] + pad, justifyContent: "flex-start" }]}
           keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
@@ -53,7 +53,7 @@ export function Split({ children }: { children: ReactNode }) {
           <Text style={[type.body, { color: color.onPeacock }]}>{t("partner.split.sub")}</Text>
         )}
       </View>
-      <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={[s.form, compact && { paddingHorizontal: space[8], paddingVertical: space[6] }, { paddingBottom: space[6] + kb }]}
+      <ScrollView ref={scroller} onLayout={toEnd} style={{ flex: 1 }} contentContainerStyle={[s.form, compact && { paddingHorizontal: space[8], paddingVertical: space[6] }, { paddingBottom: space[6] + pad }]}
         keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>

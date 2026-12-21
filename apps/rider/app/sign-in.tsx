@@ -21,6 +21,7 @@ import {
   useCountry,
   useI18n,
   useSignInCountry,
+  useScrollToEndOnKeyboard,
   useSession,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
@@ -31,6 +32,7 @@ import { RiderMark } from "../lib/icons";
 import { night, radius, space, ui } from "../lib/theme";
 
 export default function SignIn() {
+  const { ref: scroll, toEnd } = useScrollToEndOnKeyboard();
   const sendCode = useSession((s) => s.sendCode);
   const signOut = useSession((s) => s.signOut);
   const { t } = useI18n();
@@ -86,7 +88,7 @@ export default function SignIn() {
   return (
     <SafeAreaView testID="sign-in-screen" style={ui.screen}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroll} onLayout={toEnd} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <View style={styles.brand}>
           <RiderMark />
           <Text style={[ui.bold, { flex: 1 }]}>{t("rider.brand")}</Text>
