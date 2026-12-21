@@ -21,11 +21,9 @@ export async function SiteHeader() {
   const site = await currentSite();
   const all = [{ code: site.code, label: site.label, web: site.web }, ...site.others.map((o) => ({ code: o.code, label: o.label, web: o.web }))]
     .sort((a, b) => (a.code === "US" ? -1 : b.code === "US" ? 1 : 0)) as { code: CountryCode; label: string; web: string }[];
-  // Not on a 360 px phone (Tamil, Marathi and Spanish "Sign in" need the room): the footer has the same choice there.
+  // The only country control on the site; compact under 420 px so it fits a 360 px phone in every language.
   const countrySwitch = all.length > 1 ? (
-    <div className="hidden min-[420px]:block">
-      <CountrySwitch current={site.code as CountryCode} sites={all} cookie={countryCookie(site)} />
-    </div>
+    <CountrySwitch current={site.code as CountryCode} sites={all} cookie={countryCookie(site)} />
   ) : null;
   const brand = (
     <Link href="/" aria-label={t("common.home")} className="flex shrink-0 items-center gap-[10px] text-[#111418] hover:text-[#111418]">

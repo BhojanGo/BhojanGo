@@ -83,6 +83,7 @@ class Card(BaseModel):
     pickup_enabled: bool = False
     pickup_only: bool = False
     pickup_fee_percent: str | None = None  # the pickup platform fee, e.g. "5" ("Pickup · 5% fee")
+    pickup_fee_min: str | None = None  # its minimum (rule fee:min_platform_fee), e.g. "0.99" ("Pickup · 5% fee (minimum $0.99)")
     minimum_order: str | None = None  # the restaurant's own minimum food subtotal (None: none)
 
 
@@ -343,6 +344,7 @@ async def _discover(db: AsyncSession, lat: float | None, lng: float | None, city
             free_delivery=any(o.template == "free_delivery" for o in running), offer=running[0] if running else None,
             pickup_enabled=bool(k.pickup_enabled), pickup_only=bool(k.pickup_enabled) and not deliverable,
             pickup_fee_percent=f.pickup_fee_percent if k.pickup_enabled else None,
+            pickup_fee_min=f.pickup_fee_min if k.pickup_enabled else None,
             minimum_order=str(k.minimum_order_amount) if k.minimum_order_amount else None))
         free_chip = free_chip or f.free_delivery_by_restaurant
     cards.sort(key=list_order)
@@ -404,6 +406,7 @@ class _KitchenFacts:
     free_delivery: bool
     free_delivery_by_restaurant: bool = False  # R36: a free-delivery offer the restaurant pays for
     pickup_fee_percent: str | None = None  # R36: the pickup platform fee percent
+    pickup_fee_min: str | None = None  # the platform fee's minimum (fee:min_platform_fee), major units
 
 
 @dataclass(frozen=True)
@@ -476,11 +479,14 @@ async def _compute_facts(db: AsyncSession, city, region, country, zone_id, city_
                   for c in sorted(promos, key=lambda c: (c.scope_level != "restaurant", c.template != "free_delivery"))]
         pf = resolved.get("fee:pickup_platform_fee_pct") or resolved.get("fee:platform_fee_pct")
         pct = Decimal(str(pf.params["percent"])).normalize() if pf and pf.params.get("percent") is not None else None
+        mf = resolved.get("fee:min_platform_fee")
+        fee_min = Decimal(str(mf.params["amount"])) if mf and mf.params.get("amount") not in (None, "", 0, "0") else None
         kitchens.append(_KitchenFacts(k=everyone[k.id], a=a, resolved=resolved, offers=offers, card_offer=offers[0] if offers else None,
                                       free_delivery=any(c.template == "free_delivery" for c in promos),
                                       free_delivery_by_restaurant=any(c.template == "free_delivery"
                                                                       and c.params.get("funded_by") == "restaurant" for c in promos),
-                                      pickup_fee_percent=f"{pct:f}" if pct is not None else None))
+                                      pickup_fee_percent=f"{pct:f}" if pct is not None else None,
+                                      pickup_fee_min=f"{fee_min:f}" if fee_min is not None else None))
     return _Facts(kitchens=kitchens, everyone=list(everyone.values()), shown=shown, dish_photos=dish_photos)
 
 

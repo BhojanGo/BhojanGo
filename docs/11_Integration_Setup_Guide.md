@@ -32,6 +32,12 @@
    - `charge.refunded`, `refund.created`, `refund.updated`, `refund.failed`, `charge.refund.updated` (refund status)
 4. Copy the signing secret → `STRIPE_WEBHOOK_SECRET`. Deliveries are idempotent (`processed_webhook_events`).
 
+### QA (AWS)
+QA's test keys and webhooks are put by `gh workflow run infra.yml --ref main -f task=qa-payment-keys`
+(tools/payments/qa_payment_keys.py): the three Stripe endpoints above for `https://api.qa.bhojango.com` are made
+again (old ones with the same URLs deleted) and every key and signing secret goes to `/bhojango/qa/secret/<us|in>/`;
+the next QA deploy loads them. QA runs `PAYMENT_PROVIDER=auto`, `PAYOUT_PROVIDER=fake`, `TAX_PROVIDER=local`.
+
 ### Idempotency
 Every create at Stripe carries a key from our ids: Customer `cus:<user id>`, PaymentIntent
 `<order id>:attempt-<n>`, Refund `refund:<refund id>` / `refund-in-full:<payment id>`, Tax calculation
@@ -128,9 +134,13 @@ platforms. Account Links, Transfers and account reads stay on v1, which serve v2
 
 ### Webhook Setup
 1. Dashboard → Settings → Webhooks → Add New
-2. URL: `https://api.bhojango.com/api/v1/payments/webhooks/razorpay`
-3. Events: `payment.authorized`, `payment.captured`, `refund.processed`
+2. URL: `https://<core-api host>/api/v1/payments/razorpay/webhook`
+3. Events: `payment.captured`, `payment.failed` (the only two the code acts on)
 4. Set `RAZORPAY_WEBHOOK_SECRET` from the webhook secret
+5. Razorpay has no API for webhooks, so this is a dashboard step. Without it payments still work: Checkout's
+   signature is verified at `POST /payments/razorpay/verify`, which places the order. What is lost: a payment
+   whose browser closed before that call (paid, but the order is never placed and later cancels as unpaid),
+   `payment.failed` (the failure reason and an earlier retry), and the actual fee and method per payment (R30).
 
 ### Testing
 - Use test UPI ID: `success@razorpay`

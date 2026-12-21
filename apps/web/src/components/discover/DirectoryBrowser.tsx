@@ -13,7 +13,7 @@ import { libraryPhoto, photo } from "@/lib/format";
 import { waitingOf } from "@/lib/contract";
 import { useFormat, useLanguage, usePrefs, useT } from "@/lib/i18n";
 import type { DirCity, DirCountry, Directory } from "@/lib/server";
-import { totalsLine } from "./places";
+import { ownDirectory, totalsLine } from "./places";
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -73,50 +73,27 @@ function CityChip({ c }: { c: DirCity }) {
   );
 }
 
-/** The landing page's block (WebLanding "Where we deliver"). */
-export function LandingDirectory({ dir }: { dir: Directory }) {
+/** The landing page's block (WebLanding "Where we deliver"): this site's country only, live cities first. */
+export function LandingDirectory({ dir, country }: { dir: Directory; country: string | null }) {
   const t = useT();
-  const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
-  const shown = useFiltered(dir, filter, q);
-  const tabs: { key: Filter; label: string; count?: number }[] = [
-    { key: "all", label: t("cities.all_countries") },
-    ...dir.countries.map((k) => ({ key: k.code, label: k.name, count: k.live + k.soon })),
-  ];
+  const own = useMemo(() => ownDirectory(dir, country), [dir, country]);
+  const shown = useFiltered(own, "all", q);
   return (
     <section aria-labelledby="where-we-deliver" className="container-page pt-14 md:pt-20">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <h2 id="where-we-deliver" className="m-0 text-h1">{t("cities.title")}</h2>
-          <p className="mt-[6px] text-body text-muted">{totalsLine(t, dir.totals)}</p>
+          <p className="mt-[6px] text-body text-muted">{totalsLine(t, own.totals)}</p>
         </div>
         <SearchField value={q} onChange={setQ} placeholder={t("home.find_your_city")} className="h-12 w-full md:w-[360px]" />
       </div>
-      <div role="tablist" aria-label={t("cities.countries")} className="mt-6 flex gap-2 overflow-x-auto border-b border-[#E2E7E8]">
-        {tabs.map((tab) => {
-          const on = filter === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              onClick={() => setFilter(tab.key)}
-              className={`flex h-11 shrink-0 items-center px-4 ${on ? "border-b-[2.5px] border-[#0B5D66] font-bold text-[#083F46]" : "font-bold text-muted"}`}
-            >
-              {tab.label}
-              {tab.count != null && <span className="ml-[6px] rounded-md bg-[#F4F6F6] px-[6px] py-[2px] text-small">{tab.count}</span>}
-            </button>
-          );
-        })}
-      </div>
-      <div className="mt-6 grid gap-6 md:grid-cols-2">
+      <div className="mt-6 grid gap-6">
         {shown.map((k) => (
           <div key={k.code} className="rounded-[24px] border border-[#E2E7E8] p-6">
-            <div className="text-caption text-muted">{k.name}</div>
-            {k.regions.map((r) => (
+            {k.regions.map((r, i) => (
               <div key={r.code}>
-                <div className="mt-4 text-label text-muted">{r.name}</div>
+                <div className={`${i ? "mt-4 " : ""}text-label text-muted`}>{r.name}</div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {r.cities.map((c) => (
                     <CityChip key={c.code} c={c} />
@@ -222,94 +199,54 @@ function CityGrid({ k, covers, choosing }: { k: DirCountry; covers: Record<strin
 }
 
 /**
- * "Change city" (R8): the visitor's country's cities only, with a search that
- * filters as you type (city or state); every other country behind "Other
- * countries" (opened by itself when only another country matches the search).
+ * "Change city" (R8): the visitor's country's cities only (live first), with a search that
+ * filters as you type (city or state). No other-country list: the header's US/IN switch is the way to the other site.
  */
 export function ChooseCity({ dir, covers, country, choosing }: { dir: Directory; covers: Record<string, string | null>; country: string | null; choosing: Choosing }) {
   const t = useT();
   const [q, setQ] = useState("");
-  const [othersOpen, setOthersOpen] = useState(false);
-  const shown = useFiltered(dir, "all", q);
-  const home = shown.find((k) => k.code === country) ?? null;
-  const others = shown.filter((k) => k.code !== country);
-  const homeName = dir.countries.find((k) => k.code === country)?.name ?? null;
-  const open = othersOpen || (!!q.trim() && !home && others.length > 0) || !country;
+  const own = useMemo(() => ownDirectory(dir, country), [dir, country]);
+  const shown = useFiltered(own, "all", q);
+  const homeName = own.countries[0]?.name ?? null;
   return (
     <>
       <div className="mt-6">
         <SearchField anchor="search" value={q} onChange={setQ} placeholder={t("cities.search")} className="h-[52px] w-full md:w-[480px]" />
       </div>
-      {home ? (
-        <section aria-label={home.name} data-testid="choose-home" data-country={home.code} className="pt-8">
-          <h2 className="m-0 text-caption text-muted">{home.name}</h2>
-          <CityGrid k={home} covers={covers} choosing={choosing} />
+      {shown.map((k) => (
+        <section key={k.code} aria-label={k.name} data-testid="choose-home" data-country={k.code} className="pt-8">
+          <h2 className="m-0 text-caption text-muted">{k.name}</h2>
+          <CityGrid k={k} covers={covers} choosing={choosing} />
         </section>
-      ) : (
-        country && (
-          <p role="status" className="pt-8 text-body text-muted">
-            {homeName && q.trim() ? t("cities.no_match_in", { country: homeName }) : t("cities.no_match")}
-          </p>
-        )
-      )}
-      {(others.length > 0 || !q.trim()) && dir.countries.some((k) => k.code !== country) && (
-        <details
-          data-testid="other-countries"
-          open={open}
-          onToggle={(e) => setOthersOpen((e.currentTarget as HTMLDetailsElement).open)}
-          className="mt-10 border-t border-[#E2E7E8] pt-6"
-        >
-          <summary className="inline-flex min-h-11 cursor-pointer items-center text-label text-[#0B5D66]">
-            {country ? t("cities.other_countries") : t("cities.all_countries")}
-          </summary>
-          {others.map((k) => (
-            <section key={k.code} aria-label={k.name} className="pt-6">
-              <h2 className="m-0 text-caption text-muted">{k.name}</h2>
-              <CityGrid k={k} covers={covers} choosing={choosing} />
-            </section>
-          ))}
-        </details>
-      )}
-      {!home && !others.length && q.trim() && (
+      ))}
+      {!shown.length && (
         <div className="pt-6">
-          <NoMatch />
+          {homeName && q.trim() ? <p role="status" className="text-body text-muted">{t("cities.no_match_in", { country: homeName })}</p> : <NoMatch />}
         </div>
       )}
     </>
   );
 }
 
-/** The full directory (WebCities). */
-export function CitiesDirectory({ dir, covers, choosing }: { dir: Directory; covers: Record<string, string | null>; choosing?: Choosing | null }) {
+/** The full directory (WebCities): this site's country only, live cities first; "Live now" narrows it. */
+export function CitiesDirectory({ dir, covers, country, choosing }: { dir: Directory; covers: Record<string, string | null>; country: string | null; choosing?: Choosing | null }) {
   const t = useT();
-  const [filter, setFilter] = useState<Filter>("all");
+  const [liveOnly, setLiveOnly] = useState(false);
   const [q, setQ] = useState("");
-  const shown = useFiltered(dir, filter, q);
-  const tabs: { key: Filter; label: string }[] = [
-    { key: "all", label: t("cities.all_countries") },
-    ...dir.countries.map((k: DirCountry) => ({ key: k.code, label: t("cities.country_live", { country: k.name, count: k.live }) })),
-    { key: "live", label: t("cities.live_now") },
-  ];
+  const own = useMemo(() => ownDirectory(dir, country), [dir, country]);
+  const shown = useFiltered(own, liveOnly ? "live" : "all", q);
   return (
     <>
       <div className="mt-6 flex flex-col gap-4 md:flex-row md:items-center">
         <SearchField anchor="search" value={q} onChange={setQ} placeholder={t("cities.search")} className="h-[52px] w-full md:w-[480px]" />
-        <div role="group" aria-label={t("cities.countries")} className="flex gap-2 overflow-x-auto pb-1 md:gap-4 md:pb-0">
-          {tabs.map((tab) => {
-            const on = filter === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setFilter(tab.key)}
-                className={`inline-flex h-10 shrink-0 items-center rounded-full px-4 text-label ${on ? "bg-[#111418] text-white" : "border border-[#C9D3D4] text-[#111418]"}`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+        <button
+          type="button"
+          aria-pressed={liveOnly}
+          onClick={() => setLiveOnly((v) => !v)}
+          className={`inline-flex h-10 shrink-0 items-center self-start rounded-full px-4 text-label ${liveOnly ? "bg-[#111418] text-white" : "border border-[#C9D3D4] text-[#111418]"}`}
+        >
+          {t("cities.live_now")}
+        </button>
       </div>
       {shown.map((k) => (
         <section key={k.code} aria-label={k.name} className="pt-10">

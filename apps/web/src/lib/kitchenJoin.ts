@@ -83,29 +83,6 @@ export function apiProblem(code: string | undefined): { field?: FieldKey; key: s
   }
 }
 
-const num = (v: string | number | null | undefined) => (v === null || v === undefined || v === "" ? null : Number(v));
-
-/**
- * The commission line for the page: which message and its numbers, from the live rules.
- * "range" when tiers or cities differ, "one" when every kitchen pays the same, "unknown"
- * when the country has no commission rule live yet. `start` is the visitor's city's
- * starting rate (else the country's).
- */
-export function commissionSummary(terms: Pick<Terms, "commission" | "cities"> | null, cityCode?: string | null):
-  | { kind: "unknown" }
-  | { kind: "one"; percent: number; flat: number | null }
-  | { kind: "range"; min: number; max: number; start: number | null; city: string | null; flat: number | null } {
-  const c = terms?.commission;
-  if (!c) return { kind: "unknown" };
-  const min = Number(c.percent_min);
-  const max = Number(c.percent_max);
-  const flat = num(c.flat_per_order);
-  if (min === max) return { kind: "one", percent: min, flat };
-  const city = terms?.cities.find((x) => x.code === cityCode) ?? null;
-  const start = num(city?.starting_percent) ?? num(c.starting_percent);
-  return { kind: "range", min, max, start, city: city?.name ?? null, flat };
-}
-
 /** Cities for the form: live ones first (by name), then coming soon. */
 export function cityOptions(cities: TermsCity[]): TermsCity[] {
   return [...cities].sort((a, b) => (a.status === b.status ? a.name.localeCompare(b.name) : a.status === "live" ? -1 : 1));

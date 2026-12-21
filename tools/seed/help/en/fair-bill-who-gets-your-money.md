@@ -11,10 +11,10 @@ Before you pay, BhojanGo shows you the whole bill, line by line, and next to eac
 
 ## What each tag means
 
-- **RESTAURANT**: the food and any packaging. This is the restaurant's money; the card processing fee for your payment comes out of it (and a commission, where a restaurant has agreed one).
+- **RESTAURANT**: the food and any packaging. This is the restaurant's money: BhojanGo takes 0% commission, and only the card processing fee for your payment comes out of it.
 - **DELIVERY PARTNER**: the delivery fee and your tip. All of both goes to the person who brings your food.
 - **TAX**: tax lines, shown with their own name and rate, so you can see what goes to the government.
-- **BHOJANGO**: the platform fee, a percentage of the food (with a small minimum), and any other fees your city charges, such as a small order fee, a busy-hour fee or a late-night fee.
+- **BHOJANGO**: the platform fee you pay (10% of the food on delivery orders, 5% on pickup; minimum $0.99 / ₹15), and any other fees your city charges, such as a small order fee, a busy-hour fee or a late-night fee.
 
 Offers show who pays for them too. An offer the restaurant funds is tagged as paid by the restaurant; one BhojanGo funds is tagged as paid by BhojanGo.
 

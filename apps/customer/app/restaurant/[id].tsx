@@ -68,7 +68,10 @@ export default function RestaurantScreen() {
     dist(card?.distance, unit), t("common.minutes", { min: r.delivery_time_min, max: r.delivery_time_max })].filter(Boolean).join(" · ");
   const deliveryLabel = card?.free_delivery || fee === 0 ? t("common.free_delivery")
     : fee != null ? t("common.delivery_fee", { fee: money(fee, r.currency) }) : t("checkout.delivery");
-  const pickupLabel = card?.pickup_fee_percent ? t("kitchen.pickup_fee", { pct: number(Number(card.pickup_fee_percent), 1) }) : t("checkout.pickup");
+  const pickupPct = card?.pickup_fee_percent ? number(Number(card.pickup_fee_percent), 1) : null;
+  const pickupLabel = !pickupPct ? t("checkout.pickup")
+    : card?.pickup_fee_min ? t("kitchen.pickup_fee_min", { pct: pickupPct, min: money(card.pickup_fee_min, r.currency) })
+    : t("kitchen.pickup_fee", { pct: pickupPct });
   const mine = bag.restaurantId === r.id ? bag.lines : [];
   return (
     <View testID="kitchen" style={{ flex: 1, backgroundColor: color.porcelain }}>

@@ -5,6 +5,7 @@ Where secrets live: one folder outside the repo, set in tools/secrets/config.py 
 "Products" folder in the DeepTrics LLC OneDrive; override with BHOJANGO_SECRETS_DIR):
   BhojanGo_QA_Logins.txt       the QA logins (tab-separated: ... email, password[, authenticator key])
   BhojanGo_Stripe_Keys.txt     Stripe test keys ("name: value")
+  BhojanGo_Razorpay_Keys.txt   Razorpay keys ("name: value"), optional
 plus the values of environment variables named like *TOKEN*, *SECRET*, *PASSWORD*, *_KEY.
 
     <cmd> 2>&1 | python tools/secrets/mask.py          mask a command's output
@@ -33,6 +34,7 @@ import config  # noqa: E402  (tools/secrets/config.py: where the secrets files l
 DIR = config.secrets_dir()
 FILE_NAMES = config.FILE_NAMES
 LOGINS, STRIPE = (DIR / n for n in FILE_NAMES)
+OPTIONAL = tuple(DIR / n for n in config.OPTIONAL_FILE_NAMES)
 FILES = (LOGINS, STRIPE)
 EXIT_NO_SECRETS = 3
 
@@ -51,6 +53,7 @@ MASK = "<redacted>"
 SHAPES = re.compile(
     r"\b(?:sk|rk|pk)_(?:test|live)_[A-Za-z0-9]{8,}"  # Stripe API keys
     r"|\bwhsec_[A-Za-z0-9]{8,}"                       # Stripe webhook secrets
+    r"|\brzp_(?:test|live)_[A-Za-z0-9]{8,}"            # Razorpay key ids
     r"|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"  # JWTs
     r"|(?<=Bearer )[A-Za-z0-9._~+/=-]{12,}"            # bearer tokens
 )
@@ -69,7 +72,7 @@ def secret_values() -> list[str]:
         for i, col in enumerate(row):
             if "@" in col and "." in col:  # an email: the next columns are its password and key
                 found.update(c.strip() for c in row[i + 1:i + 3] if len(c.strip()) >= 8)
-    for f in FILES[1:]:
+    for f in (*FILES[1:], *(o for o in OPTIONAL if o.is_file())):
         for line in f.read_text(encoding="utf-8").splitlines():
             value = re.split(r"[:=]", line, maxsplit=1)[-1].strip()
             if len(value) >= 8 and " " not in value:

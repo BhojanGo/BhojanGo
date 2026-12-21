@@ -11,6 +11,8 @@ name: Infra (AWS)
 #   plan-production-us    terraform plan  infra/production, regions/us.tfvars         apply-production-us
 #   plan-production-in    terraform plan  infra/production, regions/in.tfvars         apply-production-in
 #   status                the outputs: deploy role ARNs, DNS records, instance ids
+#   qa-payment-keys       QA's Stripe/Razorpay TEST keys and Stripe webhooks into /bhojango/qa/secret/<us|in>/
+#                         (tools/payments/qa_payment_keys.py; the environment's *_TEST_* secrets; QA only)
 #
 # Applies need DEPLOY_ENABLED=true on the `infra` environment. apply-production-<c> also waits for deeptricsllc
 # to approve the environment production-<c> (main only), which must have DEPLOY_ENABLED=true itself.
@@ -33,6 +35,7 @@ on:
           - plan-production-in
           - apply-production-in
           - status
+          - qa-payment-keys
 
 concurrency:
   group: infra
@@ -93,7 +96,7 @@ jobs:
           aws-region: us-west-2
           role-session-name: infra-${{ github.run_id }}
       - uses: hashicorp/setup-terraform@v3
-        if: inputs.task != 'check'
+        if: inputs.task != 'check' && inputs.task != 'qa-payment-keys'
         with:
           terraform_version: "1.17.3"
           terraform_wrapper: false
@@ -142,6 +145,15 @@ jobs:
               } >> "$GITHUB_STEP_SUMMARY"
             fi
           fi
+
+      - name: QA payment keys and Stripe webhooks (test mode; QA only; nothing secret printed)
+        if: inputs.task == 'qa-payment-keys'
+        env:
+          STRIPE_TEST_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+          STRIPE_TEST_PUBLISHABLE_KEY: ${{ secrets.STRIPE_TEST_PUBLISHABLE_KEY }}
+          RAZORPAY_TEST_KEY_ID: ${{ secrets.RAZORPAY_TEST_KEY_ID }}
+          RAZORPAY_TEST_KEY_SECRET: ${{ secrets.RAZORPAY_TEST_KEY_SECRET }}
+        run: python3 tools/payments/qa_payment_keys.py
 
       - name: Status
         if: inputs.task == 'status'

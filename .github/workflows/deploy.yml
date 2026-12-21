@@ -41,7 +41,19 @@ on:
         description: QA task
         required: true
         type: choice
-        options: [check, seed, tls]
+        options: [check, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals]
+      state_run:
+        description: Rehearsal payout / clean-up - the run id of the city run whose state to use
+        required: false
+        type: string
+      period_start:
+        description: Rehearsal payout - the week's first day (YYYY-MM-DD)
+        required: false
+        type: string
+      period_end:
+        description: Rehearsal payout - the week's last day (YYYY-MM-DD)
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -378,7 +390,7 @@ jobs:
 
   qa-task:
     name: QA ${{ inputs.qa_task }}
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev' && !startsWith(inputs.qa_task, 'rehearsal')
     environment: qa
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -408,6 +420,105 @@ jobs:
           DNS_READY: ${{ vars.DNS_READY }}
         shell: bash # -eo pipefail: a failed check fails the step
         run: bash infra/scripts/qa-check.sh | tee -a "$GITHUB_STEP_SUMMARY"
+
+  qa-rehearsal:
+    # R57: the launch rehearsal on QA, played as real people (tools/rehearsal, docs/launch/rehearsal-r57.md). The admin
+    # logins are copied from the QA server to a 0600 file outside the workspace, masked first, deleted at the end.
+    name: QA ${{ inputs.qa_task }}
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev' && startsWith(inputs.qa_task, 'rehearsal')
+    environment: qa
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      id-token: write
+      contents: read
+      actions: read
+    concurrency:
+      group: aws-qa-deploy # never while a release is running
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TASK_NAME: ${{ inputs.qa_task }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-west-2
+          role-session-name: gh-qa-${{ inputs.qa_task }}-${{ github.run_id }}
+      - name: Fetch the QA admin logins (masked, 0600, outside the workspace)
+        shell: bash
+        run: |
+          set +x
+          echo "LOGINS_FILE=$RUNNER_TEMP/qa-logins.tsv" >> "$GITHUB_ENV"
+          LOGINS_FILE="$RUNNER_TEMP/qa-logins.tsv"
+          bash infra/scripts/qa-fetch-logins.sh "$LOGINS_FILE"
+          # mask every password and authenticator key before anything else can print them
+          tail -n +2 "$LOGINS_FILE" | awk -F'\t' '{print $4; print $5}' | while IFS= read -r v; do
+            if [ -n "$v" ]; then echo "::add-mask::$v"; fi
+          done
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Playwright
+        run: |
+          python -m pip install --quiet playwright
+          python -m playwright install --with-deps chromium
+      - name: Run the rehearsal
+        shell: bash
+        env:
+          STATE_RUN: ${{ inputs.state_run }}
+          PERIOD_START: ${{ inputs.period_start }}
+          PERIOD_END: ${{ inputs.period_end }}
+        run: |
+          set +x
+          case "$TASK_NAME" in
+            rehearsal-hyd) CITIES=hyd; TASK=run ;;
+            rehearsal-boi) CITIES=boi; TASK=run ;;
+            rehearsal-payout-hyd) CITIES=hyd; TASK=payout ;;
+            rehearsal-payout-boi) CITIES=boi; TASK=payout ;;
+            rehearsal-cleanup) CITIES="hyd boi"; TASK=cleanup ;;
+            rehearsal-end-commission-deals) CITIES=hyd; TASK=end_deals ;;  # both countries: the super admin ends them all
+          esac
+          rc=0
+          for c in $CITIES; do
+            out="$RUNNER_TEMP/rehearsal-$c"
+            mkdir -p "$out"
+            # an earlier run's state (state_run: one or more run ids): the restaurant, accounts and orders it made
+            prev=""
+            for id in ${STATE_RUN//,/ }; do
+              tmp="$RUNNER_TEMP/state-$c-$id"
+              mkdir -p "$tmp"
+              gh run download "$id" -R "$GITHUB_REPOSITORY" -D "$tmp" || true
+              found=$(find "$tmp" -path "*rehearsal-$c/state.json" | head -1)
+              [ -n "$found" ] && prev="$found"
+            done
+            if [ "$TASK" != run ] && [ "$TASK" != end_deals ] && [ -z "$prev" ]; then
+              echo "::warning::no state for $c in state_run '$STATE_RUN'"
+              continue
+            fi
+            [ -n "$prev" ] && [ "$TASK" != run ] && cp "$prev" "$out/state.json"
+            if [ "$TASK" = run ] && [ -n "$prev" ]; then
+              # carry on with the same restaurant: the steps that passed are not done again
+              export R57_RESUME="$prev"
+              R57_SKIP=$(python -c "import json,sys; d=json.load(open(sys.argv[1], encoding='utf-8')); print(','.join(s['n'] for s in d['steps'] if s['result'].startswith('PASS') or s['result']=='SKIPPED'))" "$prev")
+              export R57_SKIP
+            fi
+            CITY=$c TASK=$TASK LOGINS="$LOGINS_FILE" OUT="$out" python tools/rehearsal/rehearsal.py || rc=1
+            [ -f "$out/summary.md" ] && cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rehearsal-${{ inputs.qa_task }}
+          path: |
+            ${{ runner.temp }}/rehearsal-hyd
+            ${{ runner.temp }}/rehearsal-boi
+          if-no-files-found: ignore
+      - name: Delete the logins file
+        if: always()
+        run: shred -u "$LOGINS_FILE" 2>/dev/null || rm -f "$LOGINS_FILE"
 
   deploy-production:
     name: deploy production-${{ matrix.country }}

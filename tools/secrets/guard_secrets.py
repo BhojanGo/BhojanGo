@@ -14,7 +14,7 @@ import json
 import re
 import sys
 
-FILES = re.compile(r"BhojanGo_(QA_Logins|Stripe_Keys)", re.I)
+FILES = re.compile(r"BhojanGo_(QA_Logins|Stripe_Keys)|Razorpay_Keys", re.I)
 MASKED = re.compile(r"tools[/\\]secrets[/\\]mask\.py")
 
 

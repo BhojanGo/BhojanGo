@@ -4,7 +4,6 @@ import { headers } from "next/headers";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TabBar } from "@/components/TabBar";
-import { OtherSiteBanner } from "@/components/OtherSiteBanner";
 import { OrderingPauseBanner } from "@/components/OrderingPauseBanner";
 import { TestSiteBanner } from "@/components/TestSiteBanner";
 import { UpdatedTermsNotice } from "@/components/legal/UpdatedTermsNotice";
@@ -66,7 +65,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           }}
         >
           <TestSiteBanner text={ctx.t("common.test_site_banner")} />
-          <OtherSiteBanner others={site.others.map(({ code, label, web }) => ({ code, label, web }))} />
           <OrderingPauseBanner pauses={await orderingPauses()} />
           <SiteHeader />
           <UpdatedTermsNotice />

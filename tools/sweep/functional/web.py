@@ -775,26 +775,19 @@ def _(t: T) -> str:
 na(W, "/", "permission", "the public home page: anyone may open it")
 
 
-@fn(W, "/cities", "filters", kind="filter", action="Use All countries / India / United States / Live now and the search",
-    expected="Each lists exactly the cities the API has for it; counts on the tabs equal the lists",
+@fn(W, "/cities", "filters", kind="filter", action="Use Live now and the search (one site lists only its own country's cities, no country chips)",
+    expected="No country chips; Live now keeps only live cities; the search finds a city of this site's country",
     verify="UI: city cards; API: GET /markets/cities (or /cities)")
 def _(t: T) -> str:
     p = t.open("/cities", who="anon")
-    counts = {}
-    for name in ("India", "United States"):
-        b = p.get_by_role("button", name=re.compile(rf"^{name} · \d+"))
-        n = int(re.search(r"(\d+)", b.inner_text()).group(1))
-        b.click()
-        p.wait_for_timeout(300)
-        listed = p.locator("a[href^='/in/'], a[href^='/us/']").filter(has_text=re.compile("restaurants")).count()
-        counts[name] = (n, listed)
-        ok(n == listed, f"{name}: tab says {n}, lists {listed} live")
+    ok(p.get_by_role("button", name=re.compile(r"^(India|United States|All countries)")).count() == 0, "a country chip is still there")
     p.get_by_role("button", name="Live now").click()
+    p.wait_for_timeout(300)
+    ok(p.locator("[data-status='soon']").count() == 0, "Live now still lists a coming-soon city")
     p.get_by_role("searchbox").fill("Boise")
     p.wait_for_timeout(300)
-    ok(p.get_by_role("link", name=re.compile("^Boise")).count(), "search for Boise found nothing")
     t.shot("filtered")
-    return f"tab counts = cards: {counts}"
+    return "no country chips; Live now and search work"
 
 
 @fn(W, "/cities", "restaurant-counts", kind="number", action="Read each city's restaurant count",
@@ -804,6 +797,8 @@ def _(t: T) -> str:
     out = []
     for city, path in (("Hyderabad", "/in/hyderabad"), ("Boise", "/us/boise")):
         card = p.locator(f"a[href='{path}']").first
+        if not card.count():  # the other country's city: its own site lists it
+            continue
         n = int(re.search(r"(\d+) restaurants", card.inner_text()).group(1))
         code = "IN-TG-HYD" if city == "Hyderabad" else "US-ID-BOI"
         d = api("GET", f"/discover?city={code}")

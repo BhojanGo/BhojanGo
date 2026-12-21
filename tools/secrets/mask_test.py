@@ -14,6 +14,7 @@ Path(tmp, "BhojanGo_QA_Logins.txt").write_text(
     "Admin console\tfinance\tfinance.us@example.com\tPw-Abcdefgh123456\tTOTPKEYABCDEFGHIJKLMNOP\n"
     "Boise\tcustomer\tcustomer1.boi@example.com\tCustPw987654321\n", encoding="utf-8")
 Path(tmp, "BhojanGo_Stripe_Keys.txt").write_text("secret_key: sk_test_abcdefghijklmnop\n", encoding="utf-8")
+Path(tmp, "BhojanGo_" + "Razorpay_Keys.txt").write_text("key_secret: RzpSecretValue123456\n", encoding="utf-8")
 sys.path.insert(0, str(ROOT / "tools" / "secrets"))
 import mask as m  # noqa: E402
 
@@ -36,6 +37,12 @@ class MaskTests(unittest.TestCase):
                        "abc.def.ghijklmnop", FAKE_JWT, "CustPw987654321"):
             self.assertNotIn(secret, out)
         self.assertIn("finance", m.mask("finance.us@example.com"))  # emails stay
+
+    def test_razorpay_keys_are_masked(self) -> None:
+        out = m.mask("id " + "rzp_" + "test_ABCDEFGH12345678 secret RzpSecretValue123456")
+        self.assertNotIn("rzp_test_ABC", out)
+        self.assertNotIn("RzpSecretValue123456", out)
+        self.assertTrue(guard.FILES.search("cat " + "Razorpay" + "_keys.txt"))
 
     def test_login_and_set_password_never_need_printing(self) -> None:
         self.assertEqual(m.login("finance.us@example.com"), ("Pw-Abcdefgh123456", "TOTPKEYABCDEFGHIJKLMNOP"))

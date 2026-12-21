@@ -14,7 +14,7 @@ totals. The orders are moved into a week of their own (long ago), so those scree
 
 US (Boise): a delivery with a tip, a delivery with a BhojanGo-funded $3 offer and a chargeback still open (food
 quality: the restaurant's share is held), a pickup with a tip, and a cancelled order (refunded in full: outside the
-week's money). India (Hyderabad): a delivery at Spice Route (its own 15% commission deal, GST on it) with a refund
+week's money). India (Hyderabad): a delivery at Spice Route (a 15% commission deal made for the test, GST on it) with a refund
 for the restaurant's mistake and one for the delivery's.
 """
 import os
@@ -27,6 +27,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from httpx import AsyncClient
 
+from core_api.integration.test_commission import commission_deal, snapshot_commission, spice_route
 from core_api.integration.test_orders_flow import client, login, new_order, pay  # noqa: F401
 from core_api.integration.test_r38_offer_returns import offer
 from core_api.integration.test_r39_disputes import dispute_event
@@ -213,7 +214,10 @@ async def test_us_week_to_the_cent(client: AsyncClient) -> None:  # noqa: F811
 
 async def test_india_week_to_the_paisa(client: AsyncClient) -> None:  # noqa: F811
     cust = await login(client, "customer1.hyd@example.com")
-    order = await new_order(client, cust)  # 2 x Veg Dum Biryani at Spice Route (its own 15% commission deal)
+    # No kitchen has a commission deal in the seed (0%): price this order with a 15% one made for the test
+    async with commission_deal(client, await spice_route(client), 15):
+        order = await new_order(client, cust)  # 2 x Veg Dum Biryani at Spice Route
+    assert await snapshot_commission(order["id"]) == (Decimal(str(order["subtotal"])) * Decimal("0.15")).quantize(Decimal("0.01"))
     await pay(client, cust, order)
     start = isolated_week()
     at = datetime.combine(start + timedelta(days=2), time(12), tzinfo=ZoneInfo("Asia/Kolkata"))

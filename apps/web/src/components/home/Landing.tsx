@@ -18,6 +18,7 @@ import { cuisineTiles } from "@/lib/contract";
 import { libraryPhoto, money, photo } from "@/lib/format";
 import { getContext } from "@/lib/prefs";
 import { discover, exampleBill } from "@/lib/server";
+import { currentSite } from "@/lib/site";
 import { LocationLine } from "./LocationLine";
 import { RecruitCards } from "./Recruit";
 
@@ -35,9 +36,7 @@ export async function Landing() {
       <section className="bg-[linear-gradient(180deg,#EFF6F6_0%,#FFFFFF_100%)]">
         <div className="container-page grid grid-cols-1 items-center gap-10 pb-14 pt-10 md:pb-20 md:pt-[72px] lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-14 xl:grid-cols-[minmax(0,1fr)_520px]">
           <div>
-            <div className="mb-6 md:mb-8">
-              <LocationLine />
-            </div>
+            <LocationLine className="mb-6 md:mb-8" />
             <h1 className="m-0 whitespace-pre-line text-display">
               {t("home.hero_title")}
             </h1>
@@ -103,7 +102,7 @@ export async function Landing() {
         </section>
       )}
 
-      <LandingDirectory dir={dir} />
+      <LandingDirectory dir={dir} country={(await currentSite()).code} />
       <div className="container-page pt-6">
         <NotifyMe source="suggest_city" />
       </div>

@@ -109,7 +109,9 @@ def test_seed_articles_are_valid_and_linked() -> None:
         if a.language == "en":
             assert not BANNED.search(a.title + " " + a.summary + " " + a.body), a.slug
     # Popular ones: unique order per country view
-    pops = sorted(a.popular for a in articles if a.language == "en" and a.country in (GLOBAL, "IN") and a.popular)
+    # (an article with a country version shows that version, so each slug counts once in a country view)
+    view = {a.slug: a for a in articles if a.language == "en" and a.country in (GLOBAL, "IN") and (a.country == "IN" or a.slug not in {x.slug for x in articles if x.language == "en" and x.country == "IN"})}
+    pops = sorted(a.popular for a in view.values() if a.popular)
     assert len(pops) == len(set(pops)) >= 6
 
 

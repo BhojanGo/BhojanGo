@@ -200,7 +200,7 @@ export default function Payouts() {
                     </Text>
                     {open === st.id ? st.lines.map((l) => (
                       <Text key={l.order_id} testID={`statement-line-${l.order_id}`} style={[t.muted, num]}>
-                        {tr("partner.payouts.order_line", {
+                        {tr(Number(l.commission) === 0 ? "partner.payouts.order_line_no_commission" : "partner.payouts.order_line", {
                           code: `#${l.order_id.replace(/-/g, "").slice(0, 6).toUpperCase()}`,
                           food: cash(Number(l.food) + Number(l.packaging ?? 0), st.currency), commission: cash(Math.abs(Number(l.commission)), st.currency),
                           card: cash(Math.abs(Number(l.card_fee ?? 0)), st.currency), net: cash(Number(l.net), st.currency),
@@ -241,7 +241,8 @@ function Breakdown({ id, lines, currency, total }: { id: string; lines: Line[]; 
   const label = (l: Line) => tr(l.code === "total" ? total : `partner.payouts.line.${l.code}`);
   return (
     <View testID={`breakdown-${id}`} style={{ marginTop: 4, gap: 2 }}>
-      {lines.map((l) => (
+      {/* 0% commission: no commission lines to show */}
+      {lines.filter((l) => !(l.code.startsWith("commission") && Number(l.amount) === 0)).map((l) => (
         <View key={l.code} testID={`breakdown-${id}-${l.code}`} style={[s.line, l.code === "total" && s.total]}>
           <Text style={[l.code === "total" ? type.label : t.body, { flex: 1 }]}>{label(l)}</Text>
           <Text testID={`breakdown-${id}-${l.code}-amount`} style={[l.code === "total" ? type.label : t.body, num]}>{signed(l.amount)}</Text>
