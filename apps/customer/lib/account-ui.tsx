@@ -16,7 +16,7 @@ export function ScreenBar({ title, fallback = "/account", testID }: { title: str
         onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))} style={ui.back}>
         <Icon name="back" />
       </Pressable>
-      <Text testID={testID} accessibilityRole="header" numberOfLines={1} style={[type.h3, { flex: 1, color: color.kohl }]}>{title}</Text>
+      <Text testID={testID} accessibilityRole="header" numberOfLines={2} style={[type.h3, { flex: 1, color: color.kohl }]}>{title}</Text>
     </View>
   );
 }

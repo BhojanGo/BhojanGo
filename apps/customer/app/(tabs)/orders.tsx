@@ -23,11 +23,11 @@ function OrderRow({ o, index }: { o: Order; index: number }) {
       onPress={() => router.push(active ? `/order/${o.id}` : `/account/receipt/${o.id}`)}
       style={({ pressed }) => [{ backgroundColor: color.white, borderRadius: radius.card, padding: space[4], gap: space[2] }, active && { borderWidth: 1.5, borderColor: color.peacock }, pressed && { opacity: 0.85 }]}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space[2] }}>
-        <Txt variant="h3" numberOfLines={1} style={{ flex: 1 }}>{o.restaurant_name}</Txt>
+        <Txt variant="h3" numberOfLines={2} style={{ flex: 1 }}>{o.restaurant_name}</Txt>
         <Text testID={`order-paid-${index}`} style={[type.label, num, { color: color.kohl }]}>{bill(paid, o.currency)}</Text>
       </View>
       {refunded ? <Text testID={`order-refunded-${index}`} style={[ui.small, num]}>{t("account.orders.refunded", { amount: bill(refunded, o.currency) })}</Text> : null}
-      <Text numberOfLines={1} style={ui.small}>{itemsSummary(o)}</Text>
+      <Text numberOfLines={2} style={ui.small}>{itemsSummary(o)}</Text>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] }}>
         <Text numberOfLines={1} style={[ui.small, { flex: 1 }]}>{t("app.orders.when", { date: date(at, tz), time: time(at, tz), code: orderCode(o.id) })}</Text>
         <StatusPill status={o.status} label={status} />

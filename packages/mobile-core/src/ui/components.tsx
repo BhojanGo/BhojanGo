@@ -66,14 +66,14 @@ export function Button({ title, variant = "primary", size = "md", loading, disab
       disabled={disabled || loading}
       style={({ pressed }) => [
         styles.button,
-        { height, backgroundColor: v.bg, borderColor: v.border ?? v.bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
+        { minHeight: height, paddingVertical: space[2], backgroundColor: v.bg, borderColor: v.border ?? v.bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
         block ? { alignSelf: "stretch" } : { alignSelf: "flex-start" },
         style,
       ]}
       {...rest}
     >
       {loading ? <ActivityIndicator color={v.fg} /> : null}
-      <Text numberOfLines={1} style={[variant === "rider" ? type.h3 : type.label, { color: v.fg, flexShrink: 1 }]}>{title}</Text>
+      <Text style={[variant === "rider" ? type.h3 : type.label, { color: v.fg, flexShrink: 1, textAlign: "center" }]}>{title}</Text>
     </Pressable>
   );
 }
