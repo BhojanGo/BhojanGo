@@ -30,7 +30,7 @@ export { authErrorText, codeSendErrorText, EmailSignIn, SignInWays, waitText } f
 export type { Way as SignInWay } from "./ui/signin";
 export type { User } from "./session";
 // R9: every GET gives up after 8 s; screens show LoadError (title, why, Retry) when their load fails.
-export { createFirstLoad, FIRST_LOAD_TIMEOUT_MS, loadFailure, RequestTimeoutError, timeoutFetch } from "./load";
+export { AUTO_RETRY_DELAYS_MS, createAutoRetry, worthRetrying, createFirstLoad, FIRST_LOAD_TIMEOUT_MS, loadFailure, RequestTimeoutError, timeoutFetch } from "./load";
 export type { LoadFailure, LoadState } from "./load";
 // R27: a session refresh never hangs (the kitchen board's silent stall).
 export { REFRESH_TIMEOUT_MS, RefreshTimeoutError, singleFlight } from "./refresh";

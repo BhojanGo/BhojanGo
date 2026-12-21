@@ -121,3 +121,68 @@ export function createFirstLoad<T>(load: () => Promise<T>, onChange: (state: Loa
     },
   };
 }
+
+/** How long the error screen waits before it tries again by itself: 3 s, then 6, 12, and every 20 s after. */
+export const AUTO_RETRY_DELAYS_MS = [3000, 6000, 12000, 20000];
+
+/** Whether trying again can help: not when the API refused the request (a 4xx answer stays a 4xx). */
+export function worthRetrying(error: unknown): boolean {
+  return loadFailure(error) !== "refused";
+}
+
+/**
+ * R59: the error screen recovers by itself once the server is back. start() schedules a try after
+ * each delay (the next one only after the last settled, so tries never pile up); kick() tries now
+ * (the app came to the front, the phone got its connection back) and starts the backoff over;
+ * stop() ends it. `run` is the screen's own retry.
+ */
+export function createAutoRetry(
+  run: () => unknown,
+  delays: number[] = AUTO_RETRY_DELAYS_MS,
+  timers: { set: (fn: () => void, ms: number) => unknown; clear: (t: unknown) => void } = {
+    set: (fn, ms) => setTimeout(fn, ms),
+    clear: (t) => clearTimeout(t as ReturnType<typeof setTimeout>),
+  },
+) {
+  let attempt = 0;
+  let timer: unknown = null;
+  let stopped = true;
+  let running = false;
+  const schedule = () => {
+    if (stopped || running) return;
+    timer = timers.set(() => void tick(), delays[Math.min(attempt, delays.length - 1)]);
+  };
+  const tick = async () => {
+    timer = null;
+    if (stopped || running) return;
+    running = true;
+    attempt += 1;
+    try {
+      await run();
+    } catch {
+      // the screen shows the new failure
+    } finally {
+      running = false;
+      schedule();
+    }
+  };
+  return {
+    start() {
+      stopped = false;
+      attempt = 0;
+      if (timer == null) schedule();
+    },
+    kick() {
+      if (stopped || running) return;
+      if (timer != null) timers.clear(timer);
+      timer = null;
+      attempt = -1; // tick counts this try, so the next wait is the first delay again
+      void tick();
+    },
+    stop() {
+      stopped = true;
+      if (timer != null) timers.clear(timer);
+      timer = null;
+    },
+  };
+}

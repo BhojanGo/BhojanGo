@@ -8,11 +8,11 @@
 // testIDs "load-error" (the block) and "load-retry" (the button) are what the
 // offline Maestro flows look for (apps/<app>/.maestro/offline-sign-in.yaml).
 import { useCallback, useEffect, useRef, useState, type DependencyList } from "react";
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { AppState, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { useI18n, type Translate } from "../i18n";
-import { createFirstLoad, loadFailure, type LoadState } from "../load";
+import { createAutoRetry, createFirstLoad, loadFailure, worthRetrying, type LoadState } from "../load";`nimport { useReach } from "../reach";
 import { Button, T } from "./components";
 import { SafeAreaView } from "./safe-area";
 import { color, dark, radius, space } from "./theme";
@@ -71,6 +71,28 @@ export function LoadError({ error, onRetry, tone = "light", title, fill, inline,
       if (live.current) setBusy(false);
     }
   };
+
+  // R59: the screen recovers by itself once BhojanGo answers: it tries again after 3 s, 6, 12, then every 20 s,
+  // at once when the app comes back to the front, and at once when the phone reaches BhojanGo again.
+  const latestRetry = useRef(retry);
+  latestRetry.current = retry;
+  const again = worthRetrying(error);
+  useEffect(() => {
+    if (!again) return undefined;
+    const auto = createAutoRetry(() => latestRetry.current());
+    auto.start();
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active") auto.kick();
+    });
+    const unsub = useReach.subscribe((s, prev) => {
+      if (prev.offline && !s.offline) auto.kick();
+    });
+    return () => {
+      auto.stop();
+      sub.remove();
+      unsub();
+    };
+  }, [again]);
 
   return (
     <View testID={testID} accessibilityRole="alert" accessibilityLiveRegion="polite"
