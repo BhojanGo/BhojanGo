@@ -17,11 +17,15 @@ case "$PROFILE" in
   qa)
     CORE="https://api.qa.bhojango.com"
     REALTIME="https://rt.qa.bhojango.com"
-    WEB="https://qa.bhojango.com" ;;
+    WEB="https://qa.bhojango.com"
+    # R59: the rider map's road route (apps/rider/lib/roads.ts). OSRM's free public demo, for QA only: production
+    # names its own server, because the demo's terms forbid heavy use and the stops include a customer's address.
+    ROUTING="https://router.project-osrm.org" ;;
   local)
     CORE="http://localhost:8001"
     REALTIME="http://localhost:8004"
-    WEB="http://localhost:3000" ;;
+    WEB="http://localhost:3000"
+    ROUTING="" ;;
   *) echo "unknown profile: $PROFILE (qa | local)" >&2; exit 1 ;;
 esac
 
@@ -33,6 +37,7 @@ EXPO_PUBLIC_ENV=$PROFILE
 EXPO_PUBLIC_CORE_URL=$CORE
 EXPO_PUBLIC_REALTIME_URL=$REALTIME
 EXPO_PUBLIC_WEB_URL=$WEB
+EXPO_PUBLIC_ROUTING_URL=$ROUTING
 EOF
 done
 echo "apps now use $PROFILE: core $CORE, realtime $REALTIME, web ${WEB:-none} (restart Metro with -c)"

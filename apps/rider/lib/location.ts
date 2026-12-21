@@ -15,10 +15,12 @@
 // when the server says they are offline.
 import { api, color, urls, useSession } from "@bhojango/mobile-core";
 import * as Location from "expo-location";
+import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import * as TaskManager from "expo-task-manager";
+import { AppState } from "react-native";
 
-import { SEND_EVERY_MS, TRACKING_OPTIONS_VERSION } from "./locationLogic";
+import { shouldAlertOffer, SEND_EVERY_MS, TRACKING_OPTIONS_VERSION } from "./locationLogic";
 
 export const LOCATION_TASK = "bhojango-rider-location";
 const TRACKING_HERE = "rider_tracking_here";
@@ -36,6 +38,42 @@ let watcher: Location.LocationSubscription | null = null;
 let notice = { title: "BhojanGo", body: "" };
 export function setTrackingNotice(title: string, body: string) {
   notice = { title, body };
+}
+
+// R59: an offer reaches a partner whose app is in the background or swiped away. Push needs a Firebase project and an
+// Expo project id (not set up yet), but the location service keeps running either way and every fix's answer says whether
+// an offer is waiting: then the phone raises a loud notification itself (tap opens the app on the offer).
+const OFFER_CHANNEL = "offers";
+const OFFER_NOTICE = "rider_offer_notice";
+let offerNotice = { title: "BhojanGo", body: "" };
+let alertedOffer: string | null = null;
+/** The words of the new-offer notification, in the rider's language (kept on the phone for the service when the app is closed). */
+export function setOfferNotice(title: string, body: string) {
+  offerNotice = { title, body };
+  void SecureStore.setItemAsync(OFFER_NOTICE, JSON.stringify(offerNotice)).catch(() => undefined);
+}
+
+/** The Android channel for offers and, on Android 13+, the permission (asked when going online; a "no" shows the Drive card). */
+export async function prepareOfferAlerts(): Promise<void> {
+  await Notifications.setNotificationChannelAsync(OFFER_CHANNEL, {
+    // eslint-disable-next-line import/namespace -- exported by expo-notifications; the lint plugin cannot see its enums
+    name: "New deliveries", importance: Notifications.AndroidImportance.MAX, sound: "default", vibrationPattern: [0, 400, 200, 400],
+  }).catch(() => undefined);
+  const p = await Notifications.getPermissionsAsync().catch(() => null);
+  if (p && p.status !== "granted" && p.canAskAgain) await Notifications.requestPermissionsAsync().catch(() => undefined);
+}
+
+async function alertOffer(orderId: string): Promise<void> {
+  if (!shouldAlertOffer(orderId, alertedOffer, AppState.currentState ?? "background")) return;
+  alertedOffer = orderId;
+  if (offerNotice.body === "") {
+    const saved = await SecureStore.getItemAsync(OFFER_NOTICE).catch(() => null);
+    if (saved) offerNotice = JSON.parse(saved) as typeof offerNotice;
+  }
+  await Notifications.scheduleNotificationAsync({
+    content: { title: offerNotice.title, body: offerNotice.body, sound: "default", priority: Notifications.AndroidNotificationPriority.MAX },
+    trigger: { channelId: OFFER_CHANNEL },
+  }).catch(() => undefined);
 }
 
 /** Did the rider go online on this phone (so this phone shares its GPS)? */
@@ -66,7 +104,11 @@ async function send(lat: number, lng: number, extra: { heading?: number | null; 
     const fresh = await useSession.getState().refresh().catch(() => null);
     if (fresh) res = await post(fresh).catch(() => null);
   }
-  if (res?.ok) lastSent = Date.now();
+  if (res?.ok) {
+    lastSent = Date.now();
+    const answer = (await res.json().catch(() => null)) as { offer_order_id?: string | null } | null;
+    if (answer?.offer_order_id) await alertOffer(answer.offer_order_id);
+  }
 }
 
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(LOCATION_TASK, async ({ data, error }) => {
@@ -80,6 +122,11 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(LOCATION_TASK, 
 export async function askForLocation(): Promise<boolean> {
   const fg = await Location.requestForegroundPermissionsAsync();
   return fg.status === "granted";
+}
+
+/** R59: is location allowed right now (while using the app at least)? */
+export async function hasForegroundLocation(): Promise<boolean> {
+  return (await Location.getForegroundPermissionsAsync().catch(() => null))?.status === "granted";
 }
 
 export async function hasBackgroundLocation(): Promise<boolean> {

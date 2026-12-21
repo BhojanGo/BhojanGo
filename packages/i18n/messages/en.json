@@ -1326,6 +1326,8 @@
     "drive": {
       "floor": "{city} has a minimum pay of {amount} per active hour",
       "location_needed": "Allow location so we can offer you deliveries nearby.",
+      "push_off": "Notifications are off. You won't hear about new deliveries when this app is in the background or closed.",
+      "push_off_open": "Turn on notifications",
       "no_fix": "We can't find your location yet. Try again in a moment.",
       "online_failed": "Couldn't go online. Try again.",
       "offline_failed": "Couldn't go offline. Try again.",
@@ -1397,7 +1399,9 @@
       "seconds_left": {
         "one": "{count} second left to accept",
         "other": "{count} seconds left to accept"
-      }
+      },
+      "notice_title": "New delivery offer",
+      "notice_body": "Open BhojanGo Delivery to accept. You have 30 seconds."
     },
     "delivery": {
       "customer": "Customer",

@@ -8,15 +8,16 @@
 import { api, ApiError, LanguagePill, LoadError, num, SafeAreaView, touch, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, Vibration, View } from "react-native";
+import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, Vibration, View } from "react-native";
 import Svg, { Circle, Text as SvgText } from "react-native-svg";
 
 import { Checklist } from "../../lib/checklist";
 import { BackgroundDisclosure } from "../../lib/disclosure";
-import { askForBackgroundLocation, askForLocation, hasBackgroundLocation, lastSentAt, sendNow, setTrackingNotice, startTracking, stopTracking,
+import { askForBackgroundLocation, askForLocation, hasBackgroundLocation, hasForegroundLocation, lastSentAt, prepareOfferAlerts, sendNow, setOfferNotice, setTrackingNotice, startTracking, stopTracking,
   trackingHere } from "../../lib/location";
-import { locationLost, SEND_EVERY_MS } from "../../lib/locationLogic";
+import { locationLost, mustGoOffline, SEND_EVERY_MS } from "../../lib/locationLogic";
 import { RouteMap } from "../../lib/map";
+import { PushOffCard } from "../../lib/pushOff";
 import { resumeTarget } from "../../lib/resume";
 import { useFormat, useLive, useLiveRider, useOnboarding, useWeek, type Offer } from "../../lib/rider";
 import { night, radius, space, ui } from "../../lib/theme";
@@ -46,6 +47,8 @@ export default function Drive() {
   const { cash, cityName, cityCentre } = useFormat();
   const { t } = useI18n();
   setTrackingNotice(t("rider.drive.notice_title"), t("rider.drive.notice_body"));
+  const offerTitle = t("rider.offer.notice_title"), offerBody = t("rider.offer.notice_body");
+  useEffect(() => setOfferNotice(offerTitle, offerBody), [offerTitle, offerBody]);
   const onboarding = useOnboarding();
   const week = useWeek();
   const ready = onboarding.data?.ready ?? false;
@@ -126,6 +129,29 @@ export default function Drive() {
       live = false;
     };
   }, [status, known]);
+  // R59: location permission gone (revoked in Settings, or the app restarted without it): go offline on the server at
+  // once, so the rider isn't shown online (and offered orders) while nothing tracks them. Checked when the server's
+  // state arrives and each time the app comes to the front.
+  useEffect(() => {
+    if (!known) return;
+    let live = true;
+    const check = async () => {
+      const mine = await trackingHere();
+      const granted = await hasForegroundLocation();
+      if (!live || !mustGoOffline(status, known, mine, granted)) return;
+      await api.realtime.POST("/api/v1/riders/me/offline").catch(() => undefined);
+      await stopTracking().catch(() => undefined);
+      if (live) {
+        setHere(false);
+        setError(t("rider.drive.location_needed"));
+        void refresh();
+      }
+    };
+    void check();
+    const sub = AppState.addEventListener("change", (st) => st === "active" && void check());
+    return () => { live = false; sub.remove(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, known]);
 
   if (!onboarding.data) {
     return (
@@ -155,6 +181,7 @@ export default function Drive() {
       }
       unwrap(await api.realtime.POST("/api/v1/riders/me/online", { body: fix }));
       await startTracking();
+      void prepareOfferAlerts();
       setHere(true);
       await sendNow();
       await refresh();
@@ -261,6 +288,7 @@ export default function Drive() {
               </Text>
             </Pressable>
           ) : null}
+          <PushOffCard />
           {error ? <Text style={[type.label, { color: night.sosText }]}>{error}</Text> : null}
           {busyWith ? null : online ? (
             <Pressable testID="go-offline" accessibilityRole="button" onPress={goOffline} disabled={busy} style={ui.outline}>

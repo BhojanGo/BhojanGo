@@ -40,7 +40,9 @@ async def update_driver_location(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You aren't delivering that order")
     fix = await dispatch.update_location(current_user.user_id, data.lat, data.lng,
                                          {"heading": data.heading, "speed": data.speed, "accuracy": data.accuracy})
-    return DriverLocationResponse(**{**fix, "order_id": busy_with})
+    offer = await dispatch.current_offer(current_user.user_id)
+    return DriverLocationResponse(**{**fix, "order_id": busy_with, "offer_order_id": offer["order_id"] if offer else None,
+                                     "offer_expires_in": offer.get("expires_in") if offer else None})
 
 
 @router.get("/driver/active-order")

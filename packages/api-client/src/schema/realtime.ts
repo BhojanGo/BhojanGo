@@ -456,6 +456,10 @@ export interface components {
             lat: number;
             /** Lng */
             lng: number;
+            /** Offer Expires In */
+            offer_expires_in?: number | null;
+            /** Offer Order Id */
+            offer_order_id?: string | null;
             /** Order Id */
             order_id: string | null;
             /** Speed */
