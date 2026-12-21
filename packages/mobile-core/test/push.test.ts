@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { easProjectId, pushPlatform } from "../src/push-config.ts";
+import { easProjectId, pushPlatform, pushRoute } from "../src/push-config.ts";
 
 test("only a real EAS project id (a UUID) registers; placeholders skip quietly", () => {
   assert.equal(easProjectId("0b6c2f4e-8f1a-4c4e-9a52-3c1f0d2b7e91"), "0b6c2f4e-8f1a-4c4e-9a52-3c1f0d2b7e91");
@@ -18,4 +18,13 @@ test("phones only: iOS and Android", () => {
   assert.equal(pushPlatform("ios"), "ios");
   assert.equal(pushPlatform("android"), "android");
   assert.equal(pushPlatform("web"), null);
+});
+
+test("R59: Android registers its own FCM token; iOS needs a real EAS project id", () => {
+  const id = "0b6c2f4e-8f1a-4c4e-9a52-3c1f0d2b7e91";
+  assert.deepEqual(pushRoute("android", "your-eas-project-id"), { provider: "fcm" });
+  assert.deepEqual(pushRoute("android", id), { provider: "fcm" });
+  assert.deepEqual(pushRoute("ios", id), { provider: "expo", projectId: id });
+  assert.equal(pushRoute("ios", "your-eas-project-id"), null);
+  assert.equal(pushRoute(null, id), null);
 });

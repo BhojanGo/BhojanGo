@@ -65,6 +65,8 @@ export async function prepareOfferAlerts(): Promise<void> {
 
 async function alertOffer(orderId: string): Promise<void> {
   if (!shouldAlertOffer(orderId, alertedOffer, AppState.currentState ?? "background")) return;
+  // R59: a phone registered for push already gets the worker's "rider_offer" push; this is the fallback.
+  if (await SecureStore.getItemAsync("bg.push_token").catch(() => null)) return;
   alertedOffer = orderId;
   if (offerNotice.body === "") {
     const saved = await SecureStore.getItemAsync(OFFER_NOTICE).catch(() => null);

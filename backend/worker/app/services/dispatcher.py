@@ -54,7 +54,8 @@ POLICY: dict[str, tuple[str, ...]] = {
     "payout_paid": ("push", "email"),
     "payout_setup": ("push", "email"),
     "permit_expiring": ("push", "email"),  # R39: the food permit, 30 days before it expires
-    "rider_set_offline": ("push",),  # R49: realtime set a delivery partner with no location offline
+    "rider_set_offline": ("push",),
+    "rider_offer": ("push",),  # R59: realtime dispatch offered an order (the app may be closed)  # R49: realtime set a delivery partner with no location offline
     "order_message": ("push",),
     # R17: admin's bulk incident messages (shared.texts.INCIDENT_MESSAGES), by push and email
     **{f"incident_{k}": ("push", "email") for k in m.INCIDENT_MESSAGES},
@@ -66,7 +67,8 @@ STATUS_MESSAGES = {"accepted": "order_accepted", "preparing": "order_preparing",
 RECEIPTS = {"order_placed", "order_delivered", "order_collected", "order_cancelled_refunded", "refund_items"}
 # R27: a kitchen's new order sounds like the tablet's ring (apps/partner: Android channel "new_orders"
 # with new_order.wav, bundled for iOS too), so a tablet in the background or asleep still rings.
-PUSH_SOUND: dict[str, dict[str, str]] = {"partner_new_order": {"channel": "new_orders", "sound": "new_order.wav"}}
+PUSH_SOUND: dict[str, dict[str, str]] = {"partner_new_order": {"channel": "new_orders", "sound": "new_order.wav"},
+                                          "rider_offer": {"channel": "offers", "sound": "default"}}
 
 
 @dataclass
@@ -110,6 +112,12 @@ async def plan(event: dict, d: Directory) -> list[Outgoing]:
             on = str(p.get("expires_on", ""))
         return [Outgoing(str(p["owner_id"]), "permit_expiring", {"restaurant": p.get("restaurant", ""), "date": on},
                          data={"screen": "permit", "restaurant_id": str(p.get("restaurant_id", ""))})]
+    if kind == "rider.offer":  # R59 (realtime dispatch.offer_next / offer_batch)
+        if not p.get("rider_id") or not order_id:
+            return []
+        return [Outgoing(str(p["rider_id"]), "rider_offer",
+                         {"restaurant": str(p.get("restaurant") or "BhojanGo"), "seconds": str(p.get("expires_in") or 30)},
+                         data={"screen": "drive", "order_id": str(order_id)})]
     if kind == "rider.set_offline":  # R49 (realtime dispatch.offline_silent): no location for the city's limit
         if not p.get("rider_id"):
             return []

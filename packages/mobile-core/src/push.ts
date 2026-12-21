@@ -11,7 +11,7 @@ import * as SecureStore from "expo-secure-store";
 import { useEffect } from "react";
 import { Platform } from "react-native";
 
-import { easProjectId, pushPlatform } from "./push-config";
+import { pushPlatform, pushRoute } from "./push-config";
 import { api, beforeSignOut, useSession } from "./session";
 
 /** The parts of expo-notifications this uses (pass the module: `import * as Notifications`). */
@@ -19,6 +19,8 @@ export interface PushModule {
   getPermissionsAsync(): Promise<{ status: string }>;
   requestPermissionsAsync(): Promise<{ status: string }>;
   getExpoPushTokenAsync(options: { projectId: string }): Promise<{ data: string }>;
+  /** R59: the phone's own FCM token (Android); the worker sends to it with Firebase directly. */
+  getDevicePushTokenAsync(): Promise<{ data: string }>;
   setNotificationChannelAsync(id: string, channel: { name: string; importance: number; sound?: string | null }): Promise<unknown>;
   AndroidImportance: { HIGH: number; MAX?: number };
 }
@@ -49,8 +51,8 @@ export async function registerPush(n: PushModule, projectId: unknown,
   { ask = true, channels = [] }: { ask?: boolean; channels?: PushChannel[] } = {}): Promise<string | null> {
   try {
     const platform = pushPlatform(Platform.OS);
-    const id = easProjectId(projectId);
-    if (!platform || !id) return null;
+    const route = pushRoute(platform, projectId);
+    if (!platform || !route) return null;
     if (platform === "android") {
       // The worker sends with channelId "orders" (shared/providers/push.py): high importance, sound.
       await n.setNotificationChannelAsync("orders", { name: "BhojanGo", importance: n.AndroidImportance.HIGH, sound: "default" });
@@ -68,8 +70,10 @@ export async function registerPush(n: PushModule, projectId: unknown,
       status = (await n.requestPermissionsAsync()).status;
       if (status !== "granted") return null;
     }
-    const token = (await n.getExpoPushTokenAsync({ projectId: id })).data;
-    const r = await api.core.POST("/api/v1/me/devices", { body: { token, platform, provider: "expo" } });
+    const token = route.provider === "fcm"
+      ? (await n.getDevicePushTokenAsync()).data
+      : (await n.getExpoPushTokenAsync({ projectId: route.projectId })).data;
+    const r = await api.core.POST("/api/v1/me/devices", { body: { token, platform, provider: route.provider } });
     if (r.error) return null;
     await SecureStore.setItemAsync(TOKEN, token).catch(() => undefined);
     return token;

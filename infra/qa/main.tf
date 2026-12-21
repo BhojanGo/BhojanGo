@@ -91,7 +91,11 @@ module "server" {
       # The local tax stand-in, as before the keys: bills don't change (Stripe Tax needs dashboard setup).
       TAX_PROVIDER                       = "local"
       SMS_PROVIDER                       = "log"
-      PUSH_PROVIDER                      = "log"
+      # R59: real push through Firebase (project bhojango-app). Keyless: the worker proves itself with this
+      # server's AWS role (Workload Identity Federation, pool aws-qa); the config below holds no secret.
+      PUSH_PROVIDER                      = "live"
+      FIREBASE_PROJECT_ID                = "bhojango-app"
+      FIREBASE_CREDENTIALS_CONFIG_B64    = "ew0KICAidW5pdmVyc2VfZG9tYWluIjogImdvb2dsZWFwaXMuY29tIiwNCiAgInR5cGUiOiAiZXh0ZXJuYWxfYWNjb3VudCIsDQogICJhdWRpZW5jZSI6ICIvL2lhbS5nb29nbGVhcGlzLmNvbS9wcm9qZWN0cy8yNjMwODE0NzY2MzAvbG9jYXRpb25zL2dsb2JhbC93b3JrbG9hZElkZW50aXR5UG9vbHMvYXdzLXFhL3Byb3ZpZGVycy9xYS1zZXJ2ZXIiLA0KICAic3ViamVjdF90b2tlbl90eXBlIjogInVybjppZXRmOnBhcmFtczphd3M6dG9rZW4tdHlwZTphd3M0X3JlcXVlc3QiLA0KICAidG9rZW5fdXJsIjogImh0dHBzOi8vc3RzLmdvb2dsZWFwaXMuY29tL3YxL3Rva2VuIiwNCiAgImNyZWRlbnRpYWxfc291cmNlIjogew0KICAgICJlbnZpcm9ubWVudF9pZCI6ICJhd3MxIiwNCiAgICAicmVnaW9uX3VybCI6ICJodHRwOi8vMTY5LjI1NC4xNjkuMjU0L2xhdGVzdC9tZXRhLWRhdGEvcGxhY2VtZW50L2F2YWlsYWJpbGl0eS16b25lIiwNCiAgICAidXJsIjogImh0dHA6Ly8xNjkuMjU0LjE2OS4yNTQvbGF0ZXN0L21ldGEtZGF0YS9pYW0vc2VjdXJpdHktY3JlZGVudGlhbHMiLA0KICAgICJyZWdpb25hbF9jcmVkX3ZlcmlmaWNhdGlvbl91cmwiOiAiaHR0cHM6Ly9zdHMue3JlZ2lvbn0uYW1hem9uYXdzLmNvbT9BY3Rpb249R2V0Q2FsbGVySWRlbnRpdHkmVmVyc2lvbj0yMDExLTA2LTE1IiwNCiAgICAiaW1kc3YyX3Nlc3Npb25fdG9rZW5fdXJsIjogImh0dHA6Ly8xNjkuMjU0LjE2OS4yNTQvbGF0ZXN0L2FwaS90b2tlbiINCiAgfSwNCiAgInNlcnZpY2VfYWNjb3VudF9pbXBlcnNvbmF0aW9uX3VybCI6ICJodHRwczovL2lhbWNyZWRlbnRpYWxzLmdvb2dsZWFwaXMuY29tL3YxL3Byb2plY3RzLy0vc2VydmljZUFjY291bnRzL3FhLXB1c2gtc2VuZGVyQGJob2phbmdvLWFwcC5pYW0uZ3NlcnZpY2VhY2NvdW50LmNvbTpnZW5lcmF0ZUFjY2Vzc1Rva2VuIg0KfQ=="
       EMAIL_PROVIDER                     = "log"
       FAKE_PAYMENT_WEBHOOK_URL           = "http://core-api-${c}:8001/api/v1/payments/fake/webhook"
       FAKE_PAYMENT_AUTO_COMPLETE_SECONDS = "2"

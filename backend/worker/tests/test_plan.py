@@ -4,7 +4,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from app.services.directory import Person
-from app.services.dispatcher import POLICY, plan
+from app.services.dispatcher import POLICY, PUSH_SOUND, plan
 
 ORDER = uuid.UUID("ab12cd34-0000-4000-8000-000000000001")
 CUSTOMER, OWNER, RIDER, REST = (str(uuid.uuid4()) for _ in range(4))
@@ -218,3 +218,20 @@ async def test_a_partner_set_offline_for_no_location_gets_a_push_in_their_langua
     for lang in ("hi", "te", "ta", "kn", "mr", "bn", "es"):
         assert "3" in m.render("rider_set_offline", lang, minutes="3").body, lang
     assert await plan({"event_type": "rider.set_offline", "payload": {}}, FakeDirectory()) == []  # type: ignore[arg-type]
+
+
+async def test_rider_offer_is_pushed_in_every_language() -> None:
+    """R59: an offer reaches a partner whose app is in the background or closed."""
+    from app.services import messages as m
+
+    rider, order = str(uuid.uuid4()), str(uuid.uuid4())
+    out = await plan({"event_type": "rider.offer", "payload": {"rider_id": rider, "order_id": order, "restaurant": "Banjara Dosa Co.",
+                                                                "expires_in": 45}}, FakeDirectory())  # type: ignore[arg-type]
+    assert [(o.user_id, o.key, o.params, o.data) for o in out] == [
+        (rider, "rider_offer", {"restaurant": "Banjara Dosa Co.", "seconds": "45"}, {"screen": "drive", "order_id": order})]
+    assert POLICY["rider_offer"] == ("push",)
+    assert PUSH_SOUND["rider_offer"]["channel"] == "offers"
+    for lang in ("en", "hi", "te", "ta", "kn", "mr", "bn", "es"):
+        r = m.render("rider_offer", lang, restaurant="Banjara Dosa Co.", seconds="45")
+        assert "Banjara Dosa Co." in r.body and "45" in r.body, lang
+    assert await plan({"event_type": "rider.offer", "payload": {"order_id": order}}, FakeDirectory()) == []  # type: ignore[arg-type]

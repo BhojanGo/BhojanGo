@@ -255,6 +255,10 @@ class WorkerSettings(BaseSettings):
     FIREBASE_PRIVATE_KEY_ID: str = ""
     FIREBASE_PRIVATE_KEY: str = ""
     FIREBASE_CLIENT_EMAIL: str = ""
+    # R59: keyless instead of the three key fields above: a Workload Identity Federation credential
+    # config (base64 of the JSON gcloud iam workload-identity-pools create-cred-config writes). It holds
+    # no secret: the server proves itself with its own cloud identity (QA: the AWS instance role).
+    FIREBASE_CREDENTIALS_CONFIG_B64: str = ""
 
     # Twilio SMS (same env vars as identity's OTP sender)
     TWILIO_ACCOUNT_SID: str = ""

@@ -210,6 +210,16 @@ CATALOGUE: dict[str, dict[str, tuple[str, str]]] = {
         "es": ("Pago enviado", "Enviamos {amount} a tu cuenta bancaria por {period}."),
     },
     # R39: catalog/service/permits.py remind_expiring
+    "rider_offer": {  # R59: a new offer reaches a delivery partner whose app is in the background or closed
+        "en": ("New delivery offer", "{restaurant}: open BhojanGo Delivery to accept within {seconds} seconds."),
+        "hi": ("नया डिलीवरी ऑफ़र", "{restaurant}: {seconds} सेकंड में स्वीकार करने के लिए BhojanGo Delivery खोलें।"),
+        "te": ("కొత్త డెలివరీ ఆఫర్", "{restaurant}: {seconds} సెకన్లలో అంగీకరించడానికి BhojanGo Delivery తెరవండి."),
+        "ta": ("புதிய டெலிவரி ஆஃபர்", "{restaurant}: {seconds} வினாடிகளில் ஏற்க BhojanGo Delivery-ஐத் திறக்கவும்."),
+        "kn": ("ಹೊಸ ಡೆಲಿವರಿ ಆಫರ್", "{restaurant}: {seconds} ಸೆಕೆಂಡುಗಳಲ್ಲಿ ಒಪ್ಪಿಕೊಳ್ಳಲು BhojanGo Delivery ತೆರೆಯಿರಿ."),
+        "mr": ("नवीन डिलिव्हरी ऑफर", "{restaurant}: {seconds} सेकंदांत स्वीकारण्यासाठी BhojanGo Delivery उघडा."),
+        "bn": ("নতুন ডেলিভারি অফার", "{restaurant}: {seconds} সেকেন্ডের মধ্যে গ্রহণ করতে BhojanGo Delivery খুলুন।"),
+        "es": ("Nueva oferta de entrega", "{restaurant}: abre BhojanGo Delivery para aceptarla en {seconds} segundos."),
+    },
     "rider_set_offline": {  # R49
         "en": ("You've been set offline", "We haven't had your location for {minutes} minutes, so you won't get offers. Open BhojanGo Delivery and go online when you're ready."),
         "hi": ("आपको ऑफ़लाइन कर दिया गया है", "{minutes} मिनट से हमें आपकी लोकेशन नहीं मिली, इसलिए आपको ऑफ़र नहीं मिलेंगे। तैयार हों तो BhojanGo Delivery खोलें और ऑनलाइन जाएँ।"),
