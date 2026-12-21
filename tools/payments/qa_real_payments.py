@@ -10,7 +10,7 @@ boi  Stripe: the PaymentIntent core_api made is confirmed with Stripe's test car
      Payment Element does); the payment_intent.succeeded webhook to https://api.qa.bhojango.com places the order.
      Stripe's own PaymentIntent and Refund must carry exactly the order's total in cents.
 hyd  Razorpay: Razorpay Checkout (checkout.js, the options core_api returned, as the web's pay.ts opens it) in a
-     browser on the QA site, paid with Razorpay's test UPI id success@razorpay; what Checkout hands back goes to
+     browser on the QA site, paid with Razorpay's domestic test card (its test bank says Success); what Checkout hands back goes to
      POST /payments/razorpay/verify (the signature, made with the key secret, is checked there). Razorpay's own
      order (as Checkout loads it) must carry exactly the order's total in paise.
 The account is deleted at the end; money records stay. Nothing secret is printed or written to OUT.
@@ -39,7 +39,7 @@ CFG = {
     "boi": {"api": "https://api.qa.bhojango.com/api/v1", "web": "https://qa.bhojango.com", "city": "Boise", "country": "US",
                 "method": "card", "provider": "stripe", "currency": "USD"},
     "hyd": {"api": "https://api.qa.in.bhojango.com/api/v1", "web": "https://qa.in.bhojango.com", "city": "Hyderabad", "country": "IN",
-                "method": "upi", "provider": "razorpay", "currency": "INR"},
+                "method": "card", "provider": "razorpay", "currency": "INR"},
 }[CITY]
 API, WEB = CFG["api"], CFG["web"]
 PASSWORD = "PayProof-QA-2026!"  # gitleaks:allow (a QA-only test customer, deleted at the end)
@@ -114,7 +114,7 @@ def picks(item: dict) -> list[dict] | None:
 
 def choose(tok: str) -> tuple[dict, list[dict], dict, dict]:
     """An open kitchen and its cheapest dish that quotes (its minimum met): pickup where the kitchen offers it,
-    otherwise delivery to a point about 1 km north of the kitchen."""
+    otherwise delivery to a point about 200 m north of the kitchen."""
     rests = call("GET", f"/restaurants?city={urllib.parse.quote(CFG['city'])}&is_open=true&limit=50")["items"]
     rests.sort(key=lambda r: not r.get("pickup_enabled"))
     errors = []
@@ -124,7 +124,7 @@ def choose(tok: str) -> tuple[dict, list[dict], dict, dict]:
             how: dict = {"fulfillment": "pickup"}
             order_extra: dict = {}
         else:
-            lat, lng = float(r["lat"]) + 0.01, float(r["lng"])
+            lat, lng = float(r["lat"]) + 0.002, float(r["lng"])
             how = {"fulfillment": "delivery", "deliver_to": {"lat": lat, "lng": lng, "postal_code": a.get("zip")}}
             order_extra = {"delivery_address": {"street": "1 Payment Proof Lane", "city": a.get("city") or CFG["city"],
                                                 "state": a.get("state") or "", "zip": a.get("zip") or "", "country": CFG["country"],
@@ -235,7 +235,7 @@ def razorpay_proof(oid: str, want: int, init: dict, tok: str) -> None:
         ctx.on("response", on_response)
         p.goto(f"{WEB}/", wait_until="domcontentloaded")
         opts = {"key": c["key_id"], "order_id": c["order_id"], "amount": c["amount"], "currency": c["currency"], "name": c.get("name", "BhojanGo"),
-                "prefill": {**(c.get("prefill") or {}), "contact": "+919000090001", "method": "upi"}, "method": c.get("method")}
+                "prefill": {**(c.get("prefill") or {}), "contact": "+919000090001"}, "method": c.get("method")}
         p.evaluate("""(o) => new Promise((res, rej) => {
             const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js';
             s.onload = () => { const rz = new window.Razorpay({...o, handler: (r) => { window.__rzp = r; },
@@ -244,7 +244,7 @@ def razorpay_proof(oid: str, want: int, init: dict, tok: str) -> None:
                 rz.open(); res(true); };
             s.onerror = () => rej(new Error('checkout.js did not load')); document.head.appendChild(s); })""", opts)
         done = lambda: p.evaluate("() => !!window.__rzp || !!window.__rzp_failed || !!window.__rzp_dismissed")
-        web_pay.razorpay(p, done, shots)  # Razorpay's test UPI id
+        web_pay.razorpay(p, done, shots)  # Razorpay's test card and test bank
         for i in range(45):
             if done():
                 break
