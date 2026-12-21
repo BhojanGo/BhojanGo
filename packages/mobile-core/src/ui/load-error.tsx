@@ -76,7 +76,9 @@ export function LoadError({ error, onRetry, tone = "light", title, fill, inline,
   // R59: the screen recovers by itself once BhojanGo answers: it tries again after 3 s, 6, 12, then every 20 s,
   // at once when the app comes back to the front, and at once when the phone reaches BhojanGo again.
   const latestRetry = useRef(retry);
-  latestRetry.current = retry;
+  useEffect(() => {
+    latestRetry.current = retry;
+  });
   const again = worthRetrying(error);
   useEffect(() => {
     if (!again) return undefined;
