@@ -1319,6 +1319,8 @@
     "drive": {
       "floor": "{city} tiene un mínimo de {amount} por hora activa",
       "location_needed": "Permite la ubicación para ofrecerte entregas cercanas.",
+      "push_off": "Las notificaciones están desactivadas. No te enterarás de nuevas entregas si la app está en segundo plano o cerrada.",
+      "push_off_open": "Activar notificaciones",
       "no_fix": "Aún no encontramos tu ubicación. Inténtalo en un momento.",
       "online_failed": "No se pudo conectar. Inténtalo de nuevo.",
       "offline_failed": "No se pudo desconectar. Inténtalo de nuevo.",

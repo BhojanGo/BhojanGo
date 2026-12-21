@@ -17,3 +17,12 @@ export function locationLost(online: boolean, lastSentAt: number | null, onlineS
   const since = lastSentAt ?? onlineSince;
   return since != null && now - since > LOST_AFTER_MS;
 }
+
+/**
+ * R59: a rider who went online on this phone and no longer has location permission (revoked in Settings, or the app
+ * restarted without it) must not stay online: the server would show them available while nothing tracks them.
+ * `here`: this phone shares the GPS (lib/location.ts trackingHere); `known`: the server's state has arrived.
+ */
+export function mustGoOffline(serverStatus: string, known: boolean, here: boolean, permissionGranted: boolean): boolean {
+  return known && here && !permissionGranted && serverStatus !== "offline" && serverStatus !== "busy";
+}

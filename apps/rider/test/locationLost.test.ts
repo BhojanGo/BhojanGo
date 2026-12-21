@@ -15,3 +15,15 @@ test("every 5 s; lost after a minute without a position BhojanGo took", () => {
   assert.equal(locationLost(true, null, t - 61000, t), true);
   assert.equal(locationLost(false, null, t - 600000, t), false, "offline: never");
 });
+
+import { mustGoOffline } from "../lib/locationLogic.ts";
+
+test("R59: online on this phone without location permission means going offline", () => {
+  assert.equal(mustGoOffline("available", true, true, false), true, "restarted without permission");
+  assert.equal(mustGoOffline("offered", true, true, false), true, "an open offer goes to the next partner");
+  assert.equal(mustGoOffline("available", true, true, true), false, "permission there: stay online");
+  assert.equal(mustGoOffline("offline", true, true, false), false, "already offline");
+  assert.equal(mustGoOffline("busy", true, true, false), false, "mid-delivery: the server refuses; they finish first");
+  assert.equal(mustGoOffline("available", false, true, false), false, "server state not known yet");
+  assert.equal(mustGoOffline("available", true, false, false), false, "online on another phone: this phone's permission is irrelevant");
+});

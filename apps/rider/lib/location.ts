@@ -82,6 +82,11 @@ export async function askForLocation(): Promise<boolean> {
   return fg.status === "granted";
 }
 
+/** R59: is location allowed right now (while using the app at least)? */
+export async function hasForegroundLocation(): Promise<boolean> {
+  return (await Location.getForegroundPermissionsAsync().catch(() => null))?.status === "granted";
+}
+
 export async function hasBackgroundLocation(): Promise<boolean> {
   return (await Location.getBackgroundPermissionsAsync().catch(() => null))?.status === "granted";
 }
