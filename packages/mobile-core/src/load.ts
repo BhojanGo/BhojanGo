@@ -150,7 +150,7 @@ export function createAutoRetry(
   let running = false;
   const schedule = () => {
     if (stopped || running) return;
-    timer = timers.set(() => void tick(), delays[Math.min(attempt, delays.length - 1)]);
+    timer = timers.set(() => void tick(), delays[Math.min(attempt, delays.length - 1)] ?? 20000);
   };
   const tick = async () => {
     timer = null;
