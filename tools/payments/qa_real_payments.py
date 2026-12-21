@@ -20,6 +20,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -216,6 +217,7 @@ def razorpay_proof(oid: str, want: int, init: dict, tok: str) -> None:
     assert c.get("sdk") == "razorpay_checkout" and str(c.get("key_id", "")).startswith("rzp_test_"), "Razorpay TEST checkout only"
     assert str(c["order_id"]).startswith("order_") and c["amount"] == want
     seen: list[dict] = []
+    urls: list[str] = []
     shots = OUT / "shots"
     shots.mkdir(exist_ok=True)
     with sync_playwright() as pw:
@@ -229,9 +231,10 @@ def razorpay_proof(oid: str, want: int, init: dict, tok: str) -> None:
                     body = r.json()
                 except Exception:  # noqa: BLE001
                     return
-                order = body.get("order") if isinstance(body, dict) else None
-                if isinstance(order, dict) and order.get("amount") is not None:
-                    seen.append({"url": r.url.split("?")[0], "amount": order.get("amount"), "currency": order.get("currency"), "id": order.get("id")})
+                urls.append(r.url.split("?")[0])
+                for o in (body, body.get("order") if isinstance(body, dict) else None):
+                    if isinstance(o, dict) and o.get("id") == c["order_id"] and o.get("amount") is not None:
+                        seen.append({"url": r.url.split("?")[0], "amount": o.get("amount"), "currency": o.get("currency"), "id": o.get("id")})
         ctx.on("response", on_response)
         p.goto(f"{WEB}/", wait_until="domcontentloaded")
         opts = {"key": c["key_id"], "order_id": c["order_id"], "amount": c["amount"], "currency": c["currency"], "name": c.get("name", "BhojanGo"),
@@ -243,6 +246,10 @@ def razorpay_proof(oid: str, want: int, init: dict, tok: str) -> None:
                 rz.on('payment.failed', (e) => { window.__rzp_failed = (e && e.error && e.error.description) || 'failed'; });
                 rz.open(); res(true); };
             s.onerror = () => rej(new Error('checkout.js did not load')); document.head.appendChild(s); })""", opts)
+        # what Razorpay shows as the amount to pay (its order's amount, not ours: an order_id fixes it)
+        shown = p.frame_locator("iframe.razorpay-checkout-frame").get_by_text(re.compile(r"₹\s?[\d,]+\.\d\d")).first
+        shown.wait_for(timeout=30000)
+        RESULT["razorpay_shows"] = shown.inner_text().strip()
         done = lambda: p.evaluate("() => !!window.__rzp || !!window.__rzp_failed || !!window.__rzp_dismissed")
         web_pay.razorpay(p, done, shots)  # Razorpay's test card and test bank
         for i in range(45):
@@ -262,8 +269,11 @@ def razorpay_proof(oid: str, want: int, init: dict, tok: str) -> None:
     call("POST", "/payments/razorpay/verify", tok, {k: r[k] for k in ("razorpay_order_id", "razorpay_payment_id", "razorpay_signature")})
     log(f"Razorpay Checkout paid {r['razorpay_payment_id']} on {r['razorpay_order_id']}; signature verified by QA")
     wait_paid(oid, tok)
-    rz_amounts = {(s["amount"], s["currency"]) for s in seen if s.get("id") in (None, c["order_id"])}
-    assert rz_amounts == {(want, "INR")}, f"Razorpay's order says {rz_amounts}, the bill is {want} INR"
+    RESULT["razorpay_json_urls"] = sorted(set(urls))[:20]
+    shown_minor = minor(re.sub(r"[^\d.]", "", RESULT["razorpay_shows"]))
+    assert shown_minor == want, f"Razorpay Checkout shows {RESULT['razorpay_shows']}, the bill is {want} paise"
+    rz_amounts = {(x["amount"], x["currency"]) for x in seen}
+    assert rz_amounts <= {(want, "INR")}, f"Razorpay's order says {rz_amounts}, the bill is {want} INR"
     RESULT.update(provider_payment_id=r["razorpay_payment_id"], razorpay_order_id=c["order_id"], charged_minor=want, charged_currency="INR")
     log(f"Razorpay's own order {c['order_id']}: {want} paise INR (bill {want})")
     refunds = cancel_and_refund(oid, tok)

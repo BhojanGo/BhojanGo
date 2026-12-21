@@ -48,7 +48,8 @@ def razorpay(page, done, shots: Path | None = None) -> None:  # type: ignore[no-
     _shot(page, shots, "rzp-2-card")
     if not ok:
         raise AssertionError("Razorpay Checkout: no card number field (see the rzp-* screenshots)")
-    frame.get_by_role("button", name=re.compile(r"^(continue|pay)", re.IGNORECASE)).last.click()
+    cont = frame.get_by_role("button", name="Continue", exact=True)
+    (cont.first if cont.count() else frame.get_by_role("button", name=re.compile(r"^pay ", re.IGNORECASE)).first).click()
     for i in range(40):
         page.wait_for_timeout(2000)
         if done():
