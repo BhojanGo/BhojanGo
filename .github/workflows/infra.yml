@@ -12,6 +12,9 @@ name: Infra (AWS)
 #   plan-production-in    terraform plan  infra/production, regions/in.tfvars         apply-production-in
 #   status                the outputs: deploy role ARNs, DNS records, instance ids
 #   qa-payment-keys       QA's Stripe/Razorpay TEST keys and Stripe webhooks into /bhojango/qa/secret/<us|in>/
+#   qa-razorpay-webhook-secret  makes a new random Razorpay webhook secret for QA India, stores it only in
+#                         /bhojango/qa/secret/in/RAZORPAY_WEBHOOK_SECRET and hands it back only encrypted to
+#                         the one-time RSA public key given as public_key (the step below)
 #                         (tools/payments/qa_payment_keys.py; the environment's *_TEST_* secrets; QA only)
 #
 # Applies need DEPLOY_ENABLED=true on the `infra` environment. apply-production-<c> also waits for deeptricsllc
@@ -36,6 +39,11 @@ on:
           - apply-production-in
           - status
           - qa-payment-keys
+          - qa-razorpay-webhook-secret
+      public_key:
+        description: qa-razorpay-webhook-secret only - base64 of a one-time RSA public key (PEM); the secret comes back encrypted to it
+        required: false
+        type: string
 
 concurrency:
   group: infra
@@ -96,7 +104,7 @@ jobs:
           aws-region: us-west-2
           role-session-name: infra-${{ github.run_id }}
       - uses: hashicorp/setup-terraform@v3
-        if: inputs.task != 'check' && inputs.task != 'qa-payment-keys'
+        if: inputs.task != 'check' && inputs.task != 'qa-payment-keys' && inputs.task != 'qa-razorpay-webhook-secret'
         with:
           terraform_version: "1.17.3"
           terraform_wrapper: false
@@ -154,6 +162,24 @@ jobs:
           RAZORPAY_TEST_KEY_ID: ${{ secrets.RAZORPAY_TEST_KEY_ID }}
           RAZORPAY_TEST_KEY_SECRET: ${{ secrets.RAZORPAY_TEST_KEY_SECRET }}
         run: python3 tools/payments/qa_payment_keys.py
+
+      - name: QA Razorpay webhook secret (QA India only; never printed, only its RSA-OAEP ciphertext)
+        if: inputs.task == 'qa-razorpay-webhook-secret'
+        env:
+          PUBLIC_KEY_B64: ${{ inputs.public_key }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [ -n "$PUBLIC_KEY_B64" ] || { echo "::error::public_key is required"; exit 1; }
+          secret=$(python3 -c "import secrets,string;a=string.ascii_letters+string.digits;print(''.join(secrets.choice(a) for _ in range(40)))")
+          echo "::add-mask::$secret"
+          printf '{"Name":"/bhojango/qa/secret/in/RAZORPAY_WEBHOOK_SECRET","Type":"SecureString","Overwrite":true,"Value":"%s"}' "$secret" > /tmp/p.json
+          aws ssm put-parameter --region us-west-2 --cli-input-json file:///tmp/p.json >/dev/null
+          echo "$PUBLIC_KEY_B64" | base64 -d > /tmp/pub.pem
+          ct=$(printf %s "$secret" | openssl pkeyutl -encrypt -pubin -inkey /tmp/pub.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 | base64 -w0)
+          rm -f /tmp/p.json /tmp/pub.pem
+          echo "stored /bhojango/qa/secret/in/RAZORPAY_WEBHOOK_SECRET (40 letters and digits)"
+          echo "ENCRYPTED_SECRET=$ct"
 
       - name: Status
         if: inputs.task == 'status'
