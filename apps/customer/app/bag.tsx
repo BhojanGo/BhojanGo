@@ -323,7 +323,7 @@ export default function Bag() {
           <Icon name="back" />
         </Pressable>
         {/* R54 (the r53 review: the cart's header said only "Your cart" and its first row the city): whose food it is */}
-        <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flexGrow: 1, flexBasis: 160, minWidth: 0 }}>
           <Text style={[type.small, { color: color.muted }]}>{t("kitchen.your_bag")}</Text>
           <Txt testID="bag-restaurant" variant="h2" accessibilityRole="header" numberOfLines={2}>{bag.restaurantName ?? rest?.name ?? t("kitchen.your_bag")}</Txt>
         </View>
@@ -483,7 +483,7 @@ const styles = StyleSheet.create({
   minFill: { height: 8, borderRadius: space[1], backgroundColor: color.peacock },
   screen: { flex: 1, backgroundColor: color.porcelain },
   empty: { alignItems: "center", justifyContent: "center", gap: space[4], paddingHorizontal: space[6] },
-  top: { flexDirection: "row", alignItems: "center", gap: space[1], paddingLeft: space[2], paddingRight: space[5], paddingTop: space[3], paddingBottom: space[2] },
+  top: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[1], paddingLeft: space[2], paddingRight: space[5], paddingTop: space[3], paddingBottom: space[2] },
   back: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },
   changed: { borderRadius: radius.card, backgroundColor: color.kesarTint, paddingHorizontal: space[4], paddingVertical: space[3], gap: space[1] },
   held: { borderRadius: radius.pill, backgroundColor: color.white, borderWidth: 1, borderColor: color.peacockTint, paddingHorizontal: space[3], paddingVertical: space[2] },
