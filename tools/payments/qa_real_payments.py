@@ -3,14 +3,14 @@
     CITY=boi|hyd OUT=<dir> STRIPE_TEST_SECRET_KEY=sk_test_... python tools/payments/qa_real_payments.py
 
 Writes to QA on purpose (authorised by Srini for proving real test payments; tools/target_guard.py is for tests):
-a new @example.com customer (email code 123456 on QA) orders one dish for pickup from an open kitchen, pays, and
+a new @example.com customer (email code 123456 on QA) orders one dish (pickup, or delivery nearby) from an open kitchen, pays, and
 the order must reach "placed" through the real gateway; then the customer cancels it and the gateway refunds it.
 
 boi  Stripe: the PaymentIntent core_api made is confirmed with Stripe's test card pm_card_visa (what the web's
      Payment Element does); the payment_intent.succeeded webhook to https://api.qa.bhojango.com places the order.
      Stripe's own PaymentIntent and Refund must carry exactly the order's total in cents.
 hyd  Razorpay: Razorpay Checkout (checkout.js, the options core_api returned, as the web's pay.ts opens it) in a
-     browser on the QA site, paid with Razorpay's test UPI id success@razorpay; what Checkout hands back goes to
+     browser on the QA site, paid with Razorpay's domestic test card (its test bank says Success); what Checkout hands back goes to
      POST /payments/razorpay/verify (the signature, made with the key secret, is checked there). Razorpay's own
      order (as Checkout loads it) must carry exactly the order's total in paise.
 The account is deleted at the end; money records stay. Nothing secret is printed or written to OUT.
@@ -20,6 +20,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -39,7 +40,7 @@ CFG = {
     "boi": {"api": "https://api.qa.bhojango.com/api/v1", "web": "https://qa.bhojango.com", "city": "Boise", "country": "US",
                 "method": "card", "provider": "stripe", "currency": "USD"},
     "hyd": {"api": "https://api.qa.in.bhojango.com/api/v1", "web": "https://qa.in.bhojango.com", "city": "Hyderabad", "country": "IN",
-                "method": "upi", "provider": "razorpay", "currency": "INR"},
+                "method": "card", "provider": "razorpay", "currency": "INR"},
 }[CITY]
 API, WEB = CFG["api"], CFG["web"]
 PASSWORD = "PayProof-QA-2026!"  # gitleaks:allow (a QA-only test customer, deleted at the end)
@@ -99,30 +100,57 @@ def sign_up() -> str:
     return tok
 
 
-def choose(tok: str) -> tuple[dict, list[dict], dict]:
-    """An open kitchen and the cheapest dish without required options that quotes for pickup (its minimum met)."""
+def picks(item: dict) -> list[dict] | None:
+    """Each required option group's default (or first available) option; None if one has none."""
+    out = []
+    for g in item.get("option_groups") or []:
+        if (g.get("min_picks") or 0) > 0:
+            opts = [o for o in g.get("options", []) if o.get("is_available", True)]
+            pick = next((o for o in opts if o.get("is_default")), opts[0] if opts else None)
+            if pick is None:
+                return None
+            out.append({"group": g["id"], "option": pick["id"]})
+    return out
+
+
+def choose(tok: str) -> tuple[dict, list[dict], dict, dict]:
+    """An open kitchen and its cheapest dish that quotes (its minimum met): pickup where the kitchen offers it,
+    otherwise delivery to a point about 200 m north of the kitchen."""
     rests = call("GET", f"/restaurants?city={urllib.parse.quote(CFG['city'])}&is_open=true&limit=50")["items"]
+    rests.sort(key=lambda r: not r.get("pickup_enabled"))
+    errors = []
     for r in rests:
+        a = r.get("address") or {}
+        if r.get("pickup_enabled"):
+            how: dict = {"fulfillment": "pickup"}
+            order_extra: dict = {}
+        else:
+            lat, lng = float(r["lat"]) + 0.002, float(r["lng"])
+            how = {"fulfillment": "delivery", "deliver_to": {"lat": lat, "lng": lng, "postal_code": a.get("zip")}}
+            order_extra = {"delivery_address": {"street": "1 Payment Proof Lane", "city": a.get("city") or CFG["city"],
+                                                "state": a.get("state") or "", "zip": a.get("zip") or "", "country": CFG["country"],
+                                                "lat": lat, "lng": lng}}
         menu = call("GET", f"/restaurants/{r['id']}/menu")
         dishes = sorted((i for c in menu.get("categories", []) for i in c.get("items", [])
-                         if i.get("is_available") and not any((g.get("min") or g.get("min_select") or 0) > 0 or g.get("required")
-                                                              for g in i.get("option_groups") or [])),
+                         if i.get("is_available") and i.get("available_now", True) and picks(i) is not None),
                         key=lambda i: i["price"])
-        for d in dishes[:3]:
+        for d in dishes[:2]:
             for qty in (1, 2, 3, 4):
-                items = [{"menu_item_id": d["id"], "quantity": qty}]
-                st, q = call("POST", "/pricing/quote", tok, {"restaurant_id": r["id"], "items": items, "fulfillment": "pickup"}, raw=True)
+                items = [{"menu_item_id": d["id"], "quantity": qty, "options": picks(d)}]
+                st, q = call("POST", "/pricing/quote", tok, {"restaurant_id": r["id"], "items": items, **how}, raw=True)
                 if st >= 400:
+                    errors.append(f"{r['name']}: {st} {str(q.get('detail', q))[:160]}")
                     break
                 if Decimal(str(q.get("short_by") or 0)) <= 0:
-                    log(f"kitchen {r['name']}: {qty} x {d['name']}, quoted total {q['total']} {q['currency']}")
-                    return r, items, q
-    raise SystemExit(f"no open kitchen in {CFG['city']} quotes a pickup order")
+                    log(f"kitchen {r['name']} ({how['fulfillment']}): {qty} x {d['name']}, quoted total {q['total']} {q['currency']}")
+                    return r, items, q, order_extra
+    raise SystemExit(f"no open kitchen in {CFG['city']} quotes an order: {errors[:8]}")
 
 
 def place(tok: str) -> tuple[str, int, dict]:
-    r, items, q = choose(tok)
-    order = call("POST", "/orders", tok, {"restaurant_id": r["id"], "items": items, "payment_method": CFG["method"], "quote_token": q["token"]})
+    r, items, q, extra = choose(tok)
+    order = call("POST", "/orders", tok, {"restaurant_id": r["id"], "items": items, "payment_method": CFG["method"],
+                                          "quote_token": q["token"], **extra})
     oid = order["id"]
     want = minor(q["total"])
     init = call("POST", "/payments/initiate", tok, {"order_id": oid, "payment_method_type": CFG["method"]})
@@ -189,6 +217,7 @@ def razorpay_proof(oid: str, want: int, init: dict, tok: str) -> None:
     assert c.get("sdk") == "razorpay_checkout" and str(c.get("key_id", "")).startswith("rzp_test_"), "Razorpay TEST checkout only"
     assert str(c["order_id"]).startswith("order_") and c["amount"] == want
     seen: list[dict] = []
+    urls: list[str] = []
     shots = OUT / "shots"
     shots.mkdir(exist_ok=True)
     with sync_playwright() as pw:
@@ -202,13 +231,14 @@ def razorpay_proof(oid: str, want: int, init: dict, tok: str) -> None:
                     body = r.json()
                 except Exception:  # noqa: BLE001
                     return
-                order = body.get("order") if isinstance(body, dict) else None
-                if isinstance(order, dict) and order.get("amount") is not None:
-                    seen.append({"url": r.url.split("?")[0], "amount": order.get("amount"), "currency": order.get("currency"), "id": order.get("id")})
+                urls.append(r.url.split("?")[0])
+                for o in (body, body.get("order") if isinstance(body, dict) else None):
+                    if isinstance(o, dict) and o.get("id") == c["order_id"] and o.get("amount") is not None:
+                        seen.append({"url": r.url.split("?")[0], "amount": o.get("amount"), "currency": o.get("currency"), "id": o.get("id")})
         ctx.on("response", on_response)
         p.goto(f"{WEB}/", wait_until="domcontentloaded")
         opts = {"key": c["key_id"], "order_id": c["order_id"], "amount": c["amount"], "currency": c["currency"], "name": c.get("name", "BhojanGo"),
-                "prefill": {**(c.get("prefill") or {}), "contact": "+919000090001", "method": "upi"}, "method": c.get("method")}
+                "prefill": {**(c.get("prefill") or {}), "contact": "+919000090001"}, "method": c.get("method")}
         p.evaluate("""(o) => new Promise((res, rej) => {
             const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js';
             s.onload = () => { const rz = new window.Razorpay({...o, handler: (r) => { window.__rzp = r; },
@@ -216,8 +246,12 @@ def razorpay_proof(oid: str, want: int, init: dict, tok: str) -> None:
                 rz.on('payment.failed', (e) => { window.__rzp_failed = (e && e.error && e.error.description) || 'failed'; });
                 rz.open(); res(true); };
             s.onerror = () => rej(new Error('checkout.js did not load')); document.head.appendChild(s); })""", opts)
+        # what Razorpay shows as the amount to pay (its order's amount, not ours: an order_id fixes it)
+        shown = p.frame_locator("iframe.razorpay-checkout-frame").get_by_text(re.compile(r"₹\s?[\d,]+\.\d\d")).first
+        shown.wait_for(timeout=30000)
+        RESULT["razorpay_shows"] = shown.inner_text().strip()
         done = lambda: p.evaluate("() => !!window.__rzp || !!window.__rzp_failed || !!window.__rzp_dismissed")
-        web_pay.razorpay(p, done, shots)  # Razorpay's test UPI id
+        web_pay.razorpay(p, done, shots)  # Razorpay's test card and test bank
         for i in range(45):
             if done():
                 break
@@ -235,8 +269,11 @@ def razorpay_proof(oid: str, want: int, init: dict, tok: str) -> None:
     call("POST", "/payments/razorpay/verify", tok, {k: r[k] for k in ("razorpay_order_id", "razorpay_payment_id", "razorpay_signature")})
     log(f"Razorpay Checkout paid {r['razorpay_payment_id']} on {r['razorpay_order_id']}; signature verified by QA")
     wait_paid(oid, tok)
-    rz_amounts = {(s["amount"], s["currency"]) for s in seen if s.get("id") in (None, c["order_id"])}
-    assert rz_amounts == {(want, "INR")}, f"Razorpay's order says {rz_amounts}, the bill is {want} INR"
+    RESULT["razorpay_json_urls"] = sorted(set(urls))[:20]
+    shown_minor = minor(re.sub(r"[^\d.]", "", RESULT["razorpay_shows"]))
+    assert shown_minor == want, f"Razorpay Checkout shows {RESULT['razorpay_shows']}, the bill is {want} paise"
+    rz_amounts = {(x["amount"], x["currency"]) for x in seen}
+    assert rz_amounts <= {(want, "INR")}, f"Razorpay's order says {rz_amounts}, the bill is {want} INR"
     RESULT.update(provider_payment_id=r["razorpay_payment_id"], razorpay_order_id=c["order_id"], charged_minor=want, charged_currency="INR")
     log(f"Razorpay's own order {c['order_id']}: {want} paise INR (bill {want})")
     refunds = cancel_and_refund(oid, tok)
