@@ -33,7 +33,7 @@ export default async function Partner() {
   ]);
   // The platform fee minimum comes from the country's own pricing rule (fee:min_platform_fee), in its own currency.
   const feeMin = pricingOf(page)?.platform_fee?.min;
-  const minimum = feeMin != null && Number(feeMin) > 0 ? money(feeMin, pricingOf(page)?.currency ?? bill?.currency ?? "USD", formatLocale, { exact: true }) : "";
+  const minimum = feeMin != null && Number(feeMin) > 0 ? money(feeMin, pricingOf(page)?.currency ?? bill?.currency ?? "USD", formatLocale) : "";
   const weekly = (terms?.payout.frequency ?? "weekly") === "weekly";
   const openCities = terms?.cities.length ?? 0;
 
