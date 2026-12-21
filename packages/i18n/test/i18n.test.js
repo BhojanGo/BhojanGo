@@ -215,7 +215,7 @@ test("a country's name is shown in the person's language (R58: Hindi screens sai
   const hi = require("../messages/hi.json");
   const th = createTranslator("hi", hi, en);
   assert.equal(countryName(th, { code: "IN", name: "India" }), "भारत");
-  assert.equal(countryName(createTranslator("en", en, en), { code: "US", name: "United States" }), "United States");
+  assert.equal(countryName(createTranslator("en", en, en), { code: "US", name: "United States" }), "United States"); // English: as Markets names it
   assert.equal(countryName(th, { code: "ZZ", name: "Zedland" }), "Zedland"); // unknown: as Markets names it
   assert.equal(countryName(th, null), "");
 });
