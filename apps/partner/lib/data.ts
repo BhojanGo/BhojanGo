@@ -1,11 +1,12 @@
 // The partner's restaurant and what the tablet shows: today's state, the
 // orders board (lib/board.ts), the menu, offers and the application.
-import { api, inZone, unwrap, urls, useI18n, type CoreSchemas } from "@bhojango/mobile-core";
+import { api, formatMoney, inZone, unwrap, urls, useI18n, type CoreSchemas } from "@bhojango/mobile-core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as SecureStore from "expo-secure-store";
 import { create } from "zustand";
 
 import { clockSkew } from "./liveness";
+import { menuPrice } from "./menuPrice";
 
 export type Order = CoreSchemas["OrderResponse"];
 export type Today = CoreSchemas["StateOut"];
@@ -65,6 +66,9 @@ export function useFormat() {
   return useMemo(() => ({
     /** cash(250, order.currency): always two decimals, 250.00 (R12). No currency: the country's. */
     cash: (v: string | number | null | undefined, currency?: string | null) => money(Number(v ?? 0), currency),
+    /** menuCash(110, "INR"): whole rupees on the menu list unless the price has paise (lib/menuPrice.ts). */ // data-ok: R36 whole-rupee menu rule
+    menuCash: (v: string | number | null | undefined, currency?: string | null) =>
+      menuPrice(v, currency, (n) => formatMoney(n, "INR", "en-IN", { whole: true }), (n) => money(n, currency)), // data-ok: R36 rupees whole on menus (a currency rule, not a place)
     /** "7:05 pm" in the country's clock, in a time zone: the order's (order.time_zone) or the kitchen's city (today.time_zone), never the tablet's. */
     clock: (iso: string | null | undefined, zone?: string | null) => (iso ? time(iso, inZone(zone)) : ""),
     date,

@@ -13,6 +13,7 @@ import { code, collectPickup, move, useFormat, riderEta, setPickup, useKitchen, 
 import { useLayout } from "../../lib/layout";
 import { acceptLeft, offlineGapNote } from "../../lib/liveness";
 import { acceptText, k, KITCHEN_BUTTON, name, NewCard, PickupBadge, useNow, type Act, type Item } from "../../lib/orderCards";
+import { PushOffBar } from "../../lib/pushOff";
 import { RatingChip } from "../../lib/ratings";
 import { Btn, Card, color, Count, Icon, radius, t, tone } from "../../lib/ui";
 
@@ -59,6 +60,7 @@ export default function Orders() {
   return (
     <SafeAreaView testID="orders-screen" edges={["top", "right"]} style={{ flex: 1 }}>
       <Header today={today} onBusy={busy} onPause={() => (today?.paused ? pause(null, false) : setPausing(true))} onPickup={pickupToggle} />
+      <PushOffBar />
       {/* R27: customers couldn't order for a while because this tablet wasn't connected: say when (for an hour). */}
       {gap ? (
         <Text testID="offline-gap" accessibilityRole="alert" style={[k.text, { color: color.chili, paddingHorizontal: space[6], paddingTop: space[2] }]}>
@@ -152,7 +154,7 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
   const pill = <LanguagePill />; // the kitchen's country's languages (the account's country, Markets locales)
   const controls = (
     <>
-      <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1 }, { height: phone ? 44 : KITCHEN_BUTTON }]}
+      <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1 }, { minWidth: phone ? undefined : 240, minHeight: phone ? 44 : KITCHEN_BUTTON }]}
         accessibilityLabel={status}>
         <View style={[s.dot, { backgroundColor: open ? color.peacock : tone.kesarInk }]} />
         <Text style={[phone ? type.label : k.label, { color: open ? color.peacockDeep : tone.kesarInk, flexShrink: 1 }]} numberOfLines={2}>{status}</Text>
@@ -331,8 +333,8 @@ function CookingCard({ order: o, act }: { order: Order; act: Act }) {
   const almost = o.status === "almost_ready";
   return (
     <Card>
-      <View style={s.row}>
-        <Text style={[k.code, { flex: 1, minWidth: 0 }]}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
+      <View style={s.head}>
+        <Text style={[k.code, s.headTitle]}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
         <Text style={[k.item, num, { color: left < 0 ? color.chili : tone.kesarInk }]}>{cookingLabel(o, now, tr)}</Text>
       </View>
       <PickupBadge order={o} />
@@ -384,8 +386,8 @@ function PickupReadyCard({ order: o, act }: { order: Order; act: Act }) {
   }
   return (
     <Card>
-      <View style={s.row}>
-        <Text style={[k.code, { flex: 1, minWidth: 0 }]}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
+      <View style={s.head}>
+        <Text style={[k.code, s.headTitle]}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
         <Text style={[k.item, num, { color: color.peacockDeep }]}>{tr("partner.orders.ready_at", { time: clock(o.actual_ready_at, o.time_zone) })}</Text>
       </View>
       <PickupBadge order={o} />
@@ -429,8 +431,8 @@ function ReadyCard({ order: o }: { order: Order }) {
   const rname = rider?.name ?? rider?.first_name;
   return (
     <Card>
-      <View style={s.row}>
-        <Text style={[k.code, { flex: 1, minWidth: 0 }]}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
+      <View style={s.head}>
+        <Text style={[k.code, s.headTitle]}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
         <Text style={[k.item, num, { color: color.peacockDeep }]}>{tr("partner.orders.ready_at", { time: clock(o.actual_ready_at, o.time_zone) })}</Text>
       </View>
       <Text style={k.item}>{[...items.map((i) => `${i.quantity ?? 1}× ${i.name}`), tr("partner.orders.bags", { count: bags })].join(" · ")}</Text>
@@ -461,12 +463,16 @@ const s = StyleSheet.create({
   orderRow: { flexDirection: "row", alignItems: "center", gap: space[3], padding: space[4], borderRadius: radius.card, borderWidth: 1, borderColor: color.line,
     backgroundColor: color.white },
   back: { flexDirection: "row", alignItems: "center", gap: space[2], alignSelf: "flex-start", height: 40 },
-  status: { flexDirection: "row", alignItems: "center", gap: space[2], height: 48, paddingHorizontal: space[4], borderRadius: radius.pill, backgroundColor: color.peacockTint },
+  status: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 48, paddingVertical: space[1], paddingHorizontal: space[4], borderRadius: radius.pill, backgroundColor: color.peacockTint },
   dot: { width: 8, height: 8, borderRadius: space[1] },
   board: { flex: 1, flexDirection: "row", padding: space[6], gap: space[4] },
   col: { flex: 1, minWidth: 0, gap: space[3] },
   colHead: { height: 28, flexDirection: "row", alignItems: "center", gap: space[2] },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space[3] },
+  // R58: the card's title, then its status/time on the next line. Side by side, Tamil "ready at 5:28 pm" squeezed the title
+  // ("#5AD4F8 · Srini R.") to a letter or two per line; stacked, the title has the whole card width in every language.
+  head: { gap: space[1] },
+  headTitle: { alignSelf: "stretch" },
   note: { padding: space[3], borderRadius: radius.chip, backgroundColor: tone.kesarSoft },
   track: { height: 6, borderRadius: space[1], backgroundColor: color.divider },
   fill: { height: 6, borderRadius: space[1], backgroundColor: color.kesar },

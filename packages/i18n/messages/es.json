@@ -1762,7 +1762,9 @@
       "takeover_more": {
         "one": "{count} pedido nuevo más en espera",
         "other": "{count} pedidos nuevos más en espera"
-      }
+      },
+      "push_off": "Las notificaciones están desactivadas. No oirás pedidos nuevos si la app está en segundo plano o cerrada.",
+      "push_off_open": "Activar notificaciones"
     },
     "offline": {
       "banner": "No se reciben pedidos: reconectando"
@@ -2097,7 +2099,11 @@
       "field_order": "Orden",
       "served_never": "Se sirve cuando estás cerrado: los clientes nunca lo ven.",
       "served_partly": "En parte fuera de tu horario: los clientes solo pueden pedirlo mientras estés abierto.",
-      "category_schedule_note": "Fuera de este horario los clientes no ven los platos de esta categoría."
+      "category_schedule_note": "Fuera de este horario los clientes no ven los platos de esta categoría.",
+      "unsaved_title": "¿Descartar los cambios?",
+      "unsaved_body": "Tienes cambios sin guardar. Si sales ahora, se pierden.",
+      "keep_editing": "Seguir editando",
+      "discard": "Descartar"
     },
     "bulk": {
       "select": "Seleccionar platos",
