@@ -724,7 +724,12 @@ async def _build() -> Ctx:
             # A payout run in the distant past with statements for Spice Route and the rider.
             from core_api.modules.finance.models import PayoutRun, PayoutStatement
 
+            # Pick a random past week, then step past any week an earlier build already used
+            # (payout runs are unique per country and period).
             start = date(2001, 1, 1) + timedelta(weeks=uuid.uuid4().int % 500)
+            while (await db.execute(text("SELECT 1 FROM payout_runs WHERE country = 'IN' AND period_start = :s"),
+                                    {"s": start})).first():
+                start += timedelta(weeks=1)
             run = PayoutRun(country="IN", currency="INR", period_start=start, period_end=start + timedelta(days=7),
                             status="draft", totals={}, created_by=uuid.UUID(c.customer_id))
             db.add(run)
