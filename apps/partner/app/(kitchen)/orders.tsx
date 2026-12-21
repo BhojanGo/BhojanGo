@@ -152,7 +152,7 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
   const pill = <LanguagePill />; // the kitchen's country's languages (the account's country, Markets locales)
   const controls = (
     <>
-      <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1 }, { height: phone ? 44 : KITCHEN_BUTTON }]}
+      <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1 }, { minWidth: phone ? undefined : 240, minHeight: phone ? 44 : KITCHEN_BUTTON }]}
         accessibilityLabel={status}>
         <View style={[s.dot, { backgroundColor: open ? color.peacock : tone.kesarInk }]} />
         <Text style={[phone ? type.label : k.label, { color: open ? color.peacockDeep : tone.kesarInk, flexShrink: 1 }]} numberOfLines={2}>{status}</Text>
@@ -461,7 +461,7 @@ const s = StyleSheet.create({
   orderRow: { flexDirection: "row", alignItems: "center", gap: space[3], padding: space[4], borderRadius: radius.card, borderWidth: 1, borderColor: color.line,
     backgroundColor: color.white },
   back: { flexDirection: "row", alignItems: "center", gap: space[2], alignSelf: "flex-start", height: 40 },
-  status: { flexDirection: "row", alignItems: "center", gap: space[2], height: 48, paddingHorizontal: space[4], borderRadius: radius.pill, backgroundColor: color.peacockTint },
+  status: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 48, paddingVertical: space[1], paddingHorizontal: space[4], borderRadius: radius.pill, backgroundColor: color.peacockTint },
   dot: { width: 8, height: 8, borderRadius: space[1] },
   board: { flex: 1, flexDirection: "row", padding: space[6], gap: space[4] },
   col: { flex: 1, minWidth: 0, gap: space[3] },

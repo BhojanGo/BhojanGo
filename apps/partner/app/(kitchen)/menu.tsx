@@ -177,7 +177,7 @@ export default function MenuScreen() {
       {narrow ? null : (
         <View style={s.th}>
           <Text style={[type.caption, s.thText, { flex: 1 }]}>{tr("partner.menu.item")}</Text>
-          <Text style={[type.caption, s.thText, { width: 96 }]}>{tr("partner.menu.price")}</Text>
+          <Text style={[type.caption, s.thText, { minWidth: 96 }]}>{tr("partner.menu.price")}</Text>
           <Text style={[type.caption, s.thText, { width: stacked ? 150 : 190 }]}>{tr("partner.menu.available")}</Text>
         </View>
       )}
@@ -192,7 +192,7 @@ export default function MenuScreen() {
           // R43: why customers don't see it, or when it's served
           const tags = [!i.is_available ? tr("partner.edit.off_tag") : null,
             i.available_from && i.available_until ? `${hm(i.available_from)} – ${hm(i.available_until)}` : null].filter(Boolean);
-          const price = <Text style={[type.label, num, { width: narrow ? undefined : 96, paddingLeft: narrow ? 0 : space[2] }]}>{menuCash(i.price, cur)}</Text>;
+          const price = <Text numberOfLines={1} style={[type.label, num, { minWidth: narrow ? undefined : 96, flexShrink: 0, paddingLeft: narrow ? 0 : space[2], paddingRight: narrow ? 0 : space[2] }]}>{menuCash(i.price, cur)}</Text>;
           const stock = (
             <Pressable accessibilityRole="switch" accessibilityState={{ checked: inStock }} accessibilityLabel={tr("partner.menu.in_stock_label", { name: i.name })}
               onPress={() => toggle(i)} style={{ width: narrow ? undefined : stacked ? 150 : 190, flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 44 }}>
@@ -544,7 +544,7 @@ function CreateOffer({ visible, currency, onClose, onCreate }: { visible: boolea
 const s = StyleSheet.create({
   header: { height: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, flexDirection: "row", alignItems: "center", gap: space[4] },
   headerNarrow: { height: undefined, flexDirection: "column", alignItems: "stretch", paddingHorizontal: space[4], paddingVertical: space[3], gap: space[3] },
-  search: { width: 320, height: 48, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, flexDirection: "row", alignItems: "center", gap: space[2], paddingHorizontal: space[4] },
+  search: { width: 320, minHeight: 48, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, flexDirection: "row", alignItems: "center", gap: space[2], paddingHorizontal: space[4] },
   body: { flex: 1, flexDirection: "row", padding: space[6], gap: space[4] },
   panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[3] },
   panelNarrow: { padding: space[4] },
