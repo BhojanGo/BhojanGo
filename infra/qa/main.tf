@@ -82,9 +82,14 @@ module "server" {
       CORS_ORIGINS       = jsonencode(["https://${local.hosts[c].web}", "https://${local.hosts[c].admin}"])
       PUBLIC_WEB_URL     = "https://${local.hosts[c].web}"
       PUBLIC_API_URL     = "https://${local.hosts[c].api}"
-      # Fakes and test senders only (spec 03 §7, QA row).
-      PAYMENT_PROVIDER                   = "fake"
-      PAYOUT_PROVIDER                    = "fake"
+      # Test senders only (spec 03 §7, QA row). Payments: the real gateway in TEST mode where the stack has keys
+      # (US Stripe, India Razorpay; put by infra.yml qa-payment-keys), the fake where it has none.
+      PAYMENT_PROVIDER = "auto"
+      # Payouts stay fake: real test payouts need every QA kitchen and partner onboarded at Stripe Connect /
+      # Razorpay Route first (tools/stripe_e2e proves Connect payouts on a throwaway stack).
+      PAYOUT_PROVIDER = "fake"
+      # The local tax stand-in, as before the keys: bills don't change (Stripe Tax needs dashboard setup).
+      TAX_PROVIDER                       = "local"
       SMS_PROVIDER                       = "log"
       PUSH_PROVIDER                      = "log"
       EMAIL_PROVIDER                     = "log"
