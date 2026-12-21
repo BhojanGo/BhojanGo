@@ -1,5 +1,5 @@
 import {
-  FontAudit, fontAuditEnabled, I18nProvider, UnreachableScreen, useBrandFonts, useKnownCountry, usePushRegistration, useSession, WithTestBanner,
+  FontAudit, fontAuditEnabled, I18nProvider, UnreachableScreen, useBrandFonts, useKnownCountry, usePushRegistration, useSession, WithKeyboardInset, WithTestBanner,
 } from "@bhojango/mobile-core";
 import Constants from "expo-constants";
 import * as Sentry from "@sentry/react-native";
@@ -55,6 +55,7 @@ export default function RootLayout() {
       <StatusBar style="light" />
       {fontAuditEnabled ? <FontAudit usePathname={usePathname} /> : null}
       <WithTestBanner tone="dark">
+<WithKeyboardInset>
         {/* Signed in, but the API didn't answer at start: say so, Retry (the person stays signed in). */}
         {status === "unreachable" ? <UnreachableScreen error={failure} onRetry={initialize} tone="dark" /> : (
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: night.ground } }}>
@@ -62,6 +63,7 @@ export default function RootLayout() {
             <Stack.Screen name="document" options={{ presentation: "modal" }} />
           </Stack>
         )}
+</WithKeyboardInset>
       </WithTestBanner>
     </I18nProvider>
   );

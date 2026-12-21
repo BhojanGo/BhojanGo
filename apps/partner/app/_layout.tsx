@@ -1,5 +1,5 @@
 import {
-  color, FontAudit, fontAuditEnabled, I18nProvider, UnreachableScreen, useBrandFonts, useKnownCountry, usePushRegistration, useSession, WithTestBanner,
+  color, FontAudit, fontAuditEnabled, I18nProvider, UnreachableScreen, useBrandFonts, useKnownCountry, usePushRegistration, useSession, WithKeyboardInset, WithTestBanner,
   type PushChannel,
 } from "@bhojango/mobile-core";
 import Constants from "expo-constants";
@@ -76,12 +76,14 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       {fontAuditEnabled ? <FontAudit usePathname={usePathname} /> : null}
       <WithTestBanner>
+<WithKeyboardInset>
         {/* Signed in, but the API didn't answer at start: say so, Retry (the person stays signed in). */}
         {status === "unreachable" ? <UnreachableScreen error={failure} onRetry={initialize} /> : (
           <WithOfflineBanner watching={watching}>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.porcelain } }} />
           </WithOfflineBanner>
         )}
+</WithKeyboardInset>
       </WithTestBanner>
     </I18nProvider>
   );
