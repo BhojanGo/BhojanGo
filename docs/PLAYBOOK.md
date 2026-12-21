@@ -236,6 +236,13 @@ H2. **Merge only after every check has finished green.** No merging while any ch
 70. **Merge a PR once its CI is green, unless it drops or renames a column, writes to QA, or costs money: those wait for Srini's approval.**
     Why: Srini's standing rule from round 18. Rounds stalled on approvals for ordinary PRs, while the three risky kinds (rule 69's column changes, QA data, spend) still need a person. Say in the PR which kind it is, if any.
 
+71. **Test every form on an emulator with the soft keyboard really showing (`settings put secure show_ime_with_hard_keyboard 1`), and check the focused field and the primary button are above it.**
+    Why: the apps draw edge to edge, so Android no longer resizes the window and the keyboard covered the phone field and Send code on a Pixel 7 (R58). An emulator with a hardware keyboard never shows it and hides the bug.
+72. **Run the R58 matrix harness (tools/mobile/r58_matrix.py, docs/qa/mobile-validation.md) on a 360x640 phone at font 2.0 and on a real phone before a mobile release; read the shots, not only the audit.**
+    Why: fixed-height buttons clipped to "Add to car..", headers to "Payment meth...", and a title squeezed to two letters at font 2.0; the tracking map's OSM credit sat behind the sheet on a phone but not an emulator.
+73. **In uiautomator scripts an XML node with no children is falsy: test `is not None`, never `if find(...)`; and after `pm clear` wait, force-stop, then start.**
+    Why: a leaf node (the phone field) read as "not there" for an hour, and starting right after `pm clear` left the app on a splash for ever ("failed to attach").
+
 ## How to add a lesson
 
 Whenever a bug, stall or surprise costs more than an hour, add a rule here in the same PR as the fix.
