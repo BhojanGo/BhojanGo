@@ -12,7 +12,8 @@ import { AppState, StyleSheet, View, type StyleProp, type ViewStyle } from "reac
 import Svg, { Path } from "react-native-svg";
 
 import { useI18n, type Translate } from "../i18n";
-import { createAutoRetry, createFirstLoad, loadFailure, worthRetrying, type LoadState } from "../load";`nimport { useReach } from "../reach";
+import { createAutoRetry, createFirstLoad, loadFailure, worthRetrying, type LoadState } from "../load";
+import { useReach } from "../reach";
 import { Button, T } from "./components";
 import { SafeAreaView } from "./safe-area";
 import { color, dark, radius, space } from "./theme";
