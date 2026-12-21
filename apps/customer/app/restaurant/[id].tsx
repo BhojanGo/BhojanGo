@@ -131,7 +131,7 @@ export default function RestaurantScreen() {
         <Pressable testID="view-bag" accessibilityRole="button" onPress={() => router.push("/bag")} style={styles.bagBar}>
           {/* As the website's bar: "View cart", then the summary; no "·" between them (R12). */}
           <Text style={[type.label, { color: color.white }]}>{t("kitchen.view_bag")}</Text>
-          <Text style={[type.label, { color: color.white, flexShrink: 1 }]} numberOfLines={1}>
+          <Text style={[type.label, { color: color.white, flexShrink: 1 }]}>
             {t("kitchen.bar_summary", { count: inBag, total: money(total, r.currency) })}
           </Text>
         </Pressable>
@@ -204,7 +204,7 @@ function DishRow({ item, restaurant, currency, blocked, lines, otherCart }: {
         {item.spice_level ? <Text testID="dish-spice" style={[type.small, { color: color.chili }]}>{"🌶".repeat(item.spice_level)} {t(`kitchen.spice_${item.spice_level}`)}</Text> : null}
         {hours ? <Text testID="dish-hours" style={[type.small, { color: later ? color.chili : color.muted }]}>{hours}</Text> : null}
         {item.description ? (
-          <Text numberOfLines={2} style={[type.small, { color: color.muted }]}>{item.description}</Text>
+          <Text style={[type.small, { color: color.muted }]}>{item.description}</Text>
         ) : null}
         {blocked && !off ? <Text testID="dish-blocked-reason" style={[type.small, { color: color.chili }]}>{blocked}</Text> : null}
       </View>

@@ -65,7 +65,7 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
             <Pressable testID="back" accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={onBack} hitSlop={8} style={styles.back}>
               <Icon name="back" />
             </Pressable>
-            {title ? <Text accessibilityRole="header" numberOfLines={1} style={[type.h2, { color: night.text, flexShrink: 1 }]}>{title}</Text> : null}
+            {title ? <Text accessibilityRole="header" style={[type.h2, { color: night.text, flexShrink: 1 }]}>{title}</Text> : null}
           </View>
         ) : (
           <View style={styles.top}>

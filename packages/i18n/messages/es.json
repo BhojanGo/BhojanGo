@@ -652,6 +652,7 @@
     "code_heading": "Ingresa el código de 6 dígitos",
     "sent_to": "Enviado por SMS al",
     "code_label": "El código de 6 dígitos",
+    "sms_autofill": "Lo rellenaremos automáticamente desde el SMS.",
     "digit": "Dígito {n}",
     "didnt_get": "¿No te llegó?",
     "resend_in": "Reenviar en {time}",

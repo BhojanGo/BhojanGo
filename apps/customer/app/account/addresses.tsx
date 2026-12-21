@@ -50,7 +50,7 @@ export default function Addresses() {
         {items.map((a, i) => (
           <Section key={a.id} testID={`address-${i}`} style={a.is_default ? { borderWidth: 1.5, borderColor: color.peacock, backgroundColor: color.peacockMist } : undefined}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2] }}>
-              <Text numberOfLines={1} style={[ui.h2, { flex: 1 }]}>{a.label || a.street}</Text>
+              <Text style={[ui.h2, { flex: 1 }]}>{a.label || a.street}</Text>
               {a.is_default ? (
                 <Text testID="address-default" style={[type.caption, { color: color.peacockDeep }]}>
                   {t("account.addresses.default")}

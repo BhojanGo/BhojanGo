@@ -74,3 +74,17 @@ test("no-raw-font-style: type tokens pass; fontFamily, fontWeight, numeric lineH
     { code: `<Text fontWeight="bold" />`, errors: [{ messageId: "raw" }] },
   ],
 }));
+
+test("no-shrink-text: the font rule: shrink props and allowFontScaling={false} fail, wrapping and the dense cap pass", () => tester.run("no-shrink-text", plugin.rules["no-shrink-text"], {
+  valid: [
+    `<Text style={type.body}>Hello</Text>`,
+    `<Text maxFontSizeMultiplier={DENSE_FONT_SCALE} numberOfLines={1}>Tab</Text>`,
+    `<Text allowFontScaling>Hi</Text>`,
+  ],
+  invalid: [
+    { code: `<Text adjustsFontSizeToFit>Hi</Text>`, errors: [{ messageId: "shrink" }] },
+    { code: `<Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Hi</Text>`, errors: [{ messageId: "shrink" }, { messageId: "shrink" }] },
+    { code: `const p = { adjustsFontSizeToFit: true };`, errors: [{ messageId: "shrink" }] },
+    { code: `<Text allowFontScaling={false}>Hi</Text>`, errors: [{ messageId: "noScale" }] },
+  ],
+}));

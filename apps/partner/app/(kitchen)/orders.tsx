@@ -142,7 +142,7 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
     <View style={{ flex: 1, minWidth: 0 }}>
       {/* R54: the restaurant's name is never cut off (it wraps); the buttons sit on their own row below */}
       <Text testID="kitchen-name" accessibilityRole="header" style={t.h1}>{today?.name ?? kitchen.name}</Text>
-      <Text style={[phone ? t.muted : k.muted, { marginTop: space[1] }]} numberOfLines={phone ? 2 : undefined}>
+      <Text style={[phone ? t.muted : k.muted, { marginTop: space[1] }]}>
         {[today?.area, today ? tr("partner.orders.today_orders", { count: today.today_orders }) : null, today ? cash(today.today_sales, cur) : null,
           // R27: sales are net of the refunds charged to the kitchen; say how much came off
           today && Number(today.today_refunds ?? 0) > 0 ? tr("partner.orders.today_refunds", { amount: cash(today.today_refunds, cur) }) : null]
@@ -157,7 +157,7 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
       <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1 }, phone && { flexBasis: "100%" }, { minWidth: phone ? undefined : 240, minHeight: phone ? 44 : KITCHEN_BUTTON }]}
         accessibilityLabel={status}>
         <View style={[s.dot, { backgroundColor: open ? color.peacock : tone.kesarInk }]} />
-        <Text style={[phone ? type.label : k.label, { color: open ? color.peacockDeep : tone.kesarInk, flexShrink: 1 }]} numberOfLines={2}>{status}</Text>
+        <Text style={[phone ? type.label : k.label, { color: open ? color.peacockDeep : tone.kesarInk, flexShrink: 1 }]}>{status}</Text>
       </View>
       <Btn testID="busy" height={phone ? 44 : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
         title={today && today.busy_extra_minutes > 0 ? tr("partner.orders.busy_undo", { min: today.busy_extra_minutes })
@@ -263,7 +263,7 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
           return (
             <Pressable key={x.key} testID={`column-${x.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={x.title}
               onPress={() => setTab(x.key)} style={[s.tab, cards && { height: KITCHEN_BUTTON }, on && s.tabOn]}>
-              <Text style={[cards ? k.label : type.label, { color: on ? color.kohl : color.muted, flexShrink: 1 }]} numberOfLines={1}>{x.short}</Text>
+              <Text style={[cards ? k.label : type.label, { color: on ? color.kohl : color.muted, flexShrink: 1 }]}>{x.short}</Text>
               <Count n={x.list.length} bg={badge[0]} fg={badge[1]} />
             </Pressable>
           );
@@ -306,8 +306,8 @@ function OrderRow({ order: o, index, onOpen }: { order: Order; index: number; on
     <Pressable testID={`order-row-${index}`} accessibilityRole="button" accessibilityLabel={tr("partner.orders.open_order", { order: who })} onPress={onOpen}
       style={({ pressed }) => [s.orderRow, fresh && index === 0 && { borderColor: color.peacock, borderWidth: 2 }, pressed && { opacity: 0.85 }]}>
       <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
-        <Text style={t.title} numberOfLines={1}>{who}</Text>
-        <Text style={t.muted} numberOfLines={2}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
+        <Text style={t.title}>{who}</Text>
+        <Text style={t.muted}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
       </View>
       <Text style={[fresh ? type.h3 : type.small, num, { color: tint }]}>{when}</Text>
       <Icon name="chevron" size={18} stroke={color.muted} />

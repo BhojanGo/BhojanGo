@@ -652,6 +652,7 @@
     "code_heading": "6 अंकी कोड टाका",
     "sent_to": "SMS ने पाठवला:",
     "code_label": "6 अंकी कोड",
+    "sms_autofill": "आम्ही हे SMS मधून आपोआप भरू.",
     "digit": "अंक {n}",
     "didnt_get": "कोड मिळाला नाही?",
     "resend_in": "{time} मध्ये पुन्हा पाठवा",

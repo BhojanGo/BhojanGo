@@ -53,7 +53,7 @@ export function RatingChip({ kitchenId }: { kitchenId: string }) {
     <>
       <Pressable testID="rating-chip" accessibilityRole="button" accessibilityLabel={label} onPress={() => setOpen(true)}
         style={({ pressed }) => [s.chip, pressed && { opacity: 0.85 }]}>
-        <Text style={[type.label, { color: d.new ? color.kohl : tone.kesarInk }]} numberOfLines={1}>{label}</Text>
+        <Text style={[type.label, { color: d.new ? color.kohl : tone.kesarInk }]}>{label}</Text>
       </Pressable>
       <Modal visible={open} transparent animationType="fade" supportedOrientations={["landscape", "portrait"]} onRequestClose={() => setOpen(false)}>
         <Pressable style={s.scrim} onPress={() => setOpen(false)}>

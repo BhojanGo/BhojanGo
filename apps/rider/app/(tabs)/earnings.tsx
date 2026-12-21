@@ -1,6 +1,6 @@
 // RiderEarnings.html: the week so far, by day, the hourly floor, today's
 // deliveries and the next payout. Money and dates by the country (Markets).
-import { inZone, LoadError, num, SafeAreaView, touch, type, useI18n } from "@bhojango/mobile-core";
+import { DENSE_FONT_SCALE, inZone, LoadError, num, SafeAreaView, touch, type, useI18n } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -92,7 +92,7 @@ export default function Earnings() {
               return (
                 <View key={d.date} style={styles.barCol}>
                   {/* R55: whole units on one line (a full amount wrapped as "52.5 0"); the chart's label reads the full amounts */}
-                  <Text testID={`bar-${d.date}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
+                  <Text testID={`bar-${d.date}`} numberOfLines={1} maxFontSizeMultiplier={DENSE_FONT_SCALE}
                     style={[type.caption, num, { color: today ? night.text : night.muted }]}>{future ? "–" : cashShort(v, cur)}</Text>
                   <View style={{ width: "100%", borderRadius: space[2], height: future || v === 0 ? 4 : Math.max(8, (v / max) * 110),
                     backgroundColor: today ? night.kesar : future ? night.raised : night.line }} />

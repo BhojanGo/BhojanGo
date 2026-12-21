@@ -127,7 +127,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, d
             onPress={() => onChange(o.value)}
             style={[styles.segment, on && { backgroundColor: color.white, ...elevation.float }, disabled.includes(o.value) && { opacity: 0.45 }]}
           >
-            <Text numberOfLines={1} style={[type.label, { color: on ? color.kohl : color.muted }]}>{o.label}</Text>
+            <Text style={[type.label, { color: on ? color.kohl : color.muted }]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -208,7 +208,7 @@ export function FairBill({ lines, currency, totalLabel }: { lines: BillLine[]; c
             <Text style={[text.billLabel, r.accent && { color: color.peacock }]}>{r.label}</Text>
             <Text style={text.payee} testID="bill-payee">{r.payee}</Text>
           </View>
-          <Text numberOfLines={1} style={[text.billAmount, { flexShrink: 0 }, r.accent && { color: color.peacock }]} testID="bill-amount">
+          <Text style={[text.billAmount, { flexShrink: 0 }, r.accent && { color: color.peacock }]} testID="bill-amount">
             {r.struck ? <Text style={{ color: color.faint, textDecorationLine: "line-through" }}>{r.struck} </Text> : null}
             {r.struck ? <Text style={textFont("700")}>{r.amount}</Text> : r.amount}
           </Text>
@@ -322,13 +322,14 @@ export function Sheet({ visible, onClose, title, children, footer }: {
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const { t } = useI18n();
   const [slide] = useState(() => new Animated.Value(0));
   useEffect(() => {
     Animated.timing(slide, { toValue: visible ? 1 : 0, duration: 220, useNativeDriver: true }).start();
   }, [visible, slide]);
   return (
     <Modal transparent visible={visible} onRequestClose={onClose} animationType="fade">
-      <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Close" />
+      <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel={t("common.close")} />
       <Animated.View
         accessibilityViewIsModal
         style={[styles.sheet, { transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [400, 0] }) }] }]}

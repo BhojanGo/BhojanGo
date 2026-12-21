@@ -138,7 +138,7 @@ export default function Item() {
             }}
             style={[styles.addBtn, (!complete || !!blocked) && { opacity: 0.5 }]}
           >
-            <Text numberOfLines={1} style={[type.label, num, { color: color.white, flexShrink: 1 }]}>
+            <Text style={[type.label, num, { color: color.white, flexShrink: 1 }]}>
               {blocked ?? t("kitchen.add_to_bag", { price: money(unit * qty, currency) })}
             </Text>
           </Pressable>
