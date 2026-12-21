@@ -75,11 +75,14 @@ export function reformatPhone(value: string, country?: string | null): string;
 
 /** R27: when a kitchen opens, for "Closed · opens {time}". The time on the city's clock in the country's
  *  format; the weekday (another day only) in the visitor's language. Null for no time. */
-export interface OpensOptions { timeZone?: string | null; formatLocale?: string | null; language?: string | null; now?: Date }
+/** R59: the language's words for am and pm (catalog keys app.time.am / app.time.pm). */
+export interface DayPeriod { am: string; pm: string }
+export declare function localizePeriod(text: string, period?: DayPeriod | null): string;
+export interface OpensOptions { timeZone?: string | null; formatLocale?: string | null; language?: string | null; now?: Date; period?: DayPeriod | null }
 export declare function opensWhen(iso: string | null | undefined, options?: OpensOptions): { time: string; day: string | null } | null;
 /** "Closed · opens 6:30 am" (keys.today, later today) or "Closed · opens Sat 6:30 am" (keys.day);
  *  defaults common.closed_opens / common.closed_opens_day. */
 export declare function opensLabel(t: Translate, iso: string | null | undefined, options?: OpensOptions,
   keys?: { today: string; day: string }): string | null;
 /** "08:00" -> "8:00 am" in the country's format. */
-export declare function wallClock(hhmm: string | null | undefined, formatLocale?: string | null): string | null;
+export declare function wallClock(hhmm: string | null | undefined, formatLocale?: string | null, period?: DayPeriod | null): string | null;

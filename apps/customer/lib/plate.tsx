@@ -25,12 +25,14 @@ export function photo(url: string | null | undefined, width: 400 | 800 | 1600 = 
 }
 
 /** A full-bleed photo; `fallback` (or nothing) when there is none or it fails to load. */
-export function Photo({ uri, label, style, fallback = null, testID }: {
+export function Photo({ uri, label, style, fallback = null, testID, onFail }: {
   uri: string | null;
   label?: string;
   style?: StyleProp<ViewStyle>;
   fallback?: ReactNode;
   testID?: string;
+  /** R59: called once when the image fails to load (the item screen then drops its photo frame). */
+  onFail?: () => void;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
   if (!uri || failed === uri) return <>{fallback}</>;
@@ -41,7 +43,7 @@ export function Photo({ uri, label, style, fallback = null, testID }: {
         accessibilityLabel={label}
         accessibilityIgnoresInvertColors
         resizeMode="cover"
-        onError={() => setFailed(uri)}
+        onError={() => { setFailed(uri); onFail?.(); }}
         style={{ width: "100%", height: "100%" }}
       />
     </View>

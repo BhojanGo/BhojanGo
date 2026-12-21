@@ -106,3 +106,13 @@ test("a late GET answer never replaces the order with an older copy (cancel race
   assert.equal(laterOrder(accepted, fresher), fresher); // same step: the newer answer (its other fields) wins
   assert.equal(laterOrder(null, placed), placed);
 });
+
+test("R59: once a partner is assigned the waiting step reads 'Partner on the way to restaurant'; before, 'Waiting'", () => {
+  const label = (s, assigned) => trackingSteps(s, "delivery", [], assigned).find((x) => x.key === "waiting_partner").label;
+  assert.equal(label("ready", false), "track.steps.waiting_partner");
+  assert.equal(label("ready", undefined), "track.steps.waiting_partner");
+  assert.equal(label("ready", true), "track.steps.partner_heading");
+  assert.equal(label("preparing", true), "track.steps.partner_heading");
+  // pickups never have a partner: their step is untouched
+  assert.equal(trackingSteps("ready", "pickup", [], true)[3].label, "track.steps.ready_pickup");
+});

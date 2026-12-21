@@ -1,0 +1,41 @@
+// R59 (item 4): which country the sign-in screens start on when nothing is stored. Pure (no React Native), so
+// `node --test` covers it (test/signin-detect.test.ts).
+// Order: where the phone is (only when location was already allowed, never asked here), the phone's time zone, the IP
+// hint (GET /markets/hint), the phone's region. Before this the IP hint came first, so a phone in Hyderabad that
+// reached the server over a US address (QA, a VPN, roaming) started on +1.
+
+/** A position the phone already has (last known fix). */
+export interface PositionHint { lat: number; lng: number }
+
+// Country boxes for the countries we run in (config/markets.json); a point outside every box says nothing.
+// Rough on purpose: it only picks the phone-code box's starting value and the person can change it.
+const BOXES: Record<string, Array<[number, number, number, number]>> = {
+  // [south, north, west, east]
+  IN: [[6, 37.5, 68, 97.5]],
+  US: [[24, 50, -125.5, -66], [51, 72, -170, -129], [18.5, 22.5, -161, -154.5]],
+};
+
+/** The country code whose box holds the point, restricted to the codes this build has; null when none does. */
+export function countryOfPoint(p: PositionHint | null | undefined, codes: readonly string[]): string | null {
+  if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lng)) return null;
+  for (const code of codes) {
+    const boxes = BOXES[code.toUpperCase()] ?? [];
+    if (boxes.some(([s, n, w, e]) => p.lat >= s && p.lat <= n && p.lng >= w && p.lng <= e)) return code.toUpperCase();
+  }
+  return null;
+}
+
+/** The country of an IANA time zone ("Asia/Kolkata" -> IN, "America/Boise" -> US), among the codes this build has. */
+export function countryOfTimeZone(tz: string | null | undefined, codes: readonly string[]): string | null {
+  const z = String(tz ?? "");
+  const code = /^(Asia\/(Kolkata|Calcutta))$/.test(z) ? "IN" : /^(America\/|US\/|Pacific\/Honolulu$)/.test(z) ? "US" : null;
+  return code && codes.map((c) => c.toUpperCase()).includes(code) ? code : null;
+}
+
+/** The detected country code for the sign-in screen, or null (then the first country in markets.json). */
+export function detectSignInCountry(opts: {
+  codes: readonly string[]; position?: PositionHint | null; timeZone?: string | null; ip?: string | null; region?: string | null;
+}): string | null {
+  const has = (c?: string | null) => (c && opts.codes.map((x) => x.toUpperCase()).includes(c.toUpperCase()) ? c.toUpperCase() : null);
+  return countryOfPoint(opts.position, opts.codes) ?? countryOfTimeZone(opts.timeZone, opts.codes) ?? has(opts.ip) ?? has(opts.region);
+}

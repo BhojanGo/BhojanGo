@@ -607,7 +607,8 @@
       "on_the_way": "En camino",
       "delivered": "Entregado",
       "ready_pickup": "Listo para recoger",
-      "collected": "Recogido"
+      "collected": "Recogido",
+      "partner_heading": "Repartidor en camino al restaurante"
     },
     "cancel_until_cooking": "Puedes cancelar hasta las {time}, siempre que el restaurante no haya empezado a prepararlo.",
     "cancel_reason": {
@@ -621,7 +622,9 @@
       "restaurant_no_response": "El restaurante no respondió a tiempo.",
       "other": "Este pedido se canceló."
     },
-    "not_charged": "No se te cobró este pedido."
+    "not_charged": "No se te cobró este pedido.",
+    "partner_min": "{rider} está a {min} min del restaurante",
+    "arriving_now": "Llegando ahora"
   },
   "signin": {
     "title": "Iniciar sesión",
@@ -1207,6 +1210,10 @@
     "offline": {
       "bar": "Sin conexión: mostramos la información guardada",
       "pay": "Sin conexión. Paga cuando vuelvas a estar en línea."
+    },
+    "time": {
+      "am": "a. m.",
+      "pm": "p. m."
     }
   },
   "rider": {

@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CancelOrder, RefundLine } from "../../components/CancelOrder";
 import { LiveMap } from "../../components/LiveMap";
 import { statusLabel } from "../../lib/account";
-import { distanceLeft, nextStop, riderFirstName, trackHeadline, type Eta, type Order, type Pt } from "../../lib/contract";
+import { distanceLeft, isArrivingNow, nextStop, partnerToRestaurantMinutes, riderFirstName, trackHeadline, type Eta, type Order, type Pt } from "../../lib/contract";
 import { Icon } from "../../lib/icons";
 
 interface Live { status: string | null; pickup: Pt | null; dropoff: Pt | null; rider: Pt | null; trail: Pt[]; eta: Eta | null; searching: boolean; assigned: boolean; slow: boolean }
@@ -129,13 +129,13 @@ export default function Tracking() {
   const finished = delivered || cancelled;
   // R55 (the r54 review): one step per real status, the same as the website (packages/ui trackingSteps): the current
   // step is the order's status; "Picked up" only once the partner confirmed it.
-  const steps = trackingSteps(status, order?.fulfillment, order?.status_history as { status?: unknown; at?: unknown }[] | undefined);
+  const assigned = !!order?.driver_id || !!order?.rider || live.assigned;
+  const steps = trackingSteps(status, order?.fulfillment, order?.status_history as { status?: unknown; at?: unknown }[] | undefined, assigned);
   const stepIndex = steps.findIndex((st) => st.state === "current");
   const doneSteps = steps.filter((st) => st.state === "done").length;
   const progress = steps.length ? Math.min(1, (doneSteps + (stepIndex >= 0 ? 0.5 : 0)) / steps.length) : 0;
   // R28: a partner who accepted is heading to the kitchen at once, named or not ("Your delivery partner"):
   // never "Finding a delivery partner" after someone took the order (rider_assigned reloads the order).
-  const assigned = !!order?.driver_id || !!order?.rider || live.assigned;
   const rider = riderFirstName(order);
   const who = rider ?? (assigned ? t("track.your_rider") : null);
   const kitchen = order?.restaurant_name ?? "";
@@ -149,8 +149,10 @@ export default function Tracking() {
   // "Around …" is never in the past: a stale estimate moves to now + the minutes left.
   const arrivesAt = estimate && minutes != null ? new Date(Math.max(Date.parse(estimate), now + minutes * 60000)).toISOString() : estimate;
   const left = finished ? null : distanceLeft(live.eta, riderAt, next);
-  const leftText = left ? (left.km ? distance(left.value) : t(`app.units.${left.unit}`, { value: number(left.value, 1) })) : null;
+  const arriving = isArrivingNow(left);
+  const leftText = left ? (arriving ? t("track.arriving_now") : left.km ? distance(left.value) : t(`app.units.${left.unit}`, { value: number(left.value, 1) })) : null;
 
+  const partnerMin = partnerToRestaurantMinutes(live.eta, status, assigned);
   const [headKey, headValues] = trackHeadline(status, who, kitchen);
   // R34: a pickup order never "arrives": "Ready in about N min" until it's ready, then "Ready for pickup"
   // with the restaurant's address; collected says "Picked up".
@@ -217,6 +219,10 @@ export default function Tracking() {
                 {delivered ? t(isPickup ? "track.collected" : "track.delivered") : pickupReady ? t("track.s_pickup_ready") : minutes != null ? t("track.minutes", { count: minutes }) : "—"}
               </Text>
             ) : null}
+            {/* R59: the headline is always the customer's arrival; the partner's drive to the restaurant is the line below */}
+            {partnerMin != null && who ? (
+              <Text testID="partner-to-restaurant" style={[type.small, { color: color.muted }]}>{t("track.partner_min", { rider: who, min: partnerMin })}</Text>
+            ) : null}
             {pickupReady ? (
               <Text testID="pickup-ready-where" style={[type.small, { color: color.muted }]}>{pickupWhere}</Text>
             ) : !finished && arrivesAt ? (
@@ -224,7 +230,7 @@ export default function Tracking() {
             ) : null}
           </View>
           <View style={{ alignItems: "flex-end", gap: space[1] }}>
-            {leftText ? <Text testID="distance-left" style={[type.label, { color: color.kohl }]}>{t("track.away", { left: leftText })}</Text> : null}
+            {leftText ? <Text testID="distance-left" style={[type.label, { color: color.kohl }]}>{arriving ? leftText : t("track.away", { left: leftText })}</Text> : null}
             {live.slow && !assigned ? <Text testID="slow-search" style={[type.small, { color: color.chili, maxWidth: 220, textAlign: "right" }]}>{t("track.s_slow_search")}</Text> : null}
             {/* R55: no separate "Finding a delivery partner" line: the steps say "Waiting for delivery partner" */}
           </View>
@@ -290,7 +296,7 @@ export default function Tracking() {
           <View style={styles.steps}>
             {steps.map((st) => {
               const current = st.state === "current";
-              const label = st.key === "on_the_way" && current && leftText ? t("track.step_on_way_left", { left: leftText }) : t(st.label);
+              const label = st.key === "on_the_way" && current && leftText && !arriving ? t("track.step_on_way_left", { left: leftText }) : t(st.label);
               return (
                 <View key={st.key} testID={`step-${st.key}`} style={styles.stepRow}
                   accessibilityState={{ selected: current }} accessibilityLabel={`${label}${st.at ? `, ${time(st.at, tz)}` : ""}`}>

@@ -25,6 +25,7 @@ import {
   useSession,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
+import "../lib/signin-position";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
