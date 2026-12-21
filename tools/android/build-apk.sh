@@ -21,8 +21,10 @@ if [ "$VARIANT" = release ]; then sh tools/mobile/env-profile.sh qa; fi
 cd "apps/$APP"
 CI=1 npx expo prebuild --platform android --no-install
 cd android
-if [ "$VARIANT" = release ]; then TASK=assembleRelease; else TASK=assembleDebug; fi
-./gradlew "$TASK" -PreactNativeArchitectures="$ARCH" --console=plain -q
+# Release lint ("vital") is skipped: Stripe's lint classpath needs play-services-tapandpay, which is not on a public Maven.
+if [ "$VARIANT" = release ]; then SKIP="-x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease"; TASK=assembleRelease; else SKIP=""; TASK=assembleDebug; fi
+# shellcheck disable=SC2086
+./gradlew "$TASK" $SKIP -PreactNativeArchitectures="$ARCH" --console=plain -q
 mkdir -p /out
 cp "app/build/outputs/apk/$VARIANT/app-$VARIANT.apk" "/out/$APP-$VARIANT.apk"
 echo "built /out/$APP-$VARIANT.apk"
