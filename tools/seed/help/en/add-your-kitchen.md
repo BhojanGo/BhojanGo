@@ -33,7 +33,7 @@ You can save and come back at any time. The step you're on is highlighted.
 
 ## Your terms
 
-The application shows your terms: 0% commission, so you keep your menu price. Only each order's card processing fee comes out of your payout, and your statement shows it order by order. The customer pays the platform fee (10% of the food on delivery orders, 5% on pickup); the delivery fee and tips go 100% to the delivery partner.
+The application shows your terms: 0% commission, so you keep your menu price. Only each order's card processing fee comes out of your payout, and your statement shows it order by order. The customer pays the platform fee (10% of the food on delivery orders, 5% on pickup; minimum $0.99 / ₹15); the delivery fee and tips go 100% to the delivery partner.
 
 ## Going live
 

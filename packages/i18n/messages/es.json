@@ -2335,7 +2335,7 @@
     },
     "why_title": "Por qué los restaurantes se unen a BhojanGo",
     "why_commission_title": "0% de comisión",
-    "why_commission_body": "Conservas el precio de tu menú. De tu pago solo sale el cargo de procesamiento con tarjeta, y te pagamos cada semana. Los clientes pagan a BhojanGo una tarifa de plataforma (10% de la comida en pedidos a domicilio, 5% en pedidos para recoger); la tarifa de entrega y las propinas van al 100% al repartidor.",
+    "why_commission_body": "Conservas el precio de tu menú. De tu pago solo sale el cargo de procesamiento con tarjeta, y te pagamos cada semana. Los clientes pagan a BhojanGo una tarifa de plataforma (10% de la comida en pedidos a domicilio, 5% en pedidos para recoger; mínimo {min}); la tarifa de entrega y las propinas van al 100% al repartidor.",
     "why_payout_title_weekly": "Te pagamos cada semana",
     "why_payout_title_biweekly": "Te pagamos cada dos semanas",
     "why_payout_body": {

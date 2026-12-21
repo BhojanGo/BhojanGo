@@ -22,7 +22,7 @@ The delivery fee is shown on every restaurant card, and the exact fee is on your
 
 ## Other fees you might see
 
-- **Platform fee**: a percentage of your food total, with a small minimum. It goes to BhojanGo.
+- **Platform fee**: a percentage of your food total, with a minimum ($0.99 / ₹15). It goes to BhojanGo.
 - **Small order fee**: only when your food total is below a set amount.
 - **Packaging**: per order, paid to the restaurant.
 - **Busy-hour fee**: only at busy times.

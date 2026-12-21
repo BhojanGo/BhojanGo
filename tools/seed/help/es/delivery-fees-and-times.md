@@ -22,7 +22,7 @@ La tarifa de entrega aparece en la tarjeta de cada restaurante, y la tarifa exac
 
 ## Otras tarifas que podrías ver
 
-- **Tarifa de plataforma**: un porcentaje del total de tu comida, con un mínimo pequeño. Va a BhojanGo.
+- **Tarifa de plataforma**: un porcentaje del total de tu comida, con un mínimo ($0.99 / ₹15). Va a BhojanGo.
 - **Tarifa por pedido pequeño**: solo cuando el total de tu comida está por debajo de cierto monto.
 - **Empaque**: por pedido, se le paga al restaurante.
 - **Tarifa por hora pico**: solo en horas de mucha demanda.
