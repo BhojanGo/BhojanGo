@@ -261,7 +261,7 @@ export function distanceLeft(eta: Eta | null | undefined, rider: Pt | null, next
   return null;
 }
 
-/** R59: under 0.1 km (or mi) left reads "Arriving now", never "0 km away". */
+/** R59: almost no distance left (under a tenth of the unit) reads "Arriving now", never a zero distance. */
 export function isArrivingNow(left: { value: number } | null | undefined): boolean {
   return !!left && left.value < 0.1;
 }
