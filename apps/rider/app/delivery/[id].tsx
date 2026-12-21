@@ -338,7 +338,7 @@ function ChatButton({ orderId }: { orderId: string }) {
 
 const styles = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center", gap: space[3], padding: space[5] },
-  top: { position: "absolute", left: 20, right: 20, top: 16, flexDirection: "row", justifyContent: "space-between" },
+  top: { position: "absolute", left: 20, right: 20, top: 16, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: space[2] },
   sos: {
     minHeight: touch.min, paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1.5, borderColor: night.sosBorder,
     backgroundColor: `${night.surface}EB`, justifyContent: "center",

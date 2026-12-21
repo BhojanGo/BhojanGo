@@ -220,7 +220,7 @@ export default function Drive() {
           <View style={[styles.dot, { backgroundColor: online ? night.online : night.muted }]} />
           <Text style={ui.pillText}>{statusText}</Text>
         </View>
-        <View style={{ flexDirection: "row", gap: space[2] }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
           <View testID="today-total" style={ui.pill}>
             <Text style={[ui.pillText, { fontVariant: ["tabular-nums"] }]}>{t("rider.drive.today", { amount: today })}</Text>
           </View>
@@ -421,7 +421,7 @@ function Ring({ left, total }: { left: number; total: number }) {
 
 const styles = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center", gap: space[3] },
-  top: { position: "absolute", left: 16, right: 16, top: 16, flexDirection: "row", justifyContent: "space-between" },
+  top: { position: "absolute", left: 16, right: 16, top: 16, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: space[2] },
   dot: { width: 9, height: 9, borderRadius: radius.pill },
   panel: { padding: space[6], gap: space[3] },
   bg: { padding: space[4], borderRadius: radius.card, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg },

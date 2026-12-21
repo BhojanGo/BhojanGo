@@ -34,12 +34,12 @@ const views: Record<ViewKey, ViewStyle> = {
   },
   sheet: { position: "absolute", left: 10, right: 10, bottom: 10, borderRadius: space[8], backgroundColor: night.surface },
   cta: {
-    height: 64, borderRadius: radius.pill, backgroundColor: night.kesar, alignItems: "center", justifyContent: "center",
-    flexDirection: "row", gap: space[2],
+    minHeight: touch.rider, paddingVertical: space[2], paddingHorizontal: space[4], borderRadius: radius.pill, backgroundColor: night.kesar,
+    alignItems: "center", justifyContent: "center", flexDirection: "row", gap: space[2],
   },
   outline: {
-    height: 56, borderRadius: radius.pill, borderWidth: 1.5, borderColor: night.lineStrong, alignItems: "center",
-    justifyContent: "center", flexDirection: "row", gap: space[2],
+    minHeight: touch.primary, paddingVertical: space[2], paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1.5,
+    borderColor: night.lineStrong, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: space[2],
   },
   stats: { flexDirection: "row", borderRadius: space[5], backgroundColor: night.raised, paddingVertical: space[4] },
   stat: { flex: 1, alignItems: "center" },
