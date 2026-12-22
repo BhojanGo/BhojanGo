@@ -4,7 +4,7 @@
 // On a phone (portrait, lib/layout.ts) the three columns become tabs over one list,
 // and tapping an order opens its detail (the same card); Back returns to the list.
 // R27: a tablet held upright gets the same tabs, with the full cards in the list.
-import { api, ApiError, LanguagePill, LoadError, loadErrorText, num, SafeAreaView, space, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { api, ApiError, fontScale, LanguagePill, LoadError, loadErrorText, num, SafeAreaView, space, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
 import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -139,7 +139,7 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
     return tr("partner.orders.closed");
   }
   const title = (
-    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: narrow ? 200 : 0, minWidth: 0 }}>
+    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: narrow ? (fontScale() >= 1.3 ? "100%" : 200) : 0, minWidth: 0 }}>
       {/* R54: the restaurant's name is never cut off (it wraps); the buttons sit on their own row below */}
       <Text testID="kitchen-name" accessibilityRole="header" style={t.h1}>{today?.name ?? kitchen.name}</Text>
       <Text style={[phone ? t.muted : k.muted, { marginTop: space[1] }]}>
@@ -459,7 +459,7 @@ const s = StyleSheet.create({
   },
   headerNarrow: { flexDirection: "column", alignItems: "stretch", paddingHorizontal: space[4], paddingVertical: space[3], gap: space[3] },
   tabs: { flexDirection: "row", gap: space[2], paddingHorizontal: space[4], paddingTop: space[3] },
-  tab: { flex: 1, minWidth: 0, height: 44, borderRadius: radius.pill, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[2],
+  tab: { flex: 1, minWidth: 0, minHeight: 44, borderRadius: radius.pill, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[2],
     paddingHorizontal: space[2], borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
   tabOn: { borderColor: color.kohl },
   orderRow: { flexDirection: "row", alignItems: "center", gap: space[3], padding: space[4], borderRadius: radius.card, borderWidth: 1, borderColor: color.line,

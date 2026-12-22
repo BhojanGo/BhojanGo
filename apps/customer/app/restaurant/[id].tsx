@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   bagBar: {
-    position: "absolute", left: space[5], right: space[5], bottom: space[6], height: 56, borderRadius: radius.pill,
+    position: "absolute", left: space[5], right: space[5], bottom: space[6], minHeight: 56, paddingVertical: space[2], borderRadius: radius.pill,
     backgroundColor: color.peacock, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3], paddingHorizontal: space[6],
   },
 });

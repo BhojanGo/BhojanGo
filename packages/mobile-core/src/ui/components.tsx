@@ -406,12 +406,12 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[2],
   },
   chip: {
-    height: touch.min, borderRadius: radius.chip, borderWidth: 1, borderColor: color.line, backgroundColor: color.white,
+    minHeight: touch.min, borderRadius: radius.chip, borderWidth: 1, borderColor: color.line, backgroundColor: color.white,
     paddingHorizontal: space[3], flexDirection: "row", alignItems: "center", gap: space[2],
   },
   count: { minWidth: 20, height: 20, borderRadius: radius.pill, backgroundColor: color.kesar, alignItems: "center", justifyContent: "center", paddingHorizontal: space[1] },
   segmented: { flexDirection: "row", padding: space[1], borderRadius: radius.pill, backgroundColor: color.porcelain },
-  segment: { flex: 1, height: touch.min, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  segment: { flex: 1, minHeight: touch.min, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: color.white, borderRadius: radius.card, overflow: "hidden" },
   billHead: { flexDirection: "row", flexWrap: "wrap", columnGap: space[3], justifyContent: "space-between", alignItems: "baseline", marginBottom: space[3] }, // wraps at the largest font (R9)
   billRow: { flexDirection: "row", alignItems: "flex-start", gap: space[3], paddingVertical: space[1] },
@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
     marginTop: space[3], paddingTop: space[3], borderTopWidth: 1.5, borderStyle: "dashed", borderTopColor: color.lineStrong,
     flexDirection: "row", justifyContent: "space-between",
   },
-  pill: { height: 28, borderRadius: radius.pill, paddingHorizontal: space[3], borderWidth: 1, alignSelf: "flex-start", justifyContent: "center" },
+  pill: { minHeight: 28, borderRadius: radius.pill, paddingHorizontal: space[3], borderWidth: 1, alignSelf: "flex-start", justifyContent: "center" },
   input: {
     height: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.fieldBorder,
     backgroundColor: color.white, paddingHorizontal: space[4], color: color.kohl,

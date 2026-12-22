@@ -118,7 +118,7 @@ function CallBack({ restaurantId }: { restaurantId: string }) {
 
 const s = StyleSheet.create({
   done: { padding: space[4], borderRadius: radius.card, backgroundColor: color.peacockMist, gap: space[2] },
-  chip: { paddingHorizontal: space[4], height: 48, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
+  chip: { paddingHorizontal: space[4], minHeight: 48, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
   input: { height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4], backgroundColor: color.white },
   header: { height: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, justifyContent: "center" },
   panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[3] },

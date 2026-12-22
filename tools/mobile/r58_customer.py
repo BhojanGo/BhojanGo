@@ -112,7 +112,9 @@ def run(a) -> None:
             link(S, r)
             shot(r)
     if todo("restaurant") or todo("item") or todo("bag"):
-        link(S, "home")
+        link(S, "home", 6)
+        m.wait_for(S, rid="^home$", seconds=60)  # R59D: a tap before the first render crashes a release build
+        time.sleep(3)
         for _ in range(16):  # R59D: at font 2.0 a card is far down the list
             if m.find(m.dump(S), rid="kitchen-card-") is not None:
                 break
@@ -123,12 +125,18 @@ def run(a) -> None:
         if m.tap(S, rid="kitchen-card-", wait=3):
             time.sleep(4)
             shot("restaurant")
-            for _ in range(2):
+            for _ in range(10):  # R59D: at font 2.0 the first dish is further down
+                if m.find(m.dump(S), rid=r"^dish-[0-9a-f-]{8,}$") is not None:
+                    break
                 m.swipe_up(S, .35)
             time.sleep(1)
             if m.tap(S, rid=r"^dish-[0-9a-f-]{8,}$", wait=3):
                 time.sleep(3)
                 shot("item")
+                for _ in range(6):
+                    if m.find(m.dump(S), rid="^add-to-bag$") is not None:
+                        break
+                    m.swipe_up(S, .35)
                 if m.tap(S, rid="^add-to-bag$", wait=3):
                     time.sleep(2)
                     link(S, "bag")

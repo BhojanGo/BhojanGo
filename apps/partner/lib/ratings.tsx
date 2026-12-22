@@ -133,7 +133,7 @@ export function RatingSummaryCard({ summary, onClose }: { summary: RatingSummary
 }
 
 const s = StyleSheet.create({
-  chip: { height: 48, paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong,
+  chip: { minHeight: 48, paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong,
     backgroundColor: color.white, justifyContent: "center", maxWidth: 220 },
   scrim: { flex: 1, backgroundColor: color.scrim, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: color.white, borderRadius: radius.sheet, padding: space[6] },

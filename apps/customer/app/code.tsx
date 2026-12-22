@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   body: { flexGrow: 1, paddingHorizontal: space[5], gap: space[4] },
   boxes: { flexDirection: "row", gap: space[2], marginTop: space[2] },
   box: {
-    flex: 1, height: 60, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong,
+    flex: 1, minHeight: 60, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong,
     alignItems: "center", justifyContent: "center",
   },
   boxActive: { borderColor: color.peacock, borderWidth: 2 },
