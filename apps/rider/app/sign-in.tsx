@@ -21,9 +21,11 @@ import {
   useCountry,
   useI18n,
   useSignInCountry,
+  useScrollToEndOnKeyboard,
   useSession,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
+import "../lib/signin-position";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -31,6 +33,7 @@ import { RiderMark } from "../lib/icons";
 import { night, radius, space, ui } from "../lib/theme";
 
 export default function SignIn() {
+  const { ref: scroll, toEnd } = useScrollToEndOnKeyboard();
   const sendCode = useSession((s) => s.sendCode);
   const signOut = useSession((s) => s.signOut);
   const { t } = useI18n();
@@ -86,13 +89,13 @@ export default function SignIn() {
   return (
     <SafeAreaView testID="sign-in-screen" style={ui.screen}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroll} onLayout={toEnd} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <View style={styles.brand}>
           <RiderMark />
           <Text style={[ui.bold, { flex: 1 }]}>{t("rider.brand")}</Text>
           <LanguagePill tone="dark" />
         </View>
-        <Text accessibilityRole="header" style={[ui.display, { marginTop: 48 }]}>{t("rider.sign_in.hero")}</Text>
+        <Text accessibilityRole="header" style={[ui.display, { marginTop: space[12] }]}>{t("rider.sign_in.hero")}</Text>
         <Text style={[ui.body, { color: night.muted, marginTop: space[3] }]}>{t("rider.sign_in.sub")}</Text>
         <View style={{ flex: 1, minHeight: space[6] }} />
         {unreachable ? <LoadError error={failure} onRetry={reload} tone="dark" /> : null}
@@ -137,7 +140,7 @@ export default function SignIn() {
 
 const styles = StyleSheet.create({
   body: { flexGrow: 1, padding: space[5], gap: space[3] },
-  brand: { flexDirection: "row", alignItems: "center", gap: 8, height: 44 },
+  brand: { flexDirection: "row", alignItems: "center", gap: space[2], height: 44 },
   phone: { flexDirection: "row", gap: space[2] },
   cc: {
     height: 56, paddingHorizontal: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong,

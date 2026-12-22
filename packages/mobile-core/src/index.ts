@@ -20,7 +20,7 @@ export { aboveTabBar, sceneEndSpace, TAB_BAR_BREATHING, TAB_BAR_GAP, TAB_BAR_HEI
 
 // P17: generated API client, session and bag.
 export { activeCountry, AdminAccountError, api, beforeSignOut, deployments, emailAuth, liveSocket, onDeploymentChange, urls, useSession, wsHeaders, wsUrl } from "./session";
-export { useSignInCountry, type SignInCountry } from "./signin-country";
+export { setSignInPositionProvider, useSignInCountry, type SignInCountry } from "./signin-country";
 export { chooseDeployment, deploymentsFor, marketsKey, withCountryRetry, wrongCountryTarget, type Deployment } from "./deployment";
 // R19: push notifications (Expo push tokens registered with core_api after sign-in, removed on sign-out).
 export { registerPush, unregisterPush, usePushRegistration, type PushChannel, type PushModule } from "./push";
@@ -30,11 +30,14 @@ export { authErrorText, codeSendErrorText, EmailSignIn, SignInWays, waitText } f
 export type { Way as SignInWay } from "./ui/signin";
 export type { User } from "./session";
 // R9: every GET gives up after 8 s; screens show LoadError (title, why, Retry) when their load fails.
-export { createFirstLoad, FIRST_LOAD_TIMEOUT_MS, loadFailure, RequestTimeoutError, timeoutFetch } from "./load";
+export { AUTO_RETRY_DELAYS_MS, createAutoRetry, worthRetrying, createFirstLoad, FIRST_LOAD_TIMEOUT_MS, loadFailure, RequestTimeoutError, timeoutFetch } from "./load";
 export type { LoadFailure, LoadState } from "./load";
 // R27: a session refresh never hangs (the kitchen board's silent stall).
 export { REFRESH_TIMEOUT_MS, RefreshTimeoutError, singleFlight } from "./refresh";
 export { LoadError, loadErrorText, UnreachableScreen, useFirstLoad } from "./ui/load-error";
+export { WithKeyboardInset } from "./ui/keyboard-inset";
+export { keyboardOverlap } from "./ui/keyboard-overlap";
+export { useScrollToEndOnKeyboard } from "./ui/scroll-to-end-on-keyboard";
 export type { LoadErrorProps } from "./ui/load-error";
 export { cartItems, defaultPicks, priceChanges, useBag } from "./bag";
 export { priceRule, type PriceRuleProblem } from "./price-rule";
@@ -59,7 +62,7 @@ export { appEnv, isTestEnvironment, resolveAppEnv } from "./env";
 export type { AppEnv } from "./env";
 // Round 6: the header's language pill (globe + "EN"); no country selector. The pure
 // helpers are @bhojango/i18n's, shared with the website.
-export { billLineLabel, chooseLanguage, cuisineName, detectCountry, formatPhone, languageList } from "@bhojango/i18n";
+export { apiErrorText, billLineLabel, chooseLanguage, countryName, cuisineName, detectCountry, formatPhone, languageList } from "@bhojango/i18n";
 // R38: phone numbers by country (libphonenumber-js): validate, E.164, placeholders and examples
 export { isValidPhone, phoneExample, phonePlaceholder, reformatPhone, toE164, typePhone } from "@bhojango/i18n";
 export { LanguagePicker, LanguagePill, PhoneCountryButton, TestBanner, WithTestBanner } from "./ui/locale";

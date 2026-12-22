@@ -57,6 +57,28 @@
             "title": "Lng",
             "type": "number"
           },
+          "offer_expires_in": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offer Expires In"
+          },
+          "offer_order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offer Order Id"
+          },
           "order_id": {
             "anyOf": [
               {

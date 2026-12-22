@@ -9,12 +9,15 @@
 // MapLibre is native code: an APK built before it was added has no MLRN modules,
 // and importing the package would throw. Then (or if the style can't load) the
 // route is drawn on a plain dark ground, with no made-up streets.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Linking, Text, TurboModuleRegistry, View } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
+import { roadRoute } from "./roads";
 import { night, ui } from "./theme";
 
+
+import { space } from "@bhojango/mobile-core";
 type Pt = [number, number] | null | undefined; // [lat, lng]
 type MapLibre = typeof import("@maplibre/maplibre-react-native");
 
@@ -50,6 +53,20 @@ function line(points: Pt[]): GeoJSON.FeatureCollection {
   };
 }
 
+/** R59: the road route between two stops (null until it arrives, or with no routing server: the straight line stays). */
+function useRoad(a: Pt, b: Pt): [number, number][] | null {
+  const [road, setRoad] = useState<[number, number][] | null>(null);
+  const k = ok(a) && ok(b) ? `${a[0].toFixed(3)},${a[1].toFixed(3)},${b[0].toFixed(4)},${b[1].toFixed(4)}` : null;
+  useEffect(() => {
+    if (!k || !ok(a) || !ok(b)) return;
+    let live = true;
+    void roadRoute(a, b).then((r) => live && setRoad(r));
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [k]);
+  return k ? road : null;
+}
+
 interface Props {
   rider: Pt; pickup: Pt; dropoff: Pt; height: number;
   /** The accessibility label, in the rider's language (rider.map.label). */
@@ -75,8 +92,11 @@ export function RouteMap(props: Props) {
 function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, center, onFail }: Props & { ML: MapLibre; onFail: () => void }) {
   const { Map, Camera, GeoJSONSource, Layer, Marker } = ML;
   const covered = height - Math.min(height, visible ?? height); // under the sheet
-  const toKitchen = useMemo(() => line(!done ? [rider, pickup] : []), [done, rider, pickup]);
-  const onward = useMemo(() => line(done ? [rider, dropoff] : [pickup, dropoff]), [done, rider, pickup, dropoff]);
+  // R59: along the roads when a routing server is set (lib/roads.ts), else the straight line as before.
+  const roadToKitchen = useRoad(done ? null : rider, done ? null : pickup);
+  const roadOnward = useRoad(done ? rider : pickup, dropoff);
+  const toKitchen = useMemo(() => line(!done ? (roadToKitchen ? [rider, ...roadToKitchen] : [rider, pickup]) : []), [done, rider, pickup, roadToKitchen]);
+  const onward = useMemo(() => line(roadOnward ?? (done ? [rider, dropoff] : [pickup, dropoff])), [done, rider, pickup, dropoff, roadOnward]);
   const stops = [done ? null : pickup, dropoff].filter(ok);
   const pts = [rider, ...stops].filter(ok);
   // Fit the stops (and the partner) when there are stops; else follow the partner, else the city.
@@ -117,7 +137,7 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
         onPress={() => void Linking.openURL(COPYRIGHT).catch(() => undefined)}
         style={[ui.muted, {
           position: "absolute", right: 16, bottom: covered + 8, maxWidth: "80%", textAlign: "right",
-          color: night.muted, backgroundColor: "rgba(15, 27, 29, 0.8)", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, overflow: "hidden",
+          color: night.muted, backgroundColor: `${night.map}CC`, paddingHorizontal: space[2], paddingVertical: space[1], borderRadius: space[1], overflow: "hidden",
         }]}
       >
         {ATTRIBUTION}

@@ -8080,6 +8080,18 @@ export interface components {
              * @description Why not, in plain words
              */
             reason?: string | null;
+            /**
+             * Reason Code
+             * @description R59: why not, as a stable code (NOT_DELIVERING, CITY_NOT_LIVE, ZONE_PAUSED) the app words in its language
+             */
+            reason_code?: string | null;
+            /**
+             * Reason Details
+             * @description R59: the values that fill the reason's placeholders
+             */
+            reason_details?: {
+                [key: string]: string;
+            } | null;
             /** Region Code */
             region_code?: string | null;
             /**

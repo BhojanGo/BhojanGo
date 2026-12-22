@@ -4,7 +4,7 @@
 // plate glyph, no text, so nothing is drawn over the kitchen's name); a dish's
 // own photo, else no frame at all (the row is clean text). A photo that fails to
 // load falls back the same way.
-import { color } from "@bhojango/mobile-core";
+import { color, space } from "@bhojango/mobile-core";
 import { useState, type ReactNode } from "react";
 import { Image, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -25,12 +25,14 @@ export function photo(url: string | null | undefined, width: 400 | 800 | 1600 = 
 }
 
 /** A full-bleed photo; `fallback` (or nothing) when there is none or it fails to load. */
-export function Photo({ uri, label, style, fallback = null, testID }: {
+export function Photo({ uri, label, style, fallback = null, testID, onFail }: {
   uri: string | null;
   label?: string;
   style?: StyleProp<ViewStyle>;
   fallback?: ReactNode;
   testID?: string;
+  /** R59: called once when the image fails to load (the item screen then drops its photo frame). */
+  onFail?: () => void;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
   if (!uri || failed === uri) return <>{fallback}</>;
@@ -41,7 +43,7 @@ export function Photo({ uri, label, style, fallback = null, testID }: {
         accessibilityLabel={label}
         accessibilityIgnoresInvertColors
         resizeMode="cover"
-        onError={() => setFailed(uri)}
+        onError={() => { setFailed(uri); onFail?.(); }}
         style={{ width: "100%", height: "100%" }}
       />
     </View>
@@ -82,5 +84,5 @@ export function KitchenCover({ name, cover, height, rounded = 0, width = 800 }: 
 /** A small square photo for rows (order again, favourites); the branded tile when there is none. */
 export function Thumb({ name, uri, size = 52 }: { name: string; uri: string | null | undefined; size?: number }) {
   const tile = <BrandTile width={size} height={size} rounded={12} />;
-  return <Photo uri={photo(uri, 400)} label={name} style={{ width: size, height: size, borderRadius: 12 }} fallback={tile} />;
+  return <Photo uri={photo(uri, 400)} label={name} style={{ width: size, height: size, borderRadius: space[3] }} fallback={tile} />;
 }

@@ -208,3 +208,41 @@ test("R27: counted words agree with their number (no '1 stars', 'from 1 ratings'
   const bad = flat(en).filter(([, v]) => typeof v === "string" && /\{count\} [a-z]+s\b/.test(v)).map(([k]) => k);
   assert.deepEqual(bad, []);
 });
+
+test("a country's name is shown in the person's language (R58: Hindi screens said India)", () => {
+  const { countryName } = require("..");
+  const en = require("../messages/en.json");
+  const hi = require("../messages/hi.json");
+  const th = createTranslator("hi", hi, en);
+  assert.equal(countryName(th, { code: "IN", name: "India" }), "भारत");
+  assert.equal(countryName(createTranslator("en", en, en), { code: "US", name: "United States" }), "United States"); // English: as Markets names it
+  assert.equal(countryName(th, { code: "ZZ", name: "Zedland" }), "Zedland"); // unknown: as Markets names it
+  assert.equal(countryName(th, null), "");
+});
+
+test("R59: an API refusal is worded by its error code in every language; unknown codes fall back to the English message", () => {
+  const { apiErrorText, createTranslator } = require("..");
+  const en = require("../messages/en.json");
+  const langs = ["en", "es", "hi", "te", "ta", "kn", "mr", "bn"];
+  const body = { detail: { code: "PICKUP_OFF", message: "Dosa Co. doesn't take pickup orders", name: "Dosa Co." } };
+  for (const l of langs) {
+    const t = createTranslator(l, require(`../messages/${l}.json`), en);
+    const text = apiErrorText(body, t);
+    assert.ok(text && text.includes("Dosa Co."), `${l}: ${text}`);
+    if (l !== "en") assert.notEqual(text, apiErrorText(body, createTranslator("en", en, en)), `${l} is still English`);
+    // every code the API can send has a translation of its own
+    for (const code of Object.keys(en.apierr)) {
+      const out = apiErrorText({ detail: { code, name: "X", city: "X", zone: "X", reason: "x", area: "X", from_time: "1", until_time: "2" } }, t);
+      assert.ok(out && !out.includes("{"), `${l} ${code}: ${out}`);
+    }
+  }
+  const t = createTranslator("hi", require("../messages/hi.json"), en);
+  assert.equal(apiErrorText({ detail: { code: "SOMETHING_NEW", message: "x" } }, t), null);
+  assert.equal(apiErrorText({ detail: "plain string" }, t), null);
+  assert.equal(apiErrorText(null, t), null);
+  // an order refused at checkout: the quote's own reason wins over QUOTE_INVALID
+  const hiText = apiErrorText({ detail: { code: "QUOTE_INVALID", reason: "PRICES_CHANGED" } }, t);
+  assert.equal(hiText, require("../messages/hi.json").apierr.PRICES_CHANGED);
+  // the admin's note rides along on a pause
+  assert.ok(apiErrorText({ detail: { code: "ORDERING_PAUSED", note: "Back at 6 pm" } }, t).endsWith("Back at 6 pm"));
+});

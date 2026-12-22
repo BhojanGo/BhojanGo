@@ -6,9 +6,17 @@
 // * otherwise (no live keys for that country, local): the app's own test
 //   sheet, standing in for the provider; the chosen outcome travels as the
 //   payment method id.
-import { api, unwrap } from "@bhojango/mobile-core";
+import { api, color, radius, space, unwrap } from "@bhojango/mobile-core";
 
 import { isStripeCheckout, sheetParams } from "./stripeSheet";
+
+/** The PaymentSheet drawn in the app's theme (kept out of stripeSheet.ts so node --test loads that file alone). */
+const SHEET_APPEARANCE = {
+  font: { scale: 1 },
+  colors: { primary: color.peacock, componentBorder: color.lineStrong, error: color.chiliDeep },
+  shapes: { borderRadius: space[3] },
+  primaryButton: { shapes: { borderRadius: radius.pill } },
+};
 
 export type PayOutcome = "approve" | "decline";
 export type Provider = "stripe" | "razorpay" | "fake";
@@ -64,7 +72,7 @@ export async function payWithStripe(orderId: string, method: "upi" | "card", who
   const c = init.checkout as unknown;
   if (!isStripeCheckout(c)) return { kind: "unavailable" };
   await stripe.initStripe({ publishableKey: c.publishable_key, urlScheme: "bhojango" });
-  const ready = await stripe.initPaymentSheet(sheetParams(c, who));
+  const ready = await stripe.initPaymentSheet({ ...sheetParams(c, who), appearance: SHEET_APPEARANCE });
   if (ready.error) return { kind: "failed", message: ready.error.message };
   const r = await stripe.presentPaymentSheet();
   if (!r.error) return { kind: "paid" };

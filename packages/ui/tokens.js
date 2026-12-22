@@ -15,12 +15,21 @@ const color = {
   white: "#FFFFFF",
   line: "#E2E7E8",
   lineStrong: "#C9D3D4",
+  fieldBorder: "#7A878A", // R59: an input's edge: 3.7:1 on white (WCAG 1.4.11 asks 3:1; lineStrong is 1.5:1)
   divider: "#EEF1F1",
   muted: "#3D4A4E", // secondary text: 9.4:1 on white, 8.6:1 on porcelain
   faint: "#7A878A", // struck-through prices
   chili: "#B3261E", // alerts only
   plate: "#F6E7CC", // food image ground
   mapGround: "#E9EEEE",
+  // Round 58: shades the apps repeated as literals.
+  scrim: "rgba(17, 20, 24, 0.4)", // behind a modal sheet
+  chiliDeep: "#8C1D18", // reject, non-veg mark, error text on a tint
+  chiliTint: "#F8E6E4", // error / paused banner ground
+  kesarTint: "#FBF1DC", // warning / changed-price ground
+  kesarInk: "#5C4100", // text on kesarTint
+  veg: "#2E7D32", // the veg mark
+  onPeacock: "#CFE3E5", // secondary text on a peacock ground
 };
 
 // Rider app (dark theme).
@@ -30,9 +39,11 @@ const dark = {
   raised: "#1B2C2F",
   line: "#24383B",
   lineStrong: "#2E4447",
+  fieldBorder: "#6B8D91", // R59: an input's edge on the dark ground: 4.5:1 on surface
   text: "#F2F5F5",
   muted: "#A9B8BA",
   link: "#7FCFD4",
+  danger: "#F2B8B5", // error text on a dark ground
 };
 
 // 4-point grid. Names say what they're for (Spacing.html).

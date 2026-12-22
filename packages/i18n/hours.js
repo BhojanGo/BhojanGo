@@ -12,6 +12,15 @@ function parts(date, locale, options) {
   }
 }
 
+/**
+ * R59: "7:05 pm" with the language's own words for am and pm ({ am: "पूर्वाह्न", pm: "अपराह्न" }; the catalogs'
+ * app.time.am / app.time.pm). Digits stay as the country writes them; a 24-hour time (no am or pm) is left alone.
+ */
+function localizePeriod(text, period) {
+  if (!period || !text) return text;
+  return String(text).replace(/\b(am|pm)\b/i, (m) => (m.toLowerCase() === "am" ? period.am : period.pm) || m);
+}
+
 function dayKey(date, timeZone) {
   // data-ok: a comparison key, never shown
   return parts(date, "en-CA", { year: "numeric", month: "2-digit", day: "2-digit", ...(timeZone ? { timeZone } : {}) });
@@ -21,12 +30,12 @@ function dayKey(date, timeZone) {
  * { time: "6:30 am", day: null } when `iso` is later on `now`'s day in `timeZone`, else
  * { time, day: "Sat" } (the weekday in `language`). Null for a missing or bad time.
  */
-function opensWhen(iso, { timeZone, formatLocale, language, now } = {}) {
+function opensWhen(iso, { timeZone, formatLocale, language, now, period } = {}) {
   if (!iso) return null;
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return null;
   const zone = timeZone ? { timeZone } : {};
-  const time = parts(at, formatLocale || undefined, { hour: "numeric", minute: "2-digit", ...zone }).toLowerCase();
+  const time = localizePeriod(parts(at, formatLocale || undefined, { hour: "numeric", minute: "2-digit", ...zone }).toLowerCase(), period);
   const same = dayKey(at, timeZone) === dayKey(now || new Date(), timeZone);
   return { time, day: same ? null : parts(at, language || formatLocale || undefined, { weekday: "short", ...zone }) };
 }
@@ -44,11 +53,11 @@ function opensLabel(t, iso, options, keys) {
 }
 
 /** "08:00" (a wall-clock time from the API, e.g. the city's delivery hours) -> "8:00 am" in the country's format. */
-function wallClock(hhmm, formatLocale) {
+function wallClock(hhmm, formatLocale, period) {
   const m = /^(\d{1,2}):(\d{2})/.exec(hhmm || "");
   if (!m) return null;
   const d = new Date(Date.UTC(2000, 0, 1, Number(m[1]), Number(m[2])));
-  return parts(d, formatLocale || undefined, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).toLowerCase();
+  return localizePeriod(parts(d, formatLocale || undefined, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).toLowerCase(), period);
 }
 
-module.exports = { opensWhen, opensLabel, wallClock };
+module.exports = { opensWhen, opensLabel, wallClock, localizePeriod };

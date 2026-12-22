@@ -199,6 +199,9 @@ type PaidOrder = { total: string | number; refunded?: number | null; status?: st
 /** R28 journey: cancelled before it was paid (e.g. the payment timed out), so it cost nothing. Old rows without a history count as paid. */
 function neverPaid(o: PaidOrder): boolean {
   const h = o.status_history ?? [];
+  // R59: an order paid while the kitchen's tablet was offline is cancelled straight from pending_payment (no "placed" in
+  // its history) and refunded in full: the refund proves it was paid, so the list shows "refunded", not a bare 0.00.
+  if (o.refunded && o.refunded > 0) return false;
   return o.status === "cancelled" && h.length > 0 && !h.some((e) => e.status === "placed");
 }
 
@@ -256,6 +259,22 @@ export function distanceLeft(eta: Eta | null | undefined, rider: Pt | null, next
   if (v != null && Number.isFinite(Number(v)) && eta?.distance_unit) return { value: Number(v), unit: eta.distance_unit, km: false };
   if (rider && next) return { value: kmBetween(rider, next), unit: null, km: true };
   return null;
+}
+
+/** R59: almost no distance left (under a tenth of the unit) reads "Arriving now", never a zero distance. */
+export function isArrivingNow(left: { value: number } | null | undefined): boolean {
+  return !!left && left.value < 0.1;
+}
+
+/**
+ * R59: the partner's own drive to the restaurant, for the line under the arrival time ("Casey is 6 min from the
+ * restaurant"). Only while a partner is assigned and the food is still at the restaurant; never the headline,
+ * which is always when the food reaches the customer (eta.to_customer_minutes).
+ */
+export function partnerToRestaurantMinutes(eta: Eta | null | undefined, status: string | null | undefined, assigned: boolean): number | null {
+  if (!assigned || !eta || status === "picked_up" || status === "delivered" || status === "cancelled") return null;
+  const m = Number(eta.to_pickup_minutes);
+  return Number.isFinite(m) && m > 0 ? Math.round(m) : null;
 }
 
 /** The rider's next stop: the kitchen until the food is picked up, then home. */

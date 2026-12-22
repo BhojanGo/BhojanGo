@@ -1,4 +1,4 @@
-import { DENSE_FONT_SCALE, type, useI18n, useSession } from "@bhojango/mobile-core";
+import { DENSE_FONT_SCALE, space, type, useI18n, useSession } from "@bhojango/mobile-core";
 import { Redirect, router, Tabs, type Href } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -47,6 +47,6 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: "row", backgroundColor: night.surface, borderTopWidth: 1, borderTopColor: night.line, paddingTop: 8 },
-  tab: { flex: 1, alignItems: "center", gap: 2, minHeight: 48, justifyContent: "center" },
+  bar: { flexDirection: "row", backgroundColor: night.surface, borderTopWidth: 1, borderTopColor: night.line, paddingTop: space[2] },
+  tab: { flex: 1, alignItems: "center", gap: space[1], minHeight: 48, justifyContent: "center" },
 });

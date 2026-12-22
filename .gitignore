@@ -99,3 +99,6 @@ docs/screenshots/sweep/
 
 # Database copies: never committed
 qa-backups/
+
+# R59: Firebase config for Android push (written by android-apk.yml from a repo variable)
+apps/*/google-services.json

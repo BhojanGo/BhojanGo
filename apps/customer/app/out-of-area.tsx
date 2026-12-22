@@ -17,7 +17,7 @@ import {
   typePhone,
   unwrap,
   useCountry,
-  useI18n,
+  useI18n, touch,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -55,7 +55,7 @@ export default function OutOfArea() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.porcelain }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: space[5] }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], padding: space[5] }}>
         <Icon name="pin" size={20} stroke={color.peacock} />
         <Text style={type.label}>{place && point ? (point.label || t("app.home.current_location")) : ""}</Text>
       </View>
@@ -77,7 +77,7 @@ export default function OutOfArea() {
           </>
         )}
         <Pressable testID="try-another" accessibilityRole="link" onPress={() => router.replace("/home")}
-          style={{ minHeight: 44, justifyContent: "center", marginTop: space[3] }}>
+          style={{ minHeight: touch.min, justifyContent: "center", marginTop: space[3] }}>
           <Text style={[type.label, { color: color.peacock, textAlign: "center" }]}>{t("home.try_another")}</Text>
         </Pressable>
       </View>

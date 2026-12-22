@@ -2,7 +2,7 @@
 // (the same /discover answer as home). R36: once something is typed the cuisine row goes, and
 // /discover/search answers with "Restaurants" (name, cuisine, tag) and "Dishes" (dish names: "curry" finds
 // every kitchen's curries), each dish with its kitchen, price and an add button.
-import { api, color, Input, LoadError, radius, SafeAreaView, space, Txt, type, unwrap, useBag, useI18n, type CoreSchemas } from "@bhojango/mobile-core";
+import { api, color, Input, LoadError, radius, SafeAreaView, space, Txt, type, unwrap, useBag, useI18n, type CoreSchemas, touch } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, SectionList, Text, View } from "react-native";
@@ -131,7 +131,7 @@ function DishResult({ d, currency }: { d: Dish; currency: string | null }) {
       onPress={() => router.push(`/restaurant/${d.restaurant_id}`)}
       style={{ flexDirection: "row", alignItems: "center", gap: space[3], padding: space[3], borderRadius: radius.card, backgroundColor: color.white }}>
       {pic ? <Photo uri={pic} label={d.name} style={{ width: 64, height: 64, borderRadius: radius.card }} /> : null}
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, gap: space[1] }}>
         <Text numberOfLines={2} style={[type.label, { color: color.kohl }]}>{d.name}</Text>
         <Text testID="dish-hit-restaurant" numberOfLines={1} style={[type.small, { color: color.muted }]}>{d.restaurant_name}</Text>
         <Text style={[type.label, { color: color.kohl }]}>{money(d.price, currency)}</Text>
@@ -140,7 +140,7 @@ function DishResult({ d, currency }: { d: Dish; currency: string | null }) {
       </View>
       {d.sold_out ? null : <Pressable testID={`dish-hit-add-${d.id}`} accessibilityRole="button" accessibilityLabel={t("kitchen.add_dish", { name: d.name })}
         accessibilityState={{ disabled: !orderable }} disabled={!orderable} onPress={add} hitSlop={6}
-        style={{ minWidth: 44, height: 44, paddingHorizontal: qty ? 12 : 0, borderRadius: radius.pill, borderWidth: 1.5,
+        style={{ minWidth: touch.min, height: touch.min, paddingHorizontal: qty ? space[3] : 0, borderRadius: radius.pill, borderWidth: 1.5,
           borderColor: orderable ? color.lineStrong : color.line, alignItems: "center", justifyContent: "center", opacity: orderable ? 1 : 0.5 }}>
         <Text style={[type.h3, { color: orderable ? color.peacock : color.muted }]}>{qty ? `${qty} +` : "+"}</Text>
       </Pressable>}

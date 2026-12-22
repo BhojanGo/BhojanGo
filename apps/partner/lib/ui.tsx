@@ -1,18 +1,18 @@
 // The partner tablet's pieces, as drawn on PartnerOrders.html / PartnerMenu.html
 // (1194 × 834 landscape): the dark side rail, pills, cards, segmented choices.
-import { color, displayFont, radius, textFont, textStyles, type } from "@bhojango/mobile-core";
+import { color, dark, displayFont, radius, space, textFont, textStyles, type } from "@bhojango/mobile-core";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
 export const tone = {
   ...color,
-  rail: "#111418",
-  railOn: "#1B2C2F",
-  railText: "#A9B8BA",
-  kesarSoft: "#F7EBD3", // preparing badge, notes
-  kesarInk: "#5C4100",
-  reject: "#8C1D18",
+  rail: color.kohl,
+  railOn: dark.raised,
+  railText: dark.muted,
+  kesarSoft: color.kesarTint, // preparing badge, notes
+  kesarInk: color.kesarInk,
+  reject: color.chiliDeep,
 };
 
 export { color, displayFont, radius, textFont };
@@ -46,8 +46,8 @@ export function Mark({ size = 40 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 40 40" accessibilityLabel="BhojanGo">
       <Circle cx={20} cy={20} r={20} fill={color.peacock} />
-      <Path d="M14 9.5v17" stroke="#fff" strokeWidth={3.6} strokeLinecap="round" fill="none" />
-      <Circle cx={20.5} cy={23} r={6} fill="none" stroke="#fff" strokeWidth={3.6} />
+      <Path d="M14 9.5v17" stroke={color.white} strokeWidth={3.6} strokeLinecap="round" fill="none" />
+      <Circle cx={20.5} cy={23} r={6} fill="none" stroke={color.white} strokeWidth={3.6} />
       <Path d="M19 14c-1.1-1.3 1.1-2.4 0-4M23.5 14c-1.1-1.3 1.1-2.4 0-4" stroke={color.kesarBright} strokeWidth={1.8} strokeLinecap="round" fill="none" />
     </Svg>
   );
@@ -123,14 +123,14 @@ export const t: Readonly<Record<"h1" | "big" | "title" | "body" | "muted" | "lab
 });
 
 const s = StyleSheet.create({
-  btn: { borderRadius: radius.pill, paddingHorizontal: 20, paddingVertical: 6, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 },
-  seg: { flexDirection: "row", padding: 4, borderRadius: radius.pill, backgroundColor: color.porcelain },
+  btn: { borderRadius: radius.pill, paddingHorizontal: space[5], paddingVertical: space[2], alignItems: "center", justifyContent: "center", flexDirection: "row", gap: space[2] },
+  seg: { flexDirection: "row", padding: space[1], borderRadius: radius.pill, backgroundColor: color.porcelain },
   segBtn: { flex: 1, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
-  segOn: { backgroundColor: color.white, shadowColor: "#111418", shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
-  count: { minWidth: 24, height: 24, paddingHorizontal: 8, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
-  card: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: 20, gap: 12 },
+  segOn: { backgroundColor: color.white, shadowColor: color.kohl, shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
+  count: { minWidth: 24, height: 24, paddingHorizontal: space[2], borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  card: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[3] },
   cardHi: {
-    borderWidth: 2, borderColor: color.peacock, gap: 16,
+    borderWidth: 2, borderColor: color.peacock, gap: space[4],
     shadowColor: color.peacock, shadowOpacity: 0.14, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 6,
   },
 }) as Record<string, ViewStyle>;

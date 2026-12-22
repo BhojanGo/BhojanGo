@@ -43,10 +43,13 @@ export declare function dateLocale(language: string, formatLocale: string): stri
 /** "Middle Eastern" -> "cuisine_names.middle_eastern". */
 export declare function cuisineKey(name: string): string;
 /** A cuisine tag in the language when the catalog knows it, else as written (R27). */
+export declare function countryName(t: (key: string, vars?: Record<string, string | number>) => string, country: { code?: string; name?: string } | null | undefined): string;
 export declare function cuisineName(t: (key: string, vars?: Record<string, string | number>) => string, name: string): string;
 /** A fair-bill line's name in the language: the engine's lines by code, known tax lines by name (R27). */
 export declare function billLineLabel(t: (key: string, vars?: Record<string, string | number>) => string,
   line: { code: string; label: string }): string;
+/** R59: the API refusal's `code` (or `reason`) in the person's language, or null (show the English message). */
+export declare function apiErrorText(body: unknown, t: Translate): string | null;
 export declare function createTranslator(language: string, messages: Messages, fallback: Messages): Translate;
 export declare function pluralSelector(language: string): (count: number) => string;
 
@@ -74,11 +77,14 @@ export function reformatPhone(value: string, country?: string | null): string;
 
 /** R27: when a kitchen opens, for "Closed · opens {time}". The time on the city's clock in the country's
  *  format; the weekday (another day only) in the visitor's language. Null for no time. */
-export interface OpensOptions { timeZone?: string | null; formatLocale?: string | null; language?: string | null; now?: Date }
+/** R59: the language's words for am and pm (catalog keys app.time.am / app.time.pm). */
+export interface DayPeriod { am: string; pm: string }
+export declare function localizePeriod(text: string, period?: DayPeriod | null): string;
+export interface OpensOptions { timeZone?: string | null; formatLocale?: string | null; language?: string | null; now?: Date; period?: DayPeriod | null }
 export declare function opensWhen(iso: string | null | undefined, options?: OpensOptions): { time: string; day: string | null } | null;
 /** "Closed · opens 6:30 am" (keys.today, later today) or "Closed · opens Sat 6:30 am" (keys.day);
  *  defaults common.closed_opens / common.closed_opens_day. */
 export declare function opensLabel(t: Translate, iso: string | null | undefined, options?: OpensOptions,
   keys?: { today: string; day: string }): string | null;
 /** "08:00" -> "8:00 am" in the country's format. */
-export declare function wallClock(hhmm: string | null | undefined, formatLocale?: string | null): string | null;
+export declare function wallClock(hhmm: string | null | undefined, formatLocale?: string | null, period?: DayPeriod | null): string | null;

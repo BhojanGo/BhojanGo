@@ -8,7 +8,7 @@ export declare function customerStatusKey(status: string | null | undefined, ful
 export interface TrackingStep { key: string; label: string; state: "done" | "current" | "todo"; at: string | null }
 /** R55: the tracking step list (website and app): the current step is the order's real status. */
 export declare function trackingSteps(status: string | null | undefined, fulfillment?: string | null,
-  history?: readonly { status?: unknown; at?: unknown }[] | null): TrackingStep[];
+  history?: readonly { status?: unknown; at?: unknown }[] | null, assigned?: boolean): TrackingStep[];
 /** R55: [i18n key, values] for the cancel note; `until` stays an ISO time for the caller to format. */
 export declare function cancelNote(cancel: { until?: string | null } | null | undefined): [string, { until?: string }?] | null;
 /** R55: the i18n key for why an order was cancelled. */

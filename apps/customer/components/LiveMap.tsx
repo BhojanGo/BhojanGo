@@ -9,12 +9,13 @@
 // dev build) has no MLRN modules, and importing the package would throw. So it
 // is loaded only when its native module is there; otherwise (or if the style
 // can't load) the route is drawn on a plain ground as before.
-import { color, type } from "@bhojango/mobile-core";
-import { useMemo, useState } from "react";
+import { color, space, type } from "@bhojango/mobile-core";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, Text, TurboModuleRegistry, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, Path, Polyline, Rect } from "react-native-svg";
 
 import { boundsOf, type Pt } from "../lib/contract";
+import { GLIDE_MS, glidePoint, shouldSnap } from "../lib/glide";
 import { routeLines } from "../lib/route";
 
 type MapLibre = typeof import("@maplibre/maplibre-react-native");
@@ -74,8 +75,46 @@ export function LiveMap(props: LiveMapProps) {
   );
 }
 
+/** R59: the position to draw: glides from the last drawn point to each new fix (about 25 frames a second). */
+function useGlide(target: Pt | null | undefined): Pt | null {
+  const lat = target?.[0], lng = target?.[1];
+  const [pos, setPos] = useState<Pt | null>(target ?? null);
+  const drawn = useRef<Pt | null>(target ?? null);
+  useEffect(() => {
+    if (lat == null || lng == null) {
+      drawn.current = null;
+      const id = requestAnimationFrame(() => setPos(null));
+      return () => cancelAnimationFrame(id);
+    }
+    const to: Pt = [lat, lng];
+    const from = drawn.current;
+    if (shouldSnap(from, to) || !from) {
+      drawn.current = to;
+      const id = requestAnimationFrame(() => setPos(to));
+      return () => cancelAnimationFrame(id);
+    }
+    const started = Date.now();
+    let id = 0, lastDraw = 0;
+    const step = () => {
+      const now = Date.now();
+      const k = (now - started) / GLIDE_MS;
+      if (k >= 1 || now - lastDraw >= 40) {
+        const p = glidePoint(from, to, k);
+        drawn.current = p;
+        lastDraw = now;
+        setPos(p);
+      }
+      if (k < 1) id = requestAnimationFrame(step);
+    };
+    id = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(id);
+  }, [lat, lng]);
+  return pos;
+}
+
 function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom = 0, coverTop = 0, onFail }: LiveMapProps & { ML: MapLibre; onFail: () => void }) {
   const { Map, Camera, GeoJSONSource, Layer, Marker } = ML;
+  const glided = useGlide(rider);
   const route = useMemo(() => routeLines({ pickup, dropoff, rider, trail, leg }), [pickup, dropoff, rider, trail, leg]);
   // Fit what is drawn in view when the places change (not on every step, so panning isn't undone).
   const fitKey = JSON.stringify([pickup, dropoff, !!rider, leg]);
@@ -119,8 +158,8 @@ function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom
             <View testID="map-home" accessibilityLabel={labels.home}><HomePin /></View>
           </Marker>
         ) : null}
-        {rider ? (
-          <Marker id="rider" lngLat={ll(rider)} anchor="center">
+        {rider && glided ? (
+          <Marker id="rider" lngLat={ll(glided)} anchor="center">
             <View testID="map-rider" accessibilityLabel={labels.rider}><RiderPin /></View>
           </Marker>
         ) : null}
@@ -133,7 +172,7 @@ function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom
           // bottom right, just above the sheet: clear of the back button and the status bar
           // (a map's credit sits at its foot); readable size, not the uppercase caption
           position: "absolute", right: 8, bottom: coverBottom + 8, maxWidth: "80%", color: color.kohl, textAlign: "right",
-          backgroundColor: "rgba(255,255,255,0.85)", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, overflow: "hidden",
+          backgroundColor: `${color.white}D9`, paddingHorizontal: space[2], paddingVertical: space[1], borderRadius: space[1], overflow: "hidden",
         }]}
       >
         {ATTRIBUTION}
@@ -182,8 +221,8 @@ function DrawnMap({ pickup, dropoff, rider, trail, leg, labels, height }: LiveMa
   return (
     <Svg testID="drawn-map" width="100%" height={H} viewBox={`0 0 ${W} ${H}`}>
       <Rect width={W} height={H} fill={color.mapGround} />
-      {[80, 160, 240, 320].map((y) => <Path key={y} d={`M0 ${y} H${W}`} stroke="#DDE4E4" strokeWidth={10} />)}
-      {[70, 190, 310].map((x) => <Path key={x} d={`M${x} 0 V${H}`} stroke="#DDE4E4" strokeWidth={10} />)}
+      {[80, 160, 240, 320].map((y) => <Path key={y} d={`M0 ${y} H${W}`} stroke={color.line} strokeWidth={10} />)}
+      {[70, 190, 310].map((x) => <Path key={x} d={`M${x} 0 V${H}`} stroke={color.line} strokeWidth={10} />)}
       {ahead.length === 2 ? <Path d={`M${xy(ahead[0]!).join(" ")} L${xy(ahead[1]!).join(" ")}`} stroke={color.peacockDeep} strokeWidth={4} strokeDasharray="8 8" /> : null}
       {done.length > 1 ? <Polyline points={done.map((p) => xy(p).join(",")).join(" ")} fill="none" stroke={color.peacock} strokeWidth={5} strokeLinecap="round" /> : null}
       {pickup ? <Circle accessibilityLabel={labels.kitchen} cx={xy(pickup)[0]} cy={xy(pickup)[1]} r={10} fill={color.kohl} /> : null}

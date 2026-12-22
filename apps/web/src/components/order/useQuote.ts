@@ -3,6 +3,7 @@
 // bag, the address, the tip or the promo code changes. Amounts are the
 // engine's; nothing is computed here. A quote that belongs to an older bag is
 // never shown (it is keyed by the request it answered).
+import { apiErrorText } from "@bhojango/i18n";
 import { errorMessage, quoteRefusal, unwrap, type CoreSchemas, type QuoteRefusal } from "@bhojango/api-client";
 import { opensLabel } from "@bhojango/i18n";
 import { useEffect, useState } from "react";
@@ -38,7 +39,7 @@ export function useQuote(opts: {
   const t = useT();
   const f = useFormat();
   const { language } = useLanguage();
-  const [res, setRes] = useState<{ key: string; quote?: Quote; error?: string; refusal?: QuoteRefusal | null } | null>(null);
+  const [res, setRes] = useState<{ key: string; quote?: Quote; error?: string; refusal?: QuoteRefusal | null; body?: unknown } | null>(null);
 
   useEffect(() => {
     if (!key) return;
@@ -50,7 +51,7 @@ export function useQuote(opts: {
         .then((r) => live && setRes({ key, quote: unwrap(r) }))
         .catch((e: unknown) => {
           const b = (e as { body?: unknown }).body;
-          if (live) setRes({ key, error: errorMessage(b, fallbackError), refusal: quoteRefusal(b) });
+          if (live) setRes({ key, error: errorMessage(b, fallbackError), refusal: quoteRefusal(b), body: b });
         });
     }, 250);
     return () => {
@@ -76,7 +77,7 @@ export function useQuote(opts: {
             ?? t("kitchen.bag_closed")
         : refusal?.code === "KITCHEN_OFFLINE" // open by its hours, no live tablet (R49: or one that can't fetch orders)
           ? t(refusal.reason_code === "tablet_not_fetching" ? "kitchen.temporarily_unavailable" : "kitchen.not_taking_orders")
-        : fresh?.error ?? null;
+        : apiErrorText(fresh?.body, t) ?? fresh?.error ?? null; // R59: by error code, in the visitor's language
   return { quote: fresh?.quote ?? null, error, refusal, closed: !!closed, loading: !!key && !fresh };
 }
 

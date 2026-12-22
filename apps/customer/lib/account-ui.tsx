@@ -1,6 +1,6 @@
 // Building blocks the account screens share: the top bar with a back button,
 // section cards, labelled rows, menu rows, stars and a status line.
-import { color, radius, space, textStyles, type, useI18n } from "@bhojango/mobile-core";
+import { color, radius, space, textStyles, type, useI18n, touch } from "@bhojango/mobile-core";
 import { router, type Href } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
@@ -16,7 +16,7 @@ export function ScreenBar({ title, fallback = "/account", testID }: { title: str
         onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))} style={ui.back}>
         <Icon name="back" />
       </Pressable>
-      <Text testID={testID} accessibilityRole="header" numberOfLines={1} style={[type.h3, { flex: 1, color: color.kohl }]}>{title}</Text>
+      <Text testID={testID} accessibilityRole="header" numberOfLines={2} style={[type.h3, { flex: 1, color: color.kohl }]}>{title}</Text>
     </View>
   );
 }
@@ -37,7 +37,7 @@ export function Section({ title, note, children, style, testID }: {
 export function Row({ label, value, note, action, last }: { label: string; value: ReactNode; note?: ReactNode; action?: ReactNode; last?: boolean }) {
   return (
     <View style={[ui.row, last && { borderBottomWidth: 0 }]}>
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, gap: space[1] }}>
         <Text style={[type.label, { color: color.muted }]}>{label}</Text>
         <Text style={[type.label, { color: color.kohl }]}>{value}</Text>
         {note ? <Text style={ui.small}>{note}</Text> : null}
@@ -67,7 +67,7 @@ export function MenuRow({ label, value, icon, href, testID, last }: {
 /** A text button in Peacock (edit, remove, make default). */
 export function LinkButton({ title, onPress, danger, testID, disabled }: { title: string; onPress: () => void; danger?: boolean; testID?: string; disabled?: boolean }) {
   return (
-    <Pressable testID={testID} accessibilityRole="button" hitSlop={8} onPress={onPress} disabled={disabled} style={{ opacity: disabled ? 0.5 : 1, minHeight: 32, justifyContent: "center" }}>
+    <Pressable testID={testID} accessibilityRole="button" hitSlop={8} onPress={onPress} disabled={disabled} style={{ opacity: disabled ? 0.5 : 1, minHeight: touch.min, justifyContent: "center" }}>
       <Text style={[type.label, { color: danger ? color.chili : color.peacock }]}>{title}</Text>
     </Pressable>
   );
@@ -76,7 +76,7 @@ export function LinkButton({ title, onPress, danger, testID, disabled }: { title
 /** Five stars, `value` of them filled. */
 export function Stars({ value, size = 22 }: { value: number; size?: number }) {
   return (
-    <View style={{ flexDirection: "row", gap: 2 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={{ flexDirection: "row", gap: space[1] }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {[1, 2, 3, 4, 5].map((n) => (
         <Icon key={n} name="star" size={size} stroke={n <= value ? color.kesar : color.lineStrong} fill={n <= value ? color.kesar : "none"} />
       ))}
@@ -90,7 +90,7 @@ export function Status({ loading, error, onRetry }: { loading?: boolean; error?:
   if (loading) return <Text accessibilityRole="progressbar" style={ui.muted}>{t("account.loading")}</Text>;
   if (!error) return null;
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: space[2] }}>
       <Text accessibilityRole="alert" style={ui.muted}>{error}</Text>
       {onRetry ? <LinkButton title={t("common.retry")} onPress={onRetry} /> : null}
     </View>
@@ -104,8 +104,8 @@ type TextKey = "h2" | "muted" | "small" | "error" | "ok" | "eyebrow";
 export const ui: Readonly<Record<ViewKey, ViewStyle> & Record<TextKey, TextStyle>> = textStyles(StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.porcelain },
   scroll: { padding: space[5], gap: space[4], paddingBottom: space[8] * 2 },
-  bar: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: space[5], paddingVertical: space[3] },
-  back: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: color.white, alignItems: "center", justifyContent: "center" },
+  bar: { flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[5], paddingVertical: space[3] },
+  back: { width: touch.min, height: touch.min, borderRadius: radius.pill, backgroundColor: color.white, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: color.white, borderRadius: radius.card, padding: space[4], gap: space[3] },
   row: { flexDirection: "row", alignItems: "center", gap: space[3], paddingVertical: space[3], borderBottomWidth: 1, borderBottomColor: color.line },
   menu: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 60, paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: color.line },

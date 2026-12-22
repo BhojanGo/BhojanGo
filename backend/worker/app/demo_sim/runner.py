@@ -41,6 +41,7 @@ import os
 import time
 import uuid
 from datetime import UTC, datetime
+from decimal import Decimal
 
 import httpx
 import structlog
@@ -57,12 +58,47 @@ logger = structlog.get_logger(__name__)
 
 OURS = "demo_sim:orders"  # Redis set: the orders the simulator placed
 PAYMENT_METHOD = "card"   # the demo customers' saved test card (demo seed)
+# India pays through Razorpay Checkout, which only a person (or a browser) completes: there the
+# demo customer pays from their BhojanGo wallet, which the simulator keeps topped up (QA and make dev only).
+WALLET_COUNTRIES = {"IN"}
+WALLET_FLOOR, WALLET_TOP_UP = Decimal("5000"), Decimal("50000")
 
 
-def PAY_BODY(order_id: str) -> dict:  # noqa: N802
+def method_for(country: str) -> str:
+    return "wallet" if (country or "").upper() in WALLET_COUNTRIES else PAYMENT_METHOD
+
+
+def PAY_BODY(order_id: str, country: str = "US") -> dict:  # noqa: N802
     """The demo customer pays at once: Stripe's test card where the country pays through Stripe
-    (test mode on QA, confirmed server-side; R10), and the fake completes anything not "decline"."""
-    return {"order_id": order_id, "payment_method_type": PAYMENT_METHOD, "payment_method_id": "pm_card_visa"}
+    (test mode on QA, confirmed server-side; R10), the wallet in India, and the fake completes
+    anything not "decline"."""
+    method = method_for(country)
+    if method == "wallet":
+        return {"order_id": order_id, "payment_method_type": "wallet"}
+    return {"order_id": order_id, "payment_method_type": method, "payment_method_id": "pm_card_visa"}
+
+
+WALLET_SQL = text("""
+INSERT INTO wallets (id, user_id, balance, currency, updated_at) VALUES (gen_random_uuid(), :uid, 0, :cur, now())
+ON CONFLICT (user_id) DO NOTHING""")
+WALLET_LOCK_SQL = text("SELECT balance FROM wallets WHERE user_id = :uid FOR UPDATE")
+WALLET_SET_SQL = text("UPDATE wallets SET balance = :top, updated_at = now() WHERE user_id = :uid")
+WALLET_TX_SQL = text("""
+INSERT INTO wallet_transactions (id, user_id, type, amount, currency, balance_after, description, reference_type, created_at)
+VALUES (gen_random_uuid(), :uid, 'credit', :amount, :cur, :top, 'Demo wallet top-up (QA demo simulator)', 'demo_top_up', now())""")
+
+
+async def top_up_wallet(user_id: str, currency: str) -> None:
+    """Below WALLET_FLOOR, back up to WALLET_TOP_UP, with a credit line in the wallet's history."""
+    async with AsyncSessionLocal() as db:
+        await db.execute(WALLET_SQL, {"uid": user_id, "cur": currency})
+        balance = (await db.execute(WALLET_LOCK_SQL, {"uid": user_id})).scalar_one()
+        if balance < WALLET_FLOOR:
+            await db.execute(WALLET_SET_SQL, {"uid": user_id, "top": WALLET_TOP_UP})
+            await db.execute(WALLET_TX_SQL, {"uid": user_id, "amount": WALLET_TOP_UP - balance, "cur": currency,
+                                             "top": WALLET_TOP_UP})
+            logger.info("demo_wallet_topped_up", user_id=user_id, amount=str(WALLET_TOP_UP - balance))
+        await db.commit()
 SIGN_IN_BACKOFF_SECONDS = 65
 _running = False
 
@@ -342,7 +378,7 @@ class City:
         if step == "pay":
             if o.id not in self.paid:  # once; the fake provider completes it and core_api places it
                 self.paid.add(o.id)
-                await cust.call("core", "POST", "/payments/initiate", json=PAY_BODY(o.id))
+                await cust.call("core", "POST", "/payments/initiate", json=PAY_BODY(o.id, cust.country))
         elif step == "cancel":
             await cust.call("core", "POST", f"/orders/{o.id}/cancel", json={"reason": "other", "note": "Demo order not paid"})
         elif step in ("accept", "prepare", "almost_ready", "ready") and kitchen is not None:
@@ -445,14 +481,16 @@ class City:
             except ApiError as e:  # closed now, sold out, too far: try another kitchen
                 logger.info("demo_order_kitchen_skipped", city=self.key, restaurant_id=kitchen, reason=str(e))
                 continue
+            if method_for(cust.country) == "wallet":
+                await top_up_wallet(cust.user_id, "INR")
             order = await cust.call("core", "POST", "/orders", headers={"X-Idempotency-Key": str(uuid.uuid4())}, json={
-                "restaurant_id": kitchen, "items": items, "payment_method": PAYMENT_METHOD, "quote_token": quote["token"],
+                "restaurant_id": kitchen, "items": items, "payment_method": method_for(cust.country), "quote_token": quote["token"],
                 "delivery_address": {"street": home["street"], "city": home["city"], "state": home.get("state") or "",
                                      "zip": home.get("postal_code") or "", "country": home["country"],
                                      "lat": home["lat"], "lng": home["lng"]}})
             await (await get_redis()).sadd(OURS, order["id"])
             self.paid.add(order["id"])
-            await cust.call("core", "POST", "/payments/initiate", json=PAY_BODY(order["id"]))
+            await cust.call("core", "POST", "/payments/initiate", json=PAY_BODY(order["id"], cust.country))
             logger.info("demo_order_placed", city=self.key, order_id=order["id"], restaurant_id=kitchen)
             return str(order["id"])
         logger.info("demo_order_not_placed", city=self.key, reason="no restaurant the demo customer ordered from is open now")

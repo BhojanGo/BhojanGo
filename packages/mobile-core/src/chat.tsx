@@ -16,7 +16,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { mergeChat } from "./chatMerge";
 import { useI18n } from "./i18n";
 import { api, liveSocket } from "./session";
-import { color, dark, radius } from "./ui/theme";
+import { color, dark, radius, space } from "./ui/theme";
 import { field, type } from "./ui/type";
 
 type Chat = CoreSchemas["QuickMessagesOut"];
@@ -229,25 +229,25 @@ export function QuickChat({ orderId, tone = "light", render }: {
           <View style={{ flexDirection: "row", alignItems: "center" }}>
             <View style={{ flex: 1 }}>
               <Text accessibilityRole="header" style={[type.h3, { color: c.text }]}>{t("app.chat.title", { name: chat.other_name })}</Text>
-              <Text style={[type.small, { color: c.muted, marginTop: 2 }]}>{t("app.chat.note")}</Text>
+              <Text style={[type.small, { color: c.muted, marginTop: space[1] }]}>{t("app.chat.note")}</Text>
             </View>
             {view === "chat" ? (
               chat.blocked ? (
-                <Pressable testID="chat-unblock" accessibilityRole="button" disabled={busy} onPress={() => void changeBlock(false)} style={{ padding: 8 }}>
+                <Pressable testID="chat-unblock" accessibilityRole="button" disabled={busy} onPress={() => void changeBlock(false)} style={{ padding: space[2] }}>
                   <Text style={[type.label, { color: accent }]}>{t("app.chat.unblock")}</Text>
                 </Pressable>
               ) : (
-                <Pressable testID="chat-block" accessibilityRole="button" onPress={() => { setError(null); setView("block"); }} style={{ padding: 8 }}>
+                <Pressable testID="chat-block" accessibilityRole="button" onPress={() => { setError(null); setView("block"); }} style={{ padding: space[2] }}>
                   <Text style={[type.label, { color: c.muted }]}>{t("app.chat.block")}</Text>
                 </Pressable>
               )
             ) : null}
-            <Pressable accessibilityRole="button" onPress={close} style={{ padding: 8 }}>
+            <Pressable accessibilityRole="button" onPress={close} style={{ padding: space[2] }}>
               <Text style={[type.label, { color: c.muted }]}>{t("common.close")}</Text>
             </Pressable>
           </View>
           {view === "report" && reporting ? (
-            <View testID="report-sheet" style={{ gap: 10, paddingTop: 8 }}>
+            <View testID="report-sheet" style={{ gap: space[3], paddingTop: space[2] }}>
               <Text accessibilityRole="header" style={[type.label, { color: c.text }]}>{t("app.chat.report_title")}</Text>
               <View style={[s.quote, { borderColor: c.line }]}><Text style={[type.small, { color: c.text }]}>{reporting.text}</Text></View>
               <Text style={[type.small, { color: c.muted }]}>{t("app.chat.report_intro")}</Text>
@@ -263,12 +263,12 @@ export function QuickChat({ orderId, tone = "light", render }: {
               <TextInput disableFullscreenUI testID="report-note" accessibilityLabel={t("app.chat.report_note")} value={note} maxLength={300}
                 onChangeText={setNote} placeholder={t("app.chat.report_note")} placeholderTextColor={c.muted}
                 style={[field.body, s.input, { flex: 0, borderColor: c.line, backgroundColor: c.field, color: c.text }]} />
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
                 <Text style={[type.label, { color: c.text, flex: 1 }]}>{t("app.chat.also_block", { name })}</Text>
                 <Switch testID="report-also-block" accessibilityLabel={t("app.chat.also_block", { name })} value={alsoBlock}
                   onValueChange={setAlsoBlock} trackColor={{ true: color.peacock }} />
               </View>
-              <View style={{ flexDirection: "row", gap: 8 }}>
+              <View style={{ flexDirection: "row", gap: space[2] }}>
                 <Pressable accessibilityRole="button" onPress={() => setView("chat")} style={[s.ghost, { borderColor: c.line }]}>
                   <Text style={[type.label, { color: c.text }]}>{t("app.chat.cancel")}</Text>
                 </Pressable>
@@ -279,7 +279,7 @@ export function QuickChat({ orderId, tone = "light", render }: {
               </View>
             </View>
           ) : view === "done" ? (
-            <View testID="report-done" style={{ gap: 8, paddingVertical: 12 }}>
+            <View testID="report-done" style={{ gap: space[2], paddingVertical: space[3] }}>
               <Text accessibilityRole="header" style={[type.label, { color: c.text }]}>{t("app.chat.report_sent")}</Text>
               <Text style={[type.small, { color: c.muted }]}>{t("app.chat.report_sent_body")}</Text>
               {chat.blocked ? <Text style={[type.small, { color: c.muted }]}>{t("app.chat.blocked_note", { name })}</Text> : null}
@@ -288,10 +288,10 @@ export function QuickChat({ orderId, tone = "light", render }: {
               </Pressable>
             </View>
           ) : view === "block" ? (
-            <View style={{ gap: 10, paddingVertical: 12 }}>
+            <View style={{ gap: space[3], paddingVertical: space[3] }}>
               <Text accessibilityRole="header" style={[type.label, { color: c.text }]}>{t("app.chat.block_title", { name })}</Text>
               <Text style={[type.small, { color: c.muted }]}>{t("app.chat.block_body", { name })}</Text>
-              <View style={{ flexDirection: "row", gap: 8 }}>
+              <View style={{ flexDirection: "row", gap: space[2] }}>
                 <Pressable accessibilityRole="button" onPress={() => setView("chat")} style={[s.ghost, { borderColor: c.line }]}>
                   <Text style={[type.label, { color: c.text }]}>{t("app.chat.cancel")}</Text>
                 </Pressable>
@@ -304,7 +304,7 @@ export function QuickChat({ orderId, tone = "light", render }: {
           ) : (
           <>
           {chat.blocked ? <Text testID="chat-blocked-note" style={[type.small, { color: c.muted }]}>{t("app.chat.blocked_note", { name })}</Text> : null}
-          <ScrollView ref={list as never} style={{ maxHeight: 260 }} contentContainerStyle={{ gap: 8, paddingVertical: 12 }}
+          <ScrollView ref={list as never} style={{ maxHeight: 260 }} contentContainerStyle={{ gap: space[2], paddingVertical: space[3] }}
             onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}>
             {chat.messages.length === 0 ? (
               <Text style={[type.small, { color: c.muted }]}>{t("app.chat.empty")}</Text>
@@ -314,7 +314,7 @@ export function QuickChat({ orderId, tone = "light", render }: {
                 <Text style={[type.label, { color: color.white }]}>{m.text}</Text>
               </View>
             ) : (
-              <View key={m.id} style={{ alignSelf: "flex-start", maxWidth: "80%", gap: 2 }}>
+              <View key={m.id} style={{ alignSelf: "flex-start", maxWidth: "80%", gap: space[1] }}>
                 <Pressable testID="chat-msg-theirs" onLongPress={() => startReport(m)} delayLongPress={350}
                   accessibilityLabel={`${t("track.they_said", { name })} ${m.text}`} accessibilityHint={t("app.chat.report_hint")}
                   accessibilityActions={[{ name: "report", label: t("app.chat.report") }]}
@@ -324,7 +324,7 @@ export function QuickChat({ orderId, tone = "light", render }: {
                 </Pressable>
                 {m.id === lastTheirs ? (
                   <Pressable testID="chat-report-link" accessibilityRole="button" accessibilityLabel={t("app.chat.report_title")}
-                    onPress={() => startReport(m)} hitSlop={8} style={{ paddingHorizontal: 6 }}>
+                    onPress={() => startReport(m)} hitSlop={8} style={{ paddingHorizontal: space[2] }}>
                     <Text style={[type.caption, { color: c.muted, textDecorationLine: "underline" }]}>{t("app.chat.report")}</Text>
                   </Pressable>
                 ) : null}
@@ -339,7 +339,7 @@ export function QuickChat({ orderId, tone = "light", render }: {
               </Pressable>
             ))}
           </View>
-          <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+          <View style={{ flexDirection: "row", gap: space[2], alignItems: "center" }}>
             <TextInput disableFullscreenUI testID="chat-text" accessibilityLabel={t("track.write")} value={text} maxLength={MAX}
               onChangeText={setText} placeholder={t("track.write")} placeholderTextColor={c.muted}
               style={[field.body, s.input, { borderColor: c.line, backgroundColor: c.field, color: c.text }]} />
@@ -350,7 +350,7 @@ export function QuickChat({ orderId, tone = "light", render }: {
           </View>
           </>
           )}
-          {error ? <Text style={[type.small, { color: color.chili, marginTop: 8 }]}>{error}</Text> : null}
+          {error ? <Text style={[type.small, { color: color.chili, marginTop: space[2] }]}>{error}</Text> : null}
         </KeyboardAvoidingView>
       </Modal>
     </>
@@ -358,18 +358,18 @@ export function QuickChat({ orderId, tone = "light", render }: {
 }
 
 const s = StyleSheet.create({
-  round: { height: 48, paddingHorizontal: 18, borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  round: { height: 48, paddingHorizontal: space[5], borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   badge: {
-    position: "absolute", top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5,
+    position: "absolute", top: -4, right: -4, minWidth: 20, height: 20, borderRadius: space[3], paddingHorizontal: space[1],
     backgroundColor: color.chili, alignItems: "center", justifyContent: "center",
   },
-  scrim: { flex: 1, backgroundColor: "rgba(17, 20, 24, 0.4)" },
-  sheet: { padding: 20, paddingBottom: 28, borderTopLeftRadius: 28, borderTopRightRadius: 28, gap: 8 },
-  bubble: { maxWidth: "80%", paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingVertical: 4 },
-  chip: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.pill },
-  input: { flex: 1, height: 48, borderRadius: radius.pill, borderWidth: 1.5, paddingHorizontal: 16 },
-  send: { height: 48, paddingHorizontal: 20, borderRadius: radius.pill, backgroundColor: color.peacock, alignItems: "center", justifyContent: "center" },
-  ghost: { height: 48, paddingHorizontal: 20, borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  quote: { borderLeftWidth: 3, paddingLeft: 10, paddingVertical: 4 },
+  scrim: { flex: 1, backgroundColor: color.scrim },
+  sheet: { padding: space[5], paddingBottom: space[6] + space[1], borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, gap: space[2] },
+  bubble: { maxWidth: "80%", paddingHorizontal: space[4], paddingVertical: space[3], borderRadius: space[5] },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: space[2], paddingVertical: space[1] },
+  chip: { paddingHorizontal: space[4], paddingVertical: space[3], borderRadius: radius.pill },
+  input: { flex: 1, height: 48, borderRadius: radius.pill, borderWidth: 1.5, paddingHorizontal: space[4] },
+  send: { height: 48, paddingHorizontal: space[5], borderRadius: radius.pill, backgroundColor: color.peacock, alignItems: "center", justifyContent: "center" },
+  ghost: { height: 48, paddingHorizontal: space[5], borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  quote: { borderLeftWidth: 3, paddingLeft: space[3], paddingVertical: space[1] },
 });

@@ -1,6 +1,6 @@
 // The personal home's parts (the website's HomeFeed / PersonalHome): the
 // active-order bar, Order again, the cuisine row and the offers near you.
-import { color, cuisineName, errorMessage, num, radius, space, Txt, type, useI18n } from "@bhojango/mobile-core";
+import { color, cuisineName, dark, errorMessage, num, radius, space, Txt, type, useI18n } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
@@ -12,7 +12,7 @@ import { okToReplaceBag } from "../lib/newBag";
 import { reorder } from "../lib/orders";
 import { BrandTile, photo, Photo, Thumb } from "../lib/plate";
 
-const OFFER_TINTS = [color.plate, color.peacockTint, "#F1E3E1"];
+const OFFER_TINTS = [color.plate, color.peacockTint, color.chiliTint];
 
 /** The order on its way: kitchen, status, minutes, the rider's first name and the door PIN. Taps to tracking. */
 export function ActiveOrderBar({ order, cover }: { order: Order; cover: string | null }) {
@@ -38,12 +38,12 @@ export function ActiveOrderBar({ order, cover }: { order: Order; cover: string |
       accessibilityRole="button"
       accessibilityLabel={[title, sub, t("home.track_order")].filter(Boolean).join(". ")}
       onPress={() => router.push(`/order/${order.id}`)}
-      style={{ marginHorizontal: space[5], marginTop: space[4], borderRadius: radius.card, backgroundColor: color.kohl, padding: 12, flexDirection: "row", alignItems: "center", gap: 12 }}
+      style={{ marginHorizontal: space[5], marginTop: space[4], borderRadius: radius.card, backgroundColor: color.kohl, padding: space[3], flexDirection: "row", alignItems: "center", gap: space[3] }}
     >
       <Thumb name={order.restaurant_name} uri={cover} size={44} />
       <View style={{ flex: 1 }}>
-        <Text numberOfLines={2} style={[type.label, { color: "#F2F5F5" }]}>{title}</Text>
-        {sub ? <Text testID="active-order-sub" numberOfLines={1} style={[type.small, { color: "#A9B8BA", marginTop: 2 }]}>{sub}</Text> : null}
+        <Text numberOfLines={2} style={[type.label, { color: dark.text }]}>{title}</Text>
+        {sub ? <Text testID="active-order-sub" numberOfLines={1} style={[type.small, { color: dark.muted, marginTop: space[1] }]}>{sub}</Text> : null}
       </View>
       <Text style={[type.label, { color: color.kesarBright }]}>{t("home.track")}</Text>
     </Pressable>
@@ -83,7 +83,7 @@ export function OrderAgain({ orders, covers }: { orders: Order[]; covers: Record
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space[5], gap: space[3], paddingTop: space[3] }}>
         {past.map((o) => (
-          <View key={o.id} style={{ width: 250, flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: radius.card, backgroundColor: color.white, borderWidth: 1, borderColor: color.line }}>
+          <View key={o.id} style={{ width: 250, flexDirection: "row", alignItems: "center", gap: space[3], padding: space[3], borderRadius: radius.card, backgroundColor: color.white, borderWidth: 1, borderColor: color.line }}>
             <Thumb name={o.restaurant_name} uri={covers[o.restaurant_id] ?? null} />
             <View style={{ flex: 1 }}>
               <Text numberOfLines={1} style={type.label}>{o.restaurant_name}</Text>
@@ -104,7 +104,7 @@ export function OrderAgain({ orders, covers }: { orders: Order[]; covers: Record
           </View>
         ))}
       </ScrollView>
-      {problem ? <Text accessibilityRole="alert" style={[type.small, { color: color.chili, paddingHorizontal: space[5], marginTop: 6 }]}>{problem}</Text> : null}
+      {problem ? <Text accessibilityRole="alert" style={[type.small, { color: color.chili, paddingHorizontal: space[5], marginTop: space[2] }]}>{problem}</Text> : null}
     </View>
   );
 }
@@ -116,17 +116,17 @@ export function CuisineRow({ tiles, selected, onSelect }: { tiles: CuisineTileDa
   return (
     <View style={{ marginTop: space[8] }}>
       <Txt variant="h2" accessibilityRole="header" style={{ paddingHorizontal: space[5] }}>{t("home.craving")}</Txt>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space[5], gap: 14, paddingTop: space[3] }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space[5], gap: space[4], paddingTop: space[3] }}>
         {tiles.map((c) => {
           const on = selected === c.name;
           return (
             <Pressable key={c.name} testID={`cuisine-${c.name}`} accessibilityRole="button" accessibilityState={{ selected: on }}
               accessibilityLabel={cuisineName(t, c.name)} onPress={() => onSelect(on ? null : c.name)} style={{ width: 76, alignItems: "center" }}>
-              <View style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 3, borderColor: on ? color.peacock : color.white, overflow: "hidden", backgroundColor: color.peacockTint, alignItems: "center", justifyContent: "center" }}>
+              <View style={{ width: 72, height: 72, borderRadius: space[8] + space[1], borderWidth: 3, borderColor: on ? color.peacock : color.white, overflow: "hidden", backgroundColor: color.peacockTint, alignItems: "center", justifyContent: "center" }}>
                 <Photo uri={photo(c.photo, 400)} style={{ width: 66, height: 66 }}
                   fallback={<BrandTile width={66} height={66} rounded={33} />} />
               </View>
-              <Text numberOfLines={1} style={[type.label, { marginTop: 6, color: on ? color.peacockDeep : color.kohl }]}>{cuisineName(t, c.name)}</Text>
+              <Text numberOfLines={1} style={[type.label, { marginTop: space[2], color: on ? color.peacockDeep : color.kohl }]}>{cuisineName(t, c.name)}</Text>
             </Pressable>
           );
         })}
@@ -143,7 +143,7 @@ export function OfferRow({ offers, currency, covers }: { offers: Offer[]; curren
     <View style={{ marginTop: space[8] }} testID="offers">
       <View style={{ paddingHorizontal: space[5] }}>
         <Txt variant="h2" accessibilityRole="header">{t("offers.near_you")}</Txt>
-        <Txt variant="small" style={{ color: color.muted, marginTop: 2 }}>{t("offers.who_pays")}</Txt>
+        <Txt variant="small" style={{ color: color.muted, marginTop: space[1] }}>{t("offers.who_pays")}</Txt>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space[5], gap: space[3], paddingTop: space[3] }}>
         {offers.slice(0, 6).map((o, i) => {
@@ -155,8 +155,8 @@ export function OfferRow({ offers, currency, covers }: { offers: Offer[]; curren
               style={{ width: 280, height: 132, flexDirection: "row", borderRadius: radius.card, overflow: "hidden", backgroundColor: OFFER_TINTS[i % 3] }}>
               <View style={{ flex: 1, padding: space[4], justifyContent: "center" }}>
                 <Text numberOfLines={2} style={[type.h3, { color: color.kohl }]}>{offerTitle(o, t, money, currency)}</Text>
-                <Text numberOfLines={2} style={[type.small, { color: "#24383B", marginTop: 4 }]}>{offerSubtitle(o, t, money, currency)}</Text>
-                <Text style={[type.caption, { color: color.muted, marginTop: 8 }]}>{offerPayer(o, t)}</Text>
+                <Text numberOfLines={2} style={[type.small, { color: dark.line, marginTop: space[1] }]}>{offerSubtitle(o, t, money, currency)}</Text>
+                <Text style={[type.caption, { color: color.muted, marginTop: space[2] }]}>{offerPayer(o, t)}</Text>
               </View>
               {cover ? <Photo uri={photo(cover, 400)} style={{ width: 96, height: 132 }} /> : null}
             </Pressable>

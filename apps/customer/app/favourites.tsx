@@ -1,6 +1,6 @@
 // Favourites (GET /me/favourites): saved kitchens and dishes, as on the website's
 // account favourites. Reached from home (the heart) and from Account (link to /favourites).
-import { Button, color, cuisineName, num, radius, SafeAreaView, space, Txt, type, useI18n } from "@bhojango/mobile-core";
+import { Button, color, cuisineName, num, radius, SafeAreaView, space, Txt, type, useI18n, touch } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -51,8 +51,8 @@ export default function FavouritesScreen() {
           <View key={k.id} testID={`fav-kitchen-${k.slug}`}>
             <Pressable accessibilityRole="button" accessibilityLabel={k.name} onPress={() => router.push(`/restaurant/${k.id}`)} style={styles.kitchen}>
               <KitchenCover name={k.name} cover={kitchenPhoto(k)} height={120} width={800} />
-              <View style={{ padding: space[4], gap: 4 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <View style={{ padding: space[4], gap: space[1] }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
                   <Txt variant="h3" numberOfLines={1} style={{ flex: 1 }}>{k.name}</Txt>
                   <RatingBadge x={k} />
                 </View>
@@ -73,7 +73,7 @@ export default function FavouritesScreen() {
             <Pressable accessibilityRole="button" accessibilityLabel={t("favourites.add_dish", { name: d.name, kitchen: d.restaurant.name })}
               disabled={!d.available}
               onPress={() => router.push({ pathname: "/item", params: { restaurantId: d.restaurant.id, itemId: d.id } })}
-              style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 12, opacity: d.available ? 1 : 0.5 }}>
+              style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space[3], opacity: d.available ? 1 : 0.5 }}>
               {d.image_url ? <Thumb name={d.name} uri={d.image_url} size={56} /> : null}
               <View style={{ flex: 1 }}>
                 <Text numberOfLines={1} style={type.label}>{d.name}</Text>
@@ -90,8 +90,8 @@ export default function FavouritesScreen() {
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: space[2], paddingRight: space[5], paddingTop: space[3], paddingBottom: space[2] },
-  back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  top: { flexDirection: "row", alignItems: "center", gap: space[1], paddingLeft: space[2], paddingRight: space[5], paddingTop: space[3], paddingBottom: space[2] },
+  back: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },
   kitchen: { backgroundColor: color.white, borderRadius: radius.card, overflow: "hidden" },
-  dish: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: color.white, borderRadius: radius.card, padding: space[3] },
+  dish: { flexDirection: "row", alignItems: "center", gap: space[3], backgroundColor: color.white, borderRadius: radius.card, padding: space[3] },
 });

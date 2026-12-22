@@ -4,7 +4,7 @@
 // will (lib/dish.tsx), then save it as the item's image_url. On a phone (portrait,
 // lib/layout.ts) it is one column: the search under the title, each dish on two
 // lines (name, then price and stock), then the store hours and offers.
-import { api, ApiError, field, LoadError, loadErrorText, num, SafeAreaView, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { api, ApiError, field, LoadError, loadErrorText, num, SafeAreaView, space, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -42,7 +42,7 @@ function hourRows(h: Hours, day: (d: number) => string, hm: Clock, closed: strin
 }
 
 export default function MenuScreen() {
-  const { cash, clock, date } = useFormat();
+  const { cash, menuCash, clock, date } = useFormat();
   const { t: tr } = useI18n();
   const { width, narrow } = useLayout();
   const stacked = width < 1000; // a phone (or a small tablet): the menu first, the store panels below
@@ -143,7 +143,7 @@ export default function MenuScreen() {
   const prep = today.data ? today.data.prep_minutes - today.data.busy_extra_minutes : 20;
   const itemsPanel = (
     <View style={[s.panel, stacked ? { minHeight: 420 } : { flex: 1.6 }, narrow && s.panelNarrow]} accessibilityLabel={tr("partner.menu.items")}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingBottom: 12 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2], paddingBottom: space[3] }}>
         <Btn testID="add-dish" title={tr("partner.edit.add_dish")} kind="primary" onPress={() => setDish("new")} disabled={!menu.data} />
         <Btn testID="manage-categories" title={tr("partner.edit.categories")} onPress={() => setSheet("categories")} disabled={!menu.data} />
         <Btn testID="menu-history" title={tr("partner.edit.history")} onPress={() => setSheet({ history: null })} disabled={!menu.data} />
@@ -163,7 +163,7 @@ export default function MenuScreen() {
           ) : <Text style={[t.muted, { width: "100%" }]}>{tr("partner.bulk.hint")}</Text>}
         </View>
       ) : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: space[2], paddingBottom: space[3] }}>
         {cats.map((c, ci) => {
           const on = !q && c.name === current;
           return (
@@ -177,25 +177,25 @@ export default function MenuScreen() {
       {narrow ? null : (
         <View style={s.th}>
           <Text style={[type.caption, s.thText, { flex: 1 }]}>{tr("partner.menu.item")}</Text>
-          <Text style={[type.caption, s.thText, { width: 96 }]}>{tr("partner.menu.price")}</Text>
+          <Text style={[type.caption, s.thText, { minWidth: 96 }]}>{tr("partner.menu.price")}</Text>
           <Text style={[type.caption, s.thText, { width: stacked ? 150 : 190 }]}>{tr("partner.menu.available")}</Text>
         </View>
       )}
-      <ScrollView nestedScrollEnabled contentContainerStyle={{ paddingBottom: 12 }}>
-        {menu.data && items.length === 0 ? <Text style={[t.muted, { paddingVertical: 16 }]}>{tr("partner.menu.none")}</Text> : null}
+      <ScrollView nestedScrollEnabled contentContainerStyle={{ paddingBottom: space[3] }}>
+        {menu.data && items.length === 0 ? <Text style={[t.muted, { paddingVertical: space[4] }]}>{tr("partner.menu.none")}</Text> : null}
         {/* R9: the menu didn't load (offline, our servers): say so and Retry. */}
         {!menu.data && menu.failure ? <LoadError error={menu.failure} onRetry={menu.reload} /> : null}
-        {!menu.data && !menu.failure ? <ActivityIndicator accessibilityLabel={tr("common.loading")} color={color.peacock} style={{ paddingVertical: 16 }} /> : null}
+        {!menu.data && !menu.failure ? <ActivityIndicator accessibilityLabel={tr("common.loading")} color={color.peacock} style={{ paddingVertical: space[4] }} /> : null}
         {items.map((i, n) => {
           const inStock = i.is_available && !i.sold_out_today;
           const groups = i.groupNames.map((g) => g.toLowerCase());
           // R43: why customers don't see it, or when it's served
           const tags = [!i.is_available ? tr("partner.edit.off_tag") : null,
             i.available_from && i.available_until ? `${hm(i.available_from)} – ${hm(i.available_until)}` : null].filter(Boolean);
-          const price = <Text style={[type.label, num, { width: narrow ? undefined : 96, paddingLeft: narrow ? 0 : 8 }]}>{cash(i.price, cur)}</Text>;
+          const price = <Text numberOfLines={1} style={[type.label, num, { minWidth: narrow ? undefined : 96, flexShrink: 0, paddingLeft: narrow ? 0 : space[2], paddingRight: narrow ? 0 : space[2] }]}>{menuCash(i.price, cur)}</Text>;
           const stock = (
             <Pressable accessibilityRole="switch" accessibilityState={{ checked: inStock }} accessibilityLabel={tr("partner.menu.in_stock_label", { name: i.name })}
-              onPress={() => toggle(i)} style={{ width: narrow ? undefined : stacked ? 150 : 190, flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
+              onPress={() => toggle(i)} style={{ width: narrow ? undefined : stacked ? 150 : 190, flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 44 }}>
               <View style={[s.switch, inStock && { backgroundColor: color.peacock }]}><View style={[s.knob, inStock && { left: 22 }]} /></View>
               <Text style={[type.label, { color: inStock ? color.kohl : color.muted, flexShrink: 1 }]}>
                 {inStock ? tr("partner.menu.in_stock") : tr("partner.menu.sold_out")}
@@ -208,7 +208,7 @@ export default function MenuScreen() {
                 accessibilityRole={picked ? "checkbox" : "button"} accessibilityState={picked ? { checked: picked.has(i.id) } : undefined}
                 accessibilityLabel={picked ? tr("partner.bulk.pick", { name: i.name }) : tr("partner.edit.open", { name: i.name })}
                 onPress={() => (picked ? pick(i) : setDish(i))}
-                style={({ pressed }) => [{ flex: narrow ? undefined : 1, flexDirection: "row", gap: 12, alignItems: "center", minHeight: narrow ? 52 : 64 },
+                style={({ pressed }) => [{ flex: narrow ? undefined : 1, flexDirection: "row", gap: space[3], alignItems: "center", minHeight: narrow ? 52 : 64 },
                   pressed && { opacity: 0.7 }]}>
                 {picked ? (
                   <View style={[s.box, picked.has(i.id) && s.boxOn]}>
@@ -216,7 +216,7 @@ export default function MenuScreen() {
                   </View>
                 ) : null}
                 {/* R48: veg / non-veg marks only where the market uses them (Markets: veg_marks); a market without them showed every dish as non-veg */}
-                {menu.data?.veg_marks ? <View style={[s.veg, { borderColor: i.is_veg ? "#2E7D32" : "#8C1D18" }]}><View style={[s.vegDot, { backgroundColor: i.is_veg ? "#2E7D32" : "#8C1D18" }]} /></View> : null}
+                {menu.data?.veg_marks ? <View style={[s.veg, { borderColor: i.is_veg ? color.veg : color.chiliDeep }]}><View style={[s.vegDot, { backgroundColor: i.is_veg ? color.veg : color.chiliDeep }]} /></View> : null}
                 <View style={{ flex: 1 }}>
                   <Text style={type.label}>{i.name}{tags.length ? <Text style={[type.caption, { color: tone.kesarInk }]}>{`  ${tags.join(" · ")}`}</Text> : null}</Text>
                   {(() => {
@@ -241,7 +241,7 @@ export default function MenuScreen() {
               </Pressable>
               {narrow ? (
                 // A phone: the price and the stock switch on a second line, under the name.
-                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingLeft: 28 }}>{price}{stock}</View>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3], paddingLeft: space[6] + space[1] }}>{price}{stock}</View>
               ) : (
                 <>{price}{stock}</>
               )}
@@ -249,13 +249,13 @@ export default function MenuScreen() {
           );
         })}
       </ScrollView>
-      <Text style={[t.muted, { marginTop: 8 }]}>{tr("partner.menu.price_note")}</Text>
+      <Text style={[t.muted, { marginTop: space[2] }]}>{tr("partner.menu.price_note")}</Text>
     </View>
   );
   const storePanels = (
     <>
       <View testID="hours-panel" style={[s.panel, narrow && s.panelNarrow]} accessibilityLabel={tr("partner.menu.hours")}>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2] }}>
           <Text style={type.h3}>{tr("partner.menu.hours")}</Text>
           <Btn testID="hours-edit" title={tr("partner.hours.edit")} height={44} disabled={!hours.data} onPress={() => setSheet("hours")} />
         </View>
@@ -269,7 +269,7 @@ export default function MenuScreen() {
             <Text style={[t.label, o.closed && { color: color.chili }]}>{o.closed ? tr("partner.menu.closed") : `${hm(o.opens!)} – ${hm(o.closes!)}`}</Text>
           </View>
         ))}
-        <Text style={[t.label, { marginTop: 8 }]}>{tr("partner.menu.prep")}</Text>
+        <Text style={[t.label, { marginTop: space[2] }]}>{tr("partner.menu.prep")}</Text>
         <Segmented label={tr("partner.menu.prep")} value={prep} onChange={(m) => void setPrep(m)}
           options={[15, 20, 25, 30, 40].map((m) => ({ value: m, label: !narrow || m === prep ? tr("partner.orders.minutes", { min: m }) : String(m) }))} />
       </View>
@@ -314,14 +314,14 @@ export default function MenuScreen() {
         </View>
       </View>
       {stacked ? (
-        <ScrollView testID="menu-scroll" contentContainerStyle={{ padding: narrow ? 12 : 16, gap: narrow ? 12 : 16 }}>
+        <ScrollView testID="menu-scroll" contentContainerStyle={{ padding: narrow ? space[3] : space[4], gap: narrow ? space[3] : space[4] }}>
           {itemsPanel}
           {storePanels}
         </ScrollView>
       ) : (
         <View style={s.body}>
           {itemsPanel}
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 16 }}>{storePanels}</ScrollView>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: space[4] }}>{storePanels}</ScrollView>
         </View>
       )}
       <CreateOffer visible={creating} currency={cur} onClose={() => setCreating(false)} onCreate={async (body) => {
@@ -421,25 +421,25 @@ function DishPhoto({ item, currency, kitchenId, vegMarks, onClose, onSaved }: {
   return (
     <Modal visible transparent animationType="fade" supportedOrientations={["landscape", "portrait"]} onRequestClose={onClose}>
       <View style={s.scrim}>
-        <View testID="dish-photo" style={[s.editor, { width: Math.min(980, width - (narrow ? 16 : 32)), maxHeight: height - 32 }, narrow && { padding: 18 }]}>
-          <ScrollView contentContainerStyle={{ gap: 20 }} keyboardShouldPersistTaps="handled">
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <View testID="dish-photo" style={[s.editor, { width: Math.min(980, width - (narrow ? 16 : 32)), maxHeight: height - 32 }, narrow && { padding: space[5] }]}>
+          <ScrollView contentContainerStyle={{ gap: space[5] }} keyboardShouldPersistTaps="handled">
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
               <Text accessibilityRole="header" style={[t.h1, { flex: 1 }]} numberOfLines={2}>{tr("partner.photo.title", { name: item.name })}</Text>
               <Btn testID="photo-cancel" title={tr("common.cancel")} onPress={onClose} />
             </View>
-            <View style={{ flexDirection: wide ? "row" : "column", gap: narrow ? 16 : 24 }}>
-              <View style={{ width: wide ? 300 : undefined, gap: 12 }}>
+            <View style={{ flexDirection: wide ? "row" : "column", gap: narrow ? space[4] : space[6] }}>
+              <View style={{ width: wide ? 300 : undefined, gap: space[3] }}>
                 <Text style={t.label}>{tr("partner.photo.photo")}</Text>
                 <View style={s.photoFrame}>
                   {busy === "upload" ? <ActivityIndicator color={color.peacock} /> : shown ? (
                     <PreviewImage uri={shown} label={tr("partner.photo.photo")} />
                   ) : (
-                    <Text style={[t.muted, { textAlign: "center", padding: 16 }]}>
+                    <Text style={[t.muted, { textAlign: "center", padding: space[4] }]}>
                       {elsewhere ? tr("partner.photo.library_photo") : tr("partner.photo.no_photo")}
                     </Text>
                   )}
                 </View>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
                   <Btn testID="photo-choose" title={tr("partner.photo.choose")} onPress={() => pick("library")} disabled={!!busy} grow />
                   <Btn testID="photo-take" title={tr("partner.photo.take")} onPress={() => pick("camera")} disabled={!!busy} grow />
                 </View>
@@ -448,9 +448,9 @@ function DishPhoto({ item, currency, kitchenId, vegMarks, onClose, onSaved }: {
                 ) : null}
                 <Text style={t.muted}>{tr("partner.photo.tips")}</Text>
               </View>
-              <View style={{ flex: 1, gap: 12 }}>
+              <View style={{ flex: 1, gap: space[3] }}>
                 <Text style={t.label}>{tr("partner.photo.preview")}</Text>
-                <View testID="photo-preview" style={[s.previewCard, narrow && { paddingHorizontal: 14 }]}>
+                <View testID="photo-preview" style={[s.previewCard, narrow && { paddingHorizontal: space[4] }]}>
                   <DishPreview testID={shown || elsewhere ? "preview-with-photo" : "preview-text-only"} dish={{
                     name: item.name, price: cash(item.price, currency), description: item.description, is_veg: vegMarks ? item.is_veg : undefined, // R49: no mark where unused
                     photo: shown, photoElsewhere: elsewhere, soldOut: !item.is_available || !!item.sold_out_today,
@@ -460,7 +460,7 @@ function DishPhoto({ item, currency, kitchenId, vegMarks, onClose, onSaved }: {
               </View>
             </View>
             {msg ? <Text style={[type.small, { color: color.chili }]}>{msg}</Text> : null}
-            <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 12 }}>
+            <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: space[3] }}>
               <Btn testID="photo-save" title={next === null ? tr("partner.photo.save_removed") : tr("partner.photo.save")} kind="primary" height={56}
                 busy={busy === "save"} disabled={!changed || !!busy} onPress={save} />
             </View>
@@ -516,7 +516,7 @@ function CreateOffer({ visible, currency, onClose, onCreate }: { visible: boolea
   return (
     <Modal visible={visible} transparent animationType="fade" supportedOrientations={["landscape", "portrait"]} onRequestClose={onClose}>
       <View style={s.scrim}>
-        <View style={[s.sheet, narrow && { padding: 20 }]} accessibilityLabel={tr("partner.offers.create_title")}>
+        <View style={[s.sheet, narrow && { padding: space[5] }]} accessibilityLabel={tr("partner.offers.create_title")}>
           <Text style={t.h1}>{tr("partner.offers.create_title")}</Text>
           <Segmented label={tr("partner.offers.kind")} value={kind} onChange={setKind}
             options={[{ value: "free_delivery", label: tr("partner.offers.free_delivery") }, { value: "percent_off", label: tr("partner.offers.percent_off") },
@@ -531,7 +531,7 @@ function CreateOffer({ visible, currency, onClose, onCreate }: { visible: boolea
             placeholder={tr("partner.offers.cap_hint", { amount: cash(5000, currency) })} placeholderTextColor={color.muted} style={[field.bodyLg, s.input]} />
           <Text style={t.muted}>{tr("partner.offers.cap_note")}</Text>
           {error ? <Text style={[type.small, { color: color.chili }]}>{error}</Text> : null}
-          <View style={{ flexDirection: "row", gap: 12 }}>
+          <View style={{ flexDirection: "row", gap: space[3] }}>
             <Btn title={tr("common.cancel")} onPress={onClose} />
             <Btn testID="offer-start" title={tr("partner.offers.start")} kind="primary" grow busy={busy} disabled={!ok} onPress={save} />
           </View>
@@ -542,38 +542,38 @@ function CreateOffer({ visible, currency, onClose, onCreate }: { visible: boolea
 }
 
 const s = StyleSheet.create({
-  header: { height: 80, paddingHorizontal: 24, backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, flexDirection: "row", alignItems: "center", gap: 16 },
-  headerNarrow: { height: undefined, flexDirection: "column", alignItems: "stretch", paddingHorizontal: 16, paddingVertical: 12, gap: 10 },
-  search: { width: 320, height: 48, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16 },
-  body: { flex: 1, flexDirection: "row", padding: 24, gap: 16 },
-  panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: 20, gap: 10 },
-  panelNarrow: { padding: 14 },
-  chip: { height: 44, paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, justifyContent: "center" },
-  th: { flexDirection: "row", paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: color.line },
+  header: { height: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, flexDirection: "row", alignItems: "center", gap: space[4] },
+  headerNarrow: { height: undefined, flexDirection: "column", alignItems: "stretch", paddingHorizontal: space[4], paddingVertical: space[3], gap: space[3] },
+  search: { width: 320, minHeight: 48, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, flexDirection: "row", alignItems: "center", gap: space[2], paddingHorizontal: space[4] },
+  body: { flex: 1, flexDirection: "row", padding: space[6], gap: space[4] },
+  panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[3] },
+  panelNarrow: { padding: space[4] },
+  chip: { height: 44, paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, justifyContent: "center" },
+  th: { flexDirection: "row", paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: color.line },
   thText: { color: color.muted },
   tr: { flexDirection: "row", alignItems: "center", minHeight: 64, borderBottomWidth: 1, borderBottomColor: color.divider },
-  trNarrow: { flexDirection: "column", alignItems: "stretch", paddingBottom: 6 },
+  trNarrow: { flexDirection: "column", alignItems: "stretch", paddingBottom: space[2] },
   // R48: select mode
   trPicked: { backgroundColor: color.peacockMist },
-  bulkBar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, padding: 12, marginBottom: 12, borderRadius: radius.card,
+  bulkBar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2], padding: space[3], marginBottom: space[3], borderRadius: radius.card,
     borderWidth: 1.5, borderColor: color.peacock, backgroundColor: color.white },
-  box: { width: 26, height: 26, borderRadius: 6, borderWidth: 2, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
+  box: { width: 26, height: 26, borderRadius: space[2], borderWidth: 2, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
   boxOn: { backgroundColor: color.peacock, borderColor: color.peacock },
-  veg: { width: 16, height: 16, borderWidth: 1.5, borderRadius: 3, alignItems: "center", justifyContent: "center" },
-  vegDot: { width: 6, height: 6, borderRadius: 3 },
-  photoTag: { paddingHorizontal: 10, height: 28, borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, justifyContent: "center" },
+  veg: { width: 16, height: 16, borderWidth: 1.5, borderRadius: space[1], alignItems: "center", justifyContent: "center" },
+  vegDot: { width: 6, height: 6, borderRadius: space[1] },
+  photoTag: { paddingHorizontal: space[3], height: 28, borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, justifyContent: "center" },
   photoTagOn: { borderColor: color.peacockTint, backgroundColor: color.peacockMist },
-  switch: { width: 46, height: 26, borderRadius: 13, backgroundColor: color.lineStrong },
-  knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: 10, backgroundColor: color.white },
-  hoursRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
-  offer: { padding: 16, borderRadius: 12, backgroundColor: color.porcelain, gap: 8 },
-  track: { height: 6, borderRadius: 3, backgroundColor: color.divider },
-  fill: { height: 6, borderRadius: 3, backgroundColor: color.kesar },
-  scrim: { flex: 1, backgroundColor: "rgba(17,20,24,0.4)", alignItems: "center", justifyContent: "center" },
-  sheet: { width: 560, maxWidth: "92%", backgroundColor: color.white, borderRadius: radius.sheet, padding: 32, gap: 16 },
-  editor: { backgroundColor: color.white, borderRadius: radius.sheet, padding: 28 },
+  switch: { width: 46, height: 26, borderRadius: space[3], backgroundColor: color.lineStrong },
+  knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: space[3], backgroundColor: color.white },
+  hoursRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space[3] },
+  offer: { padding: space[4], borderRadius: space[3], backgroundColor: color.porcelain, gap: space[2] },
+  track: { height: 6, borderRadius: space[1], backgroundColor: color.divider },
+  fill: { height: 6, borderRadius: space[1], backgroundColor: color.kesar },
+  scrim: { flex: 1, backgroundColor: color.scrim, alignItems: "center", justifyContent: "center" },
+  sheet: { width: 560, maxWidth: "92%", backgroundColor: color.white, borderRadius: radius.sheet, padding: space[8], gap: space[4] },
+  editor: { backgroundColor: color.white, borderRadius: radius.sheet, padding: space[6] },
   photoFrame: { width: "100%", aspectRatio: 14 / 13, maxHeight: 280, borderRadius: radius.card, overflow: "hidden", backgroundColor: color.porcelain,
     borderWidth: 1.5, borderStyle: "dashed", borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
-  previewCard: { borderRadius: radius.card, borderWidth: 1, borderColor: color.line, paddingHorizontal: 20, paddingBottom: 8, backgroundColor: color.white },
-  input: { height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: 16 },
+  previewCard: { borderRadius: radius.card, borderWidth: 1, borderColor: color.line, paddingHorizontal: space[5], paddingBottom: space[2], backgroundColor: color.white },
+  input: { height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
 });

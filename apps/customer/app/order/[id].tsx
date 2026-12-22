@@ -3,7 +3,7 @@
 // Live from realtime's /ws/track/{order}: a snapshot, then rider assigned,
 // location + ETA and status changes (a slow poll as a safety net). The map is
 // MapLibre over OpenFreeMap's free tiles (components/LiveMap.tsx).
-import { api, cancelReasonKey, color, inZone, LoadError, loadFailure, QuickChat, radius, space, StatusPill, trackingSteps, Txt, type, unwrap, useI18n, liveSocket, laterOrder, nextLiveStatus, shownStatus } from "@bhojango/mobile-core";
+import { api, cancelReasonKey, color, inZone, laterOrder, liveSocket, LoadError, loadFailure, nextLiveStatus, QuickChat, radius, shownStatus, space, StatusPill, textFont, trackingSteps, Txt, type, unwrap, useI18n, touch } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CancelOrder, RefundLine } from "../../components/CancelOrder";
 import { LiveMap } from "../../components/LiveMap";
 import { statusLabel } from "../../lib/account";
-import { distanceLeft, nextStop, riderFirstName, trackHeadline, type Eta, type Order, type Pt } from "../../lib/contract";
+import { distanceLeft, isArrivingNow, nextStop, partnerToRestaurantMinutes, riderFirstName, trackHeadline, type Eta, type Order, type Pt } from "../../lib/contract";
 import { Icon } from "../../lib/icons";
 
 interface Live { status: string | null; pickup: Pt | null; dropoff: Pt | null; rider: Pt | null; trail: Pt[]; eta: Eta | null; searching: boolean; assigned: boolean; slow: boolean }
@@ -22,7 +22,11 @@ const SHEET = 400; // the sheet's height over the map's bottom
 export default function Tracking() {
   const { t, time, number, distance } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { height: screen } = useWindowDimensions();
+  const { height: windowHeight } = useWindowDimensions();
+  // R58: the screen's real height (under the QA banner and the system bars), not the window's: the map's foot, with its
+  // credit, must sit just above the sheet, not behind it.
+  const [boxHeight, setBoxHeight] = useState(0);
+  const screen = boxHeight || windowHeight;
   // Under the test banner this top inset is 0 (the banner has the status bar); in production it is the status bar.
   const { top: safeTop } = useSafeAreaInsets();
   const floatTop = safeTop + space[3];
@@ -125,13 +129,13 @@ export default function Tracking() {
   const finished = delivered || cancelled;
   // R55 (the r54 review): one step per real status, the same as the website (packages/ui trackingSteps): the current
   // step is the order's status; "Picked up" only once the partner confirmed it.
-  const steps = trackingSteps(status, order?.fulfillment, order?.status_history as { status?: unknown; at?: unknown }[] | undefined);
+  const assigned = !!order?.driver_id || !!order?.rider || live.assigned;
+  const steps = trackingSteps(status, order?.fulfillment, order?.status_history as { status?: unknown; at?: unknown }[] | undefined, assigned);
   const stepIndex = steps.findIndex((st) => st.state === "current");
   const doneSteps = steps.filter((st) => st.state === "done").length;
   const progress = steps.length ? Math.min(1, (doneSteps + (stepIndex >= 0 ? 0.5 : 0)) / steps.length) : 0;
   // R28: a partner who accepted is heading to the kitchen at once, named or not ("Your delivery partner"):
   // never "Finding a delivery partner" after someone took the order (rider_assigned reloads the order).
-  const assigned = !!order?.driver_id || !!order?.rider || live.assigned;
   const rider = riderFirstName(order);
   const who = rider ?? (assigned ? t("track.your_rider") : null);
   const kitchen = order?.restaurant_name ?? "";
@@ -145,8 +149,10 @@ export default function Tracking() {
   // "Around …" is never in the past: a stale estimate moves to now + the minutes left.
   const arrivesAt = estimate && minutes != null ? new Date(Math.max(Date.parse(estimate), now + minutes * 60000)).toISOString() : estimate;
   const left = finished ? null : distanceLeft(live.eta, riderAt, next);
-  const leftText = left ? (left.km ? distance(left.value) : t(`app.units.${left.unit}`, { value: number(left.value, 1) })) : null;
+  const arriving = isArrivingNow(left);
+  const leftText = left ? (arriving ? t("track.arriving_now") : left.km ? distance(left.value) : t(`app.units.${left.unit}`, { value: number(left.value, 1) })) : null;
 
+  const partnerMin = partnerToRestaurantMinutes(live.eta, status, assigned);
   const [headKey, headValues] = trackHeadline(status, who, kitchen);
   // R34: a pickup order never "arrives": "Ready in about N min" until it's ready, then "Ready for pickup"
   // with the restaurant's address; collected says "Picked up".
@@ -184,7 +190,7 @@ export default function Tracking() {
   }
 
   return (
-    <View testID="tracking" style={styles.screen}>
+    <View testID="tracking" style={styles.screen} onLayout={(e) => setBoxHeight(Math.round(e.nativeEvent.layout.height))}>
       <LiveMap
         pickup={pickup}
         dropoff={dropoff}
@@ -200,18 +206,22 @@ export default function Tracking() {
         <Icon name="back" />
       </Pressable>
       {delivered ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push(`/report/${id}`)} style={[styles.float, { top: floatTop, right: 20, width: undefined, paddingHorizontal: 18 }]}>
+        <Pressable accessibilityRole="button" onPress={() => router.push(`/report/${id}`)} style={[styles.float, { top: floatTop, right: 20, width: undefined, paddingHorizontal: space[5] }]}>
           <Text style={type.label}>{t("track.help")}</Text>
         </Pressable>
       ) : null}
       <ScrollView style={styles.sheet} contentContainerStyle={{ padding: space[6], paddingHorizontal: space[5], gap: space[5] }} accessibilityLabel={t("track.status")}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: space[3] }}>
           <View style={{ flex: 1 }}>
             <Text testID="track-headline" style={[type.label, { color: color.muted }]}>{headline}</Text>
             {!cancelled ? (
-              <Text testID="eta" style={[type.display, { color: color.kohl, marginTop: 6 }]}>
+              <Text testID="eta" style={[type.display, { color: color.kohl, marginTop: space[2] }]}>
                 {delivered ? t(isPickup ? "track.collected" : "track.delivered") : pickupReady ? t("track.s_pickup_ready") : minutes != null ? t("track.minutes", { count: minutes }) : "—"}
               </Text>
+            ) : null}
+            {/* R59: the headline is always the customer's arrival; the partner's drive to the restaurant is the line below */}
+            {partnerMin != null && who ? (
+              <Text testID="partner-to-restaurant" style={[type.small, { color: color.muted }]}>{t("track.partner_min", { rider: who, min: partnerMin })}</Text>
             ) : null}
             {pickupReady ? (
               <Text testID="pickup-ready-where" style={[type.small, { color: color.muted }]}>{pickupWhere}</Text>
@@ -219,8 +229,8 @@ export default function Tracking() {
               <Text style={[type.small, { color: color.muted }]}>{t("track.around", { time: time(arrivesAt, tz) })}</Text>
             ) : null}
           </View>
-          <View style={{ alignItems: "flex-end", gap: 2 }}>
-            {leftText ? <Text testID="distance-left" style={[type.label, { color: color.kohl }]}>{t("track.away", { left: leftText })}</Text> : null}
+          <View style={{ alignItems: "flex-end", gap: space[1] }}>
+            {leftText ? <Text testID="distance-left" style={[type.label, { color: color.kohl }]}>{arriving ? leftText : t("track.away", { left: leftText })}</Text> : null}
             {live.slow && !assigned ? <Text testID="slow-search" style={[type.small, { color: color.chili, maxWidth: 220, textAlign: "right" }]}>{t("track.s_slow_search")}</Text> : null}
             {/* R55: no separate "Finding a delivery partner" line: the steps say "Waiting for delivery partner" */}
           </View>
@@ -235,7 +245,7 @@ export default function Tracking() {
           </View>
         </View>
         {rider ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }} accessibilityLabel={t("track.rider_card", { rider })}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }} accessibilityLabel={t("track.rider_card", { rider })}>
             <View style={styles.avatar}><Text style={[type.h3, { color: color.peacockDeep }]}>{rider.slice(0, 2).toUpperCase()}</Text></View>
             <View style={{ flex: 1 }}>
               <Text testID="rider-name" style={type.label}>{rider}</Text>
@@ -246,7 +256,7 @@ export default function Tracking() {
           </View>
         ) : (
           // R55 (the r54 review): the pill on its own line, the restaurant's name below it in full (never "Sawtooth Sma…")
-          <View testID="status-row" style={{ alignItems: "flex-start", gap: 6 }}>
+          <View testID="status-row" style={{ alignItems: "flex-start", gap: space[2] }}>
             <StatusPill status={status} label={statusLabel(t, status, order?.fulfillment)} />
             <Txt testID="status-kitchen" variant="small" style={{ color: color.muted }}>{kitchen}</Txt>
           </View>
@@ -260,7 +270,7 @@ export default function Tracking() {
         {/* R32: a pickup order: where to collect it, and the code once it's ready */}
         {order?.fulfillment === "pickup" && !cancelled ? (
           <View testID="pickup-card" style={styles.pinRow}>
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, gap: space[1] }}>
               <Text style={[type.small, { color: color.muted }]}>{t("checkout.pickup_at")}</Text>
               <Text style={type.label}>{[order.pickup_address?.street, order.pickup_address?.city].filter(Boolean).join(", ") || kitchen}</Text>
               {order.pickup_address?.lat != null && order.pickup_address?.lng != null ? (
@@ -286,12 +296,12 @@ export default function Tracking() {
           <View style={styles.steps}>
             {steps.map((st) => {
               const current = st.state === "current";
-              const label = st.key === "on_the_way" && current && leftText ? t("track.step_on_way_left", { left: leftText }) : t(st.label);
+              const label = st.key === "on_the_way" && current && leftText && !arriving ? t("track.step_on_way_left", { left: leftText }) : t(st.label);
               return (
                 <View key={st.key} testID={`step-${st.key}`} style={styles.stepRow}
                   accessibilityState={{ selected: current }} accessibilityLabel={`${label}${st.at ? `, ${time(st.at, tz)}` : ""}`}>
                   <View style={[styles.dot, st.state === "done" ? styles.dotDone : current ? styles.dotNow : null]} />
-                  <Text style={[type.body, { flex: 1, color: st.state === "todo" ? color.muted : color.kohl, fontWeight: current ? "700" : "400" }]}>{label}</Text>
+                  <Text style={[type.body, { flex: 1, color: st.state === "todo" ? color.muted : color.kohl, ...textFont(current ? "700" : "400") }]}>{label}</Text>
                   {st.at ? <Text style={[type.small, { color: color.muted }]}>{time(st.at, tz)}</Text> : null}
                 </View>
               );
@@ -319,12 +329,12 @@ export default function Tracking() {
 const styles = StyleSheet.create({
   report: { minHeight: 48, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: "center", justifyContent: "center", paddingHorizontal: space[4] },
   pinRow: {
-    flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 16,
+    flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], borderRadius: radius.card,
     backgroundColor: color.peacockMist,
   },
   screen: { flex: 1, backgroundColor: color.mapGround },
   float: {
-    position: "absolute", width: 44, height: 44, borderRadius: radius.pill, backgroundColor: color.white,
+    position: "absolute", width: touch.min, height: touch.min, borderRadius: radius.pill, backgroundColor: color.white,
     alignItems: "center", justifyContent: "center", shadowColor: color.kohl, shadowOpacity: 0.1, shadowRadius: 14, elevation: 4,
   },
   sheet: {
@@ -334,11 +344,11 @@ const styles = StyleSheet.create({
   },
   track: { height: 8, borderRadius: radius.pill, backgroundColor: color.divider },
   fill: { height: 8, borderRadius: radius.pill, backgroundColor: color.peacock },
-  knob: { position: "absolute", top: -6, width: 20, height: 20, marginLeft: -10, borderRadius: radius.pill, backgroundColor: color.kesar, borderWidth: 3, borderColor: color.white },
-  steps: { marginTop: 14, gap: 12 },
-  stepRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 24 },
+  knob: { position: "absolute", top: -6, width: 20, height: 20, marginLeft: -space[2], borderRadius: radius.pill, backgroundColor: color.kesar, borderWidth: 3, borderColor: color.white },
+  steps: { marginTop: space[4], gap: space[3] },
+  stepRow: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 24 },
   dot: { width: 12, height: 12, borderRadius: radius.pill, backgroundColor: color.divider },
   dotDone: { backgroundColor: color.peacock },
-  dotNow: { backgroundColor: color.kesar, borderWidth: 3, borderColor: color.white, width: 16, height: 16, marginLeft: -2, marginRight: -2 },
+  dotNow: { backgroundColor: color.kesar, borderWidth: 3, borderColor: color.white, width: 16, height: 16, marginLeft: -space[1], marginRight: -space[1] },
   avatar: { width: 52, height: 52, borderRadius: radius.pill, backgroundColor: color.peacockTint, alignItems: "center", justifyContent: "center" },
 });

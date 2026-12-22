@@ -8,7 +8,7 @@
 // "<City>, ID"); anything else only "Set your delivery location" (it opens Change
 // city). Never a city we guessed, never a city we don't serve.
 import {
-  Button, color, cuisineName, LanguagePill, LoadError, radius, SafeAreaView, space, Txt, type, useBag, useCountry, useI18n, useSession,
+  Button, color, cuisineName, LanguagePill, LoadError, radius, SafeAreaView, space, Txt, type, useBag, useCountry, useI18n, useSession, touch,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -70,7 +70,7 @@ export default function Home() {
         refreshControl={<RefreshControl refreshing={false} onRefresh={() => void reload()} />}>
         <View style={styles.top}>
           <LanguagePill />
-          <View style={{ flexDirection: "row", gap: 8 }}>
+          <View style={{ flexDirection: "row", gap: space[2] }}>
             <Pressable testID="open-favourites" accessibilityRole="button" accessibilityLabel={t("header.favourites")} onPress={() => router.push("/favourites")} style={styles.avatar}>
               <HeartIcon on={false} size={20} />
             </Pressable>
@@ -174,13 +174,13 @@ function Loading({ near }: { near?: string | null }) {
       {[0, 1].map((i) => (
         <View key={i} style={{ backgroundColor: color.white, borderRadius: radius.card, overflow: "hidden" }}>
           <View style={{ height: 172, backgroundColor: color.divider }} />
-          <View style={{ padding: space[4], gap: 8 }}>
-            <View style={{ height: 18, width: "60%", borderRadius: 6, backgroundColor: color.divider }} />
-            <View style={{ height: 12, width: "80%", borderRadius: 6, backgroundColor: color.divider }} />
+          <View style={{ padding: space[4], gap: space[2] }}>
+            <View style={{ height: 18, width: "60%", borderRadius: space[2], backgroundColor: color.divider }} />
+            <View style={{ height: 12, width: "80%", borderRadius: space[2], backgroundColor: color.divider }} />
           </View>
         </View>
       ))}
-      <View style={{ flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", marginTop: space[2] }}>
+      <View style={{ flexDirection: "row", gap: space[2], alignItems: "center", justifyContent: "center", marginTop: space[2] }}>
         <ActivityIndicator color={color.peacock} />
         <Txt variant="small" style={{ color: color.muted }}>{label}</Txt>
       </View>
@@ -193,25 +193,25 @@ function initials(name?: string | null): string {
 }
 
 const styles = StyleSheet.create({
-  top: { paddingHorizontal: space[5], paddingTop: space[4], flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  where: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: space[5], paddingTop: space[3] },
+  top: { paddingHorizontal: space[5], paddingTop: space[4], flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] },
+  where: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: touch.min, paddingHorizontal: space[5], paddingTop: space[3] },
   // Rounded, so the Android focus highlight (after a tap) follows the link instead of a grey box.
-  change: { minHeight: 44, justifyContent: "center", borderRadius: radius.pill, paddingHorizontal: 2 },
+  change: { minHeight: touch.min, justifyContent: "center", borderRadius: radius.pill, paddingHorizontal: space[1] },
   avatar: {
     // min, not fixed: the largest phone font setting (200 %) clipped the initial (R9).
-    minWidth: 44, minHeight: 44, paddingHorizontal: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, backgroundColor: color.white,
+    minWidth: touch.min, minHeight: touch.min, paddingHorizontal: space[1], borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, backgroundColor: color.white,
     alignItems: "center", justifyContent: "center",
   },
   search: {
-    marginHorizontal: space[5], marginTop: space[6], minHeight: 54, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: color.white,
-    flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18,
+    marginHorizontal: space[5], marginTop: space[6], minHeight: 54, paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.white,
+    flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[5],
     borderWidth: 1, borderColor: color.line, // a hairline, not an Android elevation box
   },
   sectionHead: {
-    paddingHorizontal: space[5], paddingTop: space[8], paddingBottom: space[3], flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 12,
+    paddingHorizontal: space[5], paddingTop: space[8], paddingBottom: space[3], flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: space[3],
   },
   bagPill: {
     position: "absolute", right: space[5], height: BAG_PILL, paddingHorizontal: space[5], borderRadius: radius.pill,
-    backgroundColor: color.peacock, flexDirection: "row", alignItems: "center", gap: 8,
+    backgroundColor: color.peacock, flexDirection: "row", alignItems: "center", gap: space[2],
   },
 });

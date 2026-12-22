@@ -4,7 +4,7 @@
 // (Markets) and its first live city's kitchens (GET /discover?city=). The grid
 // takes whatever height is left (flex: 1): two rows when there is room, one row
 // on a short phone, none when the keyboard or a taller sheet leaves almost nothing.
-import { api, radius, unwrap, useCountry } from "@bhojango/mobile-core";
+import { api, radius, space, unwrap, useCountry } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
@@ -42,7 +42,7 @@ export function SignInCollage() {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-      style={{ flex: 1, minHeight: 0, flexDirection: "row", flexWrap: "wrap", alignContent: "center", gap: GAP, marginTop: 24, marginBottom: 20 }}
+      style={{ flex: 1, minHeight: 0, flexDirection: "row", flexWrap: "wrap", alignContent: "center", gap: GAP, marginTop: space[6], marginBottom: space[5] }}
     >
       {tile
         ? Array.from({ length: rows * 2 }, (_, i) => {

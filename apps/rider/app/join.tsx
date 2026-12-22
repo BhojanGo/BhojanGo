@@ -88,8 +88,8 @@ export default function Join() {
   return (
     <SafeAreaView testID="join-screen" style={ui.screen}>
       <ScrollView contentContainerStyle={{ padding: space[5], gap: space[4] }} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><RiderMark /><Text style={ui.bold}>{t("rider.brand")}</Text></View>
-        <Text accessibilityRole="header" style={[ui.h1, { marginTop: 24 }]}>{t("rider.join.title")}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}><RiderMark /><Text style={ui.bold}>{t("rider.brand")}</Text></View>
+        <Text accessibilityRole="header" style={[ui.h1, { marginTop: space[6] }]}>{t("rider.join.title")}</Text>
         <Text style={[ui.body, { color: night.muted }]}>{t("rider.join.sub")}</Text>
         <Text style={ui.bold}>{t("rider.join.name")}</Text>
         <TextInput testID="name" accessibilityLabel={t("rider.join.name")} value={name} onChangeText={setName} autoCapitalize="words"
@@ -98,7 +98,7 @@ export default function Join() {
         <Text style={ui.bold}>{t("rider.join.city")}</Text>
         {cityList.status === "error" && !cities.length ? <LoadError error={cityList.error} onRetry={cityList.retry} title={t("rider.join.cities_failed")} tone="dark" /> : null}
         {cityList.status === "loading" && !cities.length ? <ActivityIndicator accessibilityLabel={t("common.loading")} color={night.kesar} /> : null}
-        <View style={{ gap: 8 }}>
+        <View style={{ gap: space[2] }}>
           {cities.map((c) => (
             <Pressable key={c.code} accessibilityRole="radio" accessibilityState={{ checked: city === c.code }} accessibilityLabel={c.name}
               onPress={() => setCity(c.code)} style={[s.city, city === c.code && { borderColor: night.kesar }]}>
@@ -112,9 +112,9 @@ export default function Join() {
         {r ? (
           <>
             <Text style={ui.bold}>{t("rider.join.dob")}</Text>
-            <View style={{ flexDirection: "row", gap: 8 }}>
+            <View style={{ flexDirection: "row", gap: space[2] }}>
               {order.map((k) => (
-                <View key={k} style={{ flex: parts[k].flex, gap: 4 }}>
+                <View key={k} style={{ flex: parts[k].flex, gap: space[1] }}>
                   <Text style={ui.muted}>{parts[k].label}</Text>
                   <TextInput testID={`dob-${k}`} accessibilityLabel={`${t("rider.join.dob")}: ${parts[k].label}`} value={dob[k]}
                     onChangeText={(v) => setDob((d) => ({ ...d, [k]: v.replace(/\D/g, "").slice(0, parts[k].max) }))}
@@ -127,7 +127,7 @@ export default function Join() {
             <Text style={[type.small, { color: night.muted }]}>{t("rider.join.dob_help", { age: r.min_age })}</Text>
 
             <Text style={ui.bold}>{t("rider.join.vehicle")}</Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
               {r.vehicles.map((v) => {
                 const label = t(`deliver_page.vehicle_${v}`);
                 const on = chosen === v;
@@ -158,7 +158,7 @@ export default function Join() {
 const s = StyleSheet.create({
   input: { height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, paddingHorizontal: space[4],
     color: night.text, backgroundColor: night.surface },
-  city: { padding: 16, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, backgroundColor: night.surface },
-  chip: { minHeight: 48, paddingHorizontal: 18, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5,
+  city: { padding: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, backgroundColor: night.surface },
+  chip: { minHeight: 48, paddingHorizontal: space[5], justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5,
     borderColor: night.lineStrong, backgroundColor: night.surface },
 });

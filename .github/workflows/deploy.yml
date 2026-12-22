@@ -35,13 +35,14 @@ on:
   #   seed   the test data in each country's own database (infra/scripts/qa-seed.sh; random passwords kept on the
   #          server only; idempotent).   check  read-only: every QA host and API, both countries (qa-check.sh).
 #          tls  Caddy's certificate messages, then a Caddy restart (qa-tls.sh).
+#          payments-proof[-boi|-hyd]  a real TEST payment per country on QA, then its refund (tools/payments).
   workflow_dispatch:
     inputs:
       qa_task:
         description: QA task
         required: true
         type: choice
-        options: [check, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals]
+        options: [check, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals, payments-proof, payments-proof-boi, payments-proof-hyd, disk]
       state_run:
         description: Rehearsal payout / clean-up - the run id of the city run whose state to use
         required: false
@@ -390,7 +391,7 @@ jobs:
 
   qa-task:
     name: QA ${{ inputs.qa_task }}
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev' && !startsWith(inputs.qa_task, 'rehearsal')
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev' && !startsWith(inputs.qa_task, 'rehearsal') && !startsWith(inputs.qa_task, 'payments-proof')
     environment: qa
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -414,6 +415,10 @@ jobs:
         if: inputs.qa_task == 'tls'
         shell: bash
         run: bash infra/scripts/qa-tls.sh
+      - name: Free disk space on the QA server (unused images and build cache)
+        if: inputs.qa_task == 'disk'
+        shell: bash
+        run: bash infra/scripts/qa-disk.sh | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Check every QA host
         if: inputs.qa_task == 'check'
         env:
@@ -519,6 +524,50 @@ jobs:
       - name: Delete the logins file
         if: always()
         run: shred -u "$LOGINS_FILE" 2>/dev/null || rm -f "$LOGINS_FILE"
+
+  qa-payments-proof:
+    # Real TEST-mode payments on QA (tools/payments/qa_real_payments.py): Boise by Stripe (pm_card_visa, the webhook
+    # places the order), Hyderabad by Razorpay Checkout (test UPI id); each cancelled and refunded. No AWS access:
+    # only the repository's Stripe TEST key (to confirm the PaymentIntent and read it back). Any branch, so the
+    # proof can run before a merge.
+    name: QA ${{ inputs.qa_task }}
+    if: github.event_name == 'workflow_dispatch' && startsWith(inputs.qa_task, 'payments-proof')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: qa-payments-proof
+      cancel-in-progress: false
+    env:
+      TASK_NAME: ${{ inputs.qa_task }}
+      STRIPE_TEST_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Playwright
+        run: |
+          python -m pip install --quiet playwright
+          python -m playwright install --with-deps chromium
+      - name: Pay, check and refund
+        shell: bash
+        run: |
+          case "$TASK_NAME" in payments-proof-boi) CITIES=boi ;; payments-proof-hyd) CITIES=hyd ;; *) CITIES="boi hyd" ;; esac
+          rc=0
+          for c in $CITIES; do
+            CITY=$c OUT="$RUNNER_TEMP/payments-proof" python tools/payments/qa_real_payments.py || rc=1
+            f="$RUNNER_TEMP/payments-proof/$c/result.json"
+            if [ -f "$f" ]; then
+              { echo "### $c"; echo '```json'; cat "$f"; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ inputs.qa_task }}
+          path: ${{ runner.temp }}/payments-proof
+          if-no-files-found: ignore
 
   deploy-production:
     name: deploy production-${{ matrix.country }}

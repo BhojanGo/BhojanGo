@@ -3,7 +3,7 @@
 // or optional, at least / at most), categories (add, rename, hide, when they're served, drag to reorder) and the
 // menu's history (who, when, old -> new). Prices follow the API's rules before saving: more than 0, cents at most,
 // whole units where the currency has no cents in use; a change of more than 50% asks first (the API answers 409 PRICE_CONFIRM otherwise).
-import { api, ApiError, errorMessage, num, priceRule, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { api, ApiError, errorMessage, num, priceRule, radius, space, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -57,41 +57,50 @@ function detail(e: unknown): Record<string, unknown> | null {
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <View style={{ gap: 6 }}><Text style={t.label}>{label}</Text>{children}</View>;
+  return <View style={{ gap: space[2] }}><Text style={t.label}>{label}</Text>{children}</View>;
 }
 
 function Toggle({ on, label, onPress, testID }: { on: boolean; label: string; onPress: () => void; testID?: string }) {
   return (
     <Pressable testID={testID} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={onPress}
-      style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
+      style={{ flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 44 }}>
       <View style={[s.switch, on && { backgroundColor: color.peacock }]}><View style={[s.knob, on && { left: 22 }]} /></View>
       <Text style={[type.label, { flexShrink: 1 }]}>{label}</Text>
     </Pressable>
   );
 }
 
-function Sheet({ testID, title, onClose, children, footer, msg }: {
+function Sheet({ testID, title, onClose, children, footer, msg, dirty }: {
   testID: string; title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; msg?: string | null;
+  /** R58: unsaved edits: Cancel and the Back button ask before throwing them away. */
+  dirty?: boolean;
 }) {
   const { tr } = useTr();
+  const leave = () => {
+    if (!dirty) { onClose(); return; }
+    Alert.alert(tr("partner.edit.unsaved_title"), tr("partner.edit.unsaved_body"), [
+      { text: tr("partner.edit.keep_editing"), style: "cancel" },
+      { text: tr("partner.edit.discard"), style: "destructive", onPress: onClose },
+    ]);
+  };
   const { width, height, narrow } = useLayout();
   // R49 (the R48 rehearsal's S6/S19): the keyboard covered the Categories sheet and the hours sheet's Save on a
   // landscape tablet. With the keyboard up the sheet sits at the top, as tall as the space above it; the form
   // scrolls and the footer (Save) stays in sight.
   const kb = useKeyboardHeight();
   return (
-    <Modal visible transparent animationType="fade" supportedOrientations={["landscape", "portrait"]} onRequestClose={onClose}>
-      <View style={[s.scrim, kb > 0 && { justifyContent: "flex-start", paddingTop: 8 }]}>
+    <Modal visible transparent animationType="fade" supportedOrientations={["landscape", "portrait"]} onRequestClose={leave}>
+      <View style={[s.scrim, kb > 0 && { justifyContent: "flex-start", paddingTop: space[2] }]}>
         <View testID={testID} style={[s.sheet, { width: Math.min(900, width - (narrow ? 16 : 32)), maxHeight: kb > 0 ? height - kb - 16 : height - 32 },
-          (narrow || kb > 0) && { padding: 18 }]}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 12 }}>
+          (narrow || kb > 0) && { padding: space[5] }]}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space[3], marginBottom: space[3] }}>
             <Text accessibilityRole="header" style={[t.h1, { flex: 1 }]} numberOfLines={2}>{title}</Text>
-            <Btn testID={`${testID}-close`} title={tr("common.cancel")} onPress={onClose} />
+            <Btn testID={`${testID}-close`} title={tr("common.cancel")} onPress={leave} />
           </View>
-          <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          <ScrollView contentContainerStyle={{ gap: space[4], paddingBottom: space[2] }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
           {/* the save's answer next to Save, so it's seen on any screen (a long form scrolls) */}
-          {msg ? <Text testID={`${testID}-error`} accessibilityRole="alert" style={[type.label, { color: color.chili, marginTop: 12 }]}>{msg}</Text> : null}
-          {footer ? <View style={{ flexDirection: "row", justifyContent: "flex-end", flexWrap: "wrap", gap: 12, marginTop: 12 }}>{footer}</View> : null}
+          {msg ? <Text testID={`${testID}-error`} accessibilityRole="alert" style={[type.label, { color: color.chili, marginTop: space[3] }]}>{msg}</Text> : null}
+          {footer ? <View style={{ flexDirection: "row", justifyContent: "flex-end", flexWrap: "wrap", gap: space[3], marginTop: space[3] }}>{footer}</View> : null}
         </View>
       </View>
     </Modal>
@@ -190,7 +199,7 @@ export function HoursSheet({ rid, weekly, day, onClose, onSaved, served = [] }: 
           .map((x) => ({ weekday: d, opens: x.from, closes: x.until })));
         const off = served.map((x) => ({ ...x, check: servedCheck(x.from, x.until, draft) })).filter((x) => x.check !== "ok");
         return off.length ? (
-          <View testID="hours-served-warning" accessibilityRole="alert" style={{ gap: 4, padding: 12, borderRadius: 12, backgroundColor: tone.kesarSoft }}>
+          <View testID="hours-served-warning" accessibilityRole="alert" style={{ gap: space[1], padding: space[3], borderRadius: space[3], backgroundColor: tone.kesarSoft }}>
             {off.map((x) => (
               <Text key={x.name} style={[type.label, { color: tone.kesarInk }]}>
                 {tr(x.check === "never" ? "partner.hours.served_never" : "partner.hours.served_partly", { name: x.name, from: x.from ?? "", until: x.until ?? "" })}
@@ -201,15 +210,15 @@ export function HoursSheet({ rid, weekly, day, onClose, onSaved, served = [] }: 
       })()}
       <Btn testID="hours-copy" title={tr("partner.hours.copy")} disabled={!days[0]!.length} onPress={() => setDays(days.map(() => days[0]!.map((x) => ({ ...x }))))} />
       {days.map((ranges, d) => (
-        <View key={d} testID={`hours-day-${d}`} style={{ flexDirection: narrow ? "column" : "row", alignItems: narrow ? "stretch" : "center", gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: color.line }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, width: narrow ? undefined : 230 }}>
+        <View key={d} testID={`hours-day-${d}`} style={{ flexDirection: narrow ? "column" : "row", alignItems: narrow ? "stretch" : "center", gap: space[3], paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: color.line }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space[3], width: narrow ? undefined : 230 }}>
             <Text style={[type.label, { width: 64 }]}>{day(d)}</Text>
             <Toggle testID={`hours-open-${d}`} on={ranges.length > 0} label={ranges.length ? tr("partner.hours.open") : tr("partner.hours.closed")}
               onPress={() => set(d, ranges.length ? [] : [{ from: "11:00", until: "22:00" }])} />
           </View>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, flex: 1 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2], flex: 1 }}>
             {ranges.map((_, i) => (
-              <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
                 {time(d, i, "from", tr("partner.hours.opens"))}
                 <Text style={t.body}>–</Text>
                 {time(d, i, "until", tr("partner.hours.closes"))}
@@ -252,6 +261,11 @@ export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory, w
   const [group, setGroup] = useState<ManageGroup | "new" | null>(null);
   const [allGroups, setAllGroups] = useState(data.option_groups);
   const [busy, setBusy] = useState(false);
+
+  const dirty = name !== (dish?.name ?? "") || description !== (dish?.description ?? "") || categoryId !== (dish?.category_id ?? data.categories[0]?.id ?? null)
+    || veg !== (dish?.is_veg ?? false) || spice !== (dish?.spice_level ?? 0) || onMenu !== (dish?.is_available ?? true) || soldOut !== (dish?.sold_out_today ?? false)
+    || price !== (dish ? (data.whole_units ? String(Math.round(Number(dish.price))) : dish.price) : "")
+    || timed !== (dish?.available_from ? "set" : "all") || groups.join() !== (dish?.option_group_ids ?? []).join();
 
   const problem = name.trim().length < 2 ? tr("partner.edit.name_required")
     : priceProblem(price, data.whole_units, tr)
@@ -320,7 +334,7 @@ export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory, w
   }
 
   return (
-    <Sheet testID="dish-editor" title={dish ? tr("partner.edit.edit_title", { name: dish.name }) : tr("partner.edit.new_title")} onClose={onClose} msg={msg}
+    <Sheet testID="dish-editor" title={dish ? tr("partner.edit.edit_title", { name: dish.name }) : tr("partner.edit.new_title")} onClose={onClose} msg={msg} dirty={dirty}
       footer={<>
         {dish ? <Btn testID="dish-history" title={tr("partner.edit.history")} onPress={() => onHistory(dish)} /> : null}
         {dish ? <Btn testID="dish-delete" title={tr("partner.edit.delete")} kind="danger" onPress={remove} /> : null}
@@ -343,7 +357,7 @@ export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory, w
         </Field>
       ) : null}
       <Field label={tr("partner.edit.category")}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
           {data.categories.map((c, i) => {
             const on = c.id === categoryId;
             return (
@@ -365,7 +379,7 @@ export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory, w
         <Segmented label={tr("partner.edit.spice")} value={spice} onChange={setSpice}
           options={[0, 1, 2, 3].map((n) => ({ value: n, label: tr(`partner.edit.spice_${n}`) }))} />
       </Field>
-      <View style={{ gap: 4 }}>
+      <View style={{ gap: space[1] }}>
         <Toggle testID="dish-available" on={onMenu} label={tr("partner.edit.available")} onPress={() => setOnMenu(!onMenu)} />
         <Text style={t.muted}>{tr("partner.edit.available_note")}</Text>
         {dish ? <Toggle testID="dish-sold-out" on={soldOut} label={tr("partner.edit.sold_out")} onPress={() => setSoldOut(!soldOut)} /> : null}
@@ -374,7 +388,7 @@ export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory, w
         <Segmented label={tr("partner.edit.schedule")} value={timed} onChange={setTimed}
           options={[{ value: "all", label: tr("partner.edit.all_day") }, { value: "set", label: tr("partner.edit.set_hours") }]} />
         {timed === "set" ? (
-          <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
+          <View style={{ flexDirection: "row", gap: space[3], alignItems: "center" }}>
             <TextInput testID="dish-from" disableFullscreenUI accessibilityLabel={tr("partner.edit.from")} value={from} onChangeText={setFrom} maxLength={5} style={[s.input, num, { width: 110 }]} />
             <Text style={t.body}>–</Text>
             <TextInput testID="dish-until" disableFullscreenUI accessibilityLabel={tr("partner.edit.until")} value={until} onChangeText={setUntil} maxLength={5} style={[s.input, num, { width: 110 }]} />
@@ -394,7 +408,7 @@ export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory, w
           return (
             <View key={g.id} style={s.row}>
               <Pressable testID={`option-group-${i}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
-                onPress={() => setGroups(on ? groups.filter((x) => x !== g.id) : [...groups, g.id])} style={{ flexDirection: "row", gap: 10, alignItems: "center", flex: 1, minHeight: 44 }}>
+                onPress={() => setGroups(on ? groups.filter((x) => x !== g.id) : [...groups, g.id])} style={{ flexDirection: "row", gap: space[3], alignItems: "center", flex: 1, minHeight: 44 }}>
                 <View style={[s.box, on && { backgroundColor: color.peacock, borderColor: color.peacock }]}>{on ? <Text style={{ color: color.white }}>✓</Text> : null}</View>
                 <View style={{ flex: 1 }}>
                   <Text style={type.label}>{g.name} · {g.min_picks > 0 ? tr("partner.edit.required") : tr("partner.edit.optional")} · {g.min_picks}–{g.max_picks}</Text>
@@ -480,9 +494,9 @@ function GroupEditor({ data, group, onClose, onSaved }: {
       </Field>
       <Segmented label={tr("partner.edit.choice")} value={min > 0 ? "req" : "opt"} onChange={(v) => setMin(v === "req" ? Math.max(1, min) : 0)}
         options={[{ value: "req", label: tr("partner.edit.required") }, { value: "opt", label: tr("partner.edit.optional") }]} />
-      <View style={{ flexDirection: "row", gap: 24, flexWrap: "wrap" }}>
+      <View style={{ flexDirection: "row", gap: space[6], flexWrap: "wrap" }}>
         {([["min", min, setMin, 0], ["max", max, setMax, 1]] as const).map(([k, v, setV, lo]) => (
-          <View key={k} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <View key={k} style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
             <Text style={t.label}>{tr(`partner.edit.${k}`)}</Text>
             <Btn testID={`group-${k}-less`} title="−" label={tr(`partner.edit.${k}_less`)} onPress={() => setV(step(v, -1, lo, 20))} />
             <Text testID={`group-${k}`} style={[type.h3, num, { minWidth: 24, textAlign: "center" }]}>{v}</Text>
@@ -610,7 +624,7 @@ function CategoryRow({ c, i, count, dishes, onDelete, dragging, dy, name, onName
         onAccessibilityAction={(e) => onMove(e.nativeEvent.actionName === "increment" ? 1 : -1)} style={s.handle}>
         <Text style={[type.h3, { color: color.muted }]}>☰</Text>
       </View>
-      <View style={{ flex: 1, gap: 8 }}>
+      <View style={{ flex: 1, gap: space[2] }}>
         <View style={s.row}>
           <TextInput testID={`category-name-${i}`} disableFullscreenUI accessibilityLabel={tr("partner.edit.rename")} value={name} onChangeText={onName}
             onBlur={onRename} onSubmitEditing={onRename} maxLength={100} style={[s.input, { flex: 1 }]} />
@@ -703,17 +717,17 @@ export function HistorySheet({ rid, currency, item, onClose }: { rid: string; cu
 }
 
 const s = StyleSheet.create({
-  scrim: { flex: 1, backgroundColor: "rgba(17,20,24,0.45)", alignItems: "center", justifyContent: "center" },
-  sheet: { backgroundColor: color.white, borderRadius: 24, padding: 28 },
-  input: { borderWidth: 1.5, borderColor: color.lineStrong, borderRadius: 12, paddingHorizontal: 14, minHeight: 48, color: color.kohl, ...type.body },
-  chip: { borderWidth: 1.5, borderColor: color.lineStrong, borderRadius: 999, paddingHorizontal: 14, minHeight: 40, justifyContent: "center" },
-  row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  box: { width: 26, height: 26, borderRadius: 6, borderWidth: 2, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
-  switch: { width: 46, height: 26, borderRadius: 13, backgroundColor: "#C9D3D4" },
-  knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: 10, backgroundColor: color.white },
-  catRow: { flexDirection: "row", gap: 12, alignItems: "center", paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: color.line, minHeight: ROW },
+  scrim: { flex: 1, backgroundColor: color.scrim, alignItems: "center", justifyContent: "center" },
+  sheet: { backgroundColor: color.white, borderRadius: radius.sheet, padding: space[6] },
+  input: { borderWidth: 1.5, borderColor: color.lineStrong, borderRadius: space[3], paddingHorizontal: space[4], minHeight: 48, color: color.kohl, ...type.body },
+  chip: { borderWidth: 1.5, borderColor: color.lineStrong, borderRadius: radius.pill, paddingHorizontal: space[4], minHeight: 40, justifyContent: "center" },
+  row: { flexDirection: "row", alignItems: "center", gap: space[3] },
+  box: { width: 26, height: 26, borderRadius: space[2], borderWidth: 2, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
+  switch: { width: 46, height: 26, borderRadius: space[3], backgroundColor: color.lineStrong },
+  knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: space[3], backgroundColor: color.white },
+  catRow: { flexDirection: "row", gap: space[3], alignItems: "center", paddingVertical: space[3], borderBottomWidth: 1, borderBottomColor: color.line, minHeight: ROW },
   handle: { width: 44, height: 56, alignItems: "center", justifyContent: "center" },
-  when: { borderRadius: 999, borderWidth: 1.5, borderColor: color.peacock, backgroundColor: color.peacockTint, paddingHorizontal: 14, minHeight: 40, justifyContent: "center" },
-  hist: { gap: 2, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: color.line },
+  when: { borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.peacock, backgroundColor: color.peacockTint, paddingHorizontal: space[4], minHeight: 40, justifyContent: "center" },
+  hist: { gap: space[1], paddingVertical: space[3], borderBottomWidth: 1, borderBottomColor: color.line },
 });
 

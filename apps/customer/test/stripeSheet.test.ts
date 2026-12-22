@@ -25,7 +25,7 @@ test("sheet: the intent, the saved customer, Google Pay in the test environment,
   assert.deepEqual(p.googlePay, { merchantCountryCode: "US", testEnv: true, currencyCode: "USD" });
   assert.equal(p.applePay, undefined); // no Apple Pay merchant id configured
   assert.equal(p.returnURL, STRIPE_RETURN_URL);
-  assert.deepEqual(p.defaultBillingDetails, { email: "e@example.com" });
+  assert.deepEqual(p.defaultBillingDetails, { email: "e@example.com", address: { country: "US" } });
 });
 
 test("production payloads never ask for Google Pay's test environment", () => {
@@ -33,4 +33,9 @@ test("production payloads never ask for Google Pay's test environment", () => {
   assert.equal(p.googlePay?.testEnv, false);
   const noCustomer = sheetParams({ ...CHECKOUT, customer_id: undefined });
   assert.equal("customerId" in noCustomer, false);
+});
+
+test("no market country: the billing address is left for the sheet to guess", () => {
+  const p = sheetParams({ ...CHECKOUT, google_pay: undefined, apple_pay: undefined });
+  assert.equal("address" in p.defaultBillingDetails, false);
 });

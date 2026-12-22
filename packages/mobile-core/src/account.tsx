@@ -12,14 +12,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { deleteAccountProblem, legalPageUrl } from "./account-text";
 import { useI18n } from "./i18n";
 import { urls, useSession } from "./session";
-import { color, dark, radius } from "./ui/theme";
+import { color, dark, radius, space } from "./ui/theme";
 import { type } from "./ui/type";
 
 export type AccountTone = "light" | "dark";
 
 const TONES = {
   light: { bg: color.white, text: color.kohl, muted: color.muted, line: color.lineStrong, link: color.peacock, danger: color.chili, dangerBg: color.chili },
-  dark: { bg: dark.surface, text: dark.text, muted: dark.muted, line: dark.lineStrong, link: dark.link, danger: "#F2B8B5", dangerBg: color.chili },
+  dark: { bg: dark.surface, text: dark.text, muted: dark.muted, line: dark.lineStrong, link: dark.link, danger: dark.danger, dangerBg: color.chili },
 } as const;
 
 /** The website's Terms or Privacy policy page for a country. */
@@ -57,19 +57,23 @@ export function LegalLinks({ tone = "light", country }: { tone?: AccountTone; co
 export function SignInLegal({ tone = "light", country, style }: { tone?: AccountTone; country?: string | null; style?: StyleProp<TextStyle> }) {
   const { t } = useI18n();
   const c = TONES[tone];
-  const link = [s.link, { color: c.link }];
+  const open = (key: "terms" | "privacy") => () => void Linking.openURL(legalUrl(key, country)).catch(() => undefined);
+  // R59: an inline link in a sentence is only as tall as its text line (~16dp), too small to hit. The sentence is plain
+  // text (testID signin-legal, for the words), and the two links are their own 48dp-high buttons under it.
   return (
-    <Text testID="signin-legal" style={[type.small, { color: c.muted, textAlign: "center" }, style]}>
-      {`${t("signin.agree_before")} `}
-      <Text testID="link-terms" accessibilityRole="link" onPress={() => void Linking.openURL(legalUrl("terms", country)).catch(() => undefined)} style={link}>
-        {t("signin.terms")}
+    <View style={{ alignItems: "center" }}>
+      <Text testID="signin-legal" style={[type.small, { color: c.muted, textAlign: "center" }, style]}>
+        {`${t("signin.agree_before")} ${t("signin.terms")} ${t("signin.agree_and")} ${t("signin.privacy")}.`}
       </Text>
-      {` ${t("signin.agree_and")} `}
-      <Text testID="link-privacy" accessibilityRole="link" onPress={() => void Linking.openURL(legalUrl("privacy", country)).catch(() => undefined)} style={link}>
-        {t("signin.privacy")}
-      </Text>
-      {"."}
-    </Text>
+      <View style={s.legalLinks}>
+        <Pressable testID="link-terms" accessibilityRole="link" onPress={open("terms")} style={s.legalLink}>
+          <Text style={[type.small, s.link, { color: c.link }]}>{t("signin.terms")}</Text>
+        </Pressable>
+        <Pressable testID="link-privacy" accessibilityRole="link" onPress={open("privacy")} style={s.legalLink}>
+          <Text style={[type.small, s.link, { color: c.link }]}>{t("signin.privacy")}</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
@@ -114,7 +118,7 @@ export function DeleteAccount({ tone = "light", body, note, before, undo, onDele
   }
 
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: space[2] }}>
       <Pressable testID="delete-account" accessibilityRole="button" disabled={busy}
         onPress={() => { setProblem(null); setConfirming(true); }} style={[s.btn, { borderColor: c.line, backgroundColor: c.bg }]}>
         <Text style={[type.label, { color: c.danger }]}>{t("account.privacy.delete")}</Text>
@@ -145,10 +149,12 @@ export function DeleteAccount({ tone = "light", body, note, before, undo, onDele
 
 const s = StyleSheet.create({
   link: { textDecorationLine: "underline" },
-  row: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
-  btn: { minHeight: 48, borderRadius: radius.pill, borderWidth: 1.5, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
+  legalLinks: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: space[2] },
+  legalLink: { minHeight: 48, minWidth: 48, justifyContent: "center", alignItems: "center", paddingHorizontal: space[3] },
+  row: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: space[3], paddingVertical: space[3] },
+  btn: { minHeight: 48, borderRadius: radius.pill, borderWidth: 1.5, flexDirection: "row", gap: space[2], alignItems: "center", justifyContent: "center", paddingHorizontal: space[5] },
   big: { minHeight: 56 },
-  scrim: { flex: 1, backgroundColor: "rgba(17, 20, 24, 0.4)" },
-  sheetBox: { flexGrow: 0, maxHeight: "85%", borderTopLeftRadius: 28, borderTopRightRadius: 28 },
-  sheet: { padding: 24, gap: 16 },
+  scrim: { flex: 1, backgroundColor: color.scrim },
+  sheetBox: { flexGrow: 0, maxHeight: "85%", borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet },
+  sheet: { padding: space[6], gap: space[4] },
 });

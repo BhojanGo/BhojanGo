@@ -283,6 +283,8 @@ class CityDetail(CitySummary):
 class LocateResult(BaseModel):
     serviceable: bool
     reason: str | None = Field(default=None, description="Why not, in plain words")
+    reason_code: str | None = Field(default=None, description="R59: why not, as a stable code (NOT_DELIVERING, CITY_NOT_LIVE, ZONE_PAUSED) the app words in its language")
+    reason_details: dict[str, str] | None = Field(default=None, description="R59: the values that fill the reason's placeholders")
     country_code: str | None = None
     region_code: str | None = None
     region_short_code: str | None = Field(default=None, description='The state\'s short code ("ID"): the app\'s "Boise, ID"')

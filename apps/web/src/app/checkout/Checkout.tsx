@@ -4,6 +4,7 @@
 // order uses the quote's token and an idempotency key; paying opens the
 // checkout the gateway asks for (pay.ts); then the live tracking page.
 import { errorMessage, unwrap, type CoreSchemas } from "@bhojango/api-client";
+import { apiErrorText } from "@bhojango/i18n";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -364,7 +365,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
       if (c.sdk === "razorpay_checkout") await payWithRazorpay(c, t("checkout.payment_cancelled"));
       await settle(orderId);
     } catch (e) {
-      setError(errorMessage((e as { body?: unknown }).body, (e as Error).message || t("common.error")));
+      setError(apiErrorText((e as { body?: unknown }).body, t) ?? errorMessage((e as { body?: unknown }).body, (e as Error).message || t("common.error")));
     } finally {
       paying.current = false;
       setBusy(false);

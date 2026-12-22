@@ -2,7 +2,7 @@
 // Up to the city's limit it's refunded at once to the original payment;
 // above it, support looks at it and gets back to you.
 import {
-  api, ApiError, Button, color, type CoreSchemas, field, LoadError, radius, SafeAreaView, space, textStyles, type, unwrap, useFirstLoad, useI18n,
+  api, ApiError, Button, color, type CoreSchemas, field, LoadError, radius, SafeAreaView, space, textStyles, type, unwrap, useFirstLoad, useI18n, touch,
 } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
@@ -108,7 +108,7 @@ export default function Report() {
         </ScrollView>
       ) : (
       <>
-      <ScrollView contentContainerStyle={{ padding: space[5], gap: space[5], paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: space[5], gap: space[5], paddingBottom: space[12] * 3 }} keyboardShouldPersistTaps="handled">
         <View style={s.card}>
           <Text style={s.h2}>{t("account.report.which_items")}</Text>
           {items.map((i) => {
@@ -126,7 +126,7 @@ export default function Report() {
         </View>
         <View style={s.card}>
           <Text style={s.h2}>{t("account.report.what_wrong")}</Text>
-          <View accessibilityRole="radiogroup" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <View accessibilityRole="radiogroup" style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
             {REASONS.map((r) => (
               <Pressable key={r} testID={`reason-${r}`} accessibilityRole="radio" accessibilityState={{ checked: reason === r }} onPress={() => setReason(r)}
                 style={[s.chip, reason === r && { borderColor: color.peacock, backgroundColor: color.peacockMist }]}>
@@ -162,13 +162,13 @@ function loadedRefused(error: unknown): boolean {
 
 const s = textStyles(StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.porcelain, padding: space[5] },
-  bar: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: space[5], paddingVertical: space[3] },
-  back: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: color.white, alignItems: "center", justifyContent: "center" },
+  bar: { flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[5], paddingVertical: space[3] },
+  back: { width: touch.min, height: touch.min, borderRadius: radius.pill, backgroundColor: color.white, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: color.white, borderRadius: radius.card, padding: space[4], gap: space[3] },
-  row: { flexDirection: "row", alignItems: "center", gap: 8 },
-  step: { width: 44, height: 44, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
-  chip: { paddingHorizontal: 16, height: 44, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
-  input: { height: 52, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: 16 },
+  row: { flexDirection: "row", alignItems: "center", gap: space[2] },
+  step: { width: touch.min, height: touch.min, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
+  chip: { paddingHorizontal: space[4], height: touch.min, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
+  input: { height: 52, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
   photo: { height: 120, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: color.lineStrong, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   footer: { position: "absolute", left: 0, right: 0, bottom: 0, padding: space[5], backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line },
 }), {
@@ -213,7 +213,7 @@ function SupportChat({ orderId }: { orderId: string }) {
     <View style={s.card}>
       <Text style={type.label}>{t("account.report.chat_label")}</Text>
       <TextInput testID="support-message" accessibilityLabel={t("account.report.chat_label")} value={message} onChangeText={setMessage}
-        multiline maxLength={2000} autoFocus style={[field.body, s.input, { height: 120, paddingVertical: 12, textAlignVertical: "top" }]} />
+        multiline maxLength={2000} autoFocus style={[field.body, s.input, { height: 120, paddingVertical: space[3], textAlignVertical: "top" }]} />
       {error ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: color.chili }]}>{error}</Text> : null}
       <Button testID="support-send" title={busy ? t("helpcentre.form_sending") : t("helpcentre.form_send")} loading={busy}
         disabled={message.trim().length < 10} onPress={() => void send()} />

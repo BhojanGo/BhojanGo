@@ -607,7 +607,8 @@
       "on_the_way": "En camino",
       "delivered": "Entregado",
       "ready_pickup": "Listo para recoger",
-      "collected": "Recogido"
+      "collected": "Recogido",
+      "partner_heading": "Repartidor en camino al restaurante"
     },
     "cancel_until_cooking": "Puedes cancelar hasta las {time}, siempre que el restaurante no haya empezado a prepararlo.",
     "cancel_reason": {
@@ -621,7 +622,9 @@
       "restaurant_no_response": "El restaurante no respondió a tiempo.",
       "other": "Este pedido se canceló."
     },
-    "not_charged": "No se te cobró este pedido."
+    "not_charged": "No se te cobró este pedido.",
+    "partner_min": "{rider} está a {min} min del restaurante",
+    "arriving_now": "Llegando ahora"
   },
   "signin": {
     "title": "Iniciar sesión",
@@ -1207,6 +1210,10 @@
     "offline": {
       "bar": "Sin conexión: mostramos la información guardada",
       "pay": "Sin conexión. Paga cuando vuelvas a estar en línea."
+    },
+    "time": {
+      "am": "a. m.",
+      "pm": "p. m."
     }
   },
   "rider": {
@@ -1319,6 +1326,8 @@
     "drive": {
       "floor": "{city} tiene un mínimo de {amount} por hora activa",
       "location_needed": "Permite la ubicación para ofrecerte entregas cercanas.",
+      "push_off": "Las notificaciones están desactivadas. No te enterarás de nuevas entregas si la app está en segundo plano o cerrada.",
+      "push_off_open": "Activar notificaciones",
       "no_fix": "Aún no encontramos tu ubicación. Inténtalo en un momento.",
       "online_failed": "No se pudo conectar. Inténtalo de nuevo.",
       "offline_failed": "No se pudo desconectar. Inténtalo de nuevo.",
@@ -1390,7 +1399,9 @@
       "seconds_left": {
         "one": "Queda {count} segundo para aceptar",
         "other": "Quedan {count} segundos para aceptar"
-      }
+      },
+      "notice_title": "Nueva oferta de entrega",
+      "notice_body": "Abre BhojanGo Delivery para aceptar. Tienes 30 segundos."
     },
     "delivery": {
       "customer": "Cliente",
@@ -1762,7 +1773,9 @@
       "takeover_more": {
         "one": "{count} pedido nuevo más en espera",
         "other": "{count} pedidos nuevos más en espera"
-      }
+      },
+      "push_off": "Las notificaciones están desactivadas. No oirás pedidos nuevos si la app está en segundo plano o cerrada.",
+      "push_off_open": "Activar notificaciones"
     },
     "offline": {
       "banner": "No se reciben pedidos: reconectando"
@@ -2097,7 +2110,11 @@
       "field_order": "Orden",
       "served_never": "Se sirve cuando estás cerrado: los clientes nunca lo ven.",
       "served_partly": "En parte fuera de tu horario: los clientes solo pueden pedirlo mientras estés abierto.",
-      "category_schedule_note": "Fuera de este horario los clientes no ven los platos de esta categoría."
+      "category_schedule_note": "Fuera de este horario los clientes no ven los platos de esta categoría.",
+      "unsaved_title": "¿Descartar los cambios?",
+      "unsaved_body": "Tienes cambios sin guardar. Si sales ahora, se pierden.",
+      "keep_editing": "Seguir editando",
+      "discard": "Descartar"
     },
     "bulk": {
       "select": "Seleccionar platos",
@@ -2718,6 +2735,9 @@
     "paused_area": "Los pedidos en {area} están en pausa mientras arreglamos un problema. Los pedidos en camino llegarán.",
     "paused_everywhere": "Los pedidos están en pausa mientras arreglamos un problema. Los pedidos en camino llegarán."
   },
+  "country_names": {
+    "us": "Estados Unidos"
+  },
   "cuisine_names": {
     "american": "Americana",
     "andhra": "Andhra",
@@ -2779,5 +2799,32 @@
     "go": "Ir a BhojanGo {country}",
     "dismiss": "Descartar",
     "footer": "BhojanGo {country}"
+  },
+  "apierr": {
+    "CITY_NOT_FOUND": "No encontramos la ciudad",
+    "ADDRESS_NOT_ON_MAP": "No encontramos esa dirección en el mapa; coloca un pin",
+    "PICKUP_OFF": "{name} no acepta pedidos para recoger",
+    "RESTAURANT_NOT_ON_MAP": "Este restaurante aún no está en el mapa",
+    "CHOOSE_ADDRESS": "Elige dónde entregar",
+    "NOT_DELIVERING": "Todavía no entregamos aquí",
+    "CITY_NOT_LIVE": "Todavía no entregamos en {city}",
+    "ZONE_PAUSED": "La entrega en {zone} está en pausa: {reason}",
+    "ORDERING_PAUSED": "Los pedidos están en pausa por ahora mientras arreglamos un problema.",
+    "ORDERING_PAUSED_IN": "Los pedidos en {area} están en pausa por ahora mientras arreglamos un problema.",
+    "RESTAURANT_TOO_FAR": "Este restaurante no entrega en esa dirección",
+    "QUOTE_EXPIRED": "Este precio venció; volveremos a calcular tu carrito",
+    "PRICES_CHANGED": "Los precios cambiaron desde que abriste tu carrito; revisa el nuevo total",
+    "QUOTE_NOT_YOURS": "Este precio no es tuyo",
+    "CART_CHANGED": "Tu carrito cambió después de calcular el precio; revisa el nuevo total",
+    "QUOTE_TAMPERED": "Este precio fue alterado",
+    "QUOTE_USED": "Este precio ya se usó",
+    "OFFER_ENDED": "Esta oferta acaba de terminar; volveremos a calcular tu carrito",
+    "RESTAURANT_NOT_TAKING_ORDERS": "Este restaurante no está aceptando pedidos",
+    "ITEM_GONE": "Un artículo de tu carrito ya no está en el menú",
+    "ITEM_SOLD_OUT": "{name} está agotado hoy",
+    "ITEM_NOT_SERVED_NOW": "{name} se sirve de {from_time} a {until_time}",
+    "QUANTITY_RANGE": "La cantidad debe estar entre 1 y 50",
+    "OPTION_UNAVAILABLE": "{name} no está disponible hoy",
+    "QUOTE_INVALID": "Tu carrito cambió; revisa el nuevo total"
   }
 }

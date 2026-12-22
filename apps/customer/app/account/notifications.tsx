@@ -1,6 +1,6 @@
 // Notifications (WebProfile): order updates, receipts and account, offers, each
 // by push, SMS and email. A switch saves at once (and goes back if it fails).
-import { color, SafeAreaView, type, useI18n } from "@bhojango/mobile-core";
+import { color, SafeAreaView, type, useI18n, touch } from "@bhojango/mobile-core";
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, Switch, Text, View } from "react-native";
 
@@ -42,7 +42,7 @@ export default function Notifications() {
                 const on = prefs[k]?.[c] ?? false;
                 const label = t("account.notifications.toggle", { kind: t(`account.notifications.${k}`), channel: t(`account.notifications.${c}`) });
                 return (
-                  <View key={c} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 44 }}>
+                  <View key={c} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: touch.min }}>
                     <Text style={[type.label, { color: color.kohl }]}>{t(`account.notifications.${c}`)}</Text>
                     <Switch testID={`notify-${k}-${c}`} accessibilityLabel={label} value={on} onValueChange={(v) => void flip(k, c, v)}
                       trackColor={{ true: color.peacock, false: color.lineStrong }} thumbColor={color.white} />

@@ -104,6 +104,23 @@ def drop_area(address: dict | None) -> str | None:
     return a.get("city")
 
 
+def minutes_until_ready(order: Order, now: datetime) -> int | None:
+    """Minutes until the kitchen has the food ready: 0 once ready, the prep time left once accepted, and (R59) the
+    full estimated prep time before the kitchen has accepted. Realtime's ETA waits at the restaurant for this long;
+    without it a partner assigned early made the customer's arrival time collapse to the drive alone (25 min -> 6)."""
+    from datetime import timedelta
+
+    if order.status in ("ready", "picked_up", "delivered"):
+        return 0
+    prep = order.estimated_prep_minutes
+    if not prep:
+        return None
+    if order.restaurant_accepted_at:
+        due = order.restaurant_accepted_at + timedelta(minutes=prep)
+        return max(0, round((due - now).total_seconds() / 60))
+    return int(prep)
+
+
 async def offer_details(db: AsyncSession, order: Order) -> dict:
     """What the rider sees on an offer (P18): guaranteed pay including the tip,
     bags, when the food is ready and roughly where it goes."""
@@ -118,12 +135,7 @@ async def offer_details(db: AsyncSession, order: Order) -> dict:
     detail = ((snap.split or {}).get("detail") or {}) if snap else {}
     # R30: the partner's pay is the delivery fee + tip, the same whether or not the order is batched
     flat = detail.get("delivery_fee_to_partner") is not None and "rider_top_up" not in detail
-    ready_in = None
-    if order.status == "ready":
-        ready_in = 0
-    elif order.restaurant_accepted_at and order.estimated_prep_minutes:
-        due = order.restaurant_accepted_at + timedelta(minutes=order.estimated_prep_minutes)
-        ready_in = max(0, round((due - datetime.now(UTC)).total_seconds() / 60))
+    ready_in = minutes_until_ready(order, datetime.now(UTC))
     items = sum(int(i.get("quantity", 1)) for i in (order.items or []))
     return {"code": "#" + str(order.id).replace("-", "")[:6].upper(), "currency": order.currency,
             "rider_pay": str(pay) if pay is not None else None, "tip": str(order.tip),

@@ -1,6 +1,6 @@
 // CustomerCheckout.html: your bag, the tip, the fair bill (from a quote), pay.
 import {
-  api, ApiError, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, SafeAreaView, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline,
+  api, ApiError, apiErrorText, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, SafeAreaView, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -158,7 +158,7 @@ export default function Bag() {
         const body = (e as { body?: unknown }).body;
         const why = quoteRefusal(body);
         setQuote(null);
-        setError(errorMessage(body));
+        setError(apiErrorText(body, t) ?? errorMessage(body)); // R59: by error code, in the app's language
         setRefusal(why);
         if (why && "tip_presets" in why) setPresets(why.tip_presets ?? null);
       });
@@ -274,7 +274,7 @@ export default function Bag() {
       else if (r.kind === "unavailable") setError(t("checkout.stripe_update_app"));
       // cancelled: stay on the bag; the order waits with its price held
     } catch (e) {
-      setError(errorMessage((e as { body?: unknown }).body));
+      setError(apiErrorText((e as { body?: unknown }).body, t) ?? errorMessage((e as { body?: unknown }).body));
     } finally {
       payingRef.current = false;
       setPaying(false);
@@ -289,7 +289,7 @@ export default function Bag() {
     try {
       await settle(await placeOrder());
     } catch (e) {
-      setError(errorMessage((e as { body?: unknown }).body));
+      setError(apiErrorText((e as { body?: unknown }).body, t) ?? errorMessage((e as { body?: unknown }).body));
     } finally {
       payingRef.current = false;
       setPaying(false);
@@ -309,7 +309,7 @@ export default function Bag() {
       await startPayment(orderId, method, outcome);
       await settle(orderId);
     } catch (e) {
-      setError(errorMessage((e as { body?: unknown }).body));
+      setError(apiErrorText((e as { body?: unknown }).body, t) ?? errorMessage((e as { body?: unknown }).body));
     } finally {
       payingRef.current = false;
       setPaying(false);
@@ -323,7 +323,7 @@ export default function Bag() {
           <Icon name="back" />
         </Pressable>
         {/* R54 (the r53 review: the cart's header said only "Your cart" and its first row the city): whose food it is */}
-        <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flexGrow: 1, flexBasis: 160, minWidth: 0 }}>
           <Text style={[type.small, { color: color.muted }]}>{t("kitchen.your_bag")}</Text>
           <Txt testID="bag-restaurant" variant="h2" accessibilityRole="header" numberOfLines={2}>{bag.restaurantName ?? rest?.name ?? t("kitchen.your_bag")}</Txt>
         </View>
@@ -436,7 +436,7 @@ export default function Bag() {
         {changes.length ? (
           <View testID="price-changed" accessibilityRole="alert" style={styles.changed}>
             {changes.map((c) => (
-              <Text key={c.key} style={[type.label, num, { color: "#6B4A0C" }]}>
+              <Text key={c.key} style={[type.label, num, { color: color.kesarInk }]}>
                 {t("checkout.price_changed", { name: c.name, was: bill(c.was, quote?.currency), now: bill(c.now, quote?.currency) })}
               </Text>
             ))}
@@ -478,19 +478,19 @@ export default function Bag() {
 }
 
 const styles = StyleSheet.create({
-  minimum: { gap: 8, padding: space[4], borderRadius: radius.card, backgroundColor: color.white, borderWidth: 1, borderColor: color.line },
-  minTrack: { height: 8, borderRadius: 4, backgroundColor: color.porcelain, overflow: "hidden" },
-  minFill: { height: 8, borderRadius: 4, backgroundColor: color.peacock },
+  minimum: { gap: space[2], padding: space[4], borderRadius: radius.card, backgroundColor: color.white, borderWidth: 1, borderColor: color.line },
+  minTrack: { height: 8, borderRadius: space[1], backgroundColor: color.porcelain, overflow: "hidden" },
+  minFill: { height: 8, borderRadius: space[1], backgroundColor: color.peacock },
   screen: { flex: 1, backgroundColor: color.porcelain },
   empty: { alignItems: "center", justifyContent: "center", gap: space[4], paddingHorizontal: space[6] },
-  top: { flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: space[2], paddingRight: space[5], paddingTop: space[3], paddingBottom: space[2] },
-  back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  changed: { borderRadius: radius.card, backgroundColor: "#FBF1DC", paddingHorizontal: space[4], paddingVertical: space[3], gap: 4 },
-  held: { borderRadius: radius.pill, backgroundColor: color.white, borderWidth: 1, borderColor: "#D5E4E5", paddingHorizontal: 11, paddingVertical: 7 },
-  card: { backgroundColor: color.white, borderRadius: radius.card, padding: space[4], gap: 10 },
+  top: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[1], paddingLeft: space[2], paddingRight: space[5], paddingTop: space[3], paddingBottom: space[2] },
+  back: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },
+  changed: { borderRadius: radius.card, backgroundColor: color.kesarTint, paddingHorizontal: space[4], paddingVertical: space[3], gap: space[1] },
+  held: { borderRadius: radius.pill, backgroundColor: color.white, borderWidth: 1, borderColor: color.peacockTint, paddingHorizontal: space[3], paddingVertical: space[2] },
+  card: { backgroundColor: color.white, borderRadius: radius.card, padding: space[4], gap: space[3] },
   rule: { height: 1, backgroundColor: color.divider },
-  line: { flexDirection: "row", justifyContent: "space-between", gap: 10 },
+  line: { flexDirection: "row", justifyContent: "space-between", gap: space[3] },
   footer: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[6], gap: space[2] },
-  method: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 4 },
-  methodTag: { height: 28, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.white, justifyContent: "center" },
+  method: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: touch.min, paddingHorizontal: space[1] },
+  methodTag: { height: 28, paddingHorizontal: space[2], borderRadius: radius.chip, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.white, justifyContent: "center" },
 });
