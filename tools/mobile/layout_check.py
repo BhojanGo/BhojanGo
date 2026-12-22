@@ -222,12 +222,16 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
     for t in app:
         if t.el.get("class") != "android.widget.EditText":
             continue
+        if t.in_scroller and mode == "top":
+            continue  # a field below the fold at the top of a scroller scrolls out from under the bar; the end of the scroll is judged
         for o in app:
             if o.order <= t.order or o.el in set(_ancestors(t.el, parents)) or t.el in set(_ancestors(o.el, parents)):
                 continue
             if not (o.text or o.tappable or BAR_IDS.search(o.rid)):
                 continue
             ov = inter(t.b, o.b)
+            if area(o.b) and ov / area(o.b) > 0.95:
+                continue  # a control inside the field itself (the password field's Show button)
             if area(t.b) and ov / area(t.b) > COVER_MIN:
                 add("input-covered", t, f"{ov * 100 // area(t.b)}% under {label(o.el)}")
                 break

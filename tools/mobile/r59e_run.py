@@ -228,6 +228,8 @@ class Run:
     def set_geo(self) -> None:
         lat, lng = GEO[self.a.market]
         m.adb(self.S, "emu", "geo", "fix", str(lng), str(lat))  # the emulator takes longitude first
+        # the sign-in country follows the phone's position, else its time zone: a phone in Hyderabad has India's
+        m.sh(self.S, "cmd alarm set-timezone " + ("Asia/Kolkata" if self.a.market == "in" else "America/Boise"))
 
     def set_language(self, lang: str) -> bool:
         """Pick the UI language: the header pill when the screen has one (this device only), else the customer's account screen
