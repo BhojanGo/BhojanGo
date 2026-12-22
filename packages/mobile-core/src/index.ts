@@ -37,7 +37,7 @@ export type { LoadFailure, LoadState } from "./load";
 // R27: a session refresh never hangs (the kitchen board's silent stall).
 export { REFRESH_TIMEOUT_MS, RefreshTimeoutError, singleFlight } from "./refresh";
 export { LoadError, loadErrorText, UnreachableScreen, useFirstLoad } from "./ui/load-error";
-export { WithKeyboardInset } from "./ui/keyboard-inset";
+export { useKeyboardOpen, WithKeyboardInset } from "./ui/keyboard-inset";
 export { keyboardOverlap } from "./ui/keyboard-overlap";
 export { useScrollToEndOnKeyboard } from "./ui/scroll-to-end-on-keyboard";
 export type { LoadErrorProps } from "./ui/load-error";

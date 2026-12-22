@@ -22,3 +22,14 @@ export function WithKeyboardInset({ children }: { children: ReactNode }) {
   }, []);
   return <View ref={box} collapsable={false} style={{ flex: 1, paddingBottom: inset }}>{children}</View>;
 }
+
+/** True while the soft keyboard is up: a floating bar (the tab bar) hides then, so it never sits on the field being typed in. */
+export function useKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow", () => setOpen(true));
+    const hide = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide", () => setOpen(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  return open;
+}

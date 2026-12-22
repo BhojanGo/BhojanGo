@@ -230,7 +230,7 @@ class Run:
             end_root = root
             for _ in range(3):  # three long swipes, then look: a second look finds it unchanged when the end was reached
                 for _ in range(3):
-                    m.sh(self.S, f"input swipe {self.W // 2} {int(self.H * .8)} {self.W // 2} {int(self.H * .2)} 120")
+                    m.sh(self.S, f"input swipe {self.W // 2} {int(self.H * .68)} {self.W // 2} {int(self.H * .2)} 120")
                 time.sleep(.5)
                 nxt = self.dump()
                 same = ET.tostring(nxt) == ET.tostring(end_root)
