@@ -727,3 +727,39 @@ async def test_no_partner_after_the_citys_minutes_alerts_ops_and_tells_the_custo
     await dispatch.tick(now=clock.advance(20))
     await dispatch.accept(RIDER_NEAR, ORDER)
     assert core.no_partner_calls[-1][:2] == (ORDER, False)
+
+
+async def test_lone_rider_is_offered_again_after_a_lapse(r, core, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """R59: the only partner lets the 30-s offer lapse; the order must come back to them by itself."""
+    clock = [1_000_000.0]
+    monkeypatch.setattr(dispatch, "_now", lambda: clock[0])
+    await dispatch.go_online(RIDER_NEAR, 17.4520, 78.3940)
+    assert await dispatch.start_dispatch(ORDER) == RIDER_NEAR
+    clock[0] += 31
+    assert (await dispatch.tick())["expired"] == 1
+    assert await dispatch.rider_state(RIDER_NEAR) == {"status": "available", "order_id": ""}
+    assert await r.zscore(dispatch.RETRY, ORDER) is not None
+    # still inside the cooling-off: nobody to offer
+    clock[0] += dispatch.EXCLUSION_MAX_SECONDS - 40
+    await dispatch.tick()
+    assert await dispatch.current_offer(RIDER_NEAR) is None
+    # after it, the same rider is offered the order again
+    clock[0] += 60
+    await dispatch.tick()
+    assert (await dispatch.current_offer(RIDER_NEAR))["order_id"] == ORDER
+
+
+async def test_lapse_with_the_offer_record_already_gone_still_frees_rider_and_retries(r, core, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """R59: the offer record can vanish (its TTL) before the sweep gets to it: the rider must not stay
+    'offered' and the order must not be forgotten."""
+    clock = [1_000_000.0]
+    monkeypatch.setattr(dispatch, "_now", lambda: clock[0])
+    await dispatch.go_online(RIDER_NEAR, 17.4520, 78.3940)
+    assert await dispatch.start_dispatch(ORDER) == RIDER_NEAR
+    await r.delete(dispatch.offer_key(ORDER))
+    clock[0] += 31
+    await dispatch.tick()
+    assert await dispatch.rider_state(RIDER_NEAR) == {"status": "available", "order_id": ""}
+    clock[0] += dispatch.EXCLUSION_MAX_SECONDS + 20
+    await dispatch.tick()
+    assert (await dispatch.current_offer(RIDER_NEAR))["order_id"] == ORDER

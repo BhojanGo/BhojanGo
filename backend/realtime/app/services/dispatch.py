@@ -866,6 +866,22 @@ async def alert_late(now: float | None = None) -> int:
     return raised
 
 
+async def _lapse_without_record(order: str) -> None:
+    """R59: an offer's record (kept timeout+5 s) can vanish before the sweep reaches it (a slow or
+    restarted ticker). Free whoever is still marked offered on the order and put the order back in
+    line; before this the rider stayed 'offered' and the order was never retried."""
+    r = await get_redis()
+    for rider in await r.smembers(ONLINE):
+        state = await r.hgetall(state_key(rider))
+        if state.get("status") == "offered" and state.get("order_id") == order:
+            await r.zadd(declined_key(order), {rider: _now()})
+            await _clear_offer(rider, order)
+            await _publish(rider_channel(rider), "offer_withdrawn", {"order_id": order, "reason": "timeout"})
+    await r.delete(in_batch_offer_key(order))
+    await offer_next(order)
+    await offer_waiting()
+
+
 async def tick(now: float | None = None) -> dict[str, int]:
     """Expire offers past their window and retry orders waiting for a rider.
     ZREM decides which instance handles each one."""
@@ -878,8 +894,9 @@ async def tick(now: float | None = None) -> dict[str, int]:
         if offer and await r.zrem(OFFER_EXPIRY, order):  # this instance handles it
             await decline(offer["rider_id"], order, "timeout")
             counts["expired"] += 1
-        elif not offer:
-            await r.zrem(OFFER_EXPIRY, order)
+        elif not offer and await r.zrem(OFFER_EXPIRY, order):
+            await _lapse_without_record(order)  # R59: the offer record's TTL beat the sweep
+            counts["expired"] += 1
     due = await r.zrangebyscore(RETRY, 0, now)
     if due:  # oldest waiting first, not in the order their retry timers came up
         started = await r.zmscore(WAITING, due)
