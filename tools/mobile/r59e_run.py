@@ -143,6 +143,9 @@ class Run:
     def sign_in(self, persona: str, phone: str) -> bool:
         S, a = self.S, self.a
         if m.find(self.dump(), rid="^way-phone$") is not None:  # the partner app opens on Email
+            for _ in range(3):  # back to the top of the form first: an earlier scroll can leave the tabs under the brand band
+                m.sh(S, f"input swipe {self.W // 2} {int(self.H * .4)} {self.W // 2} {int(self.H * .85)} 150")
+                time.sleep(.4)
             self.show("^way-phone$")
             m.tap(S, rid="^way-phone$", wait=4)
             time.sleep(1.5)
