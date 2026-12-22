@@ -33,10 +33,10 @@ def _fill(frame, selectors: list[str], value: str) -> bool:  # type: ignore[no-u
     return False
 
 
-def razorpay(page, done, shots: Path | None = None) -> None:  # type: ignore[no-untyped-def]
+def razorpay(page, done, shots: Path | None = None, outcome: str = "Success") -> None:  # type: ignore[no-untyped-def]
     """Pay in Razorpay Checkout with its domestic test card; ``done()`` says when the page got its answer.
     (UPI on desktop is a QR code only, so the card is what a test run can complete.) Razorpay's test bank
-    then asks for an OTP or opens a page with Success / Failure: whichever comes, it succeeds."""
+    then asks for an OTP or opens a page with Success / Failure: whichever comes, it presses ``outcome``."""
     frame = page.frame_locator("iframe.razorpay-checkout-frame")
     page.wait_for_timeout(4000)
     _shot(page, shots, "rzp-1-opened")
@@ -66,7 +66,7 @@ def razorpay(page, done, shots: Path | None = None) -> None:  # type: ignore[no-
             if i == 0:
                 print("razorpay frame buttons:", [b.inner_text()[:30] for b in frame.get_by_role("button").all()[:30]], flush=True)
         for other in page.context.pages[1:]:  # the test bank's page, when it opens as a pop-up
-            btn = other.get_by_role("button", name="Success")
+            btn = other.get_by_role("button", name=outcome)
             if btn.count():
                 if shots is not None:
                     other.screenshot(path=str(shots / f"rzp-4-bank-{i}.png"))
@@ -77,7 +77,7 @@ def razorpay(page, done, shots: Path | None = None) -> None:  # type: ignore[no-
                 t.first.click()
         if _fill(frame, ["input[autocomplete='one-time-code']", "input[name='otp']", "input[placeholder*='OTP' i]"], "123456"):
             frame.get_by_role("button", name=re.compile(r"submit|continue|verify|pay", re.IGNORECASE)).last.click()
-        btn = frame.get_by_role("button", name="Success")  # the test bank inside the checkout frame
+        btn = frame.get_by_role("button", name=outcome)  # the test bank inside the checkout frame
         if btn.count() and btn.first.is_visible():
             btn.first.click()
 

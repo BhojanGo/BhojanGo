@@ -13,6 +13,10 @@ hyd  Razorpay: Razorpay Checkout (checkout.js, the options core_api returned, as
      browser on the QA site, paid with Razorpay's domestic test card (its test bank says Success); what Checkout hands back goes to
      POST /payments/razorpay/verify (the signature, made with the key secret, is checked there). Razorpay's own
      order (as Checkout loads it) must carry exactly the order's total in paise.
+MODE=webhook (hyd): the same Checkout payment, but the browser is closed before anything is sent to /verify (the app
+     closed before confirming): only Razorpay's payment.captured webhook can mark the order paid. Then refunded.
+MODE=webhook-fail (hyd): the test bank's Failure button; only Razorpay's payment.failed webhook can mark the payment
+     failed (with the bank's words); the unpaid order is then cancelled.
 The account is deleted at the end; money records stay. Nothing secret is printed or written to OUT.
 """
 from __future__ import annotations
@@ -45,7 +49,8 @@ CFG = {
 API, WEB = CFG["api"], CFG["web"]
 PASSWORD = "PayProof-QA-2026!"  # gitleaks:allow (a QA-only test customer, deleted at the end)
 OTP = "123456"
-RESULT: dict = {"city": CITY, "steps": []}
+MODE = os.environ.get("MODE", "")
+RESULT: dict = {"city": CITY, "mode": MODE or "verify", "steps": []}
 
 
 def log(msg: str) -> None:
@@ -253,7 +258,7 @@ def razorpay_proof(oid: str, want: int, init: dict, tok: str) -> None:
         shown.wait_for(timeout=30000)
         RESULT["razorpay_shows"] = shown.inner_text().strip()
         done = lambda: p.evaluate("() => !!window.__rzp || !!window.__rzp_failed || !!window.__rzp_dismissed")
-        web_pay.razorpay(p, done, shots)  # Razorpay's test card and test bank
+        web_pay.razorpay(p, done, shots, "Failure" if MODE == "webhook-fail" else "Success")  # Razorpay's test card and test bank
         for i in range(45):
             if done():
                 break
@@ -264,13 +269,24 @@ def razorpay_proof(oid: str, want: int, init: dict, tok: str) -> None:
         p.screenshot(path=str(shots / "4-end.png"))
         b.close()
     RESULT["razorpay_order_seen"] = seen
+    if MODE == "webhook-fail":
+        return failed_by_webhook(oid, got, tok)
     if not got["ok"]:
         raise SystemExit(f"Razorpay Checkout did not complete: failed={got['failed']} dismissed={got['dismissed']} (screenshots in {shots})")
     r = got["ok"]
     assert r["razorpay_order_id"] == c["order_id"]
-    call("POST", "/payments/razorpay/verify", tok, {k: r[k] for k in ("razorpay_order_id", "razorpay_payment_id", "razorpay_signature")})
-    log(f"Razorpay Checkout paid {r['razorpay_payment_id']} on {r['razorpay_order_id']}; signature verified by QA")
-    wait_paid(oid, tok)
+    if MODE == "webhook":
+        # the app was closed before confirming: nothing goes to /verify, only Razorpay's webhook can say "paid"
+        log(f"Razorpay Checkout paid {r['razorpay_payment_id']}; browser closed, /verify never called; waiting for payment.captured")
+        st = call("GET", f"/payments/orders/{oid}/status", tok)
+        RESULT["status_right_after_close"] = st
+        t0 = time.time()
+        s = wait_paid(oid, tok, 300)
+        RESULT.update(paid_by="webhook payment.captured", webhook_seconds=round(time.time() - t0, 1), status_after_webhook=s)
+    else:
+        call("POST", "/payments/razorpay/verify", tok, {k: r[k] for k in ("razorpay_order_id", "razorpay_payment_id", "razorpay_signature")})
+        log(f"Razorpay Checkout paid {r['razorpay_payment_id']} on {r['razorpay_order_id']}; signature verified by QA")
+        wait_paid(oid, tok)
     RESULT["razorpay_json_urls"] = sorted(set(urls))[:20]
     shown_minor = minor(re.sub(r"[^\d.]", "", RESULT["razorpay_shows"]))
     assert shown_minor == want, f"Razorpay Checkout shows {RESULT['razorpay_shows']}, the bill is {want} paise"
@@ -285,6 +301,24 @@ def razorpay_proof(oid: str, want: int, init: dict, tok: str) -> None:
     assert all(str(x["provider_refund_id"]).startswith("rfnd_") for x in refunds), "not a Razorpay refund"
     assert total == want, f"refunded {total} paise, the bill is {want} paise"
     log(f"Razorpay refund(s) {RESULT['refund_ids']}: {total} paise, {RESULT['refund_status']}")
+
+
+def failed_by_webhook(oid: str, got: dict, tok: str) -> None:
+    assert not got["ok"], "the test bank's Failure button still paid"
+    log(f"Checkout reported a failure ({got['failed']}); browser closed; waiting for payment.failed")
+    t0 = time.time()
+    s: dict = {}
+    for _ in range(150):
+        s = call("GET", f"/payments/orders/{oid}/status", tok)
+        if s["payment_status"] == "failed":
+            break
+        time.sleep(2)
+    assert s.get("payment_status") == "failed", f"no payment.failed reached QA: {s}"
+    RESULT.update(checkout_said=got["failed"], failed_by="webhook payment.failed", webhook_seconds=round(time.time() - t0, 1), status_after_webhook=s)
+    log(f"payment failed by webhook: {s}")
+    st, body = call("POST", f"/orders/{oid}/cancel", tok, {"reason": "other", "note": "QA webhook proof: failed payment"}, raw=True)
+    RESULT["unpaid_order_cancel"] = st
+    RESULT["status_after_cancel"] = call("GET", f"/payments/orders/{oid}/status", tok)
 
 
 def main() -> None:
