@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { createFirstLoad, FIRST_LOAD_TIMEOUT_MS, getTimeoutMs, loadFailure, RequestTimeoutError, TEST_GET_TIMEOUT_MAX_MS, timeoutFetch, type LoadState } from "../src/load.ts";
+import { createAutoRetry, createFirstLoad, worthRetrying, FIRST_LOAD_TIMEOUT_MS, getTimeoutMs, loadFailure, RequestTimeoutError, TEST_GET_TIMEOUT_MAX_MS, timeoutFetch, type LoadState } from "../src/load.ts";
 
 const hang = () => new Promise<Response>(() => undefined);
 
@@ -96,4 +96,35 @@ test("R23: only a local test-stack build may wait longer than 8 s, never shorter
   assert.equal(getTimeoutMs("local", "2000"), FIRST_LOAD_TIMEOUT_MS);
   assert.equal(getTimeoutMs("local", "soon"), FIRST_LOAD_TIMEOUT_MS);
   assert.equal(getTimeoutMs("local", String(TEST_GET_TIMEOUT_MAX_MS + 1)), FIRST_LOAD_TIMEOUT_MS);
+});
+
+test("R59: the error screen retries by itself with backoff, kicks on foreground, and stops when asked", async () => {
+  const fired: Array<() => void> = [];
+  const delays: number[] = [];
+  const timers = { set: (fn: () => void, ms: number) => (fired.push(fn), delays.push(ms), fired.length), clear: () => undefined };
+  let runs = 0;
+  const auto = createAutoRetry(async () => { runs += 1; }, [10, 20, 40], timers);
+  auto.start();
+  assert.deepEqual(delays, [10]);
+  fired.shift()!();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(runs, 1);
+  assert.deepEqual(delays, [10, 20]); // backs off after each try
+  auto.kick(); // app foreground: tries now and starts over
+  await new Promise((r) => setImmediate(r));
+  assert.equal(runs, 2);
+  assert.equal(delays.at(-1), 10);
+  auto.stop();
+  const before = fired.length;
+  fired.shift()!(); // a timer that was already due does nothing once stopped
+  await new Promise((r) => setImmediate(r));
+  assert.equal(runs, 2);
+  assert.equal(fired.length, before - 1);
+});
+
+test("R59: a refusal (4xx) isn't retried; timeouts, no connection and 5xx are", () => {
+  assert.equal(worthRetrying({ status: 404 }), false);
+  assert.equal(worthRetrying(new RequestTimeoutError(8000)), true);
+  assert.equal(worthRetrying({ status: 503 }), true);
+  assert.equal(worthRetrying(new TypeError("Network request failed")), true);
 });
