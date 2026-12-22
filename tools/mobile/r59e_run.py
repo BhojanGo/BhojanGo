@@ -36,6 +36,20 @@ def say(*a) -> None:
     print(time.strftime("%H:%M:%S"), *a, flush=True)
 
 
+def light_audit(root: ET.Element, pkg: str) -> list[dict]:
+    """The r58_matrix audit's text rules, without adb calls: unfinished copy, raw errors, tappables with no label."""
+    found = []
+    for n in root.iter("node"):
+        t = n.get("text", "")
+        if t and m.PLACEHOLDER.search(t):
+            found.append({"rule": "placeholder", "node": t[:60]})
+        if t and m.RAW_ERROR.search(t):
+            found.append({"rule": "raw-error", "node": t[:80]})
+        if n.get("clickable") == "true" and n.get("package") == pkg and not any(c.get("text") or c.get("content-desc") for c in n.iter("node")):
+            found.append({"rule": "no-label", "node": (n.get("resource-id") or n.get("class") or "?")[:50], "bounds": n.get("bounds")})
+    return found
+
+
 class Run:
     def __init__(self, a):
         self.a, self.S = a, a.s
@@ -79,9 +93,38 @@ class Run:
         m.sh(S, f"am start -n {self.pkg}/.MainActivity")
         return m.wait_for(S, rid="^(sign-in-screen|phone|sign-in-title|way-phone)$", seconds=240) is not None
 
-    def sign_in(self, persona: str) -> bool:
+    def take_phone(self, persona: str) -> str | None:
+        """One QA login is one session (a second sign-in of the same phone ends the first), so devices running at the same time
+        take different seed phones; a phone in use by another run is locked until its font pass is done."""
+        import os
+        phones = self.cfg["personas"][persona].get(self.a.market) or []
+        lockdir = Path(os.environ.get("TEMP", ".")) / "r59e_locks"
+        lockdir.mkdir(exist_ok=True)
+        deadline = time.time() + 3600
+        while time.time() < deadline:
+            for ph in phones:
+                try:
+                    fd = os.open(lockdir / f"{ph}.lock", os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                    os.close(fd)
+                    self.lock = lockdir / f"{ph}.lock"
+                    return ph
+                except FileExistsError:
+                    try:  # a lock left by a run that died more than an hour ago
+                        if time.time() - (lockdir / f"{ph}.lock").stat().st_mtime > 3600:
+                            (lockdir / f"{ph}.lock").unlink()
+                    except OSError:
+                        pass
+            time.sleep(15)
+        return None
+
+    def release_phone(self) -> None:
+        try:
+            self.lock.unlink()
+        except (AttributeError, OSError):
+            pass
+
+    def sign_in(self, persona: str, phone: str) -> bool:
         S, a = self.S, self.a
-        phone = self.cfg["personas"][persona][a.market]
         if m.find(self.dump(), rid="^way-phone$") is not None:  # the partner app opens on Email
             m.tap(S, rid="^way-phone$", wait=4)
             time.sleep(1.5)
@@ -104,7 +147,7 @@ class Run:
             say("code screen never showed")
             return False
         time.sleep(1.5)
-        self.snap("code")
+        self.snap("code", scroll=False)  # no swiping here: the field must keep its focus for the digits
         for ch in "123456":
             m.sh(S, f"input text {ch}")
             time.sleep(0.25)
@@ -119,37 +162,46 @@ class Run:
         d.mkdir(parents=True, exist_ok=True)
         return d
 
-    def snap(self, screen: str, allow=()) -> None:
+    def clear_logbox(self) -> None:
+        """Dismiss a debug build's LogBox toast so the screenshot shows the app (its X is at the toast's right end)."""
+        for _ in range(3):
+            for n in self.dump().iter("node"):
+                if lc.LOGBOX.match(n.get("content-desc", "") or n.get("text", "")):
+                    b = lc.bounds(n)
+                    m.sh(self.S, f"input tap {b[2] - 66} {(b[1] + b[3]) // 2}")
+                    time.sleep(1)
+                    break
+            else:
+                return
+
+    def snap(self, screen: str, allow=(), scroll: bool = True) -> None:
         a = self.a
         if screen not in self._wanted_ids():
             return
         name = f"{a.app}_{screen}_{a.device}_f{a.font}_{a.market}_{a.lang}"
         d = self.out_dir()
+        self.clear_logbox()
         png = d / f"{name}.png"
         m.screencap(self.S, png)
         root = self.dump()
         (d / f"{name}.xml").write_text(ET.tostring(root, encoding="unicode"), encoding="utf-8")
-        scrollable = any(n.get("scrollable") == "true" for n in root.iter("node") if n.get("package") == self.pkg)
-        layout = lc.check(root, self.W, self.H, self.dpi, end=not scrollable, allow_ellipsis=set(allow))
+        scrollable = scroll and any(n.get("scrollable") == "true" for n in root.iter("node") if n.get("package") == self.pkg)
+        layout = lc.check(root, self.W, self.H, self.dpi, mode="top" if scrollable else "static")
         wording = mw.check(root, a.market, a.lang)
-        audit = [x for x in m.audit(self.S, root) if x["rule"] in ("no-label", "placeholder", "raw-error")]
+        audit = light_audit(root, self.pkg)
         if scrollable:  # the end of the scroller: nothing may be left under a bar
             end_root = root
-            for _ in range(10):
-                m.swipe_up(self.S, .7)
-                time.sleep(.7)
+            for _ in range(5):
+                m.swipe_up(self.S, .8)
+                time.sleep(.5)
                 nxt = self.dump()
                 same = ET.tostring(nxt) == ET.tostring(end_root)
                 end_root = nxt
                 if same:
                     break
             (d / f"{name}.end.xml").write_text(ET.tostring(end_root, encoding="unicode"), encoding="utf-8")
-            end = lc.check(end_root, self.W, self.H, self.dpi, end=True, allow_ellipsis=set(allow))
-            known = {(f["rule"], f["node"]) for f in layout}
-            extra = [dict(f, where="end of scroll") for f in end if (f["rule"], f["node"]) not in known]
-            # a node that is not covered at the top but is at the end is the missing bottom padding
-            layout = [f for f in layout if f["rule"] not in ("covered", "hidden")] + [f for f in end if f["rule"] in ("covered", "hidden")]
-            layout += [x for x in extra if x["rule"] not in ("covered", "hidden")]
+            end = lc.check(end_root, self.W, self.H, self.dpi, mode="end")
+            layout += [dict(f, where="end of scroll") for f in end if not any(g["rule"] == f["rule"] and g["node"] == f["node"] for g in layout)]
             if layout:
                 m.screencap(self.S, d / f"{name}.end.png")
             wording += [w for w in mw.check(end_root, a.market, a.lang) if w not in wording]
@@ -171,7 +223,7 @@ class Run:
             if "net" in st:
                 self.net(st["net"] == "on")
             if "link" in st:
-                self.link(st["link"], 3.5)
+                self.link(st["link"], 2.5)
             if "tap" in st and not self.tap(rid=st["tap"], wait=10):
                 return False
             if "scroll_to" in st and not self.scroll_to(st["scroll_to"]):
@@ -181,7 +233,7 @@ class Run:
                 m.type_into(self.S, f"^{rid}$", text)
             if "back" in st:
                 m.sh(self.S, "input keyevent 4")
-            time.sleep(st.get("sleep", 1.5))
+            time.sleep(st.get("sleep", 1))
         return True
 
     def font_pass(self) -> None:
@@ -192,9 +244,19 @@ class Run:
         persona_of = lambda s: s.get("persona", "main")  # noqa: E731
         for persona in dict.fromkeys(persona_of(s) for s in screens):
             mine = [s for s in screens if persona_of(s) == persona]
+            if not self.cfg["personas"][persona].get(a.market):
+                for s in mine:
+                    self.summary["missing"][s["id"]] = f"no seeded '{persona}' account in the {a.market.upper()} market"
+                continue
+            phone = self.take_phone(persona)
+            if phone is None:
+                for s in mine:
+                    self.summary["missing"][s["id"]] = "every seed phone for this persona stayed busy"
+                continue
             if not self.launch_clean():
                 for s in mine:
                     self.summary["missing"][s["id"]] = "app never reached its sign-in screen"
+                self.release_phone()
                 continue
             time.sleep(3)
             ok = True
@@ -204,13 +266,14 @@ class Run:
                         self.snap(s["id"])
                     else:
                         self.summary["missing"][s["id"]] = "step failed: " + json.dumps(s["reach"])[:80]
-            if not self.sign_in(persona):  # snaps "code"
+            if not self.sign_in(persona, phone):  # snaps "code"
                 ok = False
                 say("sign-in failed for", persona)
             if not ok:
                 for s in mine:
                     if s["id"] not in self.summary["captured"] and not s.get("pre_login"):
                         self.summary["missing"][s["id"]] = f"could not sign in as {persona}"
+                self.release_phone()
                 continue
             if m.find(self.dump(), rid="^name-screen$") is not None:  # a first sign-in asks for a name
                 for s in mine:
@@ -228,14 +291,15 @@ class Run:
             for s in mine:
                 if s.get("pre_login") or s["id"] in self.summary["captured"]:
                     continue
-                self.net(True) if False else None
                 if self.steps(s["reach"]):
                     self.snap(s["id"], s.get("allow_ellipsis", ()))
                 else:
                     self.summary["missing"][s["id"]] = ("optional, not on this account: " if s.get("optional") else "unreachable: ") + json.dumps(s["reach"])[:100]
-                self.net(True)
+                if any("net" in st for st in s["reach"]):
+                    self.net(True)
                 m.sh(self.S, f"am start -n {self.pkg}/.MainActivity")
-                time.sleep(2.5)
+                time.sleep(1.5)
+            self.release_phone()
 
     def finish(self) -> int:
         a = self.a
@@ -268,10 +332,15 @@ def main() -> None:
     p.add_argument("--lang", default="en")
     p.add_argument("--screens")
     p.add_argument("--root", default=str(ROOT))
+    p.add_argument("--resume", action="store_true", help="skip a font pass whose summary file exists")
     a = p.parse_args()
     rc = 0
     for font in a.fonts.split(","):
         a.font = font
+        done = Path(a.root) / a.app / a.device / f"f{font}" / a.phase / f"summary_{a.market}_{a.lang}.json"
+        if a.resume and done.exists():
+            say("skip (done)", a.app, a.device, font, a.market)
+            continue
         r = Run(a)
         r.font_pass()
         rc |= r.finish()

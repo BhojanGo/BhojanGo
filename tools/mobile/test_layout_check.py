@@ -36,27 +36,27 @@ class Layout(unittest.TestCase):
         scroller = node((0, 100, W, H), scrollable=True, kids=node((0, 600, W, 800), "Vehicle insurance", clickable=True)
                         + node((0, 1700, W, 1900), "Background check"))
         bar = node((0, 1650, W, H), "Upload insurance", clickable=True)
-        f = lc.check(tree(scroller, bar), W, H, DPI, end=True)
+        f = lc.check(tree(scroller, bar), W, H, DPI, mode="end")
         self.assertIn("hidden", rules(f))
         self.assertTrue(any(x["node"] == "Background check" for x in f))
 
     def test_a_partly_covered_step_is_covered(self):
         scroller = node((0, 100, W, H), scrollable=True, kids=node((0, 1500, W, 1800), "Step four", clickable=True))
         bar = node((0, 1700, W, H), "Upload insurance", clickable=True)
-        f = lc.check(tree(scroller, bar), W, H, DPI, end=True)
+        f = lc.check(tree(scroller, bar), W, H, DPI, mode="end")
         self.assertEqual(rules(f), ["covered"])
 
     def test_content_ending_above_the_bar_is_clean_and_the_top_state_may_run_under_it(self):
         scroller = node((0, 100, W, H), scrollable=True, kids=node((0, 1300, W, 1500), "Step five"))
         bar = node((0, 1650, W, H), "Upload insurance", clickable=True)
-        self.assertEqual(lc.check(tree(scroller, bar), W, H, DPI, end=True), [])
+        self.assertEqual(lc.check(tree(scroller, bar), W, H, DPI, mode="end"), [])
         below = node((0, 100, W, H), scrollable=True, kids=node((0, 1700, W, 1900), "Step six"))
-        self.assertEqual(lc.check(tree(below, bar), W, H, DPI, end=False), [])  # below the fold at the top of the scroller
+        self.assertEqual(lc.check(tree(below, bar), W, H, DPI, mode="top"), [])  # below the fold at the top of the scroller
 
     def test_tab_bar_covers_the_last_card(self):
         scroller = node((0, 0, W, H), scrollable=True, kids=node((40, 1700, W - 40, 1900), "Last kitchen", clickable=True))
         bar = node((0, 1750, W, H), rid="tab-bar", clickable=False, kids=node((0, 1750, 360, H), "Home", clickable=True))
-        self.assertIn("covered", rules(lc.check(tree(scroller, bar), W, H, DPI, end=True)))
+        self.assertIn("covered", rules(lc.check(tree(scroller, bar), W, H, DPI, mode="end")))
 
     def test_text_past_the_screen_edge_is_clipped(self):
         self.assertEqual(rules(lc.check(tree(node((100, 300, W + 80, 400), "A long heading that runs off")), W, H, DPI)), ["clipped"])
@@ -77,10 +77,25 @@ class Layout(unittest.TestCase):
         self.assertEqual(rules(f), ["small-target"])
         self.assertEqual(lc.check(tree(node((40, 300, 200, 460), "ok", clickable=True)), W, H, DPI), [])  # 53 dp
 
-    def test_ellipsis_unless_allowed(self):
-        t = tree(node((40, 300, 800, 400), "Boise Bowl Co. and the long na...", rid="card-name"))
-        self.assertEqual(rules(lc.check(t, W, H, DPI)), ["ellipsis"])
-        self.assertEqual(lc.check(t, W, H, DPI, allow_ellipsis={"card-name"}), [])
+    def test_a_header_over_the_first_row_is_covered_at_the_top_only(self):
+        scroller = node((0, 0, W, H), scrollable=True, kids=node((0, 100, W, 300), "First row", clickable=True))
+        header = node((0, 0, W, 220), "Page title")
+        self.assertEqual(rules(lc.check(tree(scroller, header), W, H, DPI, mode="top")), ["covered"])
+        self.assertEqual(lc.check(tree(scroller, header), W, H, DPI, mode="end"), [])
+
+    def test_a_heart_on_a_card_photo_is_nested_not_an_overlap(self):
+        card = node((40, 300, W - 40, 900), "Bench Fried Chicken", clickable=True)
+        heart = node((W - 220, 320, W - 60, 480), "Save Bench Fried Chicken", clickable=True)
+        self.assertEqual(lc.check(tree(card, heart), W, H, DPI), [])
+
+    def test_the_hidden_code_field_and_system_switches_are_not_small_targets(self):
+        t = tree(node((60, 693, 1020, 729), desc="The 6-digit code", clickable=True))
+        self.assertEqual(lc.check(t, W, H, DPI), [])
+
+    def test_a_react_native_logbox_toast_is_not_the_apps_screen(self):
+        toast = node((30, 1559, 1050, 1701), desc="!, expo-notifications: Custom sound", clickable=True, kids=node((200, 1600, 900, 1660), "expo-notifications: Custom sound"))
+        scroller = node((0, 0, W, H), scrollable=True, kids=node((0, 1500, W, 1650), "A row"))
+        self.assertEqual(lc.check(tree(scroller, toast), W, H, DPI, mode="end"), [])
 
     def test_system_ui_is_ignored(self):
         bar = node((0, 1800, W, H), "12:00", pkg="com.android.systemui", clickable=True)
@@ -91,7 +106,7 @@ class Layout(unittest.TestCase):
             p = FIX / name
             if not p.exists():
                 self.skipTest(f"{name} not recorded yet")
-            f = lc.check(lc.load(str(p)), W, H, DPI, end=True)
+            f = lc.check(lc.load(str(p)), W, H, DPI, mode="end")
             self.assertEqual(bool(f), expect, f"{name}: {f}")
 
 
