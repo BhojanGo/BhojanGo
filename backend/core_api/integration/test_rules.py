@@ -41,9 +41,12 @@ async def auth(client: AsyncClient, email: str) -> dict:
 async def city(client: AsyncClient) -> str:
     """A new draft city in Telangana for this test."""
     h = await auth(client, "cm.in@example.com")
-    code = "IN-TG-" + "".join(random.choices(string.ascii_uppercase, k=3))
-    r = await client.post("/api/v1/markets/regions/IN-TG/cities", headers=h,
-                          json={"code": code, "name": f"Rulepur {code[-3:]}", "center_lat": 17.3, "center_lng": 78.5})
+    for _ in range(10):  # a random code can hit a seeded city (IN-TG-WGL did) or an earlier test's: pick again
+        code = "IN-TG-" + "".join(random.choices(string.ascii_uppercase, k=3))
+        r = await client.post("/api/v1/markets/regions/IN-TG/cities", headers=h,
+                              json={"code": code, "name": f"Rulepur {code[-3:]}", "center_lat": 17.3, "center_lng": 78.5})
+        if r.status_code != 409:
+            break
     assert r.status_code == 201, r.text
     return code
 

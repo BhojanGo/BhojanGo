@@ -344,6 +344,7 @@ async def almost_there(order: str, info: dict | None, at: tuple[float, float], e
 SILENT_DEFAULT_MINUTES = 5
 SILENT_SWEEP_SECONDS = 30
 SET_OFFLINE_EVENT = "rider.set_offline"
+OFFER_EVENT = "rider.offer"  # R59: the worker pushes it, so an app in the background or closed still hears it
 _silent_cities: tuple[float, list[tuple[float, float, int]]] = (0.0, [])
 _last_silent_sweep = 0.0
 
@@ -537,6 +538,17 @@ async def _claim_rider(order: str, pickup: list, declined: set, timeout: int) ->
     return None
 
 
+async def _push_offer(offer: dict) -> None:
+    """Hand the offer to the worker as a push (the websocket only reaches an open app). Never blocks the offer."""
+    from shared import notify
+
+    try:
+        await notify.publish_event(OFFER_EVENT, {"rider_id": offer["rider_id"], "order_id": offer["order_id"],
+                                                 "restaurant": offer.get("restaurant_name"), "expires_in": offer.get("expires_in")})
+    except Exception:  # noqa: BLE001 - a push is a nicety; the offer stands without it
+        logger.warning("rider_offer_push_failed", order_id=offer.get("order_id"), exc_info=True)
+
+
 async def offer_next(order: str) -> str | None:
     """Offer the order to the nearest free rider who hasn't declined it."""
     r = await get_redis()
@@ -568,6 +580,7 @@ async def offer_next(order: str) -> str | None:
         await r.hset(state_key(rider), mapping={"status": "offered", "order_id": order})
         await r.zadd(OFFER_EXPIRY, {order: expires})
         await _publish(rider_channel(rider), "offer", offer)
+        await _push_offer(offer)
         logger.info("rider_offered", order_id=order, rider_id=rider, distance_km=round(float(dist_km), 2), timeout=timeout)
         return rider
     await r.zadd(RETRY, {order: _now() + _s().DISPATCH_RETRY_SECONDS})
@@ -656,6 +669,7 @@ async def offer_batch(orders: list[str], meta: dict | None = None) -> str | None
     await r.hset(state_key(rider), mapping={"status": "offered", "order_id": lead})
     await r.zadd(OFFER_EXPIRY, {lead: expires})
     await _publish(rider_channel(rider), "offer", offer)
+    await _push_offer(offer)
     logger.info("batch_offered", orders=orders, rider_id=rider, rider_pay=offer["rider_pay"], score=meta.get("score"))
     return rider
 

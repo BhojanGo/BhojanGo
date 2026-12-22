@@ -13,3 +13,15 @@ export function easProjectId(value: unknown): string | null {
 export function pushPlatform(os: string): "ios" | "android" | null {
   return os === "ios" ? "ios" : os === "android" ? "android" : null;
 }
+
+/**
+ * R59: which push service a phone registers with. Android: the phone's own FCM token (Firebase, via the
+ * app's google-services.json), so no Expo project or Expo relay is needed. iOS: Expo's token, needing a real
+ * EAS project id (a placeholder: no push, quietly).
+ */
+export function pushRoute(platform: "ios" | "android" | null, projectId: unknown):
+  { provider: "fcm" } | { provider: "expo"; projectId: string } | null {
+  if (platform === "android") return { provider: "fcm" };
+  const id = easProjectId(projectId);
+  return platform === "ios" && id ? { provider: "expo", projectId: id } : null;
+}

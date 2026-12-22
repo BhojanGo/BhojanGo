@@ -83,6 +83,11 @@ def r(monkeypatch):  # type: ignore[no-untyped-def]
 
     monkeypatch.setattr(dispatch, "get_redis", get)
     monkeypatch.setattr(shifts, "get_redis", get)
+
+    async def no_push(offer: dict) -> None:  # R59: offers also push via the worker; tests/test_offer_push.py covers it
+        return None
+
+    monkeypatch.setattr(dispatch, "_push_offer", no_push)
     return client
 
 
