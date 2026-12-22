@@ -929,6 +929,46 @@ async def tick(now: float | None = None) -> dict[str, int]:
     return counts
 
 
+RECONCILE_SECONDS = 60
+RECONCILE_LOCK = "dispatch:reconcile_lock"
+_last_reconcile = 0.0
+
+
+async def reconcile(now: float | None = None, force: bool = False) -> int:
+    """Pick up every order core_api says needs a delivery partner (delivery, paid, almost ready or ready, no
+    partner, not cancelled) that dispatch isn't working on. Dispatch state lives in Redis and starts from an order
+    event, so a restart that lost Redis (QA's isn't persistent), or a lost event, used to strand an order for good.
+    Runs at startup and then every RECONCILE_SECONDS; the lock keeps several instances from doing it together.
+    Returns how many orders it put back into dispatch."""
+    global _last_reconcile
+    now = now or _now()
+    if not force and now - _last_reconcile < RECONCILE_SECONDS:
+        return 0
+    _last_reconcile = now
+    r = await get_redis()
+    if not await r.set(RECONCILE_LOCK, "1", nx=True, ex=RECONCILE_SECONDS - 5):
+        return 0
+    done = 0
+    for order in await core_api.orders_needing_rider():
+        if await r.exists(offer_key(order), in_batch_offer_key(order)):
+            continue  # an offer is out
+        if await r.sismember(ACTIVE, order):
+            # Dispatching, but with nothing out and nothing scheduled (its retry entry was lost): schedule one.
+            if await r.zscore(RETRY, order) is None and await r.zscore(HOLD, order) is None:
+                await r.zadd(RETRY, {order: now})
+                logger.warning("dispatch_reconcile_rescheduled", order_id=order)
+                done += 1
+            continue
+        try:
+            await start_dispatch(order)
+        except Exception as e:  # noqa: BLE001 - one bad order must not block the rest
+            logger.error("dispatch_reconcile_failed", order_id=order, error=str(e))
+            continue
+        logger.warning("dispatch_reconcile_started", order_id=order)
+        done += 1
+    return done
+
+
 async def _republish_eta(order: str) -> None:
     """A status change moves the ETA (picked up: no more kitchen leg or prep wait), so the
     tracking page gets it now from the rider's last fix instead of at the next one: the
