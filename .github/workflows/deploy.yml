@@ -42,7 +42,7 @@ on:
         description: QA task
         required: true
         type: choice
-        options: [check, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals, payments-proof, payments-proof-boi, payments-proof-hyd, disk]
+        options: [check, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals, payments-proof, payments-proof-boi, payments-proof-hyd, payments-proof-hyd-webhook, disk]
       state_run:
         description: Rehearsal payout / clean-up - the run id of the city run whose state to use
         required: false
@@ -552,13 +552,16 @@ jobs:
       - name: Pay, check and refund
         shell: bash
         run: |
-          case "$TASK_NAME" in payments-proof-boi) CITIES=boi ;; payments-proof-hyd) CITIES=hyd ;; *) CITIES="boi hyd" ;; esac
+          # payments-proof-hyd-webhook: one Hyderabad payment confirmed and one failed, each by Razorpay's webhook only
+          case "$TASK_NAME" in payments-proof-boi) RUNS="boi:" ;; payments-proof-hyd) RUNS="hyd:" ;;
+            payments-proof-hyd-webhook) RUNS="hyd:webhook hyd:webhook-fail" ;; *) RUNS="boi: hyd:" ;; esac
           rc=0
-          for c in $CITIES; do
-            CITY=$c OUT="$RUNNER_TEMP/payments-proof" python tools/payments/qa_real_payments.py || rc=1
-            f="$RUNNER_TEMP/payments-proof/$c/result.json"
+          for r in $RUNS; do
+            c=${r%%:*}; m=${r#*:}; d="$RUNNER_TEMP/payments-proof/${m:-verify}"
+            CITY=$c MODE=$m OUT="$d" python tools/payments/qa_real_payments.py || rc=1
+            f="$d/$c/result.json"
             if [ -f "$f" ]; then
-              { echo "### $c"; echo '```json'; cat "$f"; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+              { echo "### $c ${m:-verify}"; echo '```json'; cat "$f"; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
             fi
           done
           exit $rc
