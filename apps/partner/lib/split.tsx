@@ -2,7 +2,7 @@
 // phone (portrait) the panel is a band across the top and the form below it.
 import { Text, LanguagePill, SafeAreaView, space, type, useI18n, useScrollToEndOnKeyboard } from "@bhojango/mobile-core";
 import React, { type ReactNode } from "react";
-import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { useKeyboardHeight, useLayout } from "./layout";
 import { color, Mark } from "./ui";
@@ -18,6 +18,9 @@ export function Split({ children }: { children: ReactNode }) {
   // (WithKeyboardInset), so the form is only padded here on iOS (padding twice left a gap and clipped the button on a
   // 360x640 phone); the phone's hero band folds away while the keyboard is up, so the form gets the room.
   const kb = useKeyboardHeight();
+  const { fontScale } = useWindowDimensions();
+  // The hero line is a band over a form that scrolls under it: on a short screen or a big text size it would eat the form.
+  const showHero = kb === 0 && height >= 700 && fontScale <= 1.3;
   const pad = Platform.OS === "ios" ? kb : 0;
   const { ref: scroller, toEnd } = useScrollToEndOnKeyboard("field");
   // R27: a tablet upright gets the band too (a side panel would squeeze the form).
@@ -30,7 +33,7 @@ export function Split({ children }: { children: ReactNode }) {
             <Text style={[type.label, { color: color.white, flex: 1 }]}>{t("partner.brand")}</Text>
             <LanguagePill />
           </View>
-          {kb > 0 ? null : <Text style={[type.h2, s.hero]}>{t("partner.split.hero")}</Text>}
+          {showHero ? <Text style={[type.h2, s.hero]}>{t("partner.split.hero")}</Text> : null}
         </SafeAreaView>
         <ScrollView ref={scroller} onLayout={toEnd} style={{ flex: 1 }} contentContainerStyle={[s.form, { paddingHorizontal: space[5], paddingVertical: space[6], paddingBottom: space[6] + pad, justifyContent: "flex-start" }]}
           keyboardShouldPersistTaps="handled">

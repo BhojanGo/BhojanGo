@@ -97,6 +97,15 @@ class Layout(unittest.TestCase):
         scroller = node((0, 0, W, H), scrollable=True, kids=node((0, 1500, W, 1650), "A row"))
         self.assertEqual(lc.check(tree(scroller, toast), W, H, DPI, mode="end"), [])
 
+    def test_a_logbox_toast_with_a_count_prefix_is_not_the_apps_screen(self):
+        toast = node((30, 1559, 1050, 1701), desc="2, expo-notifications: Custom sound", clickable=True, kids=node((200, 1600, 900, 1660), "expo-notifications: Custom sound"))
+        scroller = node((0, 0, W, H), scrollable=True, kids=node((0, 1500, W, 1650), "A row"))
+        self.assertEqual(lc.check(tree(scroller, toast), W, H, DPI, mode="end"), [])
+
+    def test_recorded_code_screen_with_the_button_over_the_digit_boxes_overlaps(self):
+        f = lc.check(lc.load(str(FIX / "rider_code_button_over_boxes.xml")), W, H, DPI, mode="static")
+        self.assertIn("overlap", {x["rule"] for x in f})
+
     def test_system_ui_is_ignored(self):
         bar = node((0, 1800, W, H), "12:00", pkg="com.android.systemui", clickable=True)
         self.assertEqual(lc.check(tree(node((0, 1700, W, 1900), "Last row"), bar), W, H, DPI), [])

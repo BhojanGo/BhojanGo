@@ -257,7 +257,7 @@ export default function MenuScreen() {
       <View testID="hours-panel" style={[s.panel, narrow && s.panelNarrow]} accessibilityLabel={tr("partner.menu.hours")}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2] }}>
           <Text style={type.h3}>{tr("partner.menu.hours")}</Text>
-          <Btn testID="hours-edit" title={tr("partner.hours.edit")} height={44} disabled={!hours.data} onPress={() => setSheet("hours")} />
+          <Btn testID="hours-edit" title={tr("partner.hours.edit")} height={touch.min} disabled={!hours.data} onPress={() => setSheet("hours")} />
         </View>
         {hours.data && !hours.data.weekly.length ? <Text testID="hours-none" style={[type.label, { color: tone.kesarInk }]}>{tr("partner.hours.none")}</Text> : null}
         {hours.data ? hourRows(hours.data, day, hm, tr("partner.menu.closed")).map((r) => (
@@ -310,7 +310,7 @@ export default function MenuScreen() {
         <View style={[s.search, stacked && { width: 220 }, narrow && { width: "100%" }]}>
           <Icon name="search" size={18} stroke={color.muted} />
           <TextInput disableFullscreenUI testID="menu-search" accessibilityLabel={tr("partner.menu.search")} placeholder={tr("partner.menu.search")} placeholderTextColor={color.muted}
-            value={q} onChangeText={setQ} style={[type.body, { flex: 1 }]} />
+            value={q} onChangeText={setQ} style={[type.body, { flex: 1, minHeight: touch.min }]} />
         </View>
       </View>
       {stacked ? (

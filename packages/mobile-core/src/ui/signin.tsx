@@ -13,7 +13,7 @@ import { useI18n, type Translate } from "../i18n";
 import { AdminAccountError, emailAuth } from "../session";
 import { Button, Input } from "./components";
 import { color, dark, radius, space, touch } from "./theme";
-import { field, type } from "./type";
+import { CONTROL_FONT_SCALE, field, type } from "./type";
 import { Text } from "./text";
 
 export type Way = "phone" | "email";
@@ -252,16 +252,16 @@ export function EmailSignIn({ country, onSignedIn, tone = "light", buttonVariant
     <View style={s.stack}>
       {creating ? <Text accessibilityRole="header" style={[type.h3, { color: ink }]}>{t("auth.create_heading")}</Text> : null}
       {emailInput}
-      <View>
-        <Input testID="password" dark={d} label={creating ? t("auth.create_password") : t("auth.password")} value={password}
-          onChangeText={setPassword} secureTextEntry={!shown} autoCapitalize="none" autoCorrect={false}
-          autoComplete={creating ? "new-password" : "current-password"} textContentType={creating ? "newPassword" : "password"}
-          hint={creating ? t("auth.password_hint") : undefined} maxLength={128} />
-        <Pressable accessibilityRole="button" accessibilityLabel={shown ? t("auth.hide") : t("auth.show")} onPress={() => setShown((v) => !v)}
-          hitSlop={8} style={s.show}>
-          <Text style={[type.label, { color: linkColor }]}>{shown ? t("auth.hide") : t("auth.show")}</Text>
-        </Pressable>
-      </View>
+      <Input testID="password" dark={d} label={creating ? t("auth.create_password") : t("auth.password")} value={password}
+        onChangeText={setPassword} secureTextEntry={!shown} autoCapitalize="none" autoCorrect={false}
+        autoComplete={creating ? "new-password" : "current-password"} textContentType={creating ? "newPassword" : "password"}
+        hint={creating ? t("auth.password_hint") : undefined} maxLength={128}
+        trailing={
+          <Pressable accessibilityRole="button" accessibilityLabel={shown ? t("auth.hide") : t("auth.show")} onPress={() => setShown((v) => !v)}
+            hitSlop={8} style={s.show}>
+            <Text maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[type.label, { color: linkColor }]}>{shown ? t("auth.hide") : t("auth.show")}</Text>
+          </Pressable>
+        } />
       {!creating ? (
         <View style={s.row}>
           {link(t("auth.email_code_instead"), () => void askForCode(), "email-code-instead")}
@@ -287,7 +287,7 @@ const s = StyleSheet.create({
   stack: { gap: space[3] },
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: space[3] },
   link: { minHeight: touch.min, justifyContent: "center" },
-  show: { position: "absolute", right: space[3], top: 30, minHeight: touch.min, justifyContent: "center" },
+  show: { minHeight: touch.min, minWidth: touch.min, justifyContent: "center", alignItems: "center", paddingHorizontal: space[2] },
   code: {
     height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.fieldBorder, paddingHorizontal: space[4],
     letterSpacing: 8, color: color.kohl, backgroundColor: color.white,

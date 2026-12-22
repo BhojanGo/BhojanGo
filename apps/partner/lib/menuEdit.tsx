@@ -222,10 +222,10 @@ export function HoursSheet({ rid, weekly, day, onClose, onSaved, served = [] }: 
                 {time(d, i, "from", tr("partner.hours.opens"))}
                 <Text style={t.body}>–</Text>
                 {time(d, i, "until", tr("partner.hours.closes"))}
-                {i === 1 ? <Btn testID={`hours-remove-${d}`} title={tr("partner.hours.remove")} height={44} onPress={() => set(d, ranges.slice(0, 1))} /> : null}
+                {i === 1 ? <Btn testID={`hours-remove-${d}`} title={tr("partner.hours.remove")} height={touch.min} onPress={() => set(d, ranges.slice(0, 1))} /> : null}
               </View>
             ))}
-            {ranges.length === 1 ? <Btn testID={`hours-second-${d}`} title={tr("partner.hours.second")} height={44}
+            {ranges.length === 1 ? <Btn testID={`hours-second-${d}`} title={tr("partner.hours.second")} height={touch.min}
               onPress={() => set(d, [...ranges, { from: "18:00", until: "22:00" }])} /> : null}
           </View>
         </View>

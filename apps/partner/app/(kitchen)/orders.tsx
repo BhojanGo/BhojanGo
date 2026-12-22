@@ -163,15 +163,15 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
   );
   const buttons = (
     <>
-      <Btn testID="busy" height={phone ? 44 : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
+      <Btn testID="busy" height={phone ? touch.min : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
         title={today && today.busy_extra_minutes > 0 ? tr("partner.orders.busy_undo", { min: today.busy_extra_minutes })
           : compact ? tr("partner.orders.busy_short") : tr("partner.orders.busy")}
         label={today && today.busy_extra_minutes > 0 ? undefined : tr("partner.orders.busy")} onPress={onBusy} />
-      <Btn testID="pause" height={phone ? 44 : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
+      <Btn testID="pause" height={phone ? touch.min : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
         title={today?.paused ? tr("partner.orders.resume") : compact ? tr("partner.orders.pause_short") : tr("partner.orders.pause")}
         label={today?.paused ? undefined : tr("partner.orders.pause")} kind={today?.paused ? "dark" : "outline"} onPress={onPause} />
       {/* R32: customers may collect orders at the counter */}
-      <Btn testID="pickup-toggle" height={phone ? 44 : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
+      <Btn testID="pickup-toggle" height={phone ? touch.min : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
         title={today?.pickup_enabled ? tr("partner.orders.pickup_on") : tr("partner.orders.pickup_off")}
         label={tr("partner.orders.pickup_toggle")} kind={today?.pickup_enabled ? "dark" : "outline"} onPress={onPickup} />
     </>

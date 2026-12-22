@@ -204,10 +204,25 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
                 if (a.in_scroller != b.in_scroller):
                     continue
                 add("overlap", a, f"with {label(b.el)}", dedupe=a.el.get("bounds") + b.el.get("bounds"))
+    # two tappables that share area and are not parent and child (a button sliding over a field), icon buttons on a card excepted
+    taps = [i for i in content if i.tappable]
+    for i, a in enumerate(taps):
+        aanc = set(_ancestors(a.el, parents))
+        for b in taps[i + 1:]:
+            if b.el in aanc or a.el in set(_ancestors(b.el, parents)):
+                continue
+            small_b = a if area(a.b) <= area(b.b) else b
+            if max(small_b.b[2] - small_b.b[0], small_b.b[3] - small_b.b[1]) <= 56 * dpi / 160:
+                continue  # an icon-sized control on a card or photo
+            if max(area(a.b), area(b.b)) > 0.4 * width * height:
+                continue  # a map or a photo under the controls that float over it
+            ov, small = inter(a.b, b.b), min(area(a.b), area(b.b))
+            if small and ov / small > 0.3 and ov > 16 and a.in_scroller == b.in_scroller:
+                add("overlap", a, f"with {label(b.el)}", dedupe=a.el.get("bounds") + b.el.get("bounds"))
     return found
 
 
-LOGBOX = re.compile(r"^(!|\u26a0\ufe0f?|Warning|Error|Log)(,|:) ")
+LOGBOX = re.compile(r"^(\d+|!|\u26a0\ufe0f?|Warning|Error|Log)(,|:) ")
 SYSTEM_CONTROLS = {"android.widget.Switch", "android.widget.CheckBox", "android.widget.RadioButton"}  # platform-sized
 IGNORE_SMALL = {"The 6-digit code"}  # the one-time-code field: an invisible full-width input row behind the digit boxes
 

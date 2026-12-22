@@ -291,7 +291,9 @@ export function StatusPill({ status, label }: { status: string; label?: string }
 
 // ── input ────────────────────────────────────────────────────────────────────
 
-export function Input({ label, hint, error, shape = "field", dark: onDark, ...rest }: TextInputProps & {
+export function Input({ label, hint, error, shape = "field", dark: onDark, trailing, ...rest }: TextInputProps & {
+  /** A control inside the field's right end ("Show"), centred on the field whatever the label above it takes. */
+  trailing?: ReactNode;
   label?: string;
   hint?: string;
   error?: string;
@@ -301,6 +303,7 @@ export function Input({ label, hint, error, shape = "field", dark: onDark, ...re
   return (
     <View style={{ gap: space[2] }}>
       {label ? <Text style={[type.label, { color: onDark ? dark.text : color.kohl }]}>{label}</Text> : null}
+      <View>
       <TextInput disableFullscreenUI
         accessibilityLabel={label ?? rest.placeholder}
         placeholderTextColor={onDark ? dark.muted : color.muted}
@@ -311,9 +314,12 @@ export function Input({ label, hint, error, shape = "field", dark: onDark, ...re
           shape === "pill" ? { borderRadius: radius.pill, height: 54, borderWidth: 0, ...elevation.float } : null,
           error ? { borderColor: color.chili } : null,
           onDark ? { backgroundColor: dark.raised, borderColor: dark.fieldBorder, color: dark.text } : null,
+          trailing ? { paddingRight: space[8] * 2 } : null,
         ]}
         {...rest}
       />
+      {trailing ? <View style={{ position: "absolute", top: 0, bottom: 0, right: space[2], justifyContent: "center" }}>{trailing}</View> : null}
+      </View>
       {error || hint ? (
         <Text style={[type.small, { color: error ? color.chili : onDark ? dark.muted : color.muted }]}>
           {error ?? hint}

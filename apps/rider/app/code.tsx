@@ -2,7 +2,7 @@
 import { Text, codeSendErrorText, errorMessage, formatPhone, SafeAreaView, TextLink, touch, type, useI18n, useSession } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon } from "../lib/icons";
 import { night, radius, space, textFont, ui } from "../lib/theme";
@@ -57,7 +57,7 @@ export default function Code() {
       <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}>
         <Icon name="back" />
       </Pressable>
-      <View style={styles.body}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={ui.h1}>{t("rider.code.title")}</Text>
         <View style={styles.sent}>
           <Text style={[ui.body, { color: night.muted }]}>{t("rider.code.sent_to")} <Text style={[textFont("700"), { color: night.text }]}>{formatPhone(phone)}</Text> ·</Text>
@@ -94,7 +94,7 @@ export default function Code() {
         {wait > 0 ? null : (
           <TextLink title={t("rider.code.send_again")} tone={night.link} onPress={() => { setWait(RESEND_AFTER); sendCode(phone, country).catch((e: unknown) => setError(codeSendErrorText(e, t, errorMessage((e as { body?: unknown }).body, t("rider.sign_in.send_failed"))))); }} />
         )}
-      </View>
+      </ScrollView>
       <View style={{ padding: space[5] }}>
         <Pressable testID="verify" accessibilityRole="button" disabled={code.length !== 6 || busy} onPress={() => submit()}
           style={[ui.cta, { opacity: code.length === 6 && !busy ? 1 : 0.5 }]}>
@@ -107,7 +107,7 @@ export default function Code() {
 
 const styles = StyleSheet.create({
   back: { width: touch.min, height: touch.min, margin: space[2], alignItems: "center", justifyContent: "center" },
-  body: { flex: 1, paddingHorizontal: space[5], gap: space[4] },
+  body: { flexGrow: 1, paddingHorizontal: space[5], gap: space[4] },
   sent: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space[2] },
   boxes: { flexDirection: "row", gap: space[2], marginTop: space[2] },
   box: {

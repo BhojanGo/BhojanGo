@@ -156,6 +156,7 @@ class Run:
         self.show("^phone$")
         if not m.type_into(S, "^phone$", phone):
             say("phone digits did not take")
+            m.screencap(S, self.out_dir() / f"{a.app}_signin-failed_{a.device}_f{a.font}_{a.market}_{a.lang}.png")
             return False
         m.sh(S, "input keyevent 4")  # close the keyboard: at a large text size it covers the button
         time.sleep(1)

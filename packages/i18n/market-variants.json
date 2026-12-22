@@ -19,6 +19,7 @@
       "account.security.phone_saved": "Phone number added and confirmed.",
       "partner.sign_in.mobile": "Phone number",
       "partner.join.zip": "ZIP code",
+      "partner.join.sub": "0% commission, paid out weekly; you keep your menu price and set your own offers. Your terms show on the next screen. Next: your license, tax details and bank.",
       "kitchen_join.phone": "Phone number",
       "kitchen_join.zip": "ZIP code",
       "kitchen_join.errors.phone": "Enter a valid phone number.",
