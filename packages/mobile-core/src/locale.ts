@@ -141,13 +141,8 @@ export function localeForCurrency(currency: string | null | undefined, current: 
                                   countries: readonly MarketCountry[]): string | undefined {
   if (current && (!currency || current.currency === currency)) return current.locales[0];
   const other = currency ? countries.find((c) => c.currency === currency) : undefined;
-  // R59: before Markets has loaded (started offline) there is no country: the currency's own locale, so
-  // dollars read "$42.06" and not the phone's "US$42.06".
-  return other?.locales[0] ?? current?.locales[0] ?? (currency ? HOME_LOCALE[currency] : undefined);
+  return other?.locales[0] ?? current?.locales[0] ?? undefined;
 }
-
-/** R59: the locale that writes a currency in its own symbol, used only while Markets data is not there. */
-const HOME_LOCALE: Record<string, string> = { USD: "en-US", INR: "en-IN" };
 
 /** The device's locale tag, from Intl (Hermes reads the phone's setting); null when unknown. */
 export function deviceLocale(): string | null {
@@ -171,10 +166,11 @@ export function formatMoney(amount: number | string | null | undefined, currency
   const n = opts?.whole ? halfUpWhole(raw) : raw;
   const abs = Math.abs(Number.isFinite(n) ? n : 0);
   const decimals = opts?.whole ? 0 : 2;
+  // R59: no locale yet (started offline, no Markets data): the plain symbol, not the phone's "US$"
   let body: string;
   try {
     body = new Intl.NumberFormat(locale, {
-      style: "currency", currency, minimumFractionDigits: decimals, maximumFractionDigits: decimals,
+      style: "currency", currency, ...(locale ? {} : { currencyDisplay: "narrowSymbol" }), minimumFractionDigits: decimals, maximumFractionDigits: decimals,
     }).format(abs);
   } catch {
     body = `${currency} ${abs.toFixed(decimals)}`; // an engine without currency data
