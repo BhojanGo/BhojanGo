@@ -166,10 +166,11 @@ export function formatMoney(amount: number | string | null | undefined, currency
   const n = opts?.whole ? halfUpWhole(raw) : raw;
   const abs = Math.abs(Number.isFinite(n) ? n : 0);
   const decimals = opts?.whole ? 0 : 2;
+  // R59: no locale yet (started offline, no Markets data): the plain symbol, not the phone's "US$"
   let body: string;
   try {
     body = new Intl.NumberFormat(locale, {
-      style: "currency", currency, minimumFractionDigits: decimals, maximumFractionDigits: decimals,
+      style: "currency", currency, ...(locale ? {} : { currencyDisplay: "narrowSymbol" }), minimumFractionDigits: decimals, maximumFractionDigits: decimals,
     }).format(abs);
   } catch {
     body = `${currency} ${abs.toFixed(decimals)}`; // an engine without currency data
