@@ -148,6 +148,15 @@ class SystemUi(unittest.TestCase):
         bar = node((100, 1230, 980, 1400), rid="tab-bar", kids=node((100, 1230, 300, 1400), "Home", clickable=True))
         self.assertIn("input-covered", rules(lc.check(tree(field, bar), W, H, DPI)))
 
+    def test_android_11_plus_reads_the_visible_inset_sources(self):
+        win = ("InsetsSource id=3 type=ime frame=[0,1630][1080,2400] visibleFrame=[0,1630][1080,2400] visible=true flags= sideHint=NONE\n"
+               "InsetsSource id=1 type=navigationBars frame=[0,2274][1080,2400] visibleFrame=[0,2274][1080,2400] visible=true flags=\n")
+        got = dict(lc.system_regions_from_dumpsys(win, "mInputShown=true\n touchableRegion=SkRegion((0,1381,1080,2138))", 1080, 2400))
+        self.assertEqual(got["keyboard"], (0, 1630, 1080, 2400))
+        self.assertEqual(got["navigation bar"], (0, 2274, 1080, 2400))
+        hidden = win.replace("type=ime frame=[0,1630][1080,2400] visibleFrame=[0,1630][1080,2400] visible=true", "type=ime frame=[0,0][0,0] visibleFrame=[0,2274][1080,2400] visible=false")
+        self.assertNotIn("keyboard", dict(lc.system_regions_from_dumpsys(hidden, "mInputShown=false", 1080, 2400)))
+
     def test_parsing_the_windows_dumpsys(self):
         win = "  Window #1 Window{6d98d50 u0 NavigationBar0}:\n    Frames: containing=[0,1776][1080,1920] parent=[0,1776][1080,1920]\n    mFrame=[0,1776][1080,1920] last=[0,1776][1080,1920]\n"
         ime = "mInputShown=true\n touchableRegion=SkRegion((0,1089,1080,1704))"

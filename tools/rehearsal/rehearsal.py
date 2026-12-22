@@ -395,7 +395,7 @@ def _run(pw, cc: str, cur: str) -> None:  # type: ignore[no-untyped-def]
         p.get_by_role("button", name=re.compile("Business details")).first.click()
         p.get_by_label("Street address").fill(CFG["street"])
         p.get_by_label("Area or neighbourhood").fill(CFG["area"])
-        p.get_by_label("Postal code").fill(CFG["zip"])
+        p.get_by_label("ZIP code" if len(CFG["zip"]) == 5 else "PIN code").fill(CFG["zip"])
         p.get_by_label("Cuisines").fill(CFG["cuisines"])
         p.get_by_role("button", name=re.compile("use my location")).click()
         p.wait_for_timeout(1500)

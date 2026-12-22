@@ -215,7 +215,7 @@ class Run:
 
     def regions(self):
         """The system navigation bar and the open keyboard (not in uiautomator's dump): read from dumpsys."""
-        win = m.adb(self.S, "shell", "dumpsys", "window", "windows", timeout=30)
+        win = m.adb(self.S, "shell", "dumpsys", "window", timeout=45)
         ime = m.adb(self.S, "shell", "dumpsys", "input_method", timeout=30)
         return lc.system_regions_from_dumpsys(win, ime, self.W, self.H)
 
@@ -328,7 +328,30 @@ class Run:
         return {s["id"] for s in self.cfg["screens"] if w is None or s["id"] in w}
 
     # ── walk ──
+    API = {"us": "https://api.qa.bhojango.com", "in": "https://api.qa.in.bhojango.com"}
+
+    def open_kitchen_id(self) -> str | None:
+        """An open, deliverable kitchen for the market's drop point, from the QA discover API (the app shows the same list)."""
+        import urllib.request
+        lat, lng = GEO[self.a.market]
+        try:
+            d = json.loads(urllib.request.urlopen(f"{self.API[self.a.market]}/api/v1/discover?lat={lat}&lng={lng}", timeout=30).read())
+        except Exception as e:  # noqa: BLE001
+            say("discover failed", e)
+            return None
+        ks = [k for k in d.get("restaurants", []) if k.get("open_now") and k.get("deliverable") and not k.get("closed_for_now")
+              and not k.get("not_taking_orders") and not k.get("temporarily_unavailable")]
+        return ks[0]["id"] if ks else None
+
     def tap_open_kitchen(self, tries=16) -> bool:
+        kid = self.open_kitchen_id()
+        if kid:
+            self.link(f"restaurant/{kid}", 5)
+            return m.wait_for(self.S, rid="^kitchen$", seconds=20) is not None
+        say("no kitchen is open now in", self.a.market)
+        return False
+
+    def tap_open_kitchen_ui(self, tries=16) -> bool:
         """Open kitchens' pages until one is open now (a closed kitchen's page has no add button: no item or bag to show).
         Cards already tried are skipped; the app's back returns to the list."""
         tried: set[str] = set()

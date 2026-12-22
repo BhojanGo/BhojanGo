@@ -98,19 +98,29 @@ def _ancestors(el, parents):
 
 def system_regions_from_dumpsys(window_dump: str, ime_dump: str, width: int, height: int):
     """[(name, bounds)] of the system navigation bar and the open soft keyboard. uiautomator's dump holds only the app's own window,
-    so the harness reads them from `dumpsys window windows` (the NavigationBar window's frame) and `dumpsys input_method`
-    (mInputShown and the keyboard's touchable region), and passes them to check(regions=...)."""
+    so the harness reads them from `dumpsys window` and `dumpsys input_method` and passes them to check(regions=...).
+    Android 11+: the visible InsetsSource frames (type=navigationBars, type=ime; the keyboard's own touchable region is taller than
+    the keyboard on Android 15). Android 10: the NavigationBar window's frame, and mInputShown with the keyboard's touchable region."""
     out = []
-    m = re.search(r"Window\{[0-9a-f]+ u0 NavigationBar\d*\}:\s*\n\s*Frames:[^\n]*\n\s*mFrame=\[(\d+),(\d+)\]\[(\d+),(\d+)\]", window_dump)
-    nav_top = height
-    if m:
-        l, t, r, b = map(int, m.groups())
-        if b - t < height * 0.2 and r - l >= width * 0.5 and b >= height - 2:
+    box = r"frame=\[(\d+),(\d+)\]\[(\d+),(\d+)\][^\n]*?visible=true"
+    nav = re.search(r"type=navigationBars " + box, window_dump)
+    if nav:
+        l, t, r, b = map(int, nav.groups())
+        if r - l >= width * 0.5 and b - t > 0:
             out.append(("navigation bar", (l, t, r, b)))
-            nav_top = t
+    else:
+        m = re.search(r"Window\{[0-9a-f]+ u0 NavigationBar\d*\}:\s*\n\s*Frames:[^\n]*\n\s*mFrame=\[(\d+),(\d+)\]\[(\d+),(\d+)\]", window_dump)
+        if m:
+            l, t, r, b = map(int, m.groups())
+            if b - t < height * 0.2 and r - l >= width * 0.5 and b >= height - 2:
+                out.append(("navigation bar", (l, t, r, b)))
     if re.search(r"mInputShown=true", ime_dump):
+        ime = re.search(r"type=ime " + box, window_dump)
         k = re.search(r"touchableRegion=SkRegion\(\((\d+),(\d+),(\d+),(\d+)\)\)", ime_dump)
-        if k:
+        if ime:
+            l, t, r, b = map(int, ime.groups())
+            out.append(("keyboard", (l, t, r, min(b, height))))
+        elif k:
             l, t, r, b = map(int, k.groups())
             out.append(("keyboard", (l, t, r, min(b, height))))
     return out
