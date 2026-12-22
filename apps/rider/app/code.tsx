@@ -1,5 +1,5 @@
 // The 6-digit code. Only rider accounts get in: anyone else is signed out again.
-import { Text, codeSendErrorText, errorMessage, formatPhone, SafeAreaView, TextLink, touch, type, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, codeSendErrorText, errorMessage, formatPhone, SafeAreaView, TextLink, touch, type, useI18n, useSession, useScrollToAnchorOnKeyboard } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -20,6 +20,7 @@ export default function Code() {
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState(RESEND_AFTER);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const { ref: scrollRef, toAnchor, onAnchorLayout, compact } = useScrollToAnchorOnKeyboard(); // R59G: the boxes stay above the keyboard on a short phone
 
   useEffect(() => {
     const timer = setInterval(() => setWait((w) => (w > 0 ? w - 1 : 0)), 1000);
@@ -57,9 +58,9 @@ export default function Code() {
       <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}>
         <Icon name="back" />
       </Pressable>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} onLayout={toAnchor} style={{ flex: 1 }} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={ui.h1}>{t("rider.code.title")}</Text>
-        <View style={styles.sent}>
+        <View style={styles.sent} onLayout={onAnchorLayout}>
           <Text style={[ui.body, { color: night.muted }]}>{t("rider.code.sent_to")} <Text style={[textFont("700"), { color: night.text }]}>{formatPhone(phone)}</Text> ·</Text>
           <TextLink title={t("rider.code.edit")} tone={night.link} onPress={() => router.back()} />
         </View>
@@ -95,12 +96,14 @@ export default function Code() {
           <TextLink title={t("rider.code.send_again")} tone={night.link} onPress={() => { setWait(RESEND_AFTER); sendCode(phone, country).catch((e: unknown) => setError(codeSendErrorText(e, t, errorMessage((e as { body?: unknown }).body, t("rider.sign_in.send_failed"))))); }} />
         )}
       </ScrollView>
-      <View style={{ padding: space[5] }}>
-        <Pressable testID="verify" accessibilityRole="button" disabled={code.length !== 6 || busy} onPress={() => submit()}
-          style={[ui.cta, { opacity: code.length === 6 && !busy ? 1 : 0.5 }]}>
-          <Text style={ui.ctaText}>{busy ? t("rider.code.checking") : t("rider.code.verify")}</Text>
-        </Pressable>
-      </View>
+      {compact ? null : (
+        <View style={{ padding: space[5] }}>
+          <Pressable testID="verify" accessibilityRole="button" disabled={code.length !== 6 || busy} onPress={() => submit()}
+            style={[ui.cta, { opacity: code.length === 6 && !busy ? 1 : 0.5 }]}>
+            <Text style={ui.ctaText}>{busy ? t("rider.code.checking") : t("rider.code.verify")}</Text>
+          </Pressable>
+        </View>
+      )}
     </SafeAreaView>
   );
 }

@@ -49,6 +49,10 @@ def validity(root: ET.Element, screen: dict, market: str, lang: str, signed_in: 
     for rx in screen.get("forbid", []):
         if has(rx):
             add("wrong-screen", f"/{rx}/ is on the screen named {screen['id']!r}: it is some other screen or state")
+    if screen["id"] == "signin-form":  # R59G: a signed-out phone in the market being captured starts on that market's phone code
+        rx = r"\+91" if market == "in" else r"\+1\b"
+        if not has(rx):
+            add("wrong-market", f"the {market.upper()} sign-in form does not show the market's phone code (/{rx}/): GPS, SIM, locale did not decide it")
     if signed_in and any(SIGNED_OUT.match(rid) for _n, rid, _t, _d in nodes):
         add("wrong-screen", "the sign-in screen, not a signed-in one (session ended)")
     if signed_in and screen["id"] not in ("out-of-area", "where", "home-error-offline") and any(UNAVAILABLE.search(t) for _n, _r, t, d in nodes for t in (t, d) if t):

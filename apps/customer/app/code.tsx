@@ -1,5 +1,5 @@
 // CustomerOTP.html: six boxes, filled from the SMS where the phone allows.
-import { Text, Button, codeSendErrorText, color, errorMessage, formatPhone, radius, SafeAreaView, space, textFont, TextLink, Txt, type, useI18n, useSession, touch } from "@bhojango/mobile-core";
+import { Text, Button, codeSendErrorText, color, errorMessage, formatPhone, radius, SafeAreaView, space, textFont, TextLink, Txt, type, useI18n, useSession, touch, useScrollToAnchorOnKeyboard } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -18,6 +18,7 @@ export default function Code() {
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState(RESEND_AFTER);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const { ref: scrollRef, toAnchor, onAnchorLayout, compact } = useScrollToAnchorOnKeyboard(); // R59G: the boxes stay above the keyboard on a short phone
 
   useEffect(() => {
     const t = setInterval(() => setWait((w) => (w > 0 ? w - 1 : 0)), 1000);
@@ -45,9 +46,9 @@ export default function Code() {
       <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}>
         <Icon name="back" />
       </Pressable>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} onLayout={toAnchor} style={{ flex: 1 }} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Txt variant="h1" accessibilityRole="header">{t("signin.code_heading")}</Txt>
-        <View style={styles.sent}>
+        <View style={styles.sent} onLayout={onAnchorLayout}>
           <Txt style={{ color: color.muted }}>{t("signin.sent_to")} <Text style={textFont("700")}>{formatPhone(phone)}</Text> ·</Txt>
           <TextLink title={t("common.edit")} tone={color.peacock} onPress={() => router.back()} />
         </View>
@@ -86,9 +87,11 @@ export default function Code() {
           <TextLink title={t("signin.resend")} tone={color.peacock} onPress={() => { setWait(RESEND_AFTER); sendCode(phone, country).catch((e: unknown) => setError(codeSendErrorText(e, t, errorMessage((e as { body?: unknown }).body, t("signin.send_failed"))))); }} />
         )}
       </ScrollView>
-      <View style={{ padding: space[5] }}>
-        <Button title={t("signin.verify")} size="lg" block loading={busy} disabled={code.length !== 6} onPress={() => submit()} />
-      </View>
+      {compact ? null : (
+        <View style={{ padding: space[5] }}>
+          <Button title={t("signin.verify")} size="lg" block loading={busy} disabled={code.length !== 6} onPress={() => submit()} />
+        </View>
+      )}
     </SafeAreaView>
   );
 }

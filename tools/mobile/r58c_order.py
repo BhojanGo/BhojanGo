@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import urllib.request
@@ -58,7 +59,7 @@ def main() -> None:
         pg = ctx.new_page()
         pg.set_default_timeout(30000)
         pg.goto(f"{c['web']}/signin?way=phone", wait_until="networkidle")
-        pg.locator("input[name=phone]").fill(c["cust"][-10:])
+        pg.locator("input[name=phone]").fill(os.environ.get("CUST", c["cust"])[-10:])  # CUST: another seed customer (the app walk signs in as ...301)
         pg.get_by_role("button", name="Send code").click()
         pg.wait_for_timeout(2500)
         pg.locator("input[autocomplete=one-time-code]").click()

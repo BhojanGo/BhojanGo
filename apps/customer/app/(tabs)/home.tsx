@@ -27,6 +27,9 @@ import { TabEnd, useTabBarOffsets, useTabBarSpace } from "../../lib/tabbar";
 
 const BAG_PILL = 48;
 
+// R59G: the one-line search hint must be fully readable on a 360 dp phone at 1.0, 1.3 and 2.0: 14 sp, capped at 1.15x.
+const HINT_FONT_SCALE = 1.15;
+
 export default function Home() {
   const { width: winWidth, height: winHeight } = useWindowDimensions();
   const columns = Math.min(winWidth, winHeight) >= 600 ? 2 : 1; // R59 font rule: a tablet uses two columns
@@ -86,7 +89,7 @@ export default function Home() {
           <Icon name="pin" size={18} stroke={color.peacock} />
           {city ? (
             <>
-              <Text testID="location-city" style={[type.label, { color: color.kohl, flexShrink: 1 }]}>{city}</Text>
+              <Text testID="location-city" numberOfLines={1} ellipsizeMode="tail" style={[type.label, { color: color.kohl, flexShrink: 1 }]}>{city}</Text>
               <Text style={[type.label, { color: color.muted }]}>·</Text>
               <Pressable testID="change-city" accessibilityRole="link" accessibilityLabel={t("location.change_city")} onPress={changeCity} hitSlop={8} style={styles.change}>
                 <Text style={[type.label, { color: color.peacock }]}>{t("location.change")}</Text>
@@ -111,8 +114,8 @@ export default function Home() {
         </View>
 
         <Pressable testID="home-search" accessibilityRole="search" accessibilityLabel={t("common.search_label")} onPress={() => router.push("/search")} style={styles.search}>
-          <Icon name="search" size={20} stroke={color.muted} />
-          <Text numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[type.body, { color: color.muted, flex: 1 }]}>{t("app.home.search_hint")}</Text>
+          <Icon name="search" size={18} stroke={color.muted} />
+          <Text numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={HINT_FONT_SCALE} style={[type.small, { color: color.muted, flex: 1 }]}>{t("app.home.search_hint")}</Text>
         </Pressable>
 
         {orders ? <OrderAgain orders={orders} covers={covers} /> : null}
@@ -208,7 +211,7 @@ const styles = StyleSheet.create({
   },
   search: {
     marginHorizontal: space[5], marginTop: space[4], minHeight: 48, paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.white,
-    flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[5],
+    flexDirection: "row", alignItems: "center", gap: space[2], paddingHorizontal: space[4],
     borderWidth: 1, borderColor: color.line, // a hairline, not an Android elevation box
   },
   sectionHead: {

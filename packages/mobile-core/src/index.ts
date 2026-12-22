@@ -22,7 +22,7 @@ export { aboveTabBar, sceneEndSpace, TAB_BAR_BREATHING, TAB_BAR_GAP, TAB_BAR_HEI
 
 // P17: generated API client, session and bag.
 export { activeCountry, AdminAccountError, api, beforeSignOut, deployments, emailAuth, liveSocket, onDeploymentChange, urls, useSession, wsHeaders, wsUrl } from "./session";
-export { setSignInPositionProvider, useSignInCountry, type SignInCountry } from "./signin-country";
+export { setSignInPositionProvider, setSignInSimProvider, useSignInCountry, type SignInCountry } from "./signin-country";
 export { chooseDeployment, deploymentsFor, marketsKey, withCountryRetry, wrongCountryTarget, type Deployment } from "./deployment";
 // R19: push notifications (Expo push tokens registered with core_api after sign-in, removed on sign-out).
 export { registerPush, unregisterPush, usePushRegistration, type PushChannel, type PushModule } from "./push";
@@ -39,7 +39,7 @@ export { REFRESH_TIMEOUT_MS, RefreshTimeoutError, singleFlight } from "./refresh
 export { LoadError, loadErrorText, UnreachableScreen, useFirstLoad } from "./ui/load-error";
 export { useKeyboardOpen, WithKeyboardInset } from "./ui/keyboard-inset";
 export { keyboardOverlap } from "./ui/keyboard-overlap";
-export { useScrollToEndOnKeyboard } from "./ui/scroll-to-end-on-keyboard";
+export { useScrollToAnchorOnKeyboard, useScrollToEndOnKeyboard } from "./ui/scroll-to-end-on-keyboard";
 export type { LoadErrorProps } from "./ui/load-error";
 export { cartItems, defaultPicks, priceChanges, useBag } from "./bag";
 export { priceRule, type PriceRuleProblem } from "./price-rule";

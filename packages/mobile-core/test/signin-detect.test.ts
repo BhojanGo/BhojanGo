@@ -23,14 +23,22 @@ test("time zones map to their country, only among the build's countries", () => 
   assert.equal(countryOfTimeZone("Asia/Kolkata", ["US"]), null);
 });
 
-test("a phone in Hyderabad with a US IP address starts on India; Boise on the US", () => {
-  assert.equal(detectSignInCountry({ codes: CODES, position: HYDERABAD, ip: "US", region: "US" }), "IN");
-  assert.equal(detectSignInCountry({ codes: CODES, timeZone: "Asia/Kolkata", ip: "US", region: "US" }), "IN");
-  assert.equal(detectSignInCountry({ codes: CODES, position: BOISE, ip: "IN", region: "IN" }), "US");
+test("signed out in India: GPS in Hyderabad wins over a US locale, a US SIM and a US IP -> IN +91", () => {
+  assert.equal(detectSignInCountry({ codes: CODES, position: HYDERABAD, sim: "US", region: "US", ip: "US" }), "IN");
 });
 
-test("without a position or time zone it falls back to the IP hint, then the phone's region, then null", () => {
-  assert.equal(detectSignInCountry({ codes: CODES, ip: "in", region: "US" }), "IN");
-  assert.equal(detectSignInCountry({ codes: CODES, ip: null, region: "IN" }), "IN");
-  assert.equal(detectSignInCountry({ codes: CODES, ip: "GB", region: null }), null);
+test("signed out in the US: GPS in Boise wins over an IN locale and IP -> US +1", () => {
+  assert.equal(detectSignInCountry({ codes: CODES, position: BOISE, sim: "IN", region: "IN", ip: "IN" }), "US");
+});
+
+test("without GPS: the SIM, then the device locale, then the IP hint; the time zone never decides", () => {
+  assert.equal(detectSignInCountry({ codes: CODES, sim: "in", region: "US", ip: "US" }), "IN");
+  assert.equal(detectSignInCountry({ codes: CODES, sim: "US", region: "IN", ip: "IN" }), "US");
+  assert.equal(detectSignInCountry({ codes: CODES, sim: null, region: "IN", ip: "US" }), "IN");
+  assert.equal(detectSignInCountry({ codes: CODES, region: "US", ip: "IN" }), "US");
+  assert.equal(detectSignInCountry({ codes: CODES, ip: "in" }), "IN");
+  assert.equal(detectSignInCountry({ codes: CODES, ip: null, region: null }), null);
+  assert.equal(detectSignInCountry({ codes: CODES, ip: "GB", region: "GB" }), null);
+  // an out-of-area SIM or position falls through to the next signal
+  assert.equal(detectSignInCountry({ codes: CODES, position: { lat: 0, lng: -30 }, sim: "GB", region: "IN" }), "IN");
 });

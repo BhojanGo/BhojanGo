@@ -142,6 +142,9 @@ class Run:
         m.sh(S, f"pm clear {self.pkg}")
         time.sleep(6)
         m.sh(S, f"am force-stop {self.pkg}")
+        # R59G: the phone's region follows the market (an Indian phone is en-IN, a US one en-US): the partner app has no GPS, so its
+        # signed-out sign-in market comes from this (SIM, then device locale)
+        m.sh(S, f"cmd locale set-app-locales {self.pkg} --locales {'en-IN' if self.a.market == 'in' else 'en-US'}")
         for p in ("ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS"):
             m.sh(S, f"pm grant {self.pkg} android.permission.{p}")
         m.sh(S, f"am start -n {self.pkg}/.MainActivity")
@@ -228,8 +231,11 @@ class Run:
     def set_geo(self) -> None:
         lat, lng = GEO[self.a.market]
         m.adb(self.S, "emu", "geo", "fix", str(lng), str(lat))  # the emulator takes longitude first
-        # the sign-in country follows the phone's position, else its time zone: a phone in Hyderabad has India's
+        # the phone's time zone follows the market (the app no longer reads it, R59G; the clock and dates do)
         m.sh(self.S, "cmd alarm set-timezone " + ("Asia/Kolkata" if self.a.market == "in" else "America/Boise"))
+        for prov in ("gps", "network"):  # R59G: `geo fix` alone left every provider's last location empty (the app got no fix); a test provider always has one
+            for c in (f"add-test-provider {prov}", f"set-test-provider-enabled {prov} true", f"set-test-provider-location {prov} --location {lat},{lng} --accuracy 20"):
+                m.sh(self.S, f"cmd location providers {c}")
 
     def set_language(self, lang: str) -> bool:
         """Pick the UI language: the header pill when the screen has one (this device only), else the customer's account screen
