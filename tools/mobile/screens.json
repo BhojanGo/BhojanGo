@@ -513,7 +513,8 @@
           "must_show": [
             "Vehicle insurance",
             "Needed now"
-          ]
+          ],
+          "keep_scroll": true
         },
         {
           "id": "onboarding-account",
