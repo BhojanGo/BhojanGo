@@ -2,6 +2,7 @@
 
 // Design system (P16): tokens, fonts and components; same tokens as @bhojango/ui on the web.
 export * from "./ui/components";
+export { useStickyBar } from "./ui/sticky-bar";
 export { fontScale, loadScriptFonts, useBrandFonts } from "./ui/fonts";
 export { color, dark, displayFont, elevation, radius, space, textFont, touch } from "./ui/theme";
 // Round 8: the fluid type scale (the only font sizes), language-aware faces, tabular figures, the dev font audit.
@@ -36,7 +37,7 @@ export type { LoadFailure, LoadState } from "./load";
 // R27: a session refresh never hangs (the kitchen board's silent stall).
 export { REFRESH_TIMEOUT_MS, RefreshTimeoutError, singleFlight } from "./refresh";
 export { LoadError, loadErrorText, UnreachableScreen, useFirstLoad } from "./ui/load-error";
-export { WithKeyboardInset } from "./ui/keyboard-inset";
+export { useKeyboardOpen, WithKeyboardInset } from "./ui/keyboard-inset";
 export { keyboardOverlap } from "./ui/keyboard-overlap";
 export { useScrollToEndOnKeyboard } from "./ui/scroll-to-end-on-keyboard";
 export type { LoadErrorProps } from "./ui/load-error";

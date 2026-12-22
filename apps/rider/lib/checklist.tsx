@@ -1,7 +1,7 @@
 // RiderOnboarding.html: "Almost ready to ride", five steps, one action.
 // The API sends each step's key and status; the words are the app's (rider.checklist.*,
 // in the rider's language). A reviewer's note on a rejected document is shown as written.
-import { Text, SafeAreaView, type Translate, touch, type, useI18n } from "@bhojango/mobile-core";
+import { Text, SafeAreaView, type Translate, touch, type, useI18n, useStickyBar } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import type React from "react";
 import { useRef, useState } from "react";
@@ -57,6 +57,7 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
   onBack?: () => void; title?: string;
 }) {
   const { t } = useI18n();
+  const sticky = useStickyBar();
   const next = nextStep(o);
   const current = next?.key;
   // R59: the button is a sticky bar; the list leaves room for it (its height + 16 dp) so nothing sits under it, and the
@@ -141,7 +142,7 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
           </Text>
         </View>
       </ScrollView>
-      <View onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)} style={styles.bar}>
+      <View onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)} style={[styles.bar, onBack ? { paddingBottom: sticky.padBottom(space[5]) } : null]}>
         {next ? (
           <Pressable testID="checklist-next" accessibilityRole="button" onPress={() => open(next)} style={ui.cta}>
             <Text style={ui.ctaText}>
@@ -166,7 +167,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: space[1], marginLeft: -space[3], paddingTop: space[2] },
   back: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },
   top: { paddingTop: space[4], height: 60, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  help: { minHeight: touch.min, justifyContent: "center" },
+  help: { minHeight: touch.min, minWidth: touch.min, justifyContent: "center", alignItems: "center" },
   progressRow: { marginTop: space[4], flexDirection: "row", alignItems: "center", gap: space[3] },
   track: { flex: 1, height: 8, borderRadius: radius.pill, backgroundColor: night.raised },
   fill: { height: 8, borderRadius: radius.pill, backgroundColor: night.kesar },

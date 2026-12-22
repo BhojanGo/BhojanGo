@@ -1,7 +1,7 @@
 // CustomerMenu.html: customise a dish (size cards, segmented choices, add-ons), then add to bag.
 // The dish's own photo on top when it has one; otherwise no photo frame at all.
 import { Text,
-  color, defaultPicks, num, type OptionGroup, type Pick, radius, Segmented, space, Txt, type, useBag, useI18n, touch,
+  color, defaultPicks, num, type OptionGroup, type Pick, radius, Segmented, space, Txt, type, useBag, useI18n, touch, useStickyBar,
 } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
@@ -16,6 +16,7 @@ import { useAvailability, useMenu } from "../lib/restaurants";
 
 export default function Item() {
   const { t, money } = useI18n();
+  const bar = useStickyBar();
   const { restaurantId, itemId } = useLocalSearchParams<{ restaurantId: string; itemId: string }>();
   const { menu } = useMenu(restaurantId);
   const item = menu?.categories.flatMap((c) => c.items).find((i) => i.id === itemId);
@@ -114,7 +115,7 @@ export default function Item() {
             </View>
           ))}
         </ScrollView>
-        <View style={styles.footer}>
+        <View style={[styles.footer, { paddingBottom: bar.padBottom(space[6]) }]}>
           <View style={styles.stepper}>
             <Pressable accessibilityRole="button" accessibilityLabel={t("kitchen.less")} onPress={() => setQty((q) => Math.max(1, q - 1))} style={styles.step}>
               <Text style={type.h2}>−</Text>

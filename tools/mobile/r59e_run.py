@@ -30,6 +30,7 @@ import r58_matrix as m  # noqa: E402
 ROOT = Path(r"C:\Users\srini\OneDrive\Documents\BhojanGo\Claude outputs\review\r59\screens")
 INVENTORY = json.loads((Path(__file__).parent / "screens.json").read_text(encoding="utf-8"))["apps"]
 CC = {"us": "US", "in": "IN"}
+GEO = {"us": (43.6150, -116.2023), "in": (17.4350, 78.4100)}  # Boise downtown, Hyderabad (Jubilee Hills): where the seed kitchens deliver
 
 
 def say(*a) -> None:
@@ -69,6 +70,22 @@ class Run:
     def link(self, route: str, wait=3.5) -> None:
         m.sh(self.S, f'am start -a android.intent.action.VIEW -d "{self.cfg["scheme"]}:///{route}" {self.pkg}')
         time.sleep(wait)
+
+    def show(self, rid: str, tries: int = 6) -> bool:
+        """Scroll until the node is fully inside the app window (a half-visible field is tapped at the wrong place)."""
+        for _ in range(tries):
+            root = self.dump()
+            n = m.find(root, rid=rid)
+            views = [lc.bounds(c) for c in root.iter("node") if c.get("resource-id") == "android:id/content" and lc.bounds(c)]
+            vb = max((b[3] for b in views), default=self.H)
+            vt = min((b[1] for b in views), default=0)
+            if n is not None:
+                b = lc.bounds(n)
+                if b and b[1] >= vt and b[3] <= vb - 20 and b[3] > b[1]:
+                    return True
+            m.sh(self.S, f"input swipe {self.W // 2} {int(self.H * .75)} {self.W // 2} {int(self.H * .45)} 250")
+            time.sleep(.8)
+        return False
 
     def scroll_to(self, rid: str, tries=14) -> bool:
         for _ in range(tries):
@@ -126,22 +143,32 @@ class Run:
     def sign_in(self, persona: str, phone: str) -> bool:
         S, a = self.S, self.a
         if m.find(self.dump(), rid="^way-phone$") is not None:  # the partner app opens on Email
+            for _ in range(3):  # back to the top of the form first: an earlier scroll can leave the tabs under the brand band
+                m.sh(S, f"input swipe {self.W // 2} {int(self.H * .4)} {self.W // 2} {int(self.H * .85)} 150")
+                time.sleep(.4)
+            self.show("^way-phone$")
             m.tap(S, rid="^way-phone$", wait=4)
             time.sleep(1.5)
-        for _ in range(6):
-            if m.find(self.dump(), rid="^phone$") is not None:
-                break
-            m.swipe_up(S, .5)
-            time.sleep(1)
+        m.sh(S, "am force-stop com.android.chrome")  # a stray tap on Terms opens Chrome's first-run screen over the app
+        self.show("^phone$")
         for _ in range(6):
             if m.find(self.dump(), rid=f"phone-country-{CC[a.market]}$") is not None:
                 break
             m.tap(S, rid="phone-country-", wait=2)
             time.sleep(1)
+        self.show("^phone$")
         if not m.type_into(S, "^phone$", phone):
             say("phone digits did not take")
+            m.screencap(S, self.out_dir() / f"{a.app}_signin-failed_{a.device}_f{a.font}_{a.market}_{a.lang}.png")
             return False
+        m.sh(S, "input keyevent 4")  # close the keyboard: at a large text size it covers the button
+        time.sleep(1)
+        if m.find(self.dump(), rid="^phone$") is None:  # BACK went further than the keyboard
+            m.sh(S, f"am start -n {self.pkg}/.MainActivity")
+            time.sleep(2)
+        self.show("^send-code$") or self.show("Send code")
         if not (m.tap(S, rid="^send-code$", wait=5) or m.tap(S, text="^Send code$", wait=5)):
+            say("send-code button not found")
             return False
         if m.wait_for(S, rid="^(code|verify|code-screen)$", seconds=75) is None and m.wait_for(S, text="6-digit", seconds=20) is None:
             say("code screen never showed")
@@ -162,37 +189,51 @@ class Run:
         d.mkdir(parents=True, exist_ok=True)
         return d
 
-    def clear_logbox(self) -> None:
-        """Dismiss a debug build's LogBox toast so the screenshot shows the app (its X is at the toast's right end)."""
-        for _ in range(3):
-            for n in self.dump().iter("node"):
-                if lc.LOGBOX.match(n.get("content-desc", "") or n.get("text", "")):
-                    b = lc.bounds(n)
-                    m.sh(self.S, f"input tap {b[2] - 66} {(b[1] + b[3]) // 2}")
-                    time.sleep(1)
-                    break
-            else:
-                return
+    def settle(self, to_top: bool) -> ET.Element:
+        """One dump: dismiss a debug build's LogBox toast (its X is at the toast's right end), and for a scroller fling back to
+        the top (a tab keeps its scroll position, the earlier screen's end), so the capture is the screen as it opens."""
+        root = self.dump()
+        for _ in range(2):  # a tap on the toast's body opens the full-screen LogBox inspector: its Dismiss button closes it
+            dismiss = next((n for n in root.iter("node") if (n.get("text") or n.get("content-desc")) == "Dismiss" and n.get("package") == self.pkg), None)
+            if dismiss is None or not any((n.get("text") or "") == "Minimize" for n in root.iter("node")):
+                break
+            b = lc.bounds(dismiss)
+            m.sh(self.S, f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}")
+            time.sleep(.8)
+            root = self.dump()
+        for n in root.iter("node"):
+            if lc.LOGBOX.match(n.get("content-desc", "") or n.get("text", "")):
+                b = lc.bounds(n)
+                m.sh(self.S, f"input tap {b[2] - 66} {(b[1] + b[3]) // 2}")
+                time.sleep(.8)
+                break
+        if to_top and any(n.get("scrollable") == "true" for n in root.iter("node") if n.get("package") == self.pkg):
+            for _ in range(4):
+                m.sh(self.S, f"input swipe {self.W // 2} {int(self.H * .2)} {self.W // 2} {int(self.H * .9)} 90")
+                time.sleep(.25)
+            time.sleep(1.2)  # let the fling settle: a capture mid-scroll is not the screen as it opens
+        return root
 
-    def snap(self, screen: str, allow=(), scroll: bool = True) -> None:
+    def snap(self, screen: str, allow=(), scroll: bool = True, top: bool = True) -> None:
         a = self.a
         if screen not in self._wanted_ids():
             return
         name = f"{a.app}_{screen}_{a.device}_f{a.font}_{a.market}_{a.lang}"
         d = self.out_dir()
-        self.clear_logbox()
+        self.settle(scroll and top)
         png = d / f"{name}.png"
         m.screencap(self.S, png)
         root = self.dump()
         (d / f"{name}.xml").write_text(ET.tostring(root, encoding="unicode"), encoding="utf-8")
         scrollable = scroll and any(n.get("scrollable") == "true" for n in root.iter("node") if n.get("package") == self.pkg)
-        layout = lc.check(root, self.W, self.H, self.dpi, mode="top" if scrollable else "static")
+        layout = lc.check(root, self.W, self.H, self.dpi, mode="top" if scrollable else "static", must_show=lc.must_show_for(a.app, screen))
         wording = mw.check(root, a.market, a.lang)
         audit = light_audit(root, self.pkg)
         if scrollable:  # the end of the scroller: nothing may be left under a bar
             end_root = root
-            for _ in range(5):
-                m.swipe_up(self.S, .8)
+            for _ in range(3):  # three long swipes, then look: a second look finds it unchanged when the end was reached
+                for _ in range(3):
+                    m.sh(self.S, f"input swipe {self.W // 2} {int(self.H * .68)} {self.W // 2} {int(self.H * .2)} 120")
                 time.sleep(.5)
                 nxt = self.dump()
                 same = ET.tostring(nxt) == ET.tostring(end_root)
@@ -219,14 +260,22 @@ class Run:
 
     # ── walk ──
     def steps(self, reach) -> bool:
+        self.why = None
         for st in reach:
             if "net" in st:
                 self.net(st["net"] == "on")
             if "link" in st:
                 self.link(st["link"], 2.5)
+            if "tap" in st and "^tab-" not in st["tap"] and "^rail-" not in st["tap"]:
+                self.show(st["tap"], tries=4)
             if "tap" in st and not self.tap(rid=st["tap"], wait=10):
+                self.why = f"no element {st['tap']} to tap"
+                return False
+            if "require_absent" in st and m.find(self.dump(), rid=st["require_absent"]) is not None:
+                self.why = st.get("why", f"{st['require_absent']} is on screen")
                 return False
             if "scroll_to" in st and not self.scroll_to(st["scroll_to"]):
+                self.why = f"{st['scroll_to']} never came into view"
                 return False
             if "type" in st:
                 rid, text = st["type"].split("=", 1)
@@ -239,6 +288,8 @@ class Run:
     def font_pass(self) -> None:
         a = self.a
         m.sh(self.S, f"settings put system font_scale {a.font}")
+        lat, lng = GEO[a.market]
+        m.adb(self.S, "emu", "geo", "fix", str(lng), str(lat))
         time.sleep(2)
         screens = [s for s in self.cfg["screens"] if s["id"] in self._wanted_ids()]
         persona_of = lambda s: s.get("persona", "main")  # noqa: E731
@@ -263,7 +314,7 @@ class Run:
             for s in mine:
                 if s["id"] in ("signin", "signin-form"):
                     if self.steps(s["reach"]):
-                        self.snap(s["id"])
+                        self.snap(s["id"], top=not s.get("keep_scroll"))
                     else:
                         self.summary["missing"][s["id"]] = "step failed: " + json.dumps(s["reach"])[:80]
             if not self.sign_in(persona, phone):  # snaps "code"
@@ -285,16 +336,20 @@ class Run:
                 for s in mine:
                     if s["id"] == "kitchens":
                         self.snap("kitchens")
-                m.tap(self.S, rid="^kitchen-[0-9a-f-]{8,}$", nth=1, wait=6)
+                self.show("^kitchen-[0-9a-f-]{8,}$", tries=8)
+                m.tap(self.S, rid="^kitchen-[0-9a-f-]{8,}$", nth=0, wait=6)
                 m.wait_for(self.S, rid="^rail-orders$", seconds=60)
                 time.sleep(4)
             for s in mine:
                 if s.get("pre_login") or s["id"] in self.summary["captured"]:
                     continue
+                if s["id"] in ("name", "kitchens"):  # shown only to an account that is asked (first sign-in; several kitchens)
+                    self.summary["missing"][s["id"]] = "optional, not shown to this account"
+                    continue
                 if self.steps(s["reach"]):
-                    self.snap(s["id"], s.get("allow_ellipsis", ()))
+                    self.snap(s["id"], s.get("allow_ellipsis", ()), top=not s.get("keep_scroll"))
                 else:
-                    self.summary["missing"][s["id"]] = ("optional, not on this account: " if s.get("optional") else "unreachable: ") + json.dumps(s["reach"])[:100]
+                    self.summary["missing"][s["id"]] = ("optional, not on this account: " if s.get("optional") else "unreachable: ") + (self.why or json.dumps(s["reach"])[:100])
                 if any("net" in st for st in s["reach"]):
                     self.net(True)
                 m.sh(self.S, f"am start -n {self.pkg}/.MainActivity")
@@ -338,6 +393,14 @@ def main() -> None:
     for font in a.fonts.split(","):
         a.font = font
         done = Path(a.root) / a.app / a.device / f"f{font}" / a.phase / f"summary_{a.market}_{a.lang}.json"
+        skipfile = Path(__import__("os").environ.get("TEMP", ".")) / "r59e_skip.json"  # a run-time budget: {"phase","market","fonts"} to skip
+        if skipfile.exists():
+            sk = json.loads(skipfile.read_text(encoding="utf-8"))
+            if sk.get("phase") == a.phase and sk.get("market") == a.market and font in sk.get("fonts", []):
+                say("skip (time budget)", a.app, a.device, font, a.market)
+                done.parent.mkdir(parents=True, exist_ok=True)
+                done.write_text(json.dumps({"captured": {}, "missing": {}, "skipped": sk.get("why", "time budget")}), encoding="utf-8")
+                continue
         if a.resume and done.exists():
             say("skip (done)", a.app, a.device, font, a.market)
             continue

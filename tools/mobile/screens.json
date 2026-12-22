@@ -32,7 +32,8 @@
             {
               "scroll_to": "^phone$"
             }
-          ]
+          ],
+          "keep_scroll": true
         },
         {
           "id": "code",
@@ -255,6 +256,10 @@
             {
               "tap": "^dish-[0-9a-f-]{8,}$",
               "sleep": 3
+            },
+            {
+              "require_absent": "dish-add-blocked",
+              "why": "the kitchen is closed (no dish can be added: Boise kitchens close at night)"
             }
           ]
         },
@@ -279,6 +284,10 @@
             {
               "tap": "^dish-[0-9a-f-]{8,}$",
               "sleep": 3
+            },
+            {
+              "require_absent": "dish-add-blocked",
+              "why": "the kitchen is closed (no dish can be added: Boise kitchens close at night)"
             },
             {
               "scroll_to": "^add-to-bag$"
@@ -342,7 +351,8 @@
             {
               "scroll_to": "^phone$"
             }
-          ]
+          ],
+          "keep_scroll": true
         },
         {
           "id": "code",
@@ -480,7 +490,8 @@
             {
               "scroll_to": "^phone$"
             }
-          ]
+          ],
+          "keep_scroll": true
         },
         {
           "id": "code",
@@ -498,7 +509,12 @@
               "tap": "^tab-drive$",
               "sleep": 3
             }
-          ]
+          ],
+          "must_show": [
+            "Vehicle insurance",
+            "Needed now"
+          ],
+          "keep_scroll": true
         },
         {
           "id": "onboarding-account",

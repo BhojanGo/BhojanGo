@@ -1,6 +1,6 @@
 // The partner tablet's pieces, as drawn on PartnerOrders.html / PartnerMenu.html
 // (1194 × 834 landscape): the dark side rail, pills, cards, segmented choices.
-import { Text, color, dark, displayFont, radius, space, textFont, textStyles, type } from "@bhojango/mobile-core";
+import { Text, color, dark, displayFont, radius, space, textFont, textStyles, touch, type } from "@bhojango/mobile-core";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -84,7 +84,7 @@ const BTN: Record<Kind, { bg: string; fg: string; border?: string }> = {
   danger: { bg: color.white, fg: tone.reject, border: color.lineStrong },
 };
 
-export function Segmented<T extends string | number>({ options, value, onChange, label, height = 44, textStyle }: {
+export function Segmented<T extends string | number>({ options, value, onChange, label, height = touch.min, textStyle }: {
   options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string; height?: number; textStyle?: TextStyle;
 }) {
   return (

@@ -1,8 +1,8 @@
 // The 6-digit code. Only rider accounts get in: anyone else is signed out again.
-import { Text, codeSendErrorText, errorMessage, formatPhone, SafeAreaView, touch, type, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, codeSendErrorText, errorMessage, formatPhone, SafeAreaView, TextLink, touch, type, useI18n, useSession } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon } from "../lib/icons";
 import { night, radius, space, textFont, ui } from "../lib/theme";
@@ -57,12 +57,12 @@ export default function Code() {
       <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}>
         <Icon name="back" />
       </Pressable>
-      <View style={styles.body}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={ui.h1}>{t("rider.code.title")}</Text>
-        <Text style={[ui.body, { color: night.muted }]}>
-          {t("rider.code.sent_to")} <Text style={[textFont("700"), { color: night.text }]}>{formatPhone(phone)}</Text> ·{" "}
-          <Text style={[textFont("700"), { color: night.link }]} onPress={() => router.back()}>{t("rider.code.edit")}</Text>
-        </Text>
+        <View style={styles.sent}>
+          <Text style={[ui.body, { color: night.muted }]}>{t("rider.code.sent_to")} <Text style={[textFont("700"), { color: night.text }]}>{formatPhone(phone)}</Text> ·</Text>
+          <TextLink title={t("rider.code.edit")} tone={night.link} onPress={() => router.back()} />
+        </View>
         <Pressable accessibilityLabel={t("rider.code.label")} onPress={() => input.current?.focus()} style={styles.boxes}>
           {Array.from({ length: 6 }, (_, i) => (
             <View key={i} style={[styles.box, i === code.length && styles.boxActive]}>
@@ -88,16 +88,13 @@ export default function Code() {
         />
         {error ? <Text style={[type.label, { color: night.sosText }]}>{error}</Text> : null}
         <Text style={ui.muted}>
-          {t("rider.code.not_received")}{" "}
-          {wait > 0 ? (
-            <Text>{t("rider.code.resend_in")} <Text style={[textFont("700"), { color: night.text }]}>0:{String(wait).padStart(2, "0")}</Text></Text>
-          ) : (
-            <Text style={[textFont("700"), { color: night.link }]} onPress={() => { setWait(RESEND_AFTER); sendCode(phone, country).catch((e: unknown) => setError(codeSendErrorText(e, t, errorMessage((e as { body?: unknown }).body, t("rider.sign_in.send_failed"))))); }}>
-              {t("rider.code.send_again")}
-            </Text>
-          )}
+          {t("rider.code.not_received")}
+          {wait > 0 ? <Text> {t("rider.code.resend_in")} <Text style={[textFont("700"), { color: night.text }]}>0:{String(wait).padStart(2, "0")}</Text></Text> : null}
         </Text>
-      </View>
+        {wait > 0 ? null : (
+          <TextLink title={t("rider.code.send_again")} tone={night.link} onPress={() => { setWait(RESEND_AFTER); sendCode(phone, country).catch((e: unknown) => setError(codeSendErrorText(e, t, errorMessage((e as { body?: unknown }).body, t("rider.sign_in.send_failed"))))); }} />
+        )}
+      </ScrollView>
       <View style={{ padding: space[5] }}>
         <Pressable testID="verify" accessibilityRole="button" disabled={code.length !== 6 || busy} onPress={() => submit()}
           style={[ui.cta, { opacity: code.length === 6 && !busy ? 1 : 0.5 }]}>
@@ -110,7 +107,8 @@ export default function Code() {
 
 const styles = StyleSheet.create({
   back: { width: touch.min, height: touch.min, margin: space[2], alignItems: "center", justifyContent: "center" },
-  body: { flex: 1, paddingHorizontal: space[5], gap: space[4] },
+  body: { flexGrow: 1, paddingHorizontal: space[5], gap: space[4] },
+  sent: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space[2] },
   boxes: { flexDirection: "row", gap: space[2], marginTop: space[2] },
   box: {
     flex: 1, height: 60, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, backgroundColor: night.surface,

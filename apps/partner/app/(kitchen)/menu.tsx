@@ -4,7 +4,7 @@
 // will (lib/dish.tsx), then save it as the item's image_url. On a phone (portrait,
 // lib/layout.ts) it is one column: the search under the title, each dish on two
 // lines (name, then price and stock), then the store hours and offers.
-import { Text, api, ApiError, field, LoadError, loadErrorText, num, SafeAreaView, space, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, field, LoadError, loadErrorText, num, SafeAreaView, space, touch, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -195,7 +195,7 @@ export default function MenuScreen() {
           const price = <Text style={[type.label, num, { minWidth: narrow ? undefined : 96, flexShrink: 0, paddingLeft: narrow ? 0 : space[2], paddingRight: narrow ? 0 : space[2] }]}>{menuCash(i.price, cur)}</Text>;
           const stock = (
             <Pressable accessibilityRole="switch" accessibilityState={{ checked: inStock }} accessibilityLabel={tr("partner.menu.in_stock_label", { name: i.name })}
-              onPress={() => toggle(i)} style={{ width: narrow ? undefined : stacked ? 150 : 190, flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 44 }}>
+              onPress={() => toggle(i)} style={{ width: narrow ? undefined : stacked ? 150 : 190, flexDirection: "row", alignItems: "center", gap: space[3], minHeight: touch.min }}>
               <View style={[s.switch, inStock && { backgroundColor: color.peacock }]}><View style={[s.knob, inStock && { left: 22 }]} /></View>
               <Text style={[type.label, { color: inStock ? color.kohl : color.muted, flexShrink: 1 }]}>
                 {inStock ? tr("partner.menu.in_stock") : tr("partner.menu.sold_out")}
@@ -257,7 +257,7 @@ export default function MenuScreen() {
       <View testID="hours-panel" style={[s.panel, narrow && s.panelNarrow]} accessibilityLabel={tr("partner.menu.hours")}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2] }}>
           <Text style={type.h3}>{tr("partner.menu.hours")}</Text>
-          <Btn testID="hours-edit" title={tr("partner.hours.edit")} height={44} disabled={!hours.data} onPress={() => setSheet("hours")} />
+          <Btn testID="hours-edit" title={tr("partner.hours.edit")} height={touch.min} disabled={!hours.data} onPress={() => setSheet("hours")} />
         </View>
         {hours.data && !hours.data.weekly.length ? <Text testID="hours-none" style={[type.label, { color: tone.kesarInk }]}>{tr("partner.hours.none")}</Text> : null}
         {hours.data ? hourRows(hours.data, day, hm, tr("partner.menu.closed")).map((r) => (
@@ -310,7 +310,7 @@ export default function MenuScreen() {
         <View style={[s.search, stacked && { width: 220 }, narrow && { width: "100%" }]}>
           <Icon name="search" size={18} stroke={color.muted} />
           <TextInput disableFullscreenUI testID="menu-search" accessibilityLabel={tr("partner.menu.search")} placeholder={tr("partner.menu.search")} placeholderTextColor={color.muted}
-            value={q} onChangeText={setQ} style={[type.body, { flex: 1 }]} />
+            value={q} onChangeText={setQ} style={[type.body, { flex: 1, minHeight: touch.min }]} />
         </View>
       </View>
       {stacked ? (
@@ -548,7 +548,7 @@ const s = StyleSheet.create({
   body: { flex: 1, flexDirection: "row", padding: space[6], gap: space[4] },
   panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[3] },
   panelNarrow: { padding: space[4] },
-  chip: { minHeight: 44, paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, justifyContent: "center" },
+  chip: { minHeight: touch.min, paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, justifyContent: "center" },
   th: { flexDirection: "row", paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: color.line },
   thText: { color: color.muted },
   tr: { flexDirection: "row", alignItems: "center", minHeight: 64, borderBottomWidth: 1, borderBottomColor: color.divider },

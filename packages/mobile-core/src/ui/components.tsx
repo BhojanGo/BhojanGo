@@ -87,6 +87,15 @@ const BUTTON: Record<ButtonVariant, { bg: string; fg: string; border?: string }>
   danger: { bg: color.chili, fg: color.white },
 };
 
+/** A tappable word that sits next to text ("Edit", "Send it again"): a 48 dp target, not a bare inline Text. */
+export function TextLink({ title, onPress, tone, testID }: { title: string; onPress: () => void; tone: string; testID?: string }) {
+  return (
+    <Pressable testID={testID} accessibilityRole="link" onPress={onPress} hitSlop={8} style={{ minHeight: touch.min, minWidth: touch.min, justifyContent: "center", alignSelf: "flex-start" }}>
+      <Text maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[type.label, { color: tone }]}>{title}</Text>
+    </Pressable>
+  );
+}
+
 export function Chip({ label, selected, count, onPress }: { label: string; selected?: boolean; count?: number; onPress?: () => void }) {
   return (
     <Pressable
@@ -282,7 +291,9 @@ export function StatusPill({ status, label }: { status: string; label?: string }
 
 // ── input ────────────────────────────────────────────────────────────────────
 
-export function Input({ label, hint, error, shape = "field", dark: onDark, ...rest }: TextInputProps & {
+export function Input({ label, hint, error, shape = "field", dark: onDark, trailing, ...rest }: TextInputProps & {
+  /** A control inside the field's right end ("Show"), centred on the field whatever the label above it takes. */
+  trailing?: ReactNode;
   label?: string;
   hint?: string;
   error?: string;
@@ -292,6 +303,7 @@ export function Input({ label, hint, error, shape = "field", dark: onDark, ...re
   return (
     <View style={{ gap: space[2] }}>
       {label ? <Text style={[type.label, { color: onDark ? dark.text : color.kohl }]}>{label}</Text> : null}
+      <View>
       <TextInput disableFullscreenUI
         accessibilityLabel={label ?? rest.placeholder}
         placeholderTextColor={onDark ? dark.muted : color.muted}
@@ -302,9 +314,12 @@ export function Input({ label, hint, error, shape = "field", dark: onDark, ...re
           shape === "pill" ? { borderRadius: radius.pill, height: 54, borderWidth: 0, ...elevation.float } : null,
           error ? { borderColor: color.chili } : null,
           onDark ? { backgroundColor: dark.raised, borderColor: dark.fieldBorder, color: dark.text } : null,
+          trailing ? { paddingRight: space[8] * 2 } : null,
         ]}
         {...rest}
       />
+      {trailing ? <View style={{ position: "absolute", top: 0, bottom: 0, right: space[2], justifyContent: "center" }}>{trailing}</View> : null}
+      </View>
       {error || hint ? (
         <Text style={[type.small, { color: error ? color.chili : onDark ? dark.muted : color.muted }]}>
           {error ?? hint}

@@ -21,7 +21,7 @@ import { Text,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { Icon } from "../lib/icons";
 import { outOfAreaPlace } from "../lib/notices";
@@ -59,7 +59,7 @@ export default function OutOfArea() {
         <Icon name="pin" size={20} stroke={color.peacock} />
         <Text style={type.label}>{place && point ? (point.label || t("app.home.current_location")) : ""}</Text>
       </View>
-      <View style={{ flex: 1, padding: space[5], justifyContent: "center", gap: space[4] }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, padding: space[5], justifyContent: "center", gap: space[4] }} keyboardShouldPersistTaps="handled">
         <Icon name="map" size={56} stroke={color.peacock} />
         <Txt variant="h1" accessibilityRole="header">
           {place ? t("app.out_of_area.title", { place }) : t("app.out_of_area.title_here")}
@@ -80,7 +80,7 @@ export default function OutOfArea() {
           style={{ minHeight: touch.min, justifyContent: "center", marginTop: space[3] }}>
           <Text style={[type.label, { color: color.peacock, textAlign: "center" }]}>{t("home.try_another")}</Text>
         </Pressable>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }

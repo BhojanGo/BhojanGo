@@ -28,7 +28,9 @@ export default function RestaurantScreen() {
   const { menu, failure, reload } = useMenu(id);
   const card = useKitchenCard(id);
   // Over the cover: below the status bar in production; under the test banner (which has it) the inset is 0.
-  const floatTop = useSafeAreaInsets().top + space[3];
+  const insets = useSafeAreaInsets();
+  const floatTop = insets.top + space[3];
+  const bottom = insets.bottom;
   const bag = useBag();
   const inBag = bag.restaurantId === id ? bag.lines.reduce((n, l) => n + l.quantity, 0) : 0;
   // R19: the city's ordering paused, or the kitchen closed: every dish's "+" is off, with the reason.
@@ -79,7 +81,7 @@ export default function RestaurantScreen() {
         sections={menu.categories.map((c) => ({ title: c.name || t("kitchen.more"), data: c.items }))}
         keyExtractor={(i) => i.id}
         stickySectionHeadersEnabled={false}
-        contentContainerStyle={{ paddingBottom: space[12] * 2.5 }}
+        contentContainerStyle={{ paddingBottom: space[12] * 2.5 + bottom }}
         ListHeaderComponent={
           <View>
             <KitchenCover name={r.name} cover={kitchenPhoto(r)} height={220} width={1600} />
@@ -128,7 +130,7 @@ export default function RestaurantScreen() {
         <FavouriteHeart kind="restaurant" id={r.id} name={r.name} size={touch.min} testID="kitchen-heart" />
       </View>
       {inBag > 0 ? (
-        <Pressable testID="view-bag" accessibilityRole="button" onPress={() => router.push("/bag")} style={styles.bagBar}>
+        <Pressable testID="view-bag" accessibilityRole="button" onPress={() => router.push("/bag")} style={[styles.bagBar, { bottom: Math.max(space[6], bottom + space[3]) }]}>
           {/* As the website's bar: "View cart", then the summary; no "·" between them (R12). */}
           <Text style={[type.label, { color: color.white }]}>{t("kitchen.view_bag")}</Text>
           <Text style={[type.label, { color: color.white, flexShrink: 1 }]}>
@@ -235,10 +237,10 @@ const styles = StyleSheet.create({
   // R36: the "+" (or "− 1 +") sits on the photo's bottom-right corner
   onPhoto: { position: "absolute", right: -6, bottom: -6 },
   stepper: {
-    flexDirection: "row", alignItems: "center", gap: space[2], height: touch.min, paddingHorizontal: space[2], borderRadius: radius.pill,
+    flexDirection: "row", alignItems: "center", height: touch.min, borderRadius: radius.pill,
     backgroundColor: color.white, borderWidth: 1.5, borderColor: color.lineStrong,
   },
-  stepBtn: { width: 28, height: 28, alignItems: "center", justifyContent: "center" },
+  stepBtn: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },
   banner: { alignSelf: "stretch", marginTop: space[2], borderRadius: radius.card, backgroundColor: color.chiliTint, paddingHorizontal: space[3], paddingVertical: space[2] },
   add: { width: touch.min, height: touch.min, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, backgroundColor: color.white,
     alignItems: "center", justifyContent: "center" },
