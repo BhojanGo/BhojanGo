@@ -14,6 +14,11 @@ Rules (each finding is {"rule", "node", "bounds", "detail"}):
                squeezed to no height by a non-scrolling parent.
   overlap      two text or tappable nodes (neither containing the other) that intersect by more than OVERLAP_MIN of the smaller.
   small-target a tappable node under 48 x 48 dp.
+  under-system-ui  (R59F) a tappable, or a sticky footer, whose area is under the system navigation bar or the open keyboard by more
+               than COVER_MIN; the nav bar and the keyboard are sticky regions too. (Scrolling rows under the keyboard at the top
+               of a scroller are fine: only the end of the scroll and non-scrolling nodes are judged.)
+  input-covered (R59F) a text field (EditText) with a later-drawn text or tappable node over it (a floating tab bar above the
+               keyboard over "What are you craving?").
   (An ellipsized one-liner cannot be seen here: the tree holds the whole string. Those are caught by the human review of the
    screenshot; allow_ellipsis in screens.json lists where one line with an ellipsis is the design.)
 A "sticky element" is a node that is not inside a scroller and that has text, a description, is tappable or is a bar by
@@ -33,6 +38,7 @@ TARGET_DP = 47.5
 BAR_IDS = re.compile(r"(^|[-_])(tab-bar|bottom-bar|sticky|bag-pill|banner|test-banner|offline-bar|rail|cta-bar)([-_]|$)", re.I)
 ELLIPSIS = re.compile(r"(\.\.\.|\u2026)\s*$")
 SYSTEM_PKGS = ("com.android.systemui",)
+IME_RE = re.compile(r"inputmethod|\.keyboard|\.ime\b", re.I)  # the soft keyboard's own window (Gboard, AOSP latin)
 _B = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
 
 
@@ -54,10 +60,11 @@ def label(n: ET.Element) -> str:
 
 
 class Item:
-    __slots__ = ("el", "b", "order", "parent", "in_scroller", "text", "tappable", "rid")
+    __slots__ = ("el", "b", "order", "parent", "in_scroller", "text", "tappable", "rid", "sb")
 
-    def __init__(self, el, b, order, parent, in_scroller):
+    def __init__(self, el, b, order, parent, in_scroller, sb=None):
         self.el, self.b, self.order, self.parent, self.in_scroller = el, b, order, parent, in_scroller
+        self.sb = sb  # the bounds of the nearest scroller around it (a row cut by its edge is a scrolled-out row, not a small target)
         self.text = bool((el.get("text") or "").strip())
         self.tappable = el.get("clickable") == "true"
         self.rid = el.get("resource-id", "").split("/")[-1]
@@ -68,16 +75,17 @@ def flatten(root: ET.Element):
     items: list[Item] = []
     parents: dict[ET.Element, ET.Element | None] = {}
 
-    def walk(el, parent, in_scroller):
+    def walk(el, parent, in_scroller, sb):
         parents[el] = parent
         b = bounds(el) if el.tag == "node" else None
         scroller = in_scroller or el.get("scrollable") == "true"
         if b is not None and area(b) > 0:
-            items.append(Item(el, b, len(items), parent, in_scroller))
+            items.append(Item(el, b, len(items), parent, in_scroller, sb))
+        nsb = b if (el.get("scrollable") == "true" and b is not None) else sb
         for c in el:
-            walk(c, el, scroller)
+            walk(c, el, scroller, nsb)
 
-    walk(root, None, False)
+    walk(root, None, False, None)
     return items, parents
 
 
@@ -88,13 +96,44 @@ def _ancestors(el, parents):
             yield el
 
 
+def system_regions_from_dumpsys(window_dump: str, ime_dump: str, width: int, height: int):
+    """[(name, bounds)] of the system navigation bar and the open soft keyboard. uiautomator's dump holds only the app's own window,
+    so the harness reads them from `dumpsys window` and `dumpsys input_method` and passes them to check(regions=...).
+    Android 11+: the visible InsetsSource frames (type=navigationBars, type=ime; the keyboard's own touchable region is taller than
+    the keyboard on Android 15). Android 10: the NavigationBar window's frame, and mInputShown with the keyboard's touchable region."""
+    out = []
+    box = r"frame=\[(\d+),(\d+)\]\[(\d+),(\d+)\][^\n]*?visible=true"
+    nav = re.search(r"type=navigationBars " + box, window_dump)
+    if nav:
+        l, t, r, b = map(int, nav.groups())
+        if r - l >= width * 0.5 and b - t > 0:
+            out.append(("navigation bar", (l, t, r, b)))
+    else:
+        m = re.search(r"Window\{[0-9a-f]+ u0 NavigationBar\d*\}:\s*\n\s*Frames:[^\n]*\n\s*mFrame=\[(\d+),(\d+)\]\[(\d+),(\d+)\]", window_dump)
+        if m:
+            l, t, r, b = map(int, m.groups())
+            if b - t < height * 0.2 and r - l >= width * 0.5 and b >= height - 2:
+                out.append(("navigation bar", (l, t, r, b)))
+    if re.search(r"mInputShown=true", ime_dump):
+        ime = re.search(r"type=ime " + box, window_dump)
+        k = re.search(r"touchableRegion=SkRegion\(\((\d+),(\d+),(\d+),(\d+)\)\)", ime_dump)
+        if ime:
+            l, t, r, b = map(int, ime.groups())
+            out.append(("keyboard", (l, t, r, min(b, height))))
+        elif k:
+            l, t, r, b = map(int, k.groups())
+            out.append(("keyboard", (l, t, r, min(b, height))))
+    return out
+
+
 def is_sticky(it: Item) -> bool:
-    if it.in_scroller or it.el.get("package") in SYSTEM_PKGS:
+    if it.in_scroller or it.el.get("package") in SYSTEM_PKGS or IME_RE.search(it.el.get("package", "")):
         return False
     return it.text or it.tappable or bool(it.el.get("content-desc")) or bool(BAR_IDS.search(it.rid))
 
 
-def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "static", allow_ellipsis: set[str] | None = None, must_show: list[str] | None = None) -> list[dict]:
+def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "static", allow_ellipsis: set[str] | None = None,
+          must_show: list[str] | None = None, regions: list | None = None) -> list[dict]:
     """Findings for one dump. mode: "top" (a scroller at its start: headers and banners must not cover content), "end" (every scroller at
     its end: footers must not), "static" (the screen does not scroll: both)."""
     allow_ellipsis = allow_ellipsis or set()
@@ -114,7 +153,8 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
     # the app's own window (below the status bar, above the nav bar): a node cut by its edge is a scroller's partly visible row
     views = [bounds(n) for n in root.iter("node") if n.get("resource-id") == "android:id/content" and bounds(n)]
     v_top, v_bottom = (min(b[1] for b in views), max(b[3] for b in views)) if views else (0, height)
-    app = [i for i in items if i.el.get("package") not in SYSTEM_PKGS]
+    app = [i for i in items if i.el.get("package") not in SYSTEM_PKGS and not IME_RE.search(i.el.get("package", ""))]
+    regions = regions or []
     content = [i for i in app if (i.text or i.tappable) and (i.b[3] > 0 and i.b[1] < height and i.b[2] > 0 and i.b[0] < width)]
     stickies = [i for i in app if is_sticky(i)]
 
@@ -165,6 +205,32 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
         if t.tappable and whole and not inside_big_tap and t.el.get("content-desc") not in IGNORE_SMALL and t.el.get("class") not in SYSTEM_CONTROLS \
                 and (dp(t.b[2] - t.b[0]) < TARGET_DP or dp(t.b[3] - t.b[1]) < TARGET_DP):
             add("small-target", t, f"{dp(t.b[2] - t.b[0]):.0f}x{dp(t.b[3] - t.b[1]):.0f} dp")
+
+    # under-system-ui: the navigation bar and the keyboard are sticky regions that nothing tappable may sit under
+    for t in app:
+        if not (t.tappable or t.text) or not regions:
+            continue
+        if t.in_scroller and mode == "top":
+            continue  # a row of a scroller below the fold is under the keyboard by design; the end of the scroll is judged
+        for name, rb in regions:
+            ov = inter(t.b, rb)
+            if area(t.b) and ov / area(t.b) > COVER_MIN and t.b[3] > t.b[1]:
+                add("under-system-ui", t, f"{ov * 100 // area(t.b)}% under the {name}")
+                break
+
+    # input-covered: a text field with something drawn over it
+    for t in app:
+        if t.el.get("class") != "android.widget.EditText":
+            continue
+        for o in app:
+            if o.order <= t.order or o.el in set(_ancestors(t.el, parents)) or t.el in set(_ancestors(o.el, parents)):
+                continue
+            if not (o.text or o.tappable or BAR_IDS.search(o.rid)):
+                continue
+            ov = inter(t.b, o.b)
+            if area(t.b) and ov / area(t.b) > COVER_MIN:
+                add("input-covered", t, f"{ov * 100 // area(t.b)}% under {label(o.el)}")
+                break
 
     # screens that name what the first view must show (rider onboarding: the current step) fail if it is missing or under a bar
     if mode in ("top", "static"):

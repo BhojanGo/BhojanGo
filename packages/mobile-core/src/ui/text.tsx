@@ -5,12 +5,15 @@
 // maxFontSizeMultiplier wins (chips, the tab bar and the search hint pass CONTROL_FONT_SCALE). A Text with no
 // size of its own (emphasis nested inside a sized Text) inherits its parent's cap.
 import React from "react";
-import { StyleSheet, Text as RNText, type TextProps } from "react-native";
+import { PixelRatio, Platform, StyleSheet, Text as RNText, type TextProps } from "react-native";
 
-import { capForSize } from "./type";
+import { capForSize, scaledLineHeight } from "./type";
 
 export function Text({ style, maxFontSizeMultiplier, ...rest }: TextProps) {
   const size = StyleSheet.flatten(style)?.fontSize;
   const cap = maxFontSizeMultiplier ?? (size == null ? undefined : capForSize(size));
-  return <RNText style={style} maxFontSizeMultiplier={cap} {...rest} />;
+  const flat = StyleSheet.flatten(style);
+  // Android scales lineHeight by the whole text-size setting, not the capped one (scaledLineHeight, type.ts).
+  const lineHeight = Platform.OS === "android" && flat?.lineHeight != null && size != null ? scaledLineHeight(flat.lineHeight, PixelRatio.getFontScale(), cap) : undefined;
+  return <RNText style={lineHeight == null ? style : [style, { lineHeight }]} maxFontSizeMultiplier={cap} {...rest} />;
 }

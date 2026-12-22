@@ -79,7 +79,7 @@ export default function Search() {
         stickySectionHeadersEnabled={false}
         // R36: the cuisine circles only before anything is typed
         ListHeaderComponent={typed ? undefined : (
-          <View testID="search-cuisines" style={{ marginTop: -space[8], marginBottom: space[4], marginHorizontal: -space[5] }}>
+          <View testID="search-cuisines" style={{ marginTop: -space[5], marginBottom: space[4], marginHorizontal: -space[5] }}>
             <CuisineRow tiles={tiles} selected={cuisine} onSelect={setCuisine} />
           </View>
         )}

@@ -1130,7 +1130,7 @@ with sync_playwright() as p:
     label = f"Office {RUN}"
     form.get_by_role("textbox", name="Name it (Home, Work…)").fill(label)
     form.get_by_role("textbox", name="Flat, house, street").fill("Tower 3, Floor 9")
-    for name, value in (("City", "Hyderabad"), ("State", "Telangana"), ("Postal code", "500032")):
+    for name, value in (("City", "Hyderabad"), ("State", "Telangana"), ("PIN code", "500032")):
         if not form.get_by_role("textbox", name=name).input_value():
             form.get_by_role("textbox", name=name).fill(value)
     form.get_by_role("textbox", name="Delivery notes (gate code, floor…)").fill("Gate B, ask for reception")
@@ -1264,8 +1264,8 @@ with sync_playwright() as p:
         expect(k.get_by_text(f"We've emailed {email}")).to_be_visible(),
         _assert(api("GET", "/restaurants/mine", login(email, "a long enough password"))[0]["status"] == "pending_approval", "no kitchen")))
     step_form = k.get_by_test_id("step-business")
-    for label, value in (("Street address", "Plot 9, Road 12"), ("Area or neighbourhood", "Madhapur"), ("Postal code", "500081"), ("Cuisines", "Kerala, Thali")):
-        step_form.get_by_label(label, exact=True).fill(value)
+    for label, value in (("Street address", "Plot 9, Road 12"), ("Area or neighbourhood", "Madhapur"), ("PIN code", "500081"), ("Cuisines", "Kerala, Thali")):
+        step_form.get_by_label(re.compile(r"^(ZIP|PIN|Postal) code$") if "code" in label else label, exact=not "code" in label).fill(value)
     step_form.get_by_role("button", name="Save and continue").click()
     check("/partner: business details saved, the licence step is next", lambda: expect(k.get_by_test_id("partner-application")).to_have_attribute("data-current", "fssai", timeout=20000))
     k.reload(wait_until="networkidle")
@@ -2051,7 +2051,7 @@ with sync_playwright() as p:
         expect(k.get_by_test_id("partner-application")).to_have_attribute("data-current", "business", timeout=20000)
         step_form = k.get_by_test_id("step-business")
         for label, value in (("Street address", street), ("Area or neighbourhood", area), ("Postal code", zip_code), ("Cuisines", cuisines)):
-            step_form.get_by_label(label, exact=True).fill(value)
+            (step_form.get_by_label(re.compile(r"^(ZIP|PIN|Postal) code$")) if label == "Postal code" else step_form.get_by_label(label, exact=True)).fill(value)
         step_form.get_by_role("button", name="Save and continue").click()
         expect(k.get_by_test_id("partner-application")).to_have_attribute("data-current", "fssai", timeout=20000)
         if market == "us":

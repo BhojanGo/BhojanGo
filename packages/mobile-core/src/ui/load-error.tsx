@@ -44,8 +44,8 @@ export interface LoadErrorProps {
 export function loadErrorText(error: unknown, t: Translate): { title: string; reason: string } {
   const kind = loadFailure(error);
   if (kind !== "refused") return { title: t("app.load_error.title"), reason: t(`app.load_error.${kind}`) };
-  const message = (error as { message?: unknown } | null)?.message;
-  return { title: t("app.load_error.title_refused"), reason: typeof message === "string" && message ? message : t("common.error") };
+  // Never the server's own words (they are English, and can be raw like "Not authenticated"): translated copy only.
+  return { title: t("app.load_error.title_refused"), reason: t("app.load_error.refused") };
 }
 
 /** The error state: icon, title, why (one line), Retry. */

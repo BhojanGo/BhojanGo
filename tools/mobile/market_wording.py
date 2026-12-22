@@ -16,8 +16,11 @@ TERMS = json.loads((Path(__file__).with_name("market_terms.json")).read_text(enc
 MARKETS = {"us": "US", "in": "IN"}
 
 
+RAW_SERVER = [re.compile(p, re.I) for p in TERMS.get("_raw_server", {}).get("patterns", [])]
+
+
 def rules(market: str, lang: str) -> list[dict]:
-    t = TERMS[MARKETS[market.lower()]]
+    t = TERMS[MARKETS[market.lower()]]  # (the "_raw_server" key is not a market)
     return t.get(lang, []) + t.get("*", [])
 
 
@@ -40,6 +43,11 @@ def check_texts(strings: list[str], market: str, lang: str) -> list[dict]:
                 if key not in seen:
                     seen.add(key)
                     found.append({"rule": "market-wording", "market": market.upper(), "term": r["term"], "use": r["use"], "text": s[:80]})
+    for s in strings:  # R59F: a raw server or network message, on any screen in any language
+        for rx in RAW_SERVER:
+            if rx.search(s) and ("raw-server", s) not in seen:
+                seen.add(("raw-server", s))
+                found.append({"rule": "raw-server-string", "market": market.upper(), "term": rx.pattern, "use": "translated copy only", "text": s[:80]})
     return found
 
 

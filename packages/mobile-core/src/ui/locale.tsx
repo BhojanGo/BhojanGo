@@ -179,7 +179,7 @@ export function TestBanner({ tone = "light" }: { tone?: Tone }) {
   const { t } = useI18n();
   return (
     <View accessibilityRole="summary" testID="test-banner" style={[styles.banner, tone === "dark" ? styles.bannerDark : styles.bannerLight]}>
-      <Text numberOfLines={3} maxFontSizeMultiplier={1.5} style={[type.caption, styles.bannerText, { color: tone === "dark" ? color.kesarBright : color.kohl }]}>
+      <Text numberOfLines={2} maxFontSizeMultiplier={1.3} style={[type.caption, styles.bannerText, { color: tone === "dark" ? color.kesarBright : color.kohl }]}>
         {t("app.test_banner")}
       </Text>
     </View>

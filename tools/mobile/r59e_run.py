@@ -23,6 +23,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+import capture_check as cc  # noqa: E402
 import layout_check as lc  # noqa: E402
 import market_wording as mw  # noqa: E402
 import r58_matrix as m  # noqa: E402
@@ -62,7 +63,13 @@ class Run:
 
     # ── low level ──
     def dump(self) -> ET.Element:
-        return m.dump(self.S)
+        for i in range(4):  # a busy emulator drops a dump now and then: wait and ask again
+            try:
+                return m.dump(self.S)
+            except Exception:  # noqa: BLE001
+                if i == 3:
+                    raise
+                time.sleep(4)
 
     def tap(self, rid=None, desc=None, text=None, wait=8) -> bool:
         return m.tap(self.S, rid=rid, desc=desc, text=text, wait=wait)
@@ -87,21 +94,51 @@ class Run:
             time.sleep(.8)
         return False
 
+    def swipe_down(self, frac=.4) -> None:
+        """Drag down (the content moves down: what is above shows). The keyboard, when up, can scroll a form's tabs out of view."""
+        x, y0 = self.W // 2, int(self.H * .35)
+        m.sh(self.S, f"input swipe {x} {y0} {x} {y0 + int(self.H * frac)} 250")
+
+    def scroller_box(self, root=None):
+        """The biggest scrollable node of the app (px bounds): where a swipe must land (not on the keyboard or a bar)."""
+        root = root if root is not None else self.dump()
+        best = None
+        for n in root.iter("node"):
+            b = lc.bounds(n)
+            if n.get("scrollable") == "true" and b and n.get("package") == self.pkg and (best is None or lc.area(b) > lc.area(best)):
+                best = b
+        return best
+
+    def swipe_in(self, up: bool, box=None, frac=.6) -> None:
+        box = box or self.scroller_box()
+        if not box:
+            return
+        x, h = (box[0] + box[2]) // 2, box[3] - box[1]
+        y0, y1 = (box[1] + int(h * .8), box[1] + int(h * (.8 - frac))) if up else (box[1] + int(h * .2), box[1] + int(h * (.2 + frac)))
+        m.sh(self.S, f"input swipe {x} {y0} {x} {y1} 300")
+
+
     def scroll_to(self, rid: str, tries=14) -> bool:
         for _ in range(tries):
             if m.find(self.dump(), rid=rid) is not None:
                 return True
             m.swipe_up(self.S, .4)
             time.sleep(.8)
+        for _ in range(tries):  # it may be above (a form scrolled to its focused field)
+            if m.find(self.dump(), rid=rid) is not None:
+                return True
+            self.swipe_down()
+            time.sleep(.8)
         return m.find(self.dump(), rid=rid) is not None
 
     def net(self, on: bool) -> None:
         m.sh(self.S, f"cmd connectivity airplane-mode {'disable' if on else 'enable'}")
-        time.sleep(4 if on else 3)
+        time.sleep(10 if on else 3)
 
     # ── sign in ──
     def launch_clean(self) -> bool:
         S = self.S
+        self.set_geo()
         m.sh(S, f"pm clear {self.pkg}")
         time.sleep(6)
         m.sh(S, f"am force-stop {self.pkg}")
@@ -182,6 +219,36 @@ class Run:
         time.sleep(3)
         return ok
 
+    def regions(self):
+        """The system navigation bar and the open keyboard (not in uiautomator's dump): read from dumpsys."""
+        win = m.adb(self.S, "shell", "dumpsys", "window", timeout=45)
+        ime = m.adb(self.S, "shell", "dumpsys", "input_method", timeout=30)
+        return lc.system_regions_from_dumpsys(win, ime, self.W, self.H)
+
+    def set_geo(self) -> None:
+        lat, lng = GEO[self.a.market]
+        m.adb(self.S, "emu", "geo", "fix", str(lng), str(lat))  # the emulator takes longitude first
+
+    def set_language(self, lang: str) -> bool:
+        """Pick the UI language: the header pill when the screen has one (this device only), else the customer's account screen
+        (account/language, rows "language-<code>"; saved on the account, so every run sets it, English included)."""
+        if m.find(self.dump(), rid="^language-pill$") is not None:
+            if m.find(self.dump(), rid="^language-pill-code$") is not None and any(
+                    (n.get("text") or "").lower() == lang for n in self.dump().iter("node") if n.get("resource-id", "").endswith("language-pill-code")):
+                return True
+            m.tap(self.S, rid="^language-pill$", wait=3)
+            ok = m.tap(self.S, rid=f"^language-option-{lang}$", wait=6)
+            time.sleep(3)
+            return ok
+        if self.a.app != "customer":
+            return lang == "en"
+        self.link("account/language", 3)
+        ok = self.tap(rid=f"^language-{lang}$", wait=8)
+        time.sleep(3)
+        m.sh(self.S, "input keyevent 4")
+        time.sleep(1.5)
+        return ok
+
     # ── capture + checks ──
     def out_dir(self) -> Path:
         a = self.a
@@ -222,18 +289,26 @@ class Run:
         d = self.out_dir()
         self.settle(scroll and top)
         png = d / f"{name}.png"
-        m.screencap(self.S, png)
-        root = self.dump()
+        for _ in range(4):  # the picture and the tree must be the same moment (a screen still animating gives a picture of one state and a tree of the next)
+            before = ET.tostring(self.dump())
+            m.screencap(self.S, png)
+            root = self.dump()
+            if ET.tostring(root) == before:
+                break
+            time.sleep(1.5)
         (d / f"{name}.xml").write_text(ET.tostring(root, encoding="unicode"), encoding="utf-8")
+        regions = self.regions()
         scrollable = scroll and any(n.get("scrollable") == "true" for n in root.iter("node") if n.get("package") == self.pkg)
-        layout = lc.check(root, self.W, self.H, self.dpi, mode="top" if scrollable else "static", must_show=lc.must_show_for(a.app, screen))
+        layout = lc.check(root, self.W, self.H, self.dpi, mode="top" if scrollable else "static", must_show=lc.must_show_for(a.app, screen), regions=regions)
         wording = mw.check(root, a.market, a.lang)
+        scr = next((x for x in self.cfg["screens"] if x["id"] == screen), {"id": screen})
+        valid = cc.validity(root, scr, a.market, a.lang, signed_in=not scr.get("pre_login")) + cc.glyph_clip(png, root, pkg=self.pkg)
         audit = light_audit(root, self.pkg)
         if scrollable:  # the end of the scroller: nothing may be left under a bar
             end_root = root
-            for _ in range(3):  # three long swipes, then look: a second look finds it unchanged when the end was reached
+            for _ in range(5):  # long swipes inside the scroller (never on the keyboard), then look: unchanged means the end was reached
                 for _ in range(3):
-                    m.sh(self.S, f"input swipe {self.W // 2} {int(self.H * .68)} {self.W // 2} {int(self.H * .2)} 120")
+                    self.swipe_in(True, self.scroller_box(end_root), .8)
                 time.sleep(.5)
                 nxt = self.dump()
                 same = ET.tostring(nxt) == ET.tostring(end_root)
@@ -241,27 +316,79 @@ class Run:
                 if same:
                     break
             (d / f"{name}.end.xml").write_text(ET.tostring(end_root, encoding="unicode"), encoding="utf-8")
-            end = lc.check(end_root, self.W, self.H, self.dpi, mode="end")
+            end = lc.check(end_root, self.W, self.H, self.dpi, mode="end", regions=self.regions())
             layout += [dict(f, where="end of scroll") for f in end if not any(g["rule"] == f["rule"] and g["node"] == f["node"] for g in layout)]
             if layout:
                 m.screencap(self.S, d / f"{name}.end.png")
             wording += [w for w in mw.check(end_root, a.market, a.lang) if w not in wording]
-        f = {"layout": layout, "wording": wording, "audit": audit}
+        f = {"layout": layout, "wording": wording, "audit": audit, "capture": valid}
         (d / f"{name}.findings.json").write_text(json.dumps(f, ensure_ascii=False, indent=1), encoding="utf-8")
-        n = len(layout) + len(wording) + len(audit)
+        n = len(layout) + len(wording) + len(audit) + len(valid)
         self.summary["captured"][screen] = str(png)
         if n:
             self.summary["findings"][screen] = f
-        say(f"{screen}: {n} finding(s)", json.dumps(layout[:2] + wording[:2], ensure_ascii=False)[:300] if n else "")
+        say(f"{screen}: {n} finding(s)", json.dumps(layout[:2] + wording[:2] + valid[:2], ensure_ascii=False)[:300] if n else "")
 
     def _wanted_ids(self):
         w = self.a.screens.split(",") if self.a.screens else None
         return {s["id"] for s in self.cfg["screens"] if w is None or s["id"] in w}
 
     # ── walk ──
+    API = {"us": "https://api.qa.bhojango.com", "in": "https://api.qa.in.bhojango.com"}
+
+    def open_kitchen_id(self) -> str | None:
+        """An open, deliverable kitchen for the market's drop point, from the QA discover API (the app shows the same list)."""
+        import urllib.request
+        lat, lng = GEO[self.a.market]
+        try:
+            d = json.loads(urllib.request.urlopen(f"{self.API[self.a.market]}/api/v1/discover?lat={lat}&lng={lng}", timeout=30).read())
+        except Exception as e:  # noqa: BLE001
+            say("discover failed", e)
+            return None
+        ks = [k for k in d.get("restaurants", []) if k.get("open_now") and k.get("deliverable") and not k.get("closed_for_now")
+              and not k.get("not_taking_orders") and not k.get("temporarily_unavailable")]
+        return ks[0]["id"] if ks else None
+
+    def tap_open_kitchen(self, tries=16) -> bool:
+        kid = self.open_kitchen_id()
+        if kid:
+            self.link(f"restaurant/{kid}", 5)
+            return m.wait_for(self.S, rid="^kitchen$", seconds=20) is not None
+        say("no kitchen is open now in", self.a.market)
+        return False
+
+    def tap_open_kitchen_ui(self, tries=16) -> bool:
+        """Open kitchens' pages until one is open now (a closed kitchen's page has no add button: no item or bag to show).
+        Cards already tried are skipped; the app's back returns to the list."""
+        tried: set[str] = set()
+        for _ in range(tries):
+            root = self.dump()
+            card = next((n for n in root.iter("node") if re.match(r"^kitchen-card-", n.get("resource-id", "")) and n.get("resource-id") not in tried
+                         and lc.bounds(n) and 250 < lc.bounds(n)[1] and lc.bounds(n)[3] < self.H - 250), None)
+            if card is None:
+                m.swipe_up(self.S, .4)
+                time.sleep(.8)
+                continue
+            tried.add(card.get("resource-id"))
+            b = lc.bounds(card)
+            m.sh(self.S, f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}")
+            if m.wait_for(self.S, rid="^kitchen$", seconds=12) is None:
+                continue
+            time.sleep(2)
+            page = self.dump()
+            if m.find(page, rid="kitchen-banner-closed") is None and m.find(page, rid="dish-blocked-reason") is None and m.find(page, rid="^dish-add-blocked$") is None:
+                return True
+            m.sh(self.S, "input keyevent 4")
+            time.sleep(2)
+        return False
+
     def steps(self, reach) -> bool:
         self.why = None
         for st in reach:
+            if "open_kitchen" in st:
+                if not self.tap_open_kitchen():
+                    return False
+                time.sleep(2)
             if "net" in st:
                 self.net(st["net"] == "on")
             if "link" in st:
@@ -280,6 +407,11 @@ class Run:
             if "type" in st:
                 rid, text = st["type"].split("=", 1)
                 m.type_into(self.S, f"^{rid}$", text)
+            if "restart" in st:  # a cold start (offline: the home screen cannot load and shows its error state)
+                m.sh(self.S, f"am force-stop {self.pkg}")
+                time.sleep(1)
+                m.sh(self.S, f"am start -n {self.pkg}/.MainActivity")
+                time.sleep(st.get("sleep", 8))
             if "back" in st:
                 m.sh(self.S, "input keyevent 4")
             time.sleep(st.get("sleep", 1))
@@ -311,6 +443,8 @@ class Run:
                 continue
             time.sleep(3)
             ok = True
+            if a.lang != "en":  # the sign-in screens in the language too
+                self.set_language(a.lang)
             for s in mine:
                 if s["id"] in ("signin", "signin-form"):
                     if self.steps(s["reach"]):
@@ -326,6 +460,9 @@ class Run:
                         self.summary["missing"][s["id"]] = f"could not sign in as {persona}"
                 self.release_phone()
                 continue
+            if m.find(self.dump(), rid="^name-screen$") is None:  # signed in as a person who has a name: set the language (English too: it is saved on the account)
+                if not self.set_language(a.lang):
+                    say("could not set the language to", a.lang)
             if m.find(self.dump(), rid="^name-screen$") is not None:  # a first sign-in asks for a name
                 for s in mine:
                     if s["id"] == "name":
@@ -346,10 +483,14 @@ class Run:
                 if s["id"] in ("name", "kitchens"):  # shown only to an account that is asked (first sign-in; several kitchens)
                     self.summary["missing"][s["id"]] = "optional, not shown to this account"
                     continue
-                if self.steps(s["reach"]):
-                    self.snap(s["id"], s.get("allow_ellipsis", ()), top=not s.get("keep_scroll"))
-                else:
-                    self.summary["missing"][s["id"]] = ("optional, not on this account: " if s.get("optional") else "unreachable: ") + (self.why or json.dumps(s["reach"])[:100])
+                try:
+                    if self.steps(s["reach"]):
+                        self.snap(s["id"], s.get("allow_ellipsis", ()), top=not s.get("keep_scroll"))
+                    else:
+                        self.summary["missing"][s["id"]] = ("optional, not on this account: " if s.get("optional") else "unreachable: ") + (self.why or json.dumps(s["reach"])[:100])
+                except Exception as e:  # noqa: BLE001  one screen failing must not end the pass
+                    self.summary["missing"][s["id"]] = f"error: {type(e).__name__}: {str(e)[:80]}"
+                    say("error on", s["id"], e)
                 if any("net" in st for st in s["reach"]):
                     self.net(True)
                 m.sh(self.S, f"am start -n {self.pkg}/.MainActivity")

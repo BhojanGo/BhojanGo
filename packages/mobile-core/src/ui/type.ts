@@ -75,6 +75,18 @@ export function capForSize(size: number | undefined, width: number = currentWidt
   return size >= 18 ? HEADING_FONT_SCALE : BODY_FONT_SCALE; // kitchen floors and other large figures
 }
 
+/**
+ * The lineHeight to hand React Native on Android so the line box grows with the CAPPED font size.
+ * Android multiplies a style's lineHeight by the full text-size setting (2.0 at "Largest"), but maxFontSizeMultiplier
+ * only caps the glyphs: a heading capped at 1.3x got a 2.0x line box (wasted room) and, when a column was squeezed
+ * above the keyboard, a box shorter than its own glyphs (descenders cut: "6-digit" read "6-diait", R59F).
+ * Handing RN lineHeight * min(setting, cap) / setting makes the box lineHeight * min(setting, cap).
+ */
+export function scaledLineHeight(lineHeight: number, fontScale: number, cap: number | undefined): number {
+  if (!(fontScale > 1) || cap == null || cap >= fontScale) return lineHeight;
+  return Math.round(((lineHeight * cap) / fontScale) * 100) / 100;
+}
+
 /** The size of a role on a screen of this width (dp): body roles never change; headings step down below 360 and up from 600. */
 export function sizeAt(role: TypeRole, width: number): number {
   const s = TYPE_SCALE[role];

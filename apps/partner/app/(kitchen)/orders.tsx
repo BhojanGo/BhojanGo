@@ -138,12 +138,13 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
     if (d.not_taking_orders || d.reason_code === "not_taking_orders") return tr("partner.orders.not_taking_orders");
     return tr("partner.orders.closed");
   }
-  // R59 font rule: at a large font the name has the whole width, the rating and language wrap beneath it
-  const stacked = narrow && fontScale() >= 1.3;
+  // R59F: on a phone the name has its own line (one line, an ellipsis if it is too long) and the rating and
+  // language sit beneath it, at every font size: beside the chips it wrapped to two squeezed lines.
+  const stacked = narrow;
   const title = (
     <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: stacked ? undefined : narrow ? 200 : 0, minWidth: 0 }}>
       {/* R54: the restaurant's name is never cut off (it wraps); the buttons sit on their own row below */}
-      <Text testID="kitchen-name" accessibilityRole="header" style={t.h1}>{today?.name ?? kitchen.name}</Text>
+      <Text testID="kitchen-name" accessibilityRole="header" style={t.h1} {...(stacked ? { numberOfLines: 1, ellipsizeMode: "tail" as const } : {})}>{today?.name ?? kitchen.name}</Text>
       <Text style={[phone ? t.muted : k.muted, { marginTop: space[1] }]}>
         {[today?.area, today ? tr("partner.orders.today_orders", { count: today.today_orders }) : null, today ? cash(today.today_sales, cur) : null,
           // R27: sales are net of the refunds charged to the kitchen; say how much came off

@@ -122,6 +122,49 @@ class Layout(unittest.TestCase):
             self.assertEqual(bool(f), expect, f"{name}: {f}")
 
 
+class SystemUi(unittest.TestCase):
+    NAV = [("navigation bar", (0, 1776, W, H))]
+    KEYS = [("keyboard", (0, 1100, W, 1776))]
+
+    def test_a_sticky_button_over_the_navigation_bar_fails(self):
+        btn = node((60, 1700, W - 60, 1850), "Upload insurance", clickable=True)
+        self.assertEqual(rules(lc.check(tree(btn), W, H, DPI, regions=self.NAV)), ["under-system-ui"])
+        self.assertEqual(rules(lc.check(tree(btn), W, H, DPI)), [])  # without the region there is nothing to judge
+
+    def test_footer_text_under_the_navigation_bar_fails(self):
+        self.assertEqual(rules(lc.check(tree(node((60, 1790, W - 60, 1900), "We review it within a day")), W, H, DPI, regions=self.NAV)), ["under-system-ui"])
+
+    def test_a_button_above_the_navigation_bar_is_clean(self):
+        self.assertEqual(lc.check(tree(node((60, 1540, W - 60, 1700), "Upload insurance", clickable=True)), W, H, DPI, regions=self.NAV), [])
+
+    def test_the_keyboard_is_a_sticky_region_the_end_of_a_scroller_is_judged_not_its_top(self):
+        row = node((40, 1300, W - 40, 1500), "Last row", clickable=True)
+        sc = node((0, 0, W, H), scrollable=True, kids=row)
+        self.assertEqual(lc.check(tree(sc), W, H, DPI, mode="top", regions=self.KEYS), [])
+        self.assertIn("under-system-ui", rules(lc.check(tree(sc), W, H, DPI, mode="end", regions=self.KEYS)))
+
+    def test_a_tab_bar_over_the_search_field_is_input_covered(self):
+        field = '<node class="android.widget.EditText" text="What are you craving?" resource-id="search-input" clickable="true" scrollable="false" package="com.bhojango.app" content-desc="" bounds="[60,1200][1020,1350]" />'
+        bar = node((100, 1230, 980, 1400), rid="tab-bar", kids=node((100, 1230, 300, 1400), "Home", clickable=True))
+        self.assertIn("input-covered", rules(lc.check(tree(field, bar), W, H, DPI)))
+
+    def test_android_11_plus_reads_the_visible_inset_sources(self):
+        win = ("InsetsSource id=3 type=ime frame=[0,1630][1080,2400] visibleFrame=[0,1630][1080,2400] visible=true flags= sideHint=NONE\n"
+               "InsetsSource id=1 type=navigationBars frame=[0,2274][1080,2400] visibleFrame=[0,2274][1080,2400] visible=true flags=\n")
+        got = dict(lc.system_regions_from_dumpsys(win, "mInputShown=true\n touchableRegion=SkRegion((0,1381,1080,2138))", 1080, 2400))
+        self.assertEqual(got["keyboard"], (0, 1630, 1080, 2400))
+        self.assertEqual(got["navigation bar"], (0, 2274, 1080, 2400))
+        hidden = win.replace("type=ime frame=[0,1630][1080,2400] visibleFrame=[0,1630][1080,2400] visible=true", "type=ime frame=[0,0][0,0] visibleFrame=[0,2274][1080,2400] visible=false")
+        self.assertNotIn("keyboard", dict(lc.system_regions_from_dumpsys(hidden, "mInputShown=false", 1080, 2400)))
+
+    def test_parsing_the_windows_dumpsys(self):
+        win = "  Window #1 Window{6d98d50 u0 NavigationBar0}:\n    Frames: containing=[0,1776][1080,1920] parent=[0,1776][1080,1920]\n    mFrame=[0,1776][1080,1920] last=[0,1776][1080,1920]\n"
+        ime = "mInputShown=true\n touchableRegion=SkRegion((0,1089,1080,1704))"
+        got = dict(lc.system_regions_from_dumpsys(win, ime, W, H))
+        self.assertEqual(got["navigation bar"], (0, 1776, W, H))
+        self.assertEqual(got["keyboard"], (0, 1089, W, 1704))
+        self.assertEqual(dict(lc.system_regions_from_dumpsys(win, "mInputShown=false", W, H)).keys(), {"navigation bar"})
+
 
 class Wording(unittest.TestCase):
     def test_us_terms(self):
@@ -133,6 +176,17 @@ class Wording(unittest.TestCase):
         bad = mw.check_texts(["Driver's license", "Upload license", "ZIP code", "Cell phone", "$5.00", "1.2 miles", "Boise Bowl"], "in", "en")
         self.assertEqual(len({b["text"] for b in bad}), 7)
         self.assertEqual(mw.check_texts(["Driving licence", "Upload licence", "PIN code", "Mobile number", "\u20b9250", "2.1 km"], "in", "en"), [])
+
+    def test_india_says_pin_code_not_postal_code(self):
+        self.assertEqual(len(mw.check_texts(["Postal code"], "in", "en")), 1)
+        self.assertEqual(mw.check_texts(["PIN code", "State"], "in", "en"), [])
+        self.assertEqual(mw.check_texts(["ZIP code"], "us", "en"), [])
+
+    def test_raw_server_strings_fail_in_any_language_and_market(self):
+        for market, lang in (("in", "mr"), ("us", "en"), ("in", "en"), ("us", "es")):
+            for raw in ("Not authenticated", "Internal Server Error", "Network request failed", "HTTP 502", "undefined"):
+                self.assertEqual([f["rule"] for f in mw.check_texts([raw], market, lang)], ["raw-server-string"], (market, lang, raw))
+        self.assertEqual(mw.check_texts(["We couldn't load this. Retry in a moment."], "us", "en"), [])
 
     def test_other_languages(self):
         self.assertEqual(len(mw.check_texts(["Número de móvil"], "us", "es")), 1)
@@ -152,3 +206,46 @@ class Wording(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Capture(unittest.TestCase):
+    import capture_check as cc
+
+    def test_a_screen_that_is_not_what_its_name_says_fails(self):
+        offline = {"id": "home-error-offline", "expect": ["^load-error$"], "forbid": ["^kitchen$"]}
+        plain_home = tree(node((0, 100, W, 400), rid="home", pkg="com.bhojango.app"))
+        self.assertEqual(rules(self.cc.validity(plain_home, offline, "us", "en", True)), ["wrong-screen"])
+        error = tree(node((0, 100, W, 400), rid="load-error", pkg="com.bhojango.app"))
+        self.assertEqual(self.cc.validity(error, offline, "us", "en", True), [])
+        restaurant = tree(node((0, 100, W, 400), rid="kitchen", pkg="com.bhojango.app"))
+        self.assertEqual(len(self.cc.validity(restaurant, offline, "us", "en", True)), 2)
+
+    def test_signed_out_and_unavailable_screens_are_not_signed_in_captures(self):
+        self.assertEqual(rules(self.cc.validity(tree(node((0, 0, W, 300), rid="sign-in-screen")), {"id": "account"}, "in", "en", True)), ["wrong-screen"])
+        self.assertEqual(self.cc.validity(tree(node((0, 0, W, 300), rid="sign-in-screen")), {"id": "signin"}, "in", "en", False), [])
+        gone = tree(node((0, 0, W, 300), "Restaurants aren't available right now"))
+        self.assertEqual(rules(self.cc.validity(gone, {"id": "home"}, "in", "en", True)), ["wrong-screen"])
+        self.assertEqual(self.cc.validity(gone, {"id": "out-of-area"}, "in", "en", True), [])
+
+    def test_the_language_in_the_name_is_the_language_shown(self):
+        marathi = tree(node((0, 0, W, 300), "\u0928\u092e\u0938\u094d\u0915\u093e\u0930"))
+        self.assertEqual(rules(self.cc.validity(marathi, {"id": "home"}, "in", "en", True)), ["wrong-language"])
+        self.assertEqual(self.cc.validity(marathi, {"id": "home"}, "in", "mr", True), [])
+        english = tree(node((0, 0, W, 300), "Hello"))
+        self.assertEqual(rules(self.cc.validity(english, {"id": "home"}, "in", "te", True)), ["wrong-language"])
+        picker = tree(node((0, 0, W, 300), "\u0c24\u0c46\u0c32\u0c41\u0c17\u0c41", rid="language-te"))
+        self.assertEqual(self.cc.validity(picker, {"id": "account-language"}, "in", "en", True), [])
+
+    def test_a_cut_heading_is_a_clipped_glyph(self):
+        from PIL import Image, ImageDraw
+        import tempfile, os
+        img = Image.new("RGB", (1000, 800), "white")
+        ImageDraw.Draw(img).rectangle((40, 50, 60, 100), fill="black")  # a stem that runs to the bottom of its box, then stops dead
+        path = os.path.join(tempfile.mkdtemp(), "x.png")
+        img.save(path)
+        root = tree(node((0, 0, 400, 100), "Heading", pkg="p"))
+        self.assertEqual([f["rule"] for f in self.cc.glyph_clip(path, root)], ["clipped-glyph"])
+        ImageDraw.Draw(img).rectangle((40, 50, 60, 100), fill="white")
+        ImageDraw.Draw(img).rectangle((40, 40, 60, 85), fill="black")  # the same stem ending inside its box
+        img.save(path)
+        self.assertEqual(self.cc.glyph_clip(path, root), [])

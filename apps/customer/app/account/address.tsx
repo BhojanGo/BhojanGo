@@ -3,7 +3,7 @@
 // where the phone is ("Use my location", asked only when tapped); the country
 // is the pin's (Markets). Then the street, city, state, postal code, a name
 // (Home, Work) and delivery notes for the rider.
-import { Text, Button, color, Input, LoadError, radius, SafeAreaView, space, type, useI18n, touch, useStickyBar } from "@bhojango/mobile-core";
+import { Text, Button, color, Input, LoadError, radius, SafeAreaView, space, type, useI18n, touch, useStickyBar, useKeyboardOpen } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Switch, View } from "react-native";
@@ -81,6 +81,7 @@ function PinPicker({ pin, onPin }: { pin: Pin | null; onPin: (p: Pin) => void })
 
 function AddressForm({ address }: { address: Address | null }) {
   const bar = useStickyBar();
+  const typing = useKeyboardOpen();
   const { t } = useI18n();
   const [label, setLabel] = useState(address?.label ?? "");
   const [street, setStreet] = useState(address?.street ?? "");
@@ -126,7 +127,7 @@ function AddressForm({ address }: { address: Address | null }) {
 
   return (
     <>
-      <ScrollView contentContainerStyle={[ui.scroll, { paddingBottom: bar.clearance }]} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[ui.scroll, { paddingBottom: typing ? space[5] : bar.clearance }]} keyboardShouldPersistTaps="handled">
         <PinPicker pin={pin} onPin={onPin} />
         <Section>
           <Input testID="address-label" label={t("account.addresses.label")} value={label} onChangeText={setLabel} maxLength={50} />
@@ -143,7 +144,7 @@ function AddressForm({ address }: { address: Address | null }) {
         </Section>
         {problem ? <Text accessibilityRole="alert" style={ui.error}>{problem}</Text> : null}
       </ScrollView>
-      <View onLayout={bar.onLayout} style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: space[5], paddingBottom: bar.padBottom(space[5]), backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line }}>
+      <View onLayout={bar.onLayout} style={[typing ? null : { position: "absolute", left: 0, right: 0, bottom: 0 }, { padding: space[5], paddingBottom: bar.padBottom(space[5]), backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line }]}>
         <Button testID="save-address" title={t("common.save")} size="lg" block loading={busy} onPress={save} />
       </View>
     </>

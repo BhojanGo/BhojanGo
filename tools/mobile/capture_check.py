@@ -1,0 +1,120 @@
+"""R59F capture checks that look at more than the layout: is the capture what its name says, and are glyphs cut off?
+
+    validity(root, screen, market, lang, signed_in)  ->  findings  (rule "wrong-screen" / "wrong-language")
+    glyph_clip(png_path, root)                        ->  findings  (rule "clipped-glyph")
+
+validity(): a screen in screens.json may carry
+    "expect": [regex, ...]   every one must match a resource-id, text or content-desc on the screen (what proves it is this screen)
+    "forbid": [regex, ...]   none may match (what proves it is NOT another screen: a restaurant page instead of the error state)
+plus the checks that hold for every signed-in screen: not the sign-in screen, not "aren't available right now" (an expired session
+or a market with no kitchens: unless the screen is the out-of-area one), and the language: an English or Spanish screen shows no
+Indic script outside the language picker, a Telugu / Hindi / Marathi... screen shows its script.
+
+glyph_clip(): a text node whose ink touches the first or last pixel row of its own box is cut by its container (a heading whose line
+box is shorter than its glyphs: "6-digit" read "6-diait"). The uiautomator tree cannot show that (the box is simply short).
+"""
+from __future__ import annotations
+
+import re
+import xml.etree.ElementTree as ET
+
+SCRIPTS = {"te": "\u0c00-\u0c7f", "hi": "\u0900-\u097f", "mr": "\u0900-\u097f", "ta": "\u0b80-\u0bff", "kn": "\u0c80-\u0cff", "bn": "\u0980-\u09ff"}
+INDIC = re.compile("[\u0900-\u0dff]")
+SIGNED_OUT = re.compile(r"^(sign-in-screen|phone|way-phone|split-band|sign-in-title)$")
+UNAVAILABLE = re.compile(r"aren.t available right now|isn.t available (right now|in your area)|not available in your area|no restaurants (are )?(open|available)", re.I)
+LANGUAGE_UI = re.compile(r"^language-")
+_B = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
+
+
+def _strings(root: ET.Element):
+    for n in root.iter("node"):
+        yield n, n.get("resource-id", "").split("/")[-1], (n.get("text") or "").strip(), (n.get("content-desc") or "").strip()
+
+
+def validity(root: ET.Element, screen: dict, market: str, lang: str, signed_in: bool) -> list[dict]:
+    found: list[dict] = []
+    nodes = list(_strings(root))
+    hay = [s for _n, rid, text, desc in nodes for s in (rid, text, desc) if s]
+
+    def has(rx: str) -> bool:
+        r = re.compile(rx, re.I)
+        return any(r.search(s) for s in hay)
+
+    def add(rule: str, detail: str):
+        found.append({"rule": rule, "node": screen["id"], "bounds": None, "detail": detail})
+
+    for rx in screen.get("expect", []):
+        if not has(rx):
+            add("wrong-screen", f"expected /{rx}/ on the screen named {screen['id']!r}: it is some other screen")
+    for rx in screen.get("forbid", []):
+        if has(rx):
+            add("wrong-screen", f"/{rx}/ is on the screen named {screen['id']!r}: it is some other screen or state")
+    if signed_in and any(SIGNED_OUT.match(rid) for _n, rid, _t, _d in nodes):
+        add("wrong-screen", "the sign-in screen, not a signed-in one (session ended)")
+    if signed_in and screen["id"] not in ("out-of-area", "where", "home-error-offline") and any(UNAVAILABLE.search(t) for _n, _r, t, d in nodes for t in (t, d) if t):
+        add("wrong-screen", "\"not available right now\": the session expired or the market has no kitchens, not the screen that was meant")
+    texts = [(rid, t or d) for _n, rid, t, d in nodes if (t or d)]
+    if lang in SCRIPTS:
+        rx = re.compile(f"[{SCRIPTS[lang]}]")
+        if texts and not any(rx.search(t) for _rid, t in texts):
+            add("wrong-language", f"the capture is named _{lang} but shows no {lang} text")
+    elif "language" not in screen["id"]:
+        leak = [t for rid, t in texts if INDIC.search(t) and not LANGUAGE_UI.match(rid) and not rid.startswith("language")]
+        if leak:
+            add("wrong-language", f"the capture is named _{lang} but shows Indic script: {leak[0][:40]!r}")
+    return found
+
+
+def glyph_clip(png_path, root: ET.Element, *, pkg: str | None = None, min_ink: int = 3) -> list[dict]:
+    from PIL import Image  # Pillow, as r58_matrix
+
+    im = Image.open(png_path).convert("RGB")
+    W, H = im.size
+    px = im.load()
+    out, seen = [], set()
+    # a row of a scroller cut by the scroller's own edge is a row scrolled half out of view, not a clipped glyph
+    cut_by_edge: set = set()
+
+    def mark(el, sb):
+        b = _B.match(el.get("bounds", ""))
+        nsb = tuple(map(int, b.groups())) if (b and el.get("scrollable") == "true") else sb
+        if sb is not None and b:
+            x0, y0, x1, y1 = map(int, b.groups())
+            if y1 >= sb[3] - 1 or x0 <= sb[0] + 1 or x1 >= sb[2] - 1:
+                cut_by_edge.add(el)
+        for c in el:
+            mark(c, nsb)
+
+    mark(root, None)
+    for n in root.iter("node"):
+        if n in cut_by_edge:
+            continue
+        text = (n.get("text") or "").strip()
+        m = _B.match(n.get("bounds", ""))
+        if not text or not m or (pkg and n.get("package") != pkg):
+            continue
+        x0, y0, x1, y1 = map(int, m.groups())
+        x0, x1, y0, y1 = max(0, x0), min(W, x1), max(0, y0), min(H, y1)
+        if x1 - x0 < 16 or y1 - y0 < 14 or (x1 - x0) * (y1 - y0) > W * H * 0.25 or n.get("class") == "android.widget.EditText":
+            continue
+        if n.get("clickable") == "true" and (n.get("resource-id") or n.get("content-desc")):
+            continue  # a button's own box (border and fill); its label is judged as the child text node
+        # the background: the commonest colour on the box's own border
+        border = [px[x, y0] for x in range(x0, x1, 3)] + [px[x, y1 - 1] for x in range(x0, x1, 3)] + [px[x0, y] for y in range(y0, y1, 3)] + [px[x1 - 1, y] for y in range(y0, y1, 3)]
+        bg = max(set(border), key=border.count)
+        if border.count(bg) < len(border) * 0.5:
+            continue  # text on a photo or a gradient: not judged
+
+        def ink(y: int) -> int:
+            return sum(1 for x in range(x0, x1) if max(abs(px[x, y][i] - bg[i]) for i in range(3)) > 90)
+
+        total = sum(ink(y) for y in range(y0, y1, 2))
+        if total > (x1 - x0) * (y1 - y0) / 2 * 0.6:
+            continue  # a filled shape, not text
+        for where, y in (("bottom", y1 - 1), ("top", y0)):
+            k = ink(y)
+            if min_ink <= k <= (x1 - x0) * 0.5 and (n.get("bounds"), where) not in seen:  # a full-width line is a border, not a glyph
+                seen.add((n.get("bounds"), where))
+                out.append({"rule": "clipped-glyph", "node": text[:60], "bounds": n.get("bounds"),
+                            "detail": f"ink on the {where} pixel row of its own box: its {'descenders' if where == 'bottom' else 'ascenders'} are cut off"})
+    return out

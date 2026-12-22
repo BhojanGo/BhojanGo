@@ -141,6 +141,8 @@ export function CuisineRow({ tiles, selected, onSelect }: { tiles: CuisineTileDa
 }
 
 /** Offers near you; every one says who pays for it. */
+const OFFER_PHOTO_WIDTH = 96;
+
 export function OfferRow({ offers, currency, covers }: { offers: Offer[]; currency?: string | null; covers: Record<string, string | null> }) {
   const { t, money } = useI18n();
   if (!offers.length) return null;
@@ -157,13 +159,13 @@ export function OfferRow({ offers, currency, covers }: { offers: Offer[]; curren
           return (
             <Pressable key={o.id} testID={`offer-${o.id}`} accessibilityRole="button" disabled={!kitchenId}
               onPress={() => kitchenId && router.push(`/restaurant/${kitchenId}`)}
-              style={{ width: 280, height: 132, flexDirection: "row", borderRadius: radius.card, overflow: "hidden", backgroundColor: OFFER_TINTS[i % 3] }}>
-              <View style={{ flex: 1, padding: space[4], justifyContent: "center" }}>
+              style={{ width: 280, minHeight: 132, flexDirection: "row", borderRadius: radius.card, overflow: "hidden", backgroundColor: OFFER_TINTS[i % 3] }}>
+              <View style={{ flex: 1, padding: space[4], justifyContent: "center", marginRight: cover ? OFFER_PHOTO_WIDTH : 0 }}>
                 <Text style={[type.h3, { color: color.kohl }]}>{offerTitle(o, t, money, currency)}</Text>
                 <Text style={[type.small, { color: dark.line, marginTop: space[1] }]}>{offerSubtitle(o, t, money, currency)}</Text>
                 <Text style={[type.caption, { color: color.muted, marginTop: space[2] }]}>{offerPayer(o, t)}</Text>
               </View>
-              {cover ? <Photo uri={photo(cover, 400)} style={{ width: 96, height: 132 }} /> : null}
+              {cover ? <Photo uri={photo(cover, 400)} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: OFFER_PHOTO_WIDTH }} /> : null}
             </Pressable>
           );
         })}
