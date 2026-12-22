@@ -154,7 +154,7 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
   const pill = <LanguagePill />; // the kitchen's country's languages (the account's country, Markets locales)
   const controls = (
     <>
-      <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1 }, { minWidth: phone ? undefined : 240, minHeight: phone ? 44 : KITCHEN_BUTTON }]}
+      <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1 }, phone && { flexBasis: "100%" }, { minWidth: phone ? undefined : 240, minHeight: phone ? 44 : KITCHEN_BUTTON }]}
         accessibilityLabel={status}>
         <View style={[s.dot, { backgroundColor: open ? color.peacock : tone.kesarInk }]} />
         <Text style={[phone ? type.label : k.label, { color: open ? color.peacockDeep : tone.kesarInk, flexShrink: 1 }]} numberOfLines={2}>{status}</Text>
@@ -172,6 +172,7 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
         label={tr("partner.orders.pickup_toggle")} kind={today?.pickup_enabled ? "dark" : "outline"} onPress={onPickup} />
     </>
   );
+  // R59: on a phone the status chip takes its own row, so "Open till 10:00 pm" is never cut to "Open till 1…".
   // A phone's width, and (R54) every tablet: the name and the rating on one line, the status and the buttons
   // below, so the name has the whole width (beside four buttons it was cut short).
   if (narrow || !phone) {
