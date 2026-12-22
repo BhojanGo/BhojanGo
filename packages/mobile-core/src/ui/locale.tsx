@@ -167,7 +167,7 @@ export function PhoneCountryButton({ value, onChange, tone = "light", style }: {
   return (
     <Pressable accessibilityRole="button" testID={`phone-country-${value?.code ?? "none"}`}
       accessibilityLabel={value ? t("app.phone.country_code", { country: value.name, code: value.phone_code }) : t("app.phone.choose_country")}
-      onPress={next} style={[styles.cc, { borderColor: tone === "dark" ? dark.lineStrong : color.lineStrong }, style]}>
+      onPress={next} style={[styles.cc, { borderColor: tone === "dark" ? dark.fieldBorder : color.fieldBorder }, style]}>
       <Text style={[type.label, { color: c.fg }]}>{value ? `${value.code} ${value.phone_code}` : "…"}</Text>
     </Pressable>
   );

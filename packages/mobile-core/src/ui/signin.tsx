@@ -233,7 +233,7 @@ export function EmailSignIn({ country, onSignedIn, tone = "light", buttonVariant
           autoComplete="one-time-code"
           maxLength={6}
           autoFocus
-          style={[field.bodyLg, s.code, d && { backgroundColor: dark.raised, borderColor: dark.lineStrong, color: dark.text }]}
+          style={[field.bodyLg, s.code, d && { backgroundColor: dark.raised, borderColor: dark.fieldBorder, color: dark.text }]}
         />
         <Text style={[type.small, { color: muted }]}>
           {t("auth.check_spam")} {wait > 0 ? t("signin.resend_in", { time: `0:${String(wait).padStart(2, "0")}` }) : ""}
@@ -288,7 +288,7 @@ const s = StyleSheet.create({
   link: { minHeight: touch.min, justifyContent: "center" },
   show: { position: "absolute", right: space[3], top: 30, minHeight: touch.min, justifyContent: "center" },
   code: {
-    height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4],
+    height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.fieldBorder, paddingHorizontal: space[4],
     letterSpacing: 8, color: color.kohl, backgroundColor: color.white,
   },
 });

@@ -299,7 +299,7 @@ export function Input({ label, hint, error, shape = "field", dark: onDark, ...re
           styles.input,
           shape === "pill" ? { borderRadius: radius.pill, height: 54, borderWidth: 0, ...elevation.float } : null,
           error ? { borderColor: color.chili } : null,
-          onDark ? { backgroundColor: dark.raised, borderColor: dark.lineStrong, color: dark.text } : null,
+          onDark ? { backgroundColor: dark.raised, borderColor: dark.fieldBorder, color: dark.text } : null,
         ]}
         {...rest}
       />
@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
   },
   pill: { height: 28, borderRadius: radius.pill, paddingHorizontal: space[3], borderWidth: 1, alignSelf: "flex-start", justifyContent: "center" },
   input: {
-    height: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong,
+    height: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.fieldBorder,
     backgroundColor: color.white, paddingHorizontal: space[4], color: color.kohl,
   },
   scrim: { flex: 1, backgroundColor: color.scrim },
