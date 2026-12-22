@@ -143,12 +143,14 @@ async def offer_details(db: AsyncSession, order: Order) -> dict:
             "drop_area": drop_area(order.delivery_address), "pay_is_delivery_fee": flat}
 
 
+# Its own prefix: every /internal/orders route answers the DispatchInfo contract (test_contract.py).
+dispatch_router = APIRouter(prefix="/internal/dispatch", tags=["Internal"], include_in_schema=False)
 NEEDS_RIDER_STATES = ("almost_ready", "ready")  # the states in which realtime starts dispatch
 NEEDS_RIDER_WINDOW = timedelta(hours=24)
 NEEDS_RIDER_LIMIT = 200
 
 
-@router.get("/needing-rider", dependencies=[Depends(signed)])
+@dispatch_router.get("/needing-rider", dependencies=[Depends(signed)])
 async def needing_rider(db: DB) -> dict:
     """Orders that want a delivery partner now: delivery, paid and far enough along, nobody assigned, not
     cancelled. Realtime compares this with what it is dispatching and starts the missing ones (it loses its

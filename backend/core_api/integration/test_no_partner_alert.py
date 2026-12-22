@@ -63,7 +63,7 @@ async def test_needing_rider_lists_ready_delivery_orders_without_a_partner(clien
     cust, partner = await login(client, "customer3.hyd@example.com"), await login(client, "partner.hyd@example.com")
     order = await new_order(client, cust)
     await pay(client, cust, order)
-    path = "/api/v1/internal/orders/needing-rider"
+    path = "/api/v1/internal/dispatch/needing-rider"
     assert (await client.get(path)).status_code in (401, 403)  # signed only
     for s in ("accepted", "preparing"):
         assert (await move(client, partner, order["id"], s)).status_code == 200

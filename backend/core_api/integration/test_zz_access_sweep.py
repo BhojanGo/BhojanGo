@@ -159,7 +159,7 @@ POLICY: dict[tuple[str, str], Policy] = {
     ("GET", f"{R}/menu"): public("browse"), ("GET", f"{R}/option-groups"): public("browse"),
     # ── service to service ───────────────────────────────────────────────────
     ("GET", "/api/v1/internal/orders/{order_id}/dispatch"): Policy("signed"),
-    ("GET", "/api/v1/internal/orders/needing-rider"): Policy("signed"),
+    ("GET", "/api/v1/internal/dispatch/needing-rider"): Policy("signed"),
     ("POST", "/api/v1/internal/orders/{order_id}/assign-rider"): Policy("signed", body=lambda c: {"rider_id": c.rider_id}),
     ("POST", "/api/v1/internal/orders/{order_id}/no-partner"): Policy("signed", body=lambda c: {"firing": False}),  # R28
     ("GET", "/api/v1/internal/riders/{rider_id}/ready"): Policy("signed"),
