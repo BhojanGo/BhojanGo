@@ -63,7 +63,13 @@ class Run:
 
     # ── low level ──
     def dump(self) -> ET.Element:
-        return m.dump(self.S)
+        for i in range(4):  # a busy emulator drops a dump now and then: wait and ask again
+            try:
+                return m.dump(self.S)
+            except Exception:  # noqa: BLE001
+                if i == 3:
+                    raise
+                time.sleep(4)
 
     def tap(self, rid=None, desc=None, text=None, wait=8) -> bool:
         return m.tap(self.S, rid=rid, desc=desc, text=text, wait=wait)
@@ -477,10 +483,14 @@ class Run:
                 if s["id"] in ("name", "kitchens"):  # shown only to an account that is asked (first sign-in; several kitchens)
                     self.summary["missing"][s["id"]] = "optional, not shown to this account"
                     continue
-                if self.steps(s["reach"]):
-                    self.snap(s["id"], s.get("allow_ellipsis", ()), top=not s.get("keep_scroll"))
-                else:
-                    self.summary["missing"][s["id"]] = ("optional, not on this account: " if s.get("optional") else "unreachable: ") + (self.why or json.dumps(s["reach"])[:100])
+                try:
+                    if self.steps(s["reach"]):
+                        self.snap(s["id"], s.get("allow_ellipsis", ()), top=not s.get("keep_scroll"))
+                    else:
+                        self.summary["missing"][s["id"]] = ("optional, not on this account: " if s.get("optional") else "unreachable: ") + (self.why or json.dumps(s["reach"])[:100])
+                except Exception as e:  # noqa: BLE001  one screen failing must not end the pass
+                    self.summary["missing"][s["id"]] = f"error: {type(e).__name__}: {str(e)[:80]}"
+                    say("error on", s["id"], e)
                 if any("net" in st for st in s["reach"]):
                     self.net(True)
                 m.sh(self.S, f"am start -n {self.pkg}/.MainActivity")

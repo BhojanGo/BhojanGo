@@ -1265,7 +1265,7 @@ with sync_playwright() as p:
         _assert(api("GET", "/restaurants/mine", login(email, "a long enough password"))[0]["status"] == "pending_approval", "no kitchen")))
     step_form = k.get_by_test_id("step-business")
     for label, value in (("Street address", "Plot 9, Road 12"), ("Area or neighbourhood", "Madhapur"), ("PIN code", "500081"), ("Cuisines", "Kerala, Thali")):
-        step_form.get_by_label(label, exact=True).fill(value)
+        step_form.get_by_label(re.compile(r"^(ZIP|PIN|Postal) code$") if "code" in label else label, exact=not "code" in label).fill(value)
     step_form.get_by_role("button", name="Save and continue").click()
     check("/partner: business details saved, the licence step is next", lambda: expect(k.get_by_test_id("partner-application")).to_have_attribute("data-current", "fssai", timeout=20000))
     k.reload(wait_until="networkidle")
@@ -2050,8 +2050,8 @@ with sync_playwright() as p:
         k.get_by_test_id("partner-verify").click()
         expect(k.get_by_test_id("partner-application")).to_have_attribute("data-current", "business", timeout=20000)
         step_form = k.get_by_test_id("step-business")
-        for label, value in (("Street address", street), ("Area or neighbourhood", area), ("ZIP code" if len(zip_code) == 5 else "PIN code", zip_code), ("Cuisines", cuisines)):
-            step_form.get_by_label(label, exact=True).fill(value)
+        for label, value in (("Street address", street), ("Area or neighbourhood", area), ("Postal code", zip_code), ("Cuisines", cuisines)):
+            (step_form.get_by_label(re.compile(r"^(ZIP|PIN|Postal) code$")) if label == "Postal code" else step_form.get_by_label(label, exact=True)).fill(value)
         step_form.get_by_role("button", name="Save and continue").click()
         expect(k.get_by_test_id("partner-application")).to_have_attribute("data-current", "fssai", timeout=20000)
         if market == "us":
