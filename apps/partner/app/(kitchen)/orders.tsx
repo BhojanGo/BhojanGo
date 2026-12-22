@@ -4,7 +4,7 @@
 // On a phone (portrait, lib/layout.ts) the three columns become tabs over one list,
 // and tapping an order opens its detail (the same card); Back returns to the list.
 // R27: a tablet held upright gets the same tabs, with the full cards in the list.
-import { Text, api, ApiError, fontScale, LanguagePill, LoadError, loadErrorText, num, SafeAreaView, space, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, fontScale, LanguagePill, LoadError, loadErrorText, num, SafeAreaView, space, touch, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
 import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
@@ -156,7 +156,7 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
   const chip = <RatingChip kitchenId={kitchen.id} />;
   const pill = <LanguagePill />; // the kitchen's country's languages (the account's country, Markets locales)
   const statusChip = (
-    <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1, alignSelf: "stretch" }, { minWidth: phone ? undefined : 240, minHeight: phone ? 44 : KITCHEN_BUTTON }]}
+    <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1, alignSelf: "stretch" }, { minWidth: phone ? undefined : 240, minHeight: phone ? touch.min : KITCHEN_BUTTON }]}
       accessibilityLabel={status}>
       <View style={[s.dot, { backgroundColor: open ? color.peacock : tone.kesarInk }]} />
       <Text style={[phone ? type.label : k.label, { color: open ? color.peacockDeep : tone.kesarInk, flexShrink: 1 }]}>{status}</Text>
@@ -164,15 +164,15 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
   );
   const buttons = (
     <>
-      <Btn testID="busy" height={phone ? 44 : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
+      <Btn testID="busy" height={phone ? touch.min : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
         title={today && today.busy_extra_minutes > 0 ? tr("partner.orders.busy_undo", { min: today.busy_extra_minutes })
           : compact ? tr("partner.orders.busy_short") : tr("partner.orders.busy")}
         label={today && today.busy_extra_minutes > 0 ? undefined : tr("partner.orders.busy")} onPress={onBusy} />
-      <Btn testID="pause" height={phone ? 44 : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
+      <Btn testID="pause" height={phone ? touch.min : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
         title={today?.paused ? tr("partner.orders.resume") : compact ? tr("partner.orders.pause_short") : tr("partner.orders.pause")}
         label={today?.paused ? undefined : tr("partner.orders.pause")} kind={today?.paused ? "dark" : "outline"} onPress={onPause} />
       {/* R32: customers may collect orders at the counter */}
-      <Btn testID="pickup-toggle" height={phone ? 44 : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
+      <Btn testID="pickup-toggle" height={phone ? touch.min : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
         title={today?.pickup_enabled ? tr("partner.orders.pickup_on") : tr("partner.orders.pickup_off")}
         label={tr("partner.orders.pickup_toggle")} kind={today?.pickup_enabled ? "dark" : "outline"} onPress={onPickup} />
     </>
@@ -475,12 +475,12 @@ const s = StyleSheet.create({
   },
   headerNarrow: { flexDirection: "column", alignItems: "stretch", paddingHorizontal: space[4], paddingVertical: space[3], gap: space[3] },
   tabs: { flexDirection: "row", gap: space[2], paddingHorizontal: space[4], paddingTop: space[3] },
-  tab: { flex: 1, minWidth: 0, minHeight: 44, borderRadius: radius.pill, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[2],
+  tab: { flex: 1, minWidth: 0, minHeight: touch.min, borderRadius: radius.pill, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[2],
     paddingHorizontal: space[2], borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
   tabOn: { borderColor: color.kohl },
   orderRow: { flexDirection: "row", alignItems: "center", gap: space[3], padding: space[4], borderRadius: radius.card, borderWidth: 1, borderColor: color.line,
     backgroundColor: color.white },
-  back: { flexDirection: "row", alignItems: "center", gap: space[2], alignSelf: "flex-start", height: 40 },
+  back: { flexDirection: "row", alignItems: "center", gap: space[2], alignSelf: "flex-start", minHeight: touch.min },
   status: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 48, paddingVertical: space[1], paddingHorizontal: space[4], borderRadius: radius.pill, backgroundColor: color.peacockTint },
   dot: { width: 8, height: 8, borderRadius: space[1] },
   board: { flex: 1, flexDirection: "row", padding: space[6], gap: space[4] },

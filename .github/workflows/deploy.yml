@@ -42,7 +42,7 @@ on:
         description: QA task
         required: true
         type: choice
-        options: [check, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals, payments-proof, payments-proof-boi, payments-proof-hyd, payments-proof-hyd-webhook, disk]
+        options: [check, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals, rehearsal-cancel-order-boi, rehearsal-cancel-order-hyd, payments-proof, payments-proof-boi, payments-proof-hyd, payments-proof-hyd-webhook, disk]
       state_run:
         description: Rehearsal payout / clean-up - the run id of the city run whose state to use
         required: false
@@ -53,6 +53,10 @@ on:
         type: string
       period_end:
         description: Rehearsal payout - the week's last day (YYYY-MM-DD)
+        required: false
+        type: string
+      order_id:
+        description: Rehearsal cancel-order - the stuck QA test order's id
         required: false
         type: string
 
@@ -475,6 +479,7 @@ jobs:
           STATE_RUN: ${{ inputs.state_run }}
           PERIOD_START: ${{ inputs.period_start }}
           PERIOD_END: ${{ inputs.period_end }}
+          ORDER_ID: ${{ inputs.order_id }}
         run: |
           set +x
           case "$TASK_NAME" in
@@ -484,6 +489,8 @@ jobs:
             rehearsal-payout-boi) CITIES=boi; TASK=payout ;;
             rehearsal-cleanup) CITIES="hyd boi"; TASK=cleanup ;;
             rehearsal-end-commission-deals) CITIES=hyd; TASK=end_deals ;;  # both countries: the super admin ends them all
+            rehearsal-cancel-order-boi) CITIES=boi; TASK=cancel_order ;;
+            rehearsal-cancel-order-hyd) CITIES=hyd; TASK=cancel_order ;;
           esac
           rc=0
           for c in $CITIES; do
@@ -498,7 +505,7 @@ jobs:
               found=$(find "$tmp" -path "*rehearsal-$c/state.json" | head -1)
               [ -n "$found" ] && prev="$found"
             done
-            if [ "$TASK" != run ] && [ "$TASK" != end_deals ] && [ -z "$prev" ]; then
+            if [ "$TASK" != run ] && [ "$TASK" != end_deals ] && [ "$TASK" != cancel_order ] && [ -z "$prev" ]; then
               echo "::warning::no state for $c in state_run '$STATE_RUN'"
               continue
             fi

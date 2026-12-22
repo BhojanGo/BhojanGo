@@ -1,6 +1,6 @@
 // The kitchen shell (PartnerOrders.html): the dark rail on the left, the screen on the right.
 // On a phone (portrait, lib/layout.ts) the rail becomes a tab bar along the bottom.
-import { Text, DENSE_FONT_SCALE, radius, SafeAreaView, space, type, useI18n, useKeyboardOpen, useSession } from "@bhojango/mobile-core";
+import { Text, DENSE_FONT_SCALE, radius, SafeAreaView, space, touch, type, useI18n, useKeyboardOpen, useSession } from "@bhojango/mobile-core";
 import { Redirect, router, Slot, usePathname, type Href } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -107,6 +107,6 @@ const s = StyleSheet.create({
   bar: { flexDirection: "row", backgroundColor: tone.rail, paddingHorizontal: space[2], paddingTop: space[2], paddingBottom: space[2], gap: space[1] },
   tab: { flex: 1, width: undefined, height: 56 },
   applying: { flexDirection: "row", alignItems: "center", gap: space[4], backgroundColor: tone.rail, paddingHorizontal: space[4], paddingVertical: space[2] },
-  back: { minHeight: 44, justifyContent: "center", paddingRight: space[2] },
+  back: { minHeight: touch.min, justifyContent: "center", paddingRight: space[2] },
   dot: { position: "absolute", top: 8, right: 14, width: 10, height: 10, borderRadius: space[1], backgroundColor: tone.chili },
 });

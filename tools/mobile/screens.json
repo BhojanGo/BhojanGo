@@ -39,7 +39,8 @@
      "expect": [
       "^sign-in-screen$",
       "^phone$"
-     ]
+     ],
+     "keep_scroll": true
     },
     {
      "id": "code",
@@ -472,7 +473,8 @@
      ],
      "expect": [
       "^phone$"
-     ]
+     ],
+     "keep_scroll": true
     },
     {
      "id": "code",
@@ -649,7 +651,8 @@
      ],
      "expect": [
       "^phone$"
-     ]
+     ],
+     "keep_scroll": true
     },
     {
      "id": "code",
@@ -673,7 +676,12 @@
      ],
      "expect": [
       "^checklist$"
-     ]
+     ],
+     "must_show": [
+      "Vehicle insurance",
+      "Needed now"
+     ],
+     "keep_scroll": true
     },
     {
      "id": "onboarding-account",

@@ -1,6 +1,6 @@
 // CustomerCheckout.html: your bag, the tip, the fair bill (from a quote), pay.
 import { Text,
-  api, ApiError, apiErrorText, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, SafeAreaView, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch,
+  api, ApiError, apiErrorText, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, SafeAreaView, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch, useStickyBar,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -20,6 +20,7 @@ type Quote = CoreSchemas["QuoteOut"];
 const quoteFetch = reachFetch(timeoutFetch(FIRST_LOAD_TIMEOUT_MS, undefined, true));
 
 export default function Bag() {
+  const bar = useStickyBar();
   const bag = useBag();
   const offline = useOffline(); // R55
   const { point, market } = useWhere();
@@ -425,7 +426,7 @@ export default function Bag() {
         {shownError ? <Text style={[type.label, { color: color.chili }]}>{shownError}</Text> : null}
         {blocked ? notes.map((n) => <Text key={n} testID="bag-pause-note" style={[type.small, { color: color.muted }]}>{n}</Text>) : null}
       </ScrollView>
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: bar.padBottom(space[6]) }]}>
         <View style={styles.method}>
           <View style={styles.methodTag}><Text style={type.caption}>{t(`checkout.method_${method}`)}</Text></View>
           <Text style={[type.small, { flex: 1 }]}>

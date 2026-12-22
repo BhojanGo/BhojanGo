@@ -40,7 +40,7 @@ def main() -> None:
         top = [lc.bounds(c) for c in root.iter("node") if lc.bounds(c)]
         if top:
             W, H = max(b[2] for b in top), max(b[3] for b in top)
-        layout = lc.check(root, W, H, dpi, mode="static" if end_root is None else "top")
+        layout = lc.check(root, W, H, dpi, mode="static" if end_root is None else "top", must_show=lc.must_show_for(app, name.split("_")[1]))
         wording = mw.check(root, market, lang)
         if end_root is not None:
             end = lc.check(end_root, W, H, dpi, mode="end")

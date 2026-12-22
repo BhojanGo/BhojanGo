@@ -97,16 +97,28 @@ class Layout(unittest.TestCase):
         scroller = node((0, 0, W, H), scrollable=True, kids=node((0, 1500, W, 1650), "A row"))
         self.assertEqual(lc.check(tree(scroller, toast), W, H, DPI, mode="end"), [])
 
+    def test_a_logbox_toast_with_a_count_prefix_is_not_the_apps_screen(self):
+        toast = node((30, 1559, 1050, 1701), desc="2, expo-notifications: Custom sound", clickable=True, kids=node((200, 1600, 900, 1660), "expo-notifications: Custom sound"))
+        scroller = node((0, 0, W, H), scrollable=True, kids=node((0, 1500, W, 1650), "A row"))
+        self.assertEqual(lc.check(tree(scroller, toast), W, H, DPI, mode="end"), [])
+
+    def test_recorded_code_screen_with_the_button_over_the_digit_boxes_overlaps(self):
+        f = lc.check(lc.load(str(FIX / "rider_code_button_over_boxes.xml")), W, H, DPI, mode="static")
+        self.assertIn("overlap", {x["rule"] for x in f})
+
     def test_system_ui_is_ignored(self):
         bar = node((0, 1800, W, H), "12:00", pkg="com.android.systemui", clickable=True)
         self.assertEqual(lc.check(tree(node((0, 1700, W, 1900), "Last row"), bar), W, H, DPI), [])
 
     def test_recorded_onboarding_before_fails_and_after_passes(self):
-        for name, expect in (("rider_onboarding_before_end.xml", True), ("rider_onboarding_after_end.xml", False)):
+        # the first view on the small phone (text 1.0): before, the sticky button hid the current step; after, it is above the button
+        show = lc.must_show_for("rider", "onboarding")
+        self.assertTrue(show)
+        for name, expect in (("rider_onboarding_before_top.xml", True), ("rider_onboarding_after_top.xml", False)):
             p = FIX / name
             if not p.exists():
                 self.skipTest(f"{name} not recorded yet")
-            f = lc.check(lc.load(str(p)), W, H, DPI, mode="end")
+            f = [x for x in lc.check(lc.load(str(p)), W, H, DPI, mode="top", must_show=show) if x["rule"] == "not-visible"]
             self.assertEqual(bool(f), expect, f"{name}: {f}")
 
 

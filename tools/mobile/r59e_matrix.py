@@ -35,9 +35,19 @@ def start_metro(worktree: Path, app: str, log: Path) -> subprocess.Popen:
     p = subprocess.Popen("npx expo start --port 8089 --clear", cwd=worktree / "apps" / app, shell=True, stdout=open(log, "w"), stderr=subprocess.STDOUT, env=env)
     for _ in range(90):
         if metro_up():
+            warm_up()
             return p
         time.sleep(2)
     raise RuntimeError("Metro did not start")
+
+
+def warm_up() -> None:
+    """Build the bundle once before any device asks: a cold build takes minutes and the first launch of a pass would time out."""
+    import urllib.request
+    try:
+        urllib.request.urlopen("http://localhost:8089/node_modules/expo-router/entry.bundle?platform=android&dev=true&minify=false", timeout=900).read(1)
+    except Exception as e:  # the pass still runs; the first screens may be slow
+        print("warm-up failed:", e, flush=True)
 
 
 def main() -> None:

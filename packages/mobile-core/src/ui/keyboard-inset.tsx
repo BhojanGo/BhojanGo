@@ -23,11 +23,7 @@ export function WithKeyboardInset({ children }: { children: ReactNode }) {
   return <View ref={box} collapsable={false} style={{ flex: 1, paddingBottom: inset }}>{children}</View>;
 }
 
-/**
- * True while the soft keyboard is open. A tab bar (or the partner's bottom rail) hides while it is: the root is padded
- * by the keyboard (WithKeyboardInset), so a bar pinned to the bottom would sit right above the keyboard, over the
- * field being typed in.
- */
+/** True while the soft keyboard is up: a floating bar (the tab bar) hides then, so it never sits on the field being typed in. */
 export function useKeyboardOpen(): boolean {
   const [open, setOpen] = useState(false);
   useEffect(() => {

@@ -17,13 +17,13 @@ export default function TabsLayout() {
   const status = useSession((s) => s.status);
   const { t } = useI18n();
   const { bar, zone } = useTabBarOffsets();
-  const typing = useKeyboardOpen(); // the bar would sit right above the keyboard, over the field
+  const typing = useKeyboardOpen();
   if (status !== "signed-in") return <Redirect href="/sign-in" />;
   return (
     <Tabs
       // Every tab screen ends above the band the bar floats in (R8: nothing under the bar at rest);
       // each one leaves useTabBarSpace() at the end of its scroll.
-      screenOptions={{ headerShown: false, sceneStyle: { paddingBottom: typing ? 0 : zone, backgroundColor: color.porcelain } }}
+      screenOptions={{ headerShown: false, sceneStyle: { paddingBottom: zone, backgroundColor: color.porcelain } }}
       tabBar={({ state }) => typing ? null : (
         <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: bar, alignItems: "center" }}>
           <TabBar

@@ -3,7 +3,7 @@
 // or optional, at least / at most), categories (add, rename, hide, when they're served, drag to reorder) and the
 // menu's history (who, when, old -> new). Prices follow the API's rules before saving: more than 0, cents at most,
 // whole units where the currency has no cents in use; a change of more than 50% asks first (the API answers 409 PRICE_CONFIRM otherwise).
-import { Text, api, ApiError, errorMessage, num, priceRule, radius, space, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, errorMessage, num, priceRule, radius, space, touch, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
@@ -63,7 +63,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function Toggle({ on, label, onPress, testID }: { on: boolean; label: string; onPress: () => void; testID?: string }) {
   return (
     <Pressable testID={testID} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={onPress}
-      style={{ flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 44 }}>
+      style={{ flexDirection: "row", alignItems: "center", gap: space[3], minHeight: touch.min }}>
       <View style={[s.switch, on && { backgroundColor: color.peacock }]}><View style={[s.knob, on && { left: 22 }]} /></View>
       <Text style={[type.label, { flexShrink: 1 }]}>{label}</Text>
     </Pressable>
@@ -222,10 +222,10 @@ export function HoursSheet({ rid, weekly, day, onClose, onSaved, served = [] }: 
                 {time(d, i, "from", tr("partner.hours.opens"))}
                 <Text style={t.body}>–</Text>
                 {time(d, i, "until", tr("partner.hours.closes"))}
-                {i === 1 ? <Btn testID={`hours-remove-${d}`} title={tr("partner.hours.remove")} height={44} onPress={() => set(d, ranges.slice(0, 1))} /> : null}
+                {i === 1 ? <Btn testID={`hours-remove-${d}`} title={tr("partner.hours.remove")} height={touch.min} onPress={() => set(d, ranges.slice(0, 1))} /> : null}
               </View>
             ))}
-            {ranges.length === 1 ? <Btn testID={`hours-second-${d}`} title={tr("partner.hours.second")} height={44}
+            {ranges.length === 1 ? <Btn testID={`hours-second-${d}`} title={tr("partner.hours.second")} height={touch.min}
               onPress={() => set(d, [...ranges, { from: "18:00", until: "22:00" }])} /> : null}
           </View>
         </View>
@@ -408,7 +408,7 @@ export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory, w
           return (
             <View key={g.id} style={s.row}>
               <Pressable testID={`option-group-${i}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
-                onPress={() => setGroups(on ? groups.filter((x) => x !== g.id) : [...groups, g.id])} style={{ flexDirection: "row", gap: space[3], alignItems: "center", flex: 1, minHeight: 44 }}>
+                onPress={() => setGroups(on ? groups.filter((x) => x !== g.id) : [...groups, g.id])} style={{ flexDirection: "row", gap: space[3], alignItems: "center", flex: 1, minHeight: touch.min }}>
                 <View style={[s.box, on && { backgroundColor: color.peacock, borderColor: color.peacock }]}>{on ? <Text style={{ color: color.white }}>✓</Text> : null}</View>
                 <View style={{ flex: 1 }}>
                   <Text style={type.label}>{g.name} · {g.min_picks > 0 ? tr("partner.edit.required") : tr("partner.edit.optional")} · {g.min_picks}–{g.max_picks}</Text>
@@ -720,14 +720,14 @@ const s = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: color.scrim, alignItems: "center", justifyContent: "center" },
   sheet: { backgroundColor: color.white, borderRadius: radius.sheet, padding: space[6] },
   input: { borderWidth: 1.5, borderColor: color.lineStrong, borderRadius: space[3], paddingHorizontal: space[4], minHeight: 48, color: color.kohl, ...type.body },
-  chip: { borderWidth: 1.5, borderColor: color.lineStrong, borderRadius: radius.pill, paddingHorizontal: space[4], minHeight: 40, justifyContent: "center" },
+  chip: { borderWidth: 1.5, borderColor: color.lineStrong, borderRadius: radius.pill, paddingHorizontal: space[4], minHeight: touch.min, justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: space[3] },
   box: { width: 26, height: 26, borderRadius: space[2], borderWidth: 2, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
   switch: { width: 46, height: 26, borderRadius: space[3], backgroundColor: color.lineStrong },
   knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: space[3], backgroundColor: color.white },
   catRow: { flexDirection: "row", gap: space[3], alignItems: "center", paddingVertical: space[3], borderBottomWidth: 1, borderBottomColor: color.line, minHeight: ROW },
   handle: { width: 44, height: 56, alignItems: "center", justifyContent: "center" },
-  when: { borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.peacock, backgroundColor: color.peacockTint, paddingHorizontal: space[4], minHeight: 40, justifyContent: "center" },
+  when: { borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.peacock, backgroundColor: color.peacockTint, paddingHorizontal: space[4], minHeight: touch.min, justifyContent: "center" },
   hist: { gap: space[1], paddingVertical: space[3], borderBottomWidth: 1, borderBottomColor: color.line },
 });
 

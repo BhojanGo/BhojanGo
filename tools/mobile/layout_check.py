@@ -123,7 +123,7 @@ def is_sticky(it: Item) -> bool:
 
 
 def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "static", allow_ellipsis: set[str] | None = None,
-          regions: list | None = None) -> list[dict]:
+          must_show: list[str] | None = None, regions: list | None = None) -> list[dict]:
     """Findings for one dump. mode: "top" (a scroller at its start: headers and banners must not cover content), "end" (every scroller at
     its end: footers must not), "static" (the screen does not scroll: both)."""
     allow_ellipsis = allow_ellipsis or set()
@@ -185,10 +185,15 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
 
         inside_big_tap = any(a.get("clickable") == "true" and (bounds(a) is not None) and dp(bounds(a)[2] - bounds(a)[0]) >= TARGET_DP
                              and dp(bounds(a)[3] - bounds(a)[1]) >= TARGET_DP for a in _ancestors(t.el, parents))
-        cut_by_scroller = t.in_scroller and t.sb is not None and (t.b[0] < t.sb[0] - 1 or t.b[1] < t.sb[1] - 1 or t.b[2] > t.sb[2] + 1 or t.b[3] > t.sb[3] + 1 or t.b[3] >= t.sb[3] - 1 or t.b[1] <= t.sb[1] + 1)
-        if t.tappable and not cut_by_scroller and not inside_big_tap and t.el.get("content-desc") not in IGNORE_SMALL and t.el.get("class") not in SYSTEM_CONTROLS \
-                and not (t.in_scroller and (t.b[3] >= v_bottom - 2 or t.b[1] <= v_top + 2 or by is not None or any(
-                    s.order > t.order and not s.in_scroller and inter(t.b, s.b) > 0 for s in stickies))) and (dp(t.b[2] - t.b[0]) < TARGET_DP or dp(t.b[3] - t.b[1]) < TARGET_DP) and t.b[1] < height:
+        # a node that is only partly on screen (cut by the window's edge, a scroller's edge or a bar over it) shows less than its size
+        whole = t.b[0] >= 0 and t.b[2] <= width and t.b[1] >= v_top and t.b[3] <= v_bottom and not any(
+            s.order > t.order and not s.in_scroller and inter(t.b, s.b) > 0 and s.el not in tanc and t.el not in set(_ancestors(s.el, parents)) for s in stickies)
+        # a chip peeking in at the edge of a scrolling row is only partly shown
+        sc = next((bounds(a) for a in _ancestors(t.el, parents) if a.get("scrollable") == "true" and bounds(a)), None)
+        if sc and (t.b[0] <= sc[0] + 2 or t.b[2] >= sc[2] - 2 or t.b[1] <= sc[1] + 2 or t.b[3] >= sc[3] - 2):
+            whole = False
+        if t.tappable and whole and not inside_big_tap and t.el.get("content-desc") not in IGNORE_SMALL and t.el.get("class") not in SYSTEM_CONTROLS \
+                and (dp(t.b[2] - t.b[0]) < TARGET_DP or dp(t.b[3] - t.b[1]) < TARGET_DP):
             add("small-target", t, f"{dp(t.b[2] - t.b[0]):.0f}x{dp(t.b[3] - t.b[1]):.0f} dp")
 
     # under-system-ui: the navigation bar and the keyboard are sticky regions that nothing tappable may sit under
@@ -217,6 +222,19 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
                 add("input-covered", t, f"{ov * 100 // area(t.b)}% under {label(o.el)}")
                 break
 
+    # screens that name what the first view must show (rider onboarding: the current step) fail if it is missing or under a bar
+    if mode in ("top", "static"):
+        for pat in must_show or []:
+            hits = [i for i in content if i.text and re.search(pat, i.el.get("text") or "")]
+            if not hits:
+                found.append({"rule": "not-visible", "node": pat, "bounds": "", "detail": "not on the first view"})
+                continue
+            for t in hits:
+                hidden = t.b[1] < v_top or t.b[3] > v_bottom or any(
+                    s.order > t.order and not s.in_scroller and inter(t.b, s.b) > 0 and s.el not in set(_ancestors(t.el, parents)) for s in stickies)
+                if hidden:
+                    add("not-visible", t, "under a bar or cut off on the first view")
+
     # collapsed: text whose box has been squeezed to nothing (bottom above top) is cut off by its container
     for el in root.iter("node"):
         b = bounds(el)
@@ -242,12 +260,37 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
                 if (a.in_scroller != b.in_scroller):
                     continue
                 add("overlap", a, f"with {label(b.el)}", dedupe=a.el.get("bounds") + b.el.get("bounds"))
+    # two tappables that share area and are not parent and child (a button sliding over a field), icon buttons on a card excepted
+    taps = [i for i in content if i.tappable]
+    for i, a in enumerate(taps):
+        aanc = set(_ancestors(a.el, parents))
+        for b in taps[i + 1:]:
+            if b.el in aanc or a.el in set(_ancestors(b.el, parents)):
+                continue
+            small_b = a if area(a.b) <= area(b.b) else b
+            if max(small_b.b[2] - small_b.b[0], small_b.b[3] - small_b.b[1]) <= 56 * dpi / 160:
+                continue  # an icon-sized control on a card or photo
+            if max(area(a.b), area(b.b)) > 0.4 * width * height:
+                continue  # a map or a photo under the controls that float over it
+            ov, small = inter(a.b, b.b), min(area(a.b), area(b.b))
+            if small and ov / small > 0.3 and ov > 16 and a.in_scroller == b.in_scroller:
+                add("overlap", a, f"with {label(b.el)}", dedupe=a.el.get("bounds") + b.el.get("bounds"))
     return found
 
 
-LOGBOX = re.compile(r"^(!|\u26a0\ufe0f?|Warning|Error|Log)(,|:) ")
+LOGBOX = re.compile(r"^(\d+|!|\u26a0\ufe0f?|Warning|Error|Log)(,|:) ")
 SYSTEM_CONTROLS = {"android.widget.Switch", "android.widget.CheckBox", "android.widget.RadioButton"}  # platform-sized
 IGNORE_SMALL = {"The 6-digit code"}  # the one-time-code field: an invisible full-width input row behind the digit boxes
+
+
+def must_show_for(app: str, screen: str) -> list[str]:
+    """The texts screens.json says the first view of this screen must show."""
+    import pathlib
+    inv = json.loads((pathlib.Path(__file__).with_name("screens.json")).read_text(encoding="utf-8"))
+    for sc in inv["apps"].get(app, {}).get("screens", []):
+        if sc.get("id") == screen:
+            return sc.get("must_show", [])
+    return []
 
 
 def strip_logbox(root: ET.Element) -> int:

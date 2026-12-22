@@ -2,7 +2,7 @@
 // Up to the city's limit it's refunded at once to the original payment;
 // above it, support looks at it and gets back to you.
 import { Text,
-  api, ApiError, Button, color, type CoreSchemas, field, LoadError, radius, SafeAreaView, space, textStyles, type, unwrap, useFirstLoad, useI18n, touch,
+  api, ApiError, Button, color, type CoreSchemas, field, LoadError, radius, SafeAreaView, space, textStyles, type, unwrap, useFirstLoad, useI18n, touch, useStickyBar,
 } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
@@ -19,6 +19,7 @@ type Reason = (typeof REASONS)[number];
 
 export default function Report() {
   const { t, money } = useI18n();
+  const bar = useStickyBar();
   const { id } = useLocalSearchParams<{ id: string }>();
   // The order's dishes to pick from (R9: loading, and an error with Retry, instead of an empty form).
   const loaded = useFirstLoad(async () => unwrap(await api.core.GET("/api/v1/orders/{order_id}", { params: { path: { order_id: id } } })) as Order, [id]);
@@ -108,7 +109,7 @@ export default function Report() {
         </ScrollView>
       ) : (
       <>
-      <ScrollView contentContainerStyle={{ padding: space[5], gap: space[5], paddingBottom: space[12] * 3 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: space[5], gap: space[5], paddingBottom: bar.clearance }} keyboardShouldPersistTaps="handled">
         <View style={s.card}>
           <Text style={s.h2}>{t("account.report.which_items")}</Text>
           {items.map((i) => {
@@ -146,7 +147,7 @@ export default function Report() {
         </View>
         {error ? <Text accessibilityRole="alert" style={[type.small, { color: color.chili }]}>{error}</Text> : null}
       </ScrollView>
-      <View style={s.footer}>
+      <View onLayout={bar.onLayout} style={[s.footer, { paddingBottom: bar.padBottom(space[5]) }]}>
         <Button testID="send-report" title={busy === "send" ? t("account.report.sending") : t("account.report.send")} size="lg" block loading={busy === "send"} disabled={!chosen || !reason || busy === "photo"} onPress={send} />
       </View>
       </>
