@@ -21,12 +21,12 @@ test("customer cart: the payment bar is one line (its explanation is in the page
   assert.doesNotMatch(bag, /\{t\(`checkout\.method_\$\{method\}_sub`\)\}<\/Text>\s*<\/Text>/);
 });
 
-test("customer and rider code screens keep the boxes above the keyboard (scroll to the 'Sent by SMS' anchor)", () => {
+test("customer and rider code screens keep the boxes above the keyboard (scroll the boxes into view)", () => {
   for (const app of ["customer", "rider"]) {
     const code = read(`apps/${app}/app/code.tsx`);
     assert.match(code, /useScrollToAnchorOnKeyboard\(\)/, app);
-    assert.match(code, /onLayout=\{onAnchorLayout\}/, app);
-    assert.match(code, /ref=\{scrollRef\} onLayout=\{toAnchor\}/, app);
+    assert.match(code, /onLayout=\{onAnchorLayout\} style=\{\[styles\.boxes/, app);
+    assert.match(code, /ref=\{scrollRef\} onLayout=\{onScrollLayout\}/, app);
   }
 });
 

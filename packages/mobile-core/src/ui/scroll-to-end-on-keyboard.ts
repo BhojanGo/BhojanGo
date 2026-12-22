@@ -26,25 +26,32 @@ export function useScrollToEndOnKeyboard(to: "end" | "field" = "end") {
   return { ref, toEnd };
 }
 
-// R59G: a code screen on a short phone or a big text size: with the keyboard up the six boxes (and the "Sent by SMS to" line
-// above them) must stay in view. Put `onLayout={onAnchorLayout}` on the view that holds that line (a direct child of the
-// ScrollView's content), `ref` and `onLayout={toAnchor}` on the ScrollView: with the keyboard up it scrolls so the anchor is at
-// the top (the heading above may scroll away; a scroll view that already fits everything does not move). `compact` is true when
-// the keyboard is up on a short window or at a big text size: the pinned button bar is left out then (the code sends itself on
-// the sixth digit; the bar is back when the keyboard closes), because the bar plus the keyboard leave the boxes no room.
+// R59G: a code screen on a short phone or a big text size: with the keyboard up the six boxes must stay in view (they were
+// scrolled out of sight under the keyboard). Put `onLayout={onAnchorLayout}` on the boxes (a direct child of the ScrollView's
+// content), `ref` and `onLayout={onScrollLayout}` on the ScrollView: with the keyboard up it scrolls just far enough that the
+// bottom of the boxes is in view (the heading and the "Sent by SMS" line stay in view as long as they fit; a scroll view that
+// already fits everything does not move). `compact` is true when the keyboard is up on a short window or at a big text size:
+// the pinned button bar is left out then (the code sends itself on the sixth digit; the bar is back when the keyboard
+// closes), because the bar plus the keyboard leave the boxes no room.
 export function useScrollToAnchorOnKeyboard() {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
-  const keyboardUp = useRef(false);
-  const anchorY = useRef(0);
-  const [up, setUp] = useState(false);
+  const anchorBottom = useRef(0);
+  const viewport = useRef(0);
+  const [up, setUp] = useState(() => Keyboard.isVisible()); // the keyboard may already be up (autoFocus) before the listener exists
   const { height, fontScale } = useWindowDimensions();
-  const toAnchor = () => { if (keyboardUp.current) ref.current?.scrollTo({ y: Math.max(0, anchorY.current - 8), animated: false }); };
+  const toAnchor = () => {
+    if (Keyboard.isVisible() && viewport.current > 0) ref.current?.scrollTo({ y: Math.max(0, anchorBottom.current + 16 - viewport.current), animated: false });
+  };
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const show = Keyboard.addListener("keyboardDidShow", () => { keyboardUp.current = true; setUp(true); timer = setTimeout(toAnchor, 300); });
-    const hide = Keyboard.addListener("keyboardDidHide", () => { keyboardUp.current = false; setUp(false); });
+    const show = Keyboard.addListener("keyboardDidShow", () => { setUp(true); timer = setTimeout(toAnchor, 300); });
+    const hide = Keyboard.addListener("keyboardDidHide", () => { setUp(false); });
     return () => { show.remove(); hide.remove(); if (timer) clearTimeout(timer); };
   }, []);
   const compact = up && (height < 700 || fontScale > 1.3);
-  return { ref, toAnchor, compact, onAnchorLayout: (e: { nativeEvent: { layout: { y: number } } }) => { anchorY.current = e.nativeEvent.layout.y; toAnchor(); } };
+  return {
+    ref, compact, toAnchor,
+    onAnchorLayout: (e: { nativeEvent: { layout: { y: number; height: number } } }) => { anchorBottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height; toAnchor(); },
+    onScrollLayout: (e: { nativeEvent: { layout: { height: number } } }) => { viewport.current = e.nativeEvent.layout.height; toAnchor(); },
+  };
 }
