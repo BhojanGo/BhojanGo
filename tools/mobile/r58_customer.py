@@ -113,7 +113,7 @@ def run(a) -> None:
             shot(r)
     if todo("restaurant") or todo("item") or todo("bag"):
         link(S, "home")
-        for _ in range(8):
+        for _ in range(16):  # R59D: at font 2.0 a card is far down the list
             if m.find(m.dump(S), rid="kitchen-card-") is not None:
                 break
             m.swipe_up(S)

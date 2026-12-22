@@ -1,6 +1,6 @@
 // RiderEarnings.html: the week so far, by day, the hourly floor, today's
 // deliveries and the next payout. Money and dates by the country (Markets).
-import { DENSE_FONT_SCALE, inZone, LoadError, num, SafeAreaView, touch, type, useI18n } from "@bhojango/mobile-core";
+import { DENSE_FONT_SCALE, fontScale, inZone, LoadError, num, SafeAreaView, touch, type, useI18n } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -26,6 +26,7 @@ function dayInitial(iso: string, date: DateFn) {
 export default function Earnings() {
   const { cash, cashShort, cityName, date, time, unitFor } = useFormat();
   const { t, number } = useI18n();
+  const stack = fontScale() >= 1.5;
   const { data: w, failure, reload } = useWeek();
   useFocusEffect(useCallback(() => void reload(), [reload]));
 
@@ -67,12 +68,13 @@ export default function Earnings() {
           <Text style={ui.muted}>{t("rider.earnings.so_far")}</Text>
           <Text testID="week-total" style={[type.display, num, styles.big]}>{cash(w.total, cur)}</Text>
         </View>
-        <View style={[ui.stats, styles.box, { borderRadius: radius.card, backgroundColor: night.surface, paddingVertical: space[4] }]}>
+        {/* R59 font rule: at a large font the three figures stack (a column is too narrow for "DELIVERIES") */}
+        <View style={[ui.stats, styles.box, { borderRadius: radius.card, backgroundColor: night.surface, paddingVertical: space[4] }, stack && { flexDirection: "column", gap: space[3] }]}>
           <View style={ui.stat}>
             <Text style={ui.statValue}>{t("rider.earnings.hours", { value: number(hours, hours < 10 ? 1 : 0) })}</Text>
             <Text style={ui.statLabel}>{t("rider.earnings.active")}</Text>
           </View>
-          <View style={[ui.stat, styles.mid]}>
+          <View style={[ui.stat, stack ? styles.midStacked : styles.mid]}>
             <Text style={ui.statValue}>{number(s.deliveries, 0)}</Text>
             <Text style={ui.statLabel}>{t("rider.earnings.deliveries")}</Text>
           </View>
@@ -170,11 +172,12 @@ export default function Earnings() {
 
 const styles = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center" },
-  head: { paddingHorizontal: space[5], paddingTop: space[4], flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  head: { paddingHorizontal: space[5], paddingTop: space[4], flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: space[2] },
   week: { minHeight: touch.min, paddingHorizontal: space[4], borderRadius: radius.pill, backgroundColor: night.surface, flexDirection: "row", alignItems: "center", gap: space[2] },
   big: { color: night.text, marginTop: space[1] },
   box: { marginHorizontal: space[5], marginTop: space[4] },
   mid: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: night.line },
+  midStacked: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: night.line, paddingVertical: space[3] },
   chart: { padding: space[5], borderRadius: radius.card, backgroundColor: night.surface },
   bars: { height: 132, flexDirection: "row", gap: space[2], alignItems: "flex-end" },
   barCol: { flex: 1, alignItems: "center", gap: space[2] },

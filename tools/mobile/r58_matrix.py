@@ -94,13 +94,16 @@ def setup(a) -> None:
 
 # ── screen reading ───────────────────────────────────────────────────────────────────────────────────────────────────
 def dump(serial: str) -> ET.Element:
-    for _ in range(3):
-        out = adb(serial, "exec-out", "uiautomator", "dump", "/dev/tty", timeout=45)
+    for _ in range(6):  # R59D: a busy emulator needs a few tries
+        try:
+            out = adb(serial, "exec-out", "uiautomator", "dump", "/dev/tty", timeout=45)
+        except subprocess.TimeoutExpired:
+            continue
         i = out.find("<?xml")
         j = out.rfind("</hierarchy>")
         if i >= 0 and j > 0:
             return ET.fromstring(out[i:j + len("</hierarchy>")])
-        time.sleep(1)
+        time.sleep(2)
     raise RuntimeError("uiautomator dump failed")
 
 
