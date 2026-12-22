@@ -87,6 +87,15 @@ const BUTTON: Record<ButtonVariant, { bg: string; fg: string; border?: string }>
   danger: { bg: color.chili, fg: color.white },
 };
 
+/** A tappable word that sits next to text ("Edit", "Send it again"): a 48 dp target, not a bare inline Text. */
+export function TextLink({ title, onPress, tone, testID }: { title: string; onPress: () => void; tone: string; testID?: string }) {
+  return (
+    <Pressable testID={testID} accessibilityRole="link" onPress={onPress} hitSlop={8} style={{ minHeight: touch.min, minWidth: touch.min, justifyContent: "center", alignSelf: "flex-start" }}>
+      <Text maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[type.label, { color: tone }]}>{title}</Text>
+    </Pressable>
+  );
+}
+
 export function Chip({ label, selected, count, onPress }: { label: string; selected?: boolean; count?: number; onPress?: () => void }) {
   return (
     <Pressable

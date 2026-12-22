@@ -235,10 +235,10 @@ const styles = StyleSheet.create({
   // R36: the "+" (or "− 1 +") sits on the photo's bottom-right corner
   onPhoto: { position: "absolute", right: -6, bottom: -6 },
   stepper: {
-    flexDirection: "row", alignItems: "center", gap: space[2], height: touch.min, paddingHorizontal: space[2], borderRadius: radius.pill,
+    flexDirection: "row", alignItems: "center", height: touch.min, borderRadius: radius.pill,
     backgroundColor: color.white, borderWidth: 1.5, borderColor: color.lineStrong,
   },
-  stepBtn: { width: 28, height: 28, alignItems: "center", justifyContent: "center" },
+  stepBtn: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },
   banner: { alignSelf: "stretch", marginTop: space[2], borderRadius: radius.card, backgroundColor: color.chiliTint, paddingHorizontal: space[3], paddingVertical: space[2] },
   add: { width: touch.min, height: touch.min, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, backgroundColor: color.white,
     alignItems: "center", justifyContent: "center" },

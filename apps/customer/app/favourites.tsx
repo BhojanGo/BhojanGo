@@ -81,7 +81,7 @@ export default function FavouritesScreen() {
                 <Text style={[type.label, num]}>{d.available ? money(d.price, d.currency) : t("favourites.sold_out")}</Text>
               </View>
             </Pressable>
-            <FavouriteHeart kind="item" id={d.id} name={d.name} size={36} />
+            <FavouriteHeart kind="item" id={d.id} name={d.name} />
           </View>
         ))}
       </ScrollView>

@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: space[1], marginLeft: -space[3], paddingTop: space[2] },
   back: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },
   top: { paddingTop: space[4], height: 60, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  help: { minHeight: touch.min, justifyContent: "center" },
+  help: { minHeight: touch.min, minWidth: touch.min, justifyContent: "center", alignItems: "center" },
   progressRow: { marginTop: space[4], flexDirection: "row", alignItems: "center", gap: space[3] },
   track: { flex: 1, height: 8, borderRadius: radius.pill, backgroundColor: night.raised },
   fill: { height: 8, borderRadius: radius.pill, backgroundColor: night.kesar },

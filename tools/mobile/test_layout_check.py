@@ -102,12 +102,16 @@ class Layout(unittest.TestCase):
         self.assertEqual(lc.check(tree(node((0, 1700, W, 1900), "Last row"), bar), W, H, DPI), [])
 
     def test_recorded_onboarding_before_fails_and_after_passes(self):
-        for name, expect in (("rider_onboarding_before_end.xml", True), ("rider_onboarding_after_end.xml", False)):
+        # the first view on the small phone (text 1.0): before, the sticky button hid the current step; after, it is above the button
+        show = lc.must_show_for("rider", "onboarding")
+        self.assertTrue(show)
+        for name, expect in (("rider_onboarding_before_top.xml", True), ("rider_onboarding_after_top.xml", False)):
             p = FIX / name
             if not p.exists():
                 self.skipTest(f"{name} not recorded yet")
-            f = lc.check(lc.load(str(p)), W, H, DPI, mode="end")
+            f = [x for x in lc.check(lc.load(str(p)), W, H, DPI, mode="top", must_show=show) if x["rule"] == "not-visible"]
             self.assertEqual(bool(f), expect, f"{name}: {f}")
+
 
 
 class Wording(unittest.TestCase):
