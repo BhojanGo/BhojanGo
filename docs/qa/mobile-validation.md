@@ -88,7 +88,9 @@ One scale, in sp, the same on every screen; `type.<role>` is the only way to a s
   `r59e_run.py` walks it per app, device, font scale and market; a screen of the list that was not captured is in the run's
   `summary.json` under `missing` with the reason, and the run exits 1.
 - `layout_check.py` runs on the uiautomator dump of every screen (and of its end of scroll): fails on **covered / hidden**
-  (text or a tappable under a sticky element), **clipped**, **overlap**, **small-target** (< 48 dp), **ellipsis** (not allowed).
+  (text or a tappable under a sticky element), **clipped**, **overlap** (text, or two tappables that are not parent and child),
+  **small-target** (< 48 dp), **not-visible** (a screen's `must_show` texts in screens.json, e.g. the rider's current step, must be on the first view
+  and not under a bar). An ellipsized one-liner cannot be seen in the tree: it is for the human review.
   `market_wording.py` fails on the other market's terms. Findings are written next to each PNG (`*.findings.json`).
   Unit tests: `python -m unittest tools/mobile/test_layout_check.py` (recorded dumps in `tools/mobile/fixtures/`).
 - `r59e_sheets.py` tiles the real captures into contact sheets (<= 12 per sheet, file names printed under each), per
@@ -97,3 +99,11 @@ One scale, in sp, the same on every screen; `type.<role>` is the only way to a s
   `review/rNN/screen-review.md`; a screen with no line counts as not validated.
 - Devices: 360x640 API 29, Pixel 7 API 35, Pixel 8 Pro size (1344x2992 px, 489 dpi, API 35), Pixel tablet API 35 (restaurant
   app; phones too); font scale 1.0 / 1.3 / 2.0.
+
+### Rules the checks enforce in code
+
+- A word that is tappable next to text ("Edit", "Send it again") is a `TextLink` (mobile-core), never an inline `<Text onPress>`: it is a 48 dp target.
+- A bar pinned to the bottom uses `useStickyBar()` (mobile-core): it pads itself past the system navigation, and the content above it ends with
+  the bar's height + 16 dp.
+- Controls are `touch.min` (48) high; no `minHeight: 44` or `height: 40` on anything tappable.
+- A hero or banner over a form folds away on a short screen or a big text size; it never takes the room of the form it sits over.
