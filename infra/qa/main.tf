@@ -89,8 +89,8 @@ module "server" {
       # Razorpay Route first (tools/stripe_e2e proves Connect payouts on a throwaway stack).
       PAYOUT_PROVIDER = "fake"
       # The local tax stand-in, as before the keys: bills don't change (Stripe Tax needs dashboard setup).
-      TAX_PROVIDER                       = "local"
-      SMS_PROVIDER                       = "log"
+      TAX_PROVIDER = "local"
+      SMS_PROVIDER = "log"
       # R59: real push through Firebase (project bhojango-app). Keyless: the worker proves itself with this
       # server's AWS role (Workload Identity Federation, pool aws-qa); the config below holds no secret.
       PUSH_PROVIDER                      = "live"
