@@ -141,8 +141,13 @@ export function localeForCurrency(currency: string | null | undefined, current: 
                                   countries: readonly MarketCountry[]): string | undefined {
   if (current && (!currency || current.currency === currency)) return current.locales[0];
   const other = currency ? countries.find((c) => c.currency === currency) : undefined;
-  return other?.locales[0] ?? current?.locales[0] ?? undefined;
+  // R59: before Markets has loaded (started offline) there is no country: the currency's own locale, so
+  // dollars read "$42.06" and not the phone's "US$42.06".
+  return other?.locales[0] ?? current?.locales[0] ?? (currency ? HOME_LOCALE[currency] : undefined);
 }
+
+/** R59: the locale that writes a currency in its own symbol, used only while Markets data is not there. */
+const HOME_LOCALE: Record<string, string> = { USD: "en-US", INR: "en-IN" };
 
 /** The device's locale tag, from Intl (Hermes reads the phone's setting); null when unknown. */
 export function deviceLocale(): string | null {
