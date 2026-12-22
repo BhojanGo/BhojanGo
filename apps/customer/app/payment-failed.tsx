@@ -2,12 +2,12 @@
 // R27: one message only. The provider's words on a failed retry replace ours (not a
 // second line), and a status that doesn't load (or no order: opened by a link) shows
 // no load error, only the way back to the bag (and "Try again" when there is an order).
-import {
+import { Text,
   appEnv, Button, color, errorMessage, num, radius, SafeAreaView, Sheet, space, textFont, Txt, type, useI18n,
 } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { Icon } from "../lib/icons";
 import { payFailedLine } from "../lib/notices";

@@ -1,10 +1,10 @@
 // CustomerCheckout.html: your bag, the tip, the fair bill (from a quote), pay.
-import {
+import { Text,
   api, ApiError, apiErrorText, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, SafeAreaView, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { useOrderingPauses } from "../components/PauseBanner";
 import { Icon } from "../lib/icons";

@@ -7,7 +7,7 @@ import { describe, it, test } from "node:test";
 import { RuleTester } from "eslint";
 
 import {
-  DENSE_FONT_SCALE, face, KITCHEN_FLOOR, kitchenStyleFor, kitchenStyles, familyFor, field, MIN_READABLE, num, scriptFor, setTypeScript, setTypeWidth, sizeAt, textStyles, type,
+  BODY_FONT_SCALE, capForSize, CONTROL_FONT_SCALE, DENSE_FONT_SCALE, face, HEADING_FONT_SCALE, KITCHEN_FLOOR, kitchenStyleFor, kitchenStyles, familyFor, field, MIN_READABLE, num, scriptFor, setTypeScript, setTypeWidth, sizeAt, textStyles, type,
   TYPE_RANGES, TYPE_ROLES, TYPE_SCALE, typeScript, typeStyleFor, typeWidth,
 } from "../src/ui/type.ts";
 
@@ -16,38 +16,36 @@ const rule = require("../eslint/no-raw-font-size.js");
 const plugin = require("../eslint/index.js");
 const tokens = require("@bhojango/ui/tokens");
 
-test("the scale: each role's [smaller, larger], weights; the line heights match the web", () => {
+test("the type scale: page title 24 bold, section 18 semibold, card 16 semibold, body 15, secondary 14, caption 12; tablet one step larger", () => {
   assert.deepEqual(Object.fromEntries(TYPE_ROLES.map((r) => [r, [...TYPE_RANGES[r]]])), {
-    display: [32, 44], h1: [24, 32], h2: [20, 26], h3: [16, 19], bodyLg: [16, 16], body: [15, 15], label: [14, 14], small: [13, 13], caption: [12, 12],
+    display: [24, 28], h1: [24, 28], h2: [18, 20], h3: [16, 18], bodyLg: [15, 16], body: [15, 16], label: [14, 15], small: [14, 15], caption: [12, 13],
   });
   const weights = Object.fromEntries(TYPE_ROLES.map((r) => [r, TYPE_SCALE[r].weight]));
   assert.deepEqual(weights, {
-    display: "700", h1: "700", h2: "700", h3: "600", bodyLg: "400", body: "400", label: "600", small: "400", caption: "700",
+    display: "700", h1: "700", h2: "600", h3: "600", bodyLg: "400", body: "400", label: "600", small: "400", caption: "700",
   });
-  assert.equal(TYPE_SCALE.display.tracking, -0.8);
-  assert.equal(TYPE_SCALE.h1.tracking, -0.4);
-  assert.equal(MIN_READABLE, 13);
-  assert.ok(DENSE_FONT_SCALE > 1, "dense UI caps the font setting, never turns it off");
-  for (const r of TYPE_ROLES) {
-    const web = tokens.typeScale[r === "bodyLg" ? "body-lg" : r];
-    assert.deepEqual([web.weight, web.lineHeight], [TYPE_SCALE[r].weight, TYPE_SCALE[r].lineHeight], r);
-  }
+  assert.equal(MIN_READABLE, 12);
 });
 
-test("font rule: body is one fixed size on every screen; headings step down below 360 dp and up from 600 dp", () => {
-  for (const r of ["bodyLg", "body", "label", "small", "caption"] as const) {
-    for (const w of [320, 359, 360, 412, 440, 599, 600, 800, 1280]) assert.equal(sizeAt(r, w), TYPE_SCALE[r].base, `${r} at ${w}`);
+test("font-setting caps: body and secondary 2.0, headings and titles 1.3, buttons, chips, tab bar, search hint and captions 1.5", () => {
+  assert.deepEqual(Object.fromEntries(TYPE_ROLES.map((r) => [r, TYPE_SCALE[r].cap])), {
+    display: 1.3, h1: 1.3, h2: 1.3, h3: 1.3, bodyLg: 2, body: 2, label: 2, small: 2, caption: 1.5,
+  });
+  assert.equal(HEADING_FONT_SCALE, 1.3);
+  assert.equal(BODY_FONT_SCALE, 2);
+  assert.equal(CONTROL_FONT_SCALE, 1.5);
+  assert.equal(DENSE_FONT_SCALE, 1.5);
+  for (const w of [360, 412, 800]) {
+    for (const r of TYPE_ROLES) assert.equal(capForSize(sizeAt(r, w), w), TYPE_SCALE[r].cap, `${r} at ${w}`);
   }
-  for (const r of ["display", "h1", "h2", "h3"] as const) {
-    const [small, large] = TYPE_RANGES[r];
-    assert.equal(sizeAt(r, 320), small, `${r} below 360`);
-    assert.equal(sizeAt(r, 359), small);
-    assert.equal(sizeAt(r, 360), TYPE_SCALE[r].base, `${r} at 360`);
-    assert.equal(sizeAt(r, 440), TYPE_SCALE[r].base, `${r} on a large phone`);
-    assert.equal(sizeAt(r, 599), TYPE_SCALE[r].base);
-    assert.equal(sizeAt(r, 600), large, `${r} on a tablet`);
-    assert.equal(sizeAt(r, 1280), large);
-    assert.ok(small < TYPE_SCALE[r].base && TYPE_SCALE[r].base < large, `${r}: one step each way`);
+  assert.equal(capForSize(undefined), 2);
+  assert.equal(capForSize(40), 1.3, "kitchen figures");
+});
+
+test("tablets (shorter side >= 600 dp) are one step larger; phones, small ones included, use the base", () => {
+  for (const r of TYPE_ROLES) {
+    for (const w of [320, 359, 360, 412, 440, 599]) assert.equal(sizeAt(r, w), TYPE_SCALE[r].base, `${r} at ${w}`);
+    for (const w of [600, 800, 1280]) assert.equal(sizeAt(r, w), TYPE_SCALE[r].max, `${r} on a tablet ${w}`);
   }
 });
 
@@ -55,7 +53,7 @@ test("Inter for every role; caption is uppercase; the tokens follow the screen s
   setTypeScript("latin");
   assert.equal(type.display.fontFamily, "Inter_700Bold");
   assert.equal(type.h1.fontFamily, "Inter_700Bold");
-  assert.equal(type.h2.fontFamily, "Inter_700Bold");
+  assert.equal(type.h2.fontFamily, "Inter_600SemiBold");
   assert.equal(type.h3.fontFamily, "Inter_600SemiBold");
   assert.equal(type.label.fontFamily, "Inter_600SemiBold");
   assert.equal(type.body.fontFamily, "Inter_400Regular");
@@ -63,24 +61,24 @@ test("Inter for every role; caption is uppercase; the tokens follow the screen s
   assert.equal(type.caption.fontFamily, "Inter_700Bold");
   assert.equal(type.caption.textTransform, "uppercase");
   assert.ok((type.caption.letterSpacing ?? 0) > 0);
-  assert.equal(type.display.letterSpacing, -0.8);
+  assert.equal(type.display.letterSpacing, -0.3);
   assert.equal(typeWidth(), 360);
   for (const r of TYPE_ROLES) {
     const s = type[r];
     assert.equal(s.fontSize, TYPE_SCALE[r].base, r);
     assert.ok((s.lineHeight ?? 0) >= (s.fontSize ?? 0), `${r} line height`);
-    if (r !== "caption") assert.ok((s.fontSize ?? 0) >= 13, `${r} is readable`);
+    assert.ok((s.fontSize ?? 0) >= 12, `${r} is readable`);
   }
   setTypeWidth(800);
   try {
     for (const r of TYPE_ROLES) assert.equal(type[r].fontSize, TYPE_SCALE[r].max, r);
     const s = textStyles({ title: ["h3"] });
-    assert.equal(s.title.fontSize, 19);
-    assert.equal(field.h1.fontSize, 32);
+    assert.equal(s.title.fontSize, 18);
+    assert.equal(field.h1.fontSize, 28);
   } finally {
     setTypeWidth(360);
   }
-  assert.equal(type.h3.fontSize, 17);
+  assert.equal(type.h3.fontSize, 16);
 });
 
 test("an Indian-script language gets its Noto Sans face for every role", () => {
@@ -117,7 +115,7 @@ test("an Indian-script language gets its Noto Sans face for every role", () => {
 test("textStyles keeps view styles and resolves text styles at read time", () => {
   const s = textStyles({ card: { padding: 8 } }, { title: ["h3"], amount: ["label", num] });
   assert.deepEqual(s.card, { padding: 8 });
-  assert.equal(s.title.fontSize, 17);
+  assert.equal(s.title.fontSize, 16);
   assert.deepEqual(s.amount.fontVariant, ["tabular-nums"]);
   setTypeScript("tamil");
   try {
@@ -151,11 +149,11 @@ tester.run("no-raw-font-size", rule, {
   invalid: [
     { code: "const s = StyleSheet.create({ x: { fontSize: 16 } });", errors: [{ messageId: "raw" }] },
     { code: "const a = <Text style={[textFont('700'), { fontSize: 15, color: c }]} />;", errors: [{ messageId: "raw" }] },
-    { code: "const a = <Text style={{ fontSize: 12 }} />;", errors: [{ messageId: "tooSmall", data: { size: "12" } }] },
+    { code: "const a = <Text style={{ fontSize: 12 }} />;", errors: [{ messageId: "raw" }] },
     { code: "const a = <Text style={{ fontSize: 13 }} />;", errors: [{ messageId: "raw" }] },
     { code: "const s = { payee: { fontSize: 11, textTransform: 'uppercase' } };", errors: [{ messageId: "tooSmall" }] },
     { code: "const s = { fontSize: big ? 52 : 20 };", errors: [{ messageId: "raw" }] },
-    { code: "const s = { fontSize: wide ? 18 : 12 };", errors: [{ messageId: "tooSmall", data: { size: "12" } }] },
+    { code: "const s = { fontSize: wide ? 18 : 11 };", errors: [{ messageId: "tooSmall", data: { size: "11" } }] },
     { code: "const s = { fontSize: Math.round(size * 0.36) };", errors: [{ messageId: "raw" }] },
     { code: "const s = { fontSize: size };", errors: [{ messageId: "raw" }] },
     { code: "const s = { 'fontSize': 18 };", errors: [{ messageId: "raw" }] },
@@ -183,10 +181,34 @@ test("R54: the kitchen's sizes never go under their floor, on any tablet, in any
     }
   }
   // above the floor the scale's own size stands (h1 is 32 on a tablet)
-  assert.equal(kitchenStyleFor("h1", KITCHEN_FLOOR.big, "latin", 1440).fontSize, 32);
+  assert.equal(kitchenStyleFor("h1", KITCHEN_FLOOR.big, "latin", 1440).fontSize, 28);
   setTypeWidth(834);
   const k = kitchenStyles({ body: ["bodyLg", KITCHEN_FLOOR.text, { color: "#111418" }] });
   assert.equal(k.body.fontSize, 18);
   assert.equal(k.body.color, "#111418");
   setTypeWidth(360);
+});
+
+// ── R59E: every Text comes from mobile-core and has a role ─────────────────
+
+test("no-native-text: Text is imported from mobile-core, and a Text outside another Text needs a style", () => {
+  const rule2 = require("../eslint/no-native-text.js");
+  const t2 = new RuleTester({ languageOptions: { ecmaVersion: "latest", sourceType: "module", parserOptions: { ecmaFeatures: { jsx: true } } } });
+  t2.run("no-native-text", rule2, {
+    valid: [
+      "import { Text } from '@bhojango/mobile-core'; const a = <Text style={type.body}>x</Text>;",
+      "import { View } from 'react-native'; const a = <View />;",
+      "const a = <Text style={type.body}>a <Text>nested</Text></Text>;",
+      "const a = <Txt variant='body'>a <Text>nested</Text></Txt>;",
+      "const a = <Text {...rest}>x</Text>;",
+    ],
+    invalid: [
+      { code: "import { Text, View } from 'react-native';", errors: [{ messageId: "native" }] },
+      { code: "const a = <Text>no role</Text>;", errors: [{ messageId: "noRole" }] },
+    ],
+  });
+});
+
+test("the plugin turns no-native-text on", () => {
+  assert.equal(plugin.recommended.rules["bhojango-native/no-native-text"], "error");
 });

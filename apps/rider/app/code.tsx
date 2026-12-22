@@ -1,8 +1,8 @@
 // The 6-digit code. Only rider accounts get in: anyone else is signed out again.
-import { codeSendErrorText, errorMessage, formatPhone, SafeAreaView, touch, type, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, codeSendErrorText, errorMessage, formatPhone, SafeAreaView, touch, type, useI18n, useSession } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon } from "../lib/icons";
 import { night, radius, space, textFont, ui } from "../lib/theme";

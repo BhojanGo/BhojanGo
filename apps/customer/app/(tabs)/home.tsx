@@ -7,12 +7,12 @@
 // a live city "<City>, <ST> · Change" (ST: the state's short code from Markets,
 // "<City>, ID"); anything else only "Set your delivery location" (it opens Change
 // city). Never a city we guessed, never a city we don't serve.
-import {
+import { CONTROL_FONT_SCALE, Text,
   Button, color, cuisineName, LanguagePill, LoadError, radius, SafeAreaView, space, Txt, type, useBag, useCountry, useI18n, useSession, touch,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { HeartIcon } from "../../components/Heart";
 import { ActiveOrderBar, CuisineRow, OfferRow, OrderAgain } from "../../components/HomeSections";
@@ -77,7 +77,7 @@ export default function Home() {
               <HeartIcon on={false} size={20} />
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={t("common.your_account")} onPress={() => router.push("/account")} style={styles.avatar}>
-              <Text style={type.label} maxFontSizeMultiplier={1.3}>{initials(user?.full_name)}</Text>
+              <Text style={type.label} maxFontSizeMultiplier={CONTROL_FONT_SCALE}>{initials(user?.full_name)}</Text>
             </Pressable>
           </View>
         </View>
@@ -103,16 +103,16 @@ export default function Home() {
 
         {active ? <ActiveOrderBar order={active} cover={covers[active.restaurant_id] ?? null} /> : null}
 
-        <View style={{ paddingHorizontal: space[5], paddingTop: space[4] }}>
+        <View style={{ paddingHorizontal: space[5], paddingTop: space[3] }}>
           <Txt variant="h1" accessibilityRole="header">
             {first ? t(`app.home.hello_name.${pod}`, { name: first }) : t(`app.home.hello.${pod}`)}
           </Txt>
-          <Txt variant="h1" style={{ color: color.muted }}>{t(`app.home.ask.${pod}`)}</Txt>
+          <Txt variant="body" style={{ color: color.muted }}>{t(`app.home.ask.${pod}`)}</Txt>
         </View>
 
         <Pressable testID="home-search" accessibilityRole="search" accessibilityLabel={t("common.search_label")} onPress={() => router.push("/search")} style={styles.search}>
           <Icon name="search" size={20} stroke={color.muted} />
-          <Text style={[type.body, { color: color.muted, flex: 1 }]}>{t("common.search_placeholder")}</Text>
+          <Text numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[type.body, { color: color.muted, flex: 1 }]}>{t("app.home.search_hint")}</Text>
         </Pressable>
 
         {orders ? <OrderAgain orders={orders} covers={covers} /> : null}
@@ -197,8 +197,8 @@ function initials(name?: string | null): string {
 }
 
 const styles = StyleSheet.create({
-  top: { paddingHorizontal: space[5], paddingTop: space[4], flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] },
-  where: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: touch.min, paddingHorizontal: space[5], paddingTop: space[3] },
+  top: { paddingHorizontal: space[5], paddingTop: space[2], flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] },
+  where: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: touch.min, paddingHorizontal: space[5] },
   // Rounded, so the Android focus highlight (after a tap) follows the link instead of a grey box.
   change: { minHeight: touch.min, justifyContent: "center", borderRadius: radius.pill, paddingHorizontal: space[1] },
   avatar: {
@@ -207,12 +207,12 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   search: {
-    marginHorizontal: space[5], marginTop: space[6], minHeight: 54, paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.white,
+    marginHorizontal: space[5], marginTop: space[4], minHeight: 48, paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.white,
     flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[5],
     borderWidth: 1, borderColor: color.line, // a hairline, not an Android elevation box
   },
   sectionHead: {
-    paddingHorizontal: space[5], paddingTop: space[8], paddingBottom: space[3], flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: space[3],
+    paddingHorizontal: space[5], paddingTop: space[5], paddingBottom: space[3], flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: space[3],
   },
   bagPill: {
     position: "absolute", right: space[5], height: BAG_PILL, paddingHorizontal: space[5], borderRadius: radius.pill,

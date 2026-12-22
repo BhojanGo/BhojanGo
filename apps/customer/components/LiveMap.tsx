@@ -9,9 +9,9 @@
 // dev build) has no MLRN modules, and importing the package would throw. So it
 // is loaded only when its native module is there; otherwise (or if the style
 // can't load) the route is drawn on a plain ground as before.
-import { color, space, type } from "@bhojango/mobile-core";
+import { Text, color, space, type } from "@bhojango/mobile-core";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Linking, Text, TurboModuleRegistry, View, type StyleProp, type ViewStyle } from "react-native";
+import { Linking, TurboModuleRegistry, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, Path, Polyline, Rect } from "react-native-svg";
 
 import { boundsOf, type Pt } from "../lib/contract";

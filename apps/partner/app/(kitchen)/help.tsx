@@ -2,10 +2,10 @@
 // support console), this tablet (kitchen, the alert sound, the language: the
 // country's languages from Markets), sign out, and Account and legal (R19:
 // Privacy policy, Terms, delete the account: app/account.tsx).
-import { api, ApiError, type CoreSchemas, field, LanguagePicker, LoadError, SafeAreaView, space, type, unwrap, useFirstLoad, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, api, ApiError, type CoreSchemas, field, LanguagePicker, LoadError, SafeAreaView, space, type, unwrap, useFirstLoad, useI18n, useSession } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 
 import { useKitchen } from "../../lib/data";
 import { Btn, color, radius, t } from "../../lib/ui";

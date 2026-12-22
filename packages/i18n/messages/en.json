@@ -1118,7 +1118,8 @@
         "afternoon": "What's for lunch?",
         "evening": "What's for dinner?",
         "night": "Something to keep you going?"
-      }
+      },
+      "search_hint": "Search food or restaurants"
     },
     "out_of_area": {
       "cooking_in": "BhojanGo is cooking in {cities}.",

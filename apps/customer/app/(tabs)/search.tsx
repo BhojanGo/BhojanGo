@@ -2,10 +2,10 @@
 // (the same /discover answer as home). R36: once something is typed the cuisine row goes, and
 // /discover/search answers with "Restaurants" (name, cuisine, tag) and "Dishes" (dish names: "curry" finds
 // every kitchen's curries), each dish with its kitchen, price and an add button.
-import { api, color, Input, LoadError, radius, SafeAreaView, space, Txt, type, unwrap, useBag, useI18n, type CoreSchemas, touch } from "@bhojango/mobile-core";
+import { Text, api, color, Input, LoadError, radius, SafeAreaView, space, Txt, type, unwrap, useBag, useI18n, type CoreSchemas, touch } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, SectionList, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, SectionList, View } from "react-native";
 
 import { CuisineRow } from "../../components/HomeSections";
 import { KitchenCard } from "../../components/KitchenCard";
@@ -69,7 +69,7 @@ export default function Search() {
     <SafeAreaView style={{ flex: 1, backgroundColor: color.porcelain }} edges={["top"]}>
       <View style={{ padding: space[5], gap: space[4] }}>
         <Txt variant="h2" accessibilityRole="header">{t("tabs.search")}</Txt>
-        <Input testID="search-input" shape="pill" placeholder={t("common.search_placeholder")} value={q} onChangeText={setQ} autoFocus
+        <Input testID="search-input" shape="pill" placeholder={t("app.home.search_hint")} value={q} onChangeText={setQ} autoFocus
           accessibilityLabel={t("common.search_label")} />
       </View>
       <SectionList

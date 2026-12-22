@@ -1,0 +1,73 @@
+{
+  "_note": "R59E screen inventory: every screen and state of the three Expo apps. r59e_run.py walks it, writes one PNG + findings JSON per entry (a screen missing from a run is listed in the run's summary.json as 'missing'). reach = steps from a fresh launch of a signed-in app: link <route> (the app's own scheme), tap/wait/scroll_to <resource-id regex>, tapdesc <content-desc regex>, type <rid>=<text>, net on|off, sleep <s>, back. kind: screen, onboarding, empty, error, step. persona: which seed account is signed in. scroll=false: the screen does not scroll. allow_ellipsis: resource-ids where one line with an ellipsis is the design (names on cards).",
+  "apps": {
+    "customer": {
+      "pkg": "com.bhojango.app", "scheme": "bhojango", "landing": "^(home|name-screen|where.*)$",
+      "personas": {"main": {"us": "2085550102", "in": "9000000102"}},
+      "screens": [
+        {"id": "signin", "kind": "onboarding", "pre_login": true, "reach": []},
+        {"id": "signin-form", "kind": "onboarding", "pre_login": true, "reach": [{"scroll_to": "^phone$"}]},
+        {"id": "code", "kind": "step", "pre_login": true, "reach": []},
+        {"id": "name", "kind": "onboarding", "reach": [], "optional": true},
+        {"id": "home", "kind": "screen", "reach": [{"link": "home", "sleep": 6}], "allow_ellipsis": ["order-again-name", "cuisine-"]},
+        {"id": "home-error-offline", "kind": "error", "reach": [{"net": "off"}, {"link": "home", "sleep": 5}, {"net": "on"}]},
+        {"id": "search", "kind": "screen", "reach": [{"link": "search"}]},
+        {"id": "search-empty", "kind": "empty", "reach": [{"link": "search"}, {"type": "search-input=zzqqxx"}, {"sleep": 4}]},
+        {"id": "orders", "kind": "screen", "reach": [{"link": "orders"}]},
+        {"id": "account", "kind": "screen", "reach": [{"link": "account"}]},
+        {"id": "account-addresses", "kind": "screen", "reach": [{"link": "account/addresses"}]},
+        {"id": "account-address", "kind": "step", "reach": [{"link": "account/address"}]},
+        {"id": "account-language", "kind": "screen", "reach": [{"link": "account/language"}]},
+        {"id": "account-notifications", "kind": "screen", "reach": [{"link": "account/notifications"}]},
+        {"id": "account-payments", "kind": "screen", "reach": [{"link": "account/payments"}]},
+        {"id": "account-privacy", "kind": "screen", "reach": [{"link": "account/privacy"}]},
+        {"id": "favourites", "kind": "empty", "reach": [{"link": "favourites"}]},
+        {"id": "where", "kind": "step", "reach": [{"link": "where"}]},
+        {"id": "out-of-area", "kind": "error", "reach": [{"link": "out-of-area"}]},
+        {"id": "payment-failed", "kind": "error", "reach": [{"link": "payment-failed"}]},
+        {"id": "bag-empty", "kind": "empty", "reach": [{"link": "bag"}]},
+        {"id": "restaurant", "kind": "step", "reach": [{"link": "home", "sleep": 6}, {"scroll_to": "kitchen-card-"}, {"tap": "kitchen-card-", "sleep": 4}]},
+        {"id": "item", "kind": "step", "reach": [{"link": "home", "sleep": 6}, {"scroll_to": "kitchen-card-"}, {"tap": "kitchen-card-", "sleep": 4}, {"scroll_to": "^dish-[0-9a-f-]{8,}$"}, {"tap": "^dish-[0-9a-f-]{8,}$", "sleep": 3}]},
+        {"id": "bag", "kind": "step", "reach": [{"link": "home", "sleep": 6}, {"scroll_to": "kitchen-card-"}, {"tap": "kitchen-card-", "sleep": 4}, {"scroll_to": "^dish-[0-9a-f-]{8,}$"}, {"tap": "^dish-[0-9a-f-]{8,}$", "sleep": 3}, {"scroll_to": "^add-to-bag$"}, {"tap": "^add-to-bag$", "sleep": 2}, {"link": "bag"}]},
+        {"id": "tracking", "kind": "step", "reach": [{"link": "home", "sleep": 6}, {"tap": "active-order", "sleep": 6}], "optional": true}
+      ]
+    },
+    "partner": {
+      "pkg": "com.bhojango.partner", "scheme": "bhojango-partner", "landing": "^(rail-orders|rail-menu|kitchens-screen)$",
+      "personas": {"main": {"us": "2085550900", "in": "9000000900"}},
+      "screens": [
+        {"id": "signin", "kind": "onboarding", "pre_login": true, "reach": []},
+        {"id": "signin-form", "kind": "onboarding", "pre_login": true, "reach": [{"tap": "^way-phone$"}, {"scroll_to": "^phone$"}]},
+        {"id": "code", "kind": "step", "pre_login": true, "reach": []},
+        {"id": "kitchens", "kind": "screen", "reach": [], "optional": true},
+        {"id": "orders", "kind": "screen", "reach": [{"tap": "^rail-orders$", "sleep": 3}]},
+        {"id": "menu", "kind": "screen", "reach": [{"tap": "^rail-menu$", "sleep": 3}]},
+        {"id": "payouts", "kind": "screen", "reach": [{"tap": "^rail-payouts$", "sleep": 3}]},
+        {"id": "help", "kind": "screen", "reach": [{"tap": "^rail-help$", "sleep": 3}]},
+        {"id": "account", "kind": "screen", "reach": [{"link": "account"}]},
+        {"id": "apply", "kind": "onboarding", "reach": [{"link": "apply"}]},
+        {"id": "join", "kind": "onboarding", "reach": [{"link": "join"}]},
+        {"id": "orders-error-offline", "kind": "error", "reach": [{"net": "off"}, {"tap": "^rail-menu$", "sleep": 4}, {"net": "on"}]}
+      ]
+    },
+    "rider": {
+      "pkg": "com.bhojango.rider", "scheme": "bhojango-rider", "landing": "^(tab-drive|tab-earnings)$",
+      "personas": {"new": {"us": "2085550291", "in": "9000000291"}, "approved": {"us": "2085550201", "in": "9000000201"}},
+      "screens": [
+        {"id": "signin", "kind": "onboarding", "persona": "new", "pre_login": true, "reach": []},
+        {"id": "signin-form", "kind": "onboarding", "persona": "new", "pre_login": true, "reach": [{"scroll_to": "^phone$"}]},
+        {"id": "code", "kind": "step", "persona": "new", "pre_login": true, "reach": []},
+        {"id": "onboarding", "kind": "onboarding", "persona": "new", "reach": [{"tap": "^tab-drive$", "sleep": 3}]},
+        {"id": "onboarding-account", "kind": "onboarding", "persona": "new", "reach": [{"tap": "^tab-account$", "sleep": 3}]},
+        {"id": "documents", "kind": "onboarding", "persona": "new", "reach": [{"link": "documents"}]},
+        {"id": "document-insurance", "kind": "step", "persona": "new", "reach": [{"link": "document?kind=insurance"}]},
+        {"id": "payouts", "kind": "step", "persona": "new", "reach": [{"link": "payouts"}]},
+        {"id": "drive", "kind": "screen", "persona": "approved", "reach": [{"tap": "^tab-drive$", "sleep": 3}]},
+        {"id": "earnings", "kind": "screen", "persona": "approved", "reach": [{"tap": "^tab-earnings$", "sleep": 3}]},
+        {"id": "account", "kind": "screen", "persona": "approved", "reach": [{"tap": "^tab-account$", "sleep": 3}]},
+        {"id": "sos", "kind": "screen", "persona": "approved", "reach": [{"link": "sos"}]},
+        {"id": "drive-error-offline", "kind": "error", "persona": "approved", "reach": [{"net": "off"}, {"tap": "^tab-earnings$", "sleep": 4}, {"net": "on"}]}
+      ]
+    }
+  }
+}

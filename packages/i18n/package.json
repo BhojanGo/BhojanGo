@@ -30,6 +30,7 @@
     "all-messages.js",
     "all-messages.d.ts",
     "messages",
+    "market-variants.json",
     "REVIEW.md"
   ],
   "dependencies": {

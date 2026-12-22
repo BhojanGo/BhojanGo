@@ -1,10 +1,10 @@
 // A partner with several kitchens picks the one this tablet runs (remembered).
 // R55 (the r54 review): sorted A–Z (in the tablet's language) with a search box, so a partner with many restaurants
 // finds theirs without scrolling.
-import { field, SafeAreaView, space, useI18n } from "@bhojango/mobile-core";
+import { Text, field, SafeAreaView, space, useI18n } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { useKitchen } from "../lib/data";
 import { color, Icon, Mark, radius, t } from "../lib/ui";

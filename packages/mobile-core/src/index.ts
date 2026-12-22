@@ -5,9 +5,10 @@ export * from "./ui/components";
 export { fontScale, loadScriptFonts, useBrandFonts } from "./ui/fonts";
 export { color, dark, displayFont, elevation, radius, space, textFont, touch } from "./ui/theme";
 // Round 8: the fluid type scale (the only font sizes), language-aware faces, tabular figures, the dev font audit.
-export { DENSE_FONT_SCALE, face, field, FLUID, fontAuditEnabled, MIN_READABLE, num, scriptFor, setAuditRoute, setTypeWidth, sizeAt,
+export { BODY_FONT_SCALE, capForSize, CONTROL_FONT_SCALE, DENSE_FONT_SCALE, HEADING_FONT_SCALE, face, field, FLUID, fontAuditEnabled, MIN_READABLE, num, scriptFor, setAuditRoute, setTypeWidth, sizeAt,
   KITCHEN_FLOOR, kitchenStyleFor, kitchenStyles, textStyles, type, TYPE_RANGES, TYPE_ROLES, TYPE_SCALE, typeScript, typeStyleFor, typeWidth, isTablet } from "./ui/type";
 export type { Script, TypeRole } from "./ui/type";
+export { Text } from "./ui/text";
 export { FontAudit } from "./ui/font-audit";
 export { billTotal, receiptRefunds } from "@bhojango/ui/bill";
 export { cancelNote, cancelReasonKey, customerStatusKey, laterOrder, nextLiveStatus, shownStatus, trackingSteps } from "@bhojango/ui/order-status"; // R44: an order's status never goes backwards

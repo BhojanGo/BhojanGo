@@ -1,10 +1,10 @@
 // R54 (the r53 review: a phone sign-up was "BhojanGo customer" and greeted as "Good afternoon, BhojanGo."):
 // "What should we call you?" right after a new customer's code. Continue saves the first name (Account can
 // change it later); Skip isn't asked again (the server keeps it, so not on another phone either).
-import { api, Button, color, Input, SafeAreaView, space, Txt, type, unwrap, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, api, Button, color, Input, SafeAreaView, space, Txt, type, unwrap, useI18n, useSession } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, View } from "react-native";
 
 export default function Name() {
   const { t } = useI18n();

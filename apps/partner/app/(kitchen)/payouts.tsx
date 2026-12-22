@@ -6,9 +6,9 @@
 // R24: below zero, this week's own result and the balance still owed from earlier weeks are
 // separate lines (belowZeroLines, shared with admin); "never from your bank" is said once.
 // R25: an invoice refused because our legal name isn't set yet says it isn't ready (not "try again").
-import { api, ApiError, belowZeroLines, LoadError, num, payoutCopy, type PayoutCopy, type PayoutSetup, providerName, repayDay, SafeAreaView, space, STATEMENT_NOTES, textFont, type, unwrap, useI18n, weekLabel } from "@bhojango/mobile-core";
+import { Text, api, ApiError, belowZeroLines, LoadError, num, payoutCopy, type PayoutCopy, type PayoutSetup, providerName, repayDay, SafeAreaView, space, STATEMENT_NOTES, textFont, type, unwrap, useI18n, weekLabel } from "@bhojango/mobile-core";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, AppState, Linking, ScrollView, StyleSheet, View } from "react-native";
 
 import { useFormat, useKitchen, useLoad } from "../../lib/data";
 import { useLayout } from "../../lib/layout";

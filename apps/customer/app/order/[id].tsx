@@ -3,10 +3,10 @@
 // Live from realtime's /ws/track/{order}: a snapshot, then rider assigned,
 // location + ETA and status changes (a slow poll as a safety net). The map is
 // MapLibre over OpenFreeMap's free tiles (components/LiveMap.tsx).
-import { api, cancelReasonKey, color, inZone, laterOrder, liveSocket, LoadError, loadFailure, nextLiveStatus, QuickChat, radius, shownStatus, space, StatusPill, textFont, trackingSteps, Txt, type, unwrap, useI18n, touch } from "@bhojango/mobile-core";
+import { Text, api, cancelReasonKey, color, inZone, laterOrder, liveSocket, LoadError, loadFailure, nextLiveStatus, QuickChat, radius, shownStatus, space, StatusPill, textFont, trackingSteps, Txt, type, unwrap, useI18n, touch } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CancelOrder, RefundLine } from "../../components/CancelOrder";

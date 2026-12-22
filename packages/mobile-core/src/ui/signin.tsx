@@ -7,13 +7,14 @@
 import { ApiError } from "@bhojango/api-client";
 import { phoneExample } from "@bhojango/i18n";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { useI18n, type Translate } from "../i18n";
 import { AdminAccountError, emailAuth } from "../session";
 import { Button, Input } from "./components";
 import { color, dark, radius, space, touch } from "./theme";
 import { field, type } from "./type";
+import { Text } from "./text";
 
 export type Way = "phone" | "email";
 export type Tone = "light" | "dark";

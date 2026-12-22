@@ -6,7 +6,7 @@
 //   customer app's rule, apps/customer/app/account/privacy.tsx), and the server's
 //   reasons to wait (money still owed on a payout, orders on their way) in words.
 import { useState } from "react";
-import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle } from "react-native";
+import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, StyleSheet, View, type StyleProp, type TextStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { deleteAccountProblem, legalPageUrl } from "./account-text";
@@ -14,6 +14,7 @@ import { useI18n } from "./i18n";
 import { urls, useSession } from "./session";
 import { color, dark, radius, space } from "./ui/theme";
 import { type } from "./ui/type";
+import { Text } from "./ui/text";
 
 export type AccountTone = "light" | "dark";
 

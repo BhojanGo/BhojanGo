@@ -908,11 +908,11 @@
     },
     "security": {
       "title": "Inicio de sesión y seguridad",
-      "sub": "Una sola cuenta: inicia sesión con tu móvil, tu correo o ambos.",
+      "sub": "Una sola cuenta: inicia sesión con tu celular, tu correo o ambos.",
       "loading": "Cargando tus datos de inicio de sesión",
       "load_failed": "No pudimos cargar esto.",
       "retry": "Reintentar",
-      "phone": "Número de móvil",
+      "phone": "Número de celular",
       "email": "Correo electrónico",
       "password": "Contraseña",
       "also": "También inicia sesión con",
@@ -929,8 +929,8 @@
       "password_needs_email": "Añade primero un correo para usar contraseña",
       "email_title": "Añadir un correo",
       "email_change_title": "Cambia tu correo",
-      "phone_change_title": "Cambia tu móvil",
-      "phone_title": "Añadir un móvil",
+      "phone_change_title": "Cambia tu celular",
+      "phone_title": "Añadir un número de celular",
       "code_sent_to": "Enviamos un código de 6 dígitos a {to}.",
       "send_code": "Enviar código",
       "confirm": "Confirmar",
@@ -939,7 +939,7 @@
       "current_password": "Contraseña actual",
       "signs_out_others": "Al guardar se cierra tu sesión en tus otros dispositivos.",
       "email_saved": "Correo añadido y confirmado.",
-      "phone_saved": "Móvil añadido y confirmado.",
+      "phone_saved": "Celular añadido y confirmado.",
       "password_saved": "Contraseña guardada. Se cerró la sesión en tus otros dispositivos.",
       "err_email_in_use": "Este correo ya lo usa otra cuenta de BhojanGo. Usa otro.",
       "err_phone_in_use": "Este número ya lo usa otra cuenta de BhojanGo. Usa otro.",
@@ -1118,7 +1118,8 @@
         "afternoon": "¿Qué hay de comida?",
         "evening": "¿Qué hay de cena?",
         "night": "¿Algo para seguir?"
-      }
+      },
+      "search_hint": "Busca comida o restaurantes"
     },
     "out_of_area": {
       "cooking_in": "BhojanGo ya está en {cities}.",

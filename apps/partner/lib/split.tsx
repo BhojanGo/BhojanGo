@@ -1,8 +1,8 @@
 // The sign-in frame: a Peacock panel on the left, the form on the right; on a
 // phone (portrait) the panel is a band across the top and the form below it.
-import { LanguagePill, SafeAreaView, space, type, useI18n, useScrollToEndOnKeyboard } from "@bhojango/mobile-core";
+import { Text, LanguagePill, SafeAreaView, space, type, useI18n, useScrollToEndOnKeyboard } from "@bhojango/mobile-core";
 import React, { type ReactNode } from "react";
-import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
 
 import { useKeyboardHeight, useLayout } from "./layout";
 import { color, Mark } from "./ui";

@@ -2,9 +2,9 @@
 // ("★ 4.6 · 23 ratings", or "New" until 5 ratings, as customers see it on the
 // website) that opens the summary: the average, how many gave each star, and the
 // latest comments (no customer names). GET /restaurants/{id}/ratings/summary.
-import { num, space, type, useI18n } from "@bhojango/mobile-core";
+import { Text, num, space, type, useI18n } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { getRatingSummary, type RatingSummary } from "./data";
 import { Btn, color, radius, t, tone } from "./ui";

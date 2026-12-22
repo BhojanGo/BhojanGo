@@ -5,10 +5,10 @@
 // "Pickup · 5% fee"); every dish has a visible "+" (on its photo's corner, or round), which becomes
 // "− 1 +" once added. Too far: "Too far to deliver · Pickup available" (locked to Pickup), or no adds at
 // all; closed: "Closed · opens 11:00 am", browse only.
-import { color, LoadError, radius, SafeAreaView, Segmented, space, Txt, type, useBag, useI18n, type BagLine, touch } from "@bhojango/mobile-core";
+import { Text, color, LoadError, radius, SafeAreaView, Segmented, space, Txt, type, useBag, useI18n, type BagLine, touch } from "@bhojango/mobile-core";
 import { useEffect } from "react";
 import { router, useLocalSearchParams } from "expo-router";
-import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, SectionList, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FavouriteHeart } from "../../components/Heart";

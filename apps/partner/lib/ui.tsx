@@ -1,8 +1,8 @@
 // The partner tablet's pieces, as drawn on PartnerOrders.html / PartnerMenu.html
 // (1194 × 834 landscape): the dark side rail, pills, cards, segmented choices.
-import { color, dark, displayFont, radius, space, textFont, textStyles, type } from "@bhojango/mobile-core";
+import { Text, color, dark, displayFont, radius, space, textFont, textStyles, type } from "@bhojango/mobile-core";
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
 export const tone = {

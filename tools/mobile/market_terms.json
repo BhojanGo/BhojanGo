@@ -1,0 +1,36 @@
+{
+  "_note": "R59E: words a market must not show. One table, tested in test_layout_check.py. A US screen never says what India says, and the reverse. Patterns are case-insensitive regexes over each text/description on the screen; 'ok' lists phrases that are fine in that market even though they match.",
+  "US": {
+    "en": [
+      {"term": "licence", "use": "license (Driver's license)", "pattern": "\\blicen[c]e\\b"},
+      {"term": "driving licence", "use": "Driver's license", "pattern": "\\bdriving licen[cs]e\\b"},
+      {"term": "postal code / PIN code", "use": "ZIP code", "pattern": "\\bpostal code\\b|\\bpin ?code\\b"},
+      {"term": "mobile number", "use": "phone number", "pattern": "\\bmobile( number| no\\.?)?\\b"},
+      {"term": "rupee / lakh / crore", "use": "dollars", "pattern": "\\u20b9|\\bRs\\.?\\s?\\d|\\blakh\\b|\\bcrore\\b"},
+      {"term": "km", "use": "miles", "pattern": "\\b\\d+(\\.\\d+)?\\s?km\\b"},
+      {"term": "Aadhaar / GST / FSSAI / PAN", "use": "(India only)", "pattern": "\\baadhaar\\b|\\bGSTIN?\\b|\\bFSSAI\\b|\\bPAN\\b"},
+      {"term": "Indian cities", "use": "(India only)", "pattern": "\\bHyderabad\\b|\\bTelangana\\b"}
+    ],
+    "es": [
+      {"term": "móvil", "use": "celular", "pattern": "\\bm[o\\u00f3]vil\\b"},
+      {"term": "código PIN", "use": "ZIP", "pattern": "\\bc[o\\u00f3]digo pin\\b"},
+      {"term": "rupia / km", "use": "dólares / millas", "pattern": "\\u20b9|\\brupias?\\b|\\b\\d+(\\.\\d+)?\\s?km\\b"}
+    ]
+  },
+  "IN": {
+    "en": [
+      {"term": "license", "use": "licence (Driving licence)", "pattern": "\\blicense\\b"},
+      {"term": "driver's license", "use": "Driving licence", "pattern": "\\bdriver'?s licen[cs]e\\b"},
+      {"term": "ZIP code", "use": "PIN code / postal code", "pattern": "\\bzip( code)?\\b"},
+      {"term": "cell phone", "use": "mobile number", "pattern": "\\bcell( ?phone| number)?\\b"},
+      {"term": "dollar", "use": "rupees", "pattern": "\\$\\s?\\d|\\bUSD\\b"},
+      {"term": "miles", "use": "km", "pattern": "\\b\\d+(\\.\\d+)?\\s?(mi|miles?)\\b"},
+      {"term": "Boise / Idaho", "use": "(US only)", "pattern": "\\bBoise\\b|\\bIdaho\\b"}
+    ],
+    "*": [
+      {"term": "dollar", "use": "rupees", "pattern": "\\$\\s?\\d|\\bUSD\\b"},
+      {"term": "ZIP", "use": "PIN", "pattern": "\\bZIP\\b"},
+      {"term": "miles", "use": "km", "pattern": "\\b\\d+(\\.\\d+)?\\s?(mi|miles?)\\b"}
+    ]
+  }
+}

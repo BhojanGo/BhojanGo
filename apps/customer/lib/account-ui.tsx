@@ -1,9 +1,9 @@
 // Building blocks the account screens share: the top bar with a back button,
 // section cards, labelled rows, menu rows, stars and a status line.
-import { color, radius, space, textStyles, type, useI18n, touch } from "@bhojango/mobile-core";
+import { Text, color, radius, space, textStyles, type, useI18n, touch } from "@bhojango/mobile-core";
 import { router, type Href } from "expo-router";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 
 import { Icon, type IconName } from "./icons";
 

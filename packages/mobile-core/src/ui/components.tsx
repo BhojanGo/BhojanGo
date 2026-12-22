@@ -3,7 +3,7 @@
 import { billTotal, payeeOf, shownLines, type BillLine } from "@bhojango/ui/bill";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  ActivityIndicator, Animated, Image, Modal, Pressable, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Animated, Image, Modal, Pressable, StyleSheet, TextInput, View,
   type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from "react-native";
 import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";
@@ -13,7 +13,8 @@ import { billLineLabel } from "@bhojango/i18n";
 import { useI18n, useLocaleStore } from "../i18n";
 import { TAB_BAR_HEIGHT } from "../tabbar";
 import { color, dark, elevation, radius, space, textFont, touch } from "./theme";
-import { DENSE_FONT_SCALE, field, num, textStyles, type, type TypeRole } from "./type";
+import { Text } from "./text";
+import { CONTROL_FONT_SCALE, field, num, textStyles, type, type TypeRole } from "./type";
 
 // ── text ──────────────────────────────────────────────────────────────────────
 
@@ -73,7 +74,7 @@ export function Button({ title, variant = "primary", size = "md", loading, disab
       {...rest}
     >
       {loading ? <ActivityIndicator color={v.fg} /> : null}
-      <Text style={[variant === "rider" ? type.h3 : type.label, { color: v.fg, flexShrink: 1, textAlign: "center" }]}>{title}</Text>
+      <Text maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[variant === "rider" ? type.h3 : type.label, { color: v.fg, flexShrink: 1, textAlign: "center" }]}>{title}</Text>
     </Pressable>
   );
 }
@@ -95,7 +96,7 @@ export function Chip({ label, selected, count, onPress }: { label: string; selec
       hitSlop={4}
       style={[styles.chip, selected ? { backgroundColor: color.peacockTint, borderColor: color.peacock } : null]}
     >
-      <Text style={[type.label, { color: selected ? color.peacockDeep : color.kohl }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[type.label, { color: selected ? color.peacockDeep : color.kohl }]}>{label}</Text>
       {count != null ? (
         <View style={styles.count}>
           <Text style={[type.caption, num, { color: color.kohl }]}>{count}</Text>
@@ -127,7 +128,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, d
             onPress={() => onChange(o.value)}
             style={[styles.segment, on && { backgroundColor: color.white, ...elevation.float }, disabled.includes(o.value) && { opacity: 0.45 }]}
           >
-            <Text style={[type.label, { color: on ? color.kohl : color.muted }]}>{o.label}</Text>
+            <Text maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[type.label, { color: on ? color.kohl : color.muted }]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -294,6 +295,7 @@ export function Input({ label, hint, error, shape = "field", dark: onDark, ...re
       <TextInput disableFullscreenUI
         accessibilityLabel={label ?? rest.placeholder}
         placeholderTextColor={onDark ? dark.muted : color.muted}
+        maxFontSizeMultiplier={shape === "pill" ? CONTROL_FONT_SCALE : undefined}
         style={[
           field.body,
           styles.input,
@@ -370,7 +372,7 @@ export function TabBar({ items, current, onSelect, testID = "tab-bar" }: {
             style={[styles.tab, on && styles.tabOn]}
           >
             {t.icon(on ? color.white : color.lineStrong)}
-            {on ? <Text numberOfLines={1} maxFontSizeMultiplier={DENSE_FONT_SCALE} style={[type.label, { color: color.white }]}>{t.label}</Text> : null}
+            {on ? <Text numberOfLines={1} maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[type.label, { color: color.white }]}>{t.label}</Text> : null}
           </Pressable>
         );
       })}

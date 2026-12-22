@@ -2,9 +2,9 @@
 // for the city the app is in (or everywhere, or the whole country). Checked every minute; orders already
 // on their way carry on. Text in the app's language; the admin's note as written.
 // R18: useOrderingPauses() also tells the bag, which then can't be paid for.
-import { api, color, space, type, useI18n } from "@bhojango/mobile-core";
+import { Text, api, color, space, type, useI18n } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 import { closedWords, notTakingKey, orderingBlock, type Availability } from "../lib/ordering";
 import { useWhere } from "../lib/where";

@@ -1,8 +1,8 @@
 // CustomerOTP.html: six boxes, filled from the SMS where the phone allows.
-import { Button, codeSendErrorText, color, errorMessage, formatPhone, radius, SafeAreaView, space, textFont, Txt, type, useI18n, useSession, touch } from "@bhojango/mobile-core";
+import { Text, Button, codeSendErrorText, color, errorMessage, formatPhone, radius, SafeAreaView, space, textFont, Txt, type, useI18n, useSession, touch } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon } from "../lib/icons";
 

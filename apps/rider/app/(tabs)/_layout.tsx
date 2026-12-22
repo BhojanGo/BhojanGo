@@ -1,6 +1,6 @@
-import { DENSE_FONT_SCALE, space, type, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, DENSE_FONT_SCALE, space, type, useI18n, useSession } from "@bhojango/mobile-core";
 import { Redirect, router, Tabs, type Href } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "../../lib/icons";
