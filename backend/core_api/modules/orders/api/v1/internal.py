@@ -2,7 +2,7 @@
 Not for apps: every request must be signed with INTERNAL_SERVICE_SECRET (shared/internal_auth.py)."""
 import re
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 import structlog
@@ -141,6 +141,25 @@ async def offer_details(db: AsyncSession, order: Order) -> dict:
             "rider_pay": str(pay) if pay is not None else None, "tip": str(order.tip),
             "items_count": items, "bags": max(1, (items + 3) // 4), "ready_in_minutes": ready_in,
             "drop_area": drop_area(order.delivery_address), "pay_is_delivery_fee": flat}
+
+
+NEEDS_RIDER_STATES = ("almost_ready", "ready")  # the states in which realtime starts dispatch
+NEEDS_RIDER_WINDOW = timedelta(hours=24)
+NEEDS_RIDER_LIMIT = 200
+
+
+@router.get("/needing-rider", dependencies=[Depends(signed)])
+async def needing_rider(db: DB) -> dict:
+    """Orders that want a delivery partner now: delivery, paid and far enough along, nobody assigned, not
+    cancelled. Realtime compares this with what it is dispatching and starts the missing ones (it loses its
+    state on a restart)."""
+    from sqlalchemy import select
+
+    since = datetime.now(UTC) - NEEDS_RIDER_WINDOW
+    rows = await db.execute(select(Order.id).where(
+        Order.status.in_(NEEDS_RIDER_STATES), Order.driver_id.is_(None), Order.fulfillment == "delivery",
+        Order.pickup_lat.is_not(None), Order.updated_at >= since).order_by(Order.updated_at).limit(NEEDS_RIDER_LIMIT))
+    return {"order_ids": [str(i) for i in rows.scalars()]}
 
 
 @router.get("/{order_id}/dispatch", dependencies=[Depends(signed)], response_model=DispatchInfo)

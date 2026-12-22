@@ -58,6 +58,10 @@ async def ticker() -> None:
             await dispatch.tick()
         except Exception as e:  # noqa: BLE001
             logger.error("dispatch_tick_failed", error=str(e))
+        try:
+            await dispatch.reconcile()
+        except Exception as e:  # noqa: BLE001 - core_api may be starting too; the next minute tries again
+            logger.error("dispatch_reconcile_error", error=str(e))
         await asyncio.sleep(1)
 
 

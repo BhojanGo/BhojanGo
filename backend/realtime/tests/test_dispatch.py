@@ -768,3 +768,56 @@ async def test_lapse_with_the_offer_record_already_gone_still_frees_rider_and_re
     clock[0] += dispatch.EXCLUSION_MAX_SECONDS + 20
     await dispatch.tick()
     assert (await dispatch.current_offer(RIDER_NEAR))["order_id"] == ORDER
+
+
+async def test_reconcile_picks_up_a_stranded_order_after_a_restart(r, core, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """QA's Redis is wiped by a deploy: an order that was ready and waiting is in no dispatch set, and no new
+    event comes. The reconcile pass asks core_api and starts it again."""
+    wanted = [ORDER]
+
+    async def needing() -> list[str]:
+        return wanted
+
+    core.orders_needing_rider = needing
+    await three_riders()
+    await dispatch.start_dispatch(ORDER)
+    assert (await dispatch.current_offer(RIDER_NEAR))["order_id"] == ORDER
+    await r.flushall()  # the restart
+    assert await r.sismember(dispatch.ACTIVE, ORDER) == 0
+    await three_riders()  # the riders' apps reconnect
+
+    assert await dispatch.reconcile(force=True) == 1
+    assert (await dispatch.current_offer(RIDER_NEAR))["order_id"] == ORDER
+    assert await r.sismember(dispatch.ACTIVE, ORDER)
+    # not again while its offer is out (the lock also holds a second instance off)
+    assert await dispatch.reconcile(force=True) == 0
+    await r.delete(dispatch.RECONCILE_LOCK)
+    assert await dispatch.reconcile(force=True) == 0
+
+
+async def test_reconcile_reschedules_an_active_order_whose_retry_was_lost(r, core) -> None:  # type: ignore[no-untyped-def]
+    async def needing() -> list[str]:
+        return [ORDER]
+
+    core.orders_needing_rider = needing
+    await dispatch.start_dispatch(ORDER)  # no riders: waits for a retry
+    await r.zrem(dispatch.RETRY, ORDER)  # ... which was lost
+    assert await dispatch.reconcile(force=True) == 1
+    assert await r.zscore(dispatch.RETRY, ORDER) is not None
+
+
+async def test_reconcile_runs_once_a_minute(r, core) -> None:  # type: ignore[no-untyped-def]
+    calls: list[int] = []
+
+    async def needing() -> list[str]:
+        calls.append(1)
+        return []
+
+    core.orders_needing_rider = needing
+    dispatch._last_reconcile = 0.0
+    now = dispatch._now()
+    await dispatch.reconcile(now)
+    await r.delete(dispatch.RECONCILE_LOCK)
+    await dispatch.reconcile(now + 10)
+    await dispatch.reconcile(now + 61)
+    assert len(calls) == 2
