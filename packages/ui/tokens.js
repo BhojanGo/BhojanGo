@@ -15,6 +15,7 @@ const color = {
   white: "#FFFFFF",
   line: "#E2E7E8",
   lineStrong: "#C9D3D4",
+  fieldBorder: "#7A878A", // R59: an input's edge: 3.7:1 on white (WCAG 1.4.11 asks 3:1; lineStrong is 1.5:1)
   divider: "#EEF1F1",
   muted: "#3D4A4E", // secondary text: 9.4:1 on white, 8.6:1 on porcelain
   faint: "#7A878A", // struck-through prices
@@ -38,6 +39,7 @@ const dark = {
   raised: "#1B2C2F",
   line: "#24383B",
   lineStrong: "#2E4447",
+  fieldBorder: "#6B8D91", // R59: an input's edge on the dark ground: 4.5:1 on surface
   text: "#F2F5F5",
   muted: "#A9B8BA",
   link: "#7FCFD4",

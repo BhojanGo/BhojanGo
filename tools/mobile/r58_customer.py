@@ -21,7 +21,10 @@ from pathlib import Path
 import r58_matrix as m
 
 PKG = "com.bhojango.app"
-PHONES = {"us": ("2085550101", "US"), "in": ("9000000101", "IN"), "us-demo": ("2085550301", "US"), "in-demo": ("9000000301", "IN")}
+PHONES = {"us": ("2085550101", "US"), "in": ("9000000101", "IN"), "us-demo": ("2085550301", "US"), "in-demo": ("9000000301", "IN"),
+          # R59: a QA login is one session: a second sign-in of the same phone ends the first (another agent, the real phone).
+          # These two are this tool's own, so a run on an emulator is never signed out by someone else.
+          "us2": ("2085550102", "US"), "in2": ("9000000102", "IN")}
 STATIC = ["home", "search", "orders", "account", "account/addresses", "account/address", "account/language",
           "account/notifications", "account/payments", "account/privacy", "favourites", "gallery", "where"]
 
@@ -109,8 +112,10 @@ def run(a) -> None:
             link(S, r)
             shot(r)
     if todo("restaurant") or todo("item") or todo("bag"):
-        link(S, "home")
-        for _ in range(8):
+        link(S, "home", 6)
+        m.wait_for(S, rid="^home$", seconds=60)  # R59D: a tap before the first render crashes a release build
+        time.sleep(3)
+        for _ in range(16):  # R59D: at font 2.0 a card is far down the list
             if m.find(m.dump(S), rid="kitchen-card-") is not None:
                 break
             m.swipe_up(S)
@@ -120,12 +125,18 @@ def run(a) -> None:
         if m.tap(S, rid="kitchen-card-", wait=3):
             time.sleep(4)
             shot("restaurant")
-            for _ in range(2):
+            for _ in range(10):  # R59D: at font 2.0 the first dish is further down
+                if m.find(m.dump(S), rid=r"^dish-[0-9a-f-]{8,}$") is not None:
+                    break
                 m.swipe_up(S, .35)
             time.sleep(1)
             if m.tap(S, rid=r"^dish-[0-9a-f-]{8,}$", wait=3):
                 time.sleep(3)
                 shot("item")
+                for _ in range(6):
+                    if m.find(m.dump(S), rid="^add-to-bag$") is not None:
+                        break
+                    m.swipe_up(S, .35)
                 if m.tap(S, rid="^add-to-bag$", wait=3):
                     time.sleep(2)
                     link(S, "bag")

@@ -1,23 +1,23 @@
-// The type scale for the Expo apps (round 8): the ONLY font sizes allowed.
+// The type scale for the Expo apps: the ONLY font sizes allowed.
 // This is the token file: the one place in the apps where a number may be a
 // font size (the bhojango-native/no-raw-font-size lint rule exempts it).
 //
-// The same scale as the web (packages/ui tokens.js typeScale), fluid by screen
-// size: each role runs from its min at a 360 dp screen to its max at 1440 dp,
-// linear between, measured on the screen's shorter side (so a phone sits near
-// the min, a tablet in between, and turning the tablet does not resize text):
-//   display 36-52 · h1 28-36 · h2 22-28 · h3 17-20 · bodyLg 16-18 · body 15-16 ·
-//   label 14-15 · small 13-14 · caption 12 (uppercase labels and badges only;
-//   nothing readable is under 13).
+// THE FONT RULE (round 59, mobile-validation.md "Font rule"):
+//   * Body text (bodyLg, body, label, small, caption) is ONE fixed size in sp, on every screen:
+//     bodyLg 16 · body 15 · label 14 · small 13 · caption 12 (uppercase labels and badges only;
+//     nothing readable is under 13). It follows the Android font setting (Text keeps
+//     allowFontScaling on, so React Native multiplies by PixelRatio.getFontScale()). Text is
+//     NEVER shrunk to fit: no adjustsFontSizeToFit, no minimumFontScale (the
+//     bhojango-native/no-shrink-text lint rule fails on them); layouts wrap instead.
+//   * Headings (display, h1, h2, h3) are one step smaller below 360 dp wide and one step larger on
+//     tablets (shorter side >= 600 dp), picked here from the window width, never per screen:
+//       display 32 / 36 / 44 · h1 24 / 28 / 32 · h2 20 / 22 / 26 · h3 16 / 17 / 19   (small / phone / tablet)
+//   * maxFontSizeMultiplier is only for dense UI that cannot wrap (tab bars, rails):
+//     DENSE_FONT_SCALE; never turn font scaling off.
 // Weights: display/h1/h2/caption 700, h3/label 600, body/bodyLg/small 400. Inter
 // for Latin; Noto Sans <script> for every role when the UI language is written
 // in an Indian script (React Native picks one face per Text, so the face follows
 // the language; see setTypeScript, called by I18nProvider).
-//
-// These are the sizes before the phone's own font setting: Text keeps
-// allowFontScaling on, so React Native multiplies them by the system font scale
-// (PixelRatio.getFontScale(); fontScale() in ./fonts.ts). Dense UI (tab bars,
-// rails) caps it with maxFontSizeMultiplier={DENSE_FONT_SCALE}; never turn it off.
 //
 //   <Text style={[type.body, { color: color.muted }]}>…</Text>
 //   <Text style={[type.h3, num]}>{money(total)}</Text>      tabular figures for amounts
@@ -31,22 +31,25 @@ export type TypeRole = "display" | "h1" | "h2" | "h3" | "bodyLg" | "body" | "lab
 export type Script = "latin" | "devanagari" | "telugu" | "tamil" | "kannada" | "bengali";
 type Weight = "400" | "600" | "700";
 
-interface Spec { min: number; max: number; weight: Weight; lineHeight: number; tracking: number; upper?: boolean }
+interface Spec { min: number; base: number; max: number; weight: Weight; lineHeight: number; tracking: number; upper?: boolean }
 
-/** Sizes run from min at a FLUID.minWidth screen to max at FLUID.maxWidth (dp, the shorter side). */
-export const FLUID = Object.freeze({ minWidth: 360, maxWidth: 1440 });
+/** Window widths (dp, the shorter side) where headings step: smaller below SMALL_BELOW, larger from TABLET_FROM. */
+export const FLUID = Object.freeze({ minWidth: 360, maxWidth: 600 });
 
-/** The scale (sizes and tracking in dp). The web's is packages/ui tokens.js typeScale: the same numbers. */
+/**
+ * The scale (sizes and tracking in dp). min = a heading below 360 dp, base = a phone, max = a tablet;
+ * body roles have min = base = max (one fixed size).
+ */
 export const TYPE_SCALE: Readonly<Record<TypeRole, Spec>> = {
-  display: { min: 36, max: 52, weight: "700", lineHeight: 1.1, tracking: -0.8 },
-  h1: { min: 28, max: 36, weight: "700", lineHeight: 1.15, tracking: -0.4 },
-  h2: { min: 22, max: 28, weight: "700", lineHeight: 1.2, tracking: 0 },
-  h3: { min: 17, max: 20, weight: "600", lineHeight: 1.3, tracking: 0 },
-  bodyLg: { min: 16, max: 18, weight: "400", lineHeight: 1.5, tracking: 0 },
-  body: { min: 15, max: 16, weight: "400", lineHeight: 1.5, tracking: 0 },
-  label: { min: 14, max: 15, weight: "600", lineHeight: 1.4, tracking: 0 },
-  small: { min: 13, max: 14, weight: "400", lineHeight: 1.45, tracking: 0 },
-  caption: { min: 12, max: 12, weight: "700", lineHeight: 1.3, tracking: 0.72, upper: true },
+  display: { min: 32, base: 36, max: 44, weight: "700", lineHeight: 1.1, tracking: -0.8 },
+  h1: { min: 24, base: 28, max: 32, weight: "700", lineHeight: 1.15, tracking: -0.4 },
+  h2: { min: 20, base: 22, max: 26, weight: "700", lineHeight: 1.2, tracking: 0 },
+  h3: { min: 16, base: 17, max: 19, weight: "600", lineHeight: 1.3, tracking: 0 },
+  bodyLg: { min: 16, base: 16, max: 16, weight: "400", lineHeight: 1.5, tracking: 0 },
+  body: { min: 15, base: 15, max: 15, weight: "400", lineHeight: 1.5, tracking: 0 },
+  label: { min: 14, base: 14, max: 14, weight: "600", lineHeight: 1.4, tracking: 0 },
+  small: { min: 13, base: 13, max: 13, weight: "400", lineHeight: 1.45, tracking: 0 },
+  caption: { min: 12, base: 12, max: 12, weight: "700", lineHeight: 1.3, tracking: 0.72, upper: true },
 };
 
 export const TYPE_ROLES = Object.keys(TYPE_SCALE) as TypeRole[];
@@ -62,11 +65,10 @@ export const MIN_READABLE = TYPE_SCALE.small.min;
 /** maxFontSizeMultiplier for dense UI (tab bars, side rails): the phone's font setting still applies, capped. */
 export const DENSE_FONT_SCALE = 1.3;
 
-/** The size of a role on a screen of this width (dp): min at 360, max at 1440, linear between, to 0.1 dp. */
+/** The size of a role on a screen of this width (dp): body roles never change; headings step down below 360 and up from 600. */
 export function sizeAt(role: TypeRole, width: number): number {
   const s = TYPE_SCALE[role];
-  const k = Math.min(1, Math.max(0, (width - FLUID.minWidth) / (FLUID.maxWidth - FLUID.minWidth)));
-  return Math.round((s.min + (s.max - s.min) * k) * 10) / 10;
+  return width < FLUID.minWidth ? s.min : width >= FLUID.maxWidth ? s.max : s.base;
 }
 
 // Loaded faces (useBrandFonts, loadScriptFonts). Android ignores fontWeight for custom fonts, so every weight is its own family.
@@ -144,6 +146,10 @@ export function setTypeWidth(width: number): void {
 }
 export function typeWidth(): number {
   return currentWidth;
+}
+/** A tablet (shorter side >= 600 dp): headings step up, and lists may use two columns. */
+export function isTablet(): boolean {
+  return currentWidth >= FLUID.maxWidth;
 }
 
 // ── font audit (dev only) ────────────────────────────────────────────────────

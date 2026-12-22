@@ -72,7 +72,7 @@ export function Btn({ title, onPress, kind = "outline", height = 48, disabled, b
       style={({ pressed }) => [s.btn, { minHeight: height, backgroundColor: k.bg, borderColor: k.border ?? k.bg, borderWidth: k.border ? 1.5 : 0,
         opacity: disabled ? 0.45 : pressed ? 0.85 : 1 }, grow && { flexGrow: 1 }, style]}>
       {busy ? <ActivityIndicator color={k.fg} /> : null}
-      <Text numberOfLines={2} style={[textStyle ?? type.label, { color: k.fg, flexShrink: 1, textAlign: "center" }]}>{title}</Text>
+      <Text style={[textStyle ?? type.label, { color: k.fg, flexShrink: 1, textAlign: "center" }]}>{title}</Text>
     </Pressable>
   );
 }

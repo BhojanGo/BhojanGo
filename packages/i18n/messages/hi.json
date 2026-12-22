@@ -652,6 +652,7 @@
     "code_heading": "6 अंकों का कोड डालें",
     "sent_to": "SMS से भेजा गया:",
     "code_label": "6 अंकों का कोड",
+    "sms_autofill": "हम इसे SMS से अपने-आप भर देंगे।",
     "digit": "अंक {n}",
     "didnt_get": "कोड नहीं मिला?",
     "resend_in": "{time} में दोबारा भेजें",

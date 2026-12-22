@@ -652,6 +652,7 @@
     "code_heading": "৬ সংখ্যার OTP লিখুন",
     "sent_to": "SMS পাঠানো হয়েছে",
     "code_label": "৬ সংখ্যার OTP",
+    "sms_autofill": "আমরা SMS থেকে এটি নিজে থেকেই পূরণ করে দেব।",
     "digit": "সংখ্যা {n}",
     "didnt_get": "পাননি?",
     "resend_in": "{time} পরে আবার পাঠান",

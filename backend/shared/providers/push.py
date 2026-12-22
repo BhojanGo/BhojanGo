@@ -5,8 +5,10 @@ service that issued its token: Expo (Expo apps), FCM (Android, web) or APNs
 Every provider reports which tokens are dead (app uninstalled, token rotated)
 so the worker can forget them.
 """
+import asyncio
 import time
 from dataclasses import dataclass, field
+from datetime import timedelta
 from typing import Protocol
 
 import httpx
@@ -35,6 +37,9 @@ class PushMessage:
     # (apps/partner registers "new_orders" with new_order.wav); everything else: the default.
     channel: str = "orders"
     sound: str = "default"
+    # R59: replace an earlier notification with the same tag (Android), and drop it if undelivered after ttl_seconds.
+    tag: str = ""
+    ttl_seconds: int | None = None
 
 
 @dataclass
@@ -126,12 +131,16 @@ class FcmPush:
         from firebase_admin import messaging
 
         tokens = [d.token for d in devices]
-        resp = messaging.send_each_for_multicast(messaging.MulticastMessage(
+        msg = messaging.MulticastMessage(
             notification=messaging.Notification(title=message.title, body=message.body),
             data=message.data, tokens=tokens,
-            android=messaging.AndroidConfig(priority="high", notification=messaging.AndroidNotification(
-                channel_id=message.channel, sound=message.sound)),
-        ), app=app)
+            android=messaging.AndroidConfig(
+                priority="high", ttl=timedelta(seconds=message.ttl_seconds) if message.ttl_seconds else None,
+                notification=messaging.AndroidNotification(channel_id=message.channel, sound=message.sound,
+                                                           tag=message.tag or None)),
+        )
+        # R59: off the event loop: the send (and an hourly token refresh through the cloud metadata service) blocks.
+        resp = await asyncio.to_thread(messaging.send_each_for_multicast, msg, app=app)
         invalid = [t for t, r in zip(tokens, resp.responses)
                    if not r.success and isinstance(r.exception, (messaging.UnregisteredError, messaging.SenderIdMismatchError))]
         return PushResult(sent=resp.success_count, invalid=invalid)

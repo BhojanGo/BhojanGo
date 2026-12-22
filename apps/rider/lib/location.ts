@@ -71,6 +71,8 @@ async function alertOffer(orderId: string): Promise<void> {
     if (saved) offerNotice = JSON.parse(saved) as typeof offerNotice;
   }
   await Notifications.scheduleNotificationAsync({
+    // R59: the same tag as the worker's "rider_offer" push for this order (Android shows one alert, not two)
+    identifier: `offer-${orderId}`,
     content: { title: offerNotice.title, body: offerNotice.body, sound: "default", priority: Notifications.AndroidNotificationPriority.MAX },
     trigger: { channelId: OFFER_CHANNEL },
   }).catch(() => undefined);

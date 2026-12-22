@@ -42,8 +42,8 @@ export function ActiveOrderBar({ order, cover }: { order: Order; cover: string |
     >
       <Thumb name={order.restaurant_name} uri={cover} size={44} />
       <View style={{ flex: 1 }}>
-        <Text numberOfLines={2} style={[type.label, { color: dark.text }]}>{title}</Text>
-        {sub ? <Text testID="active-order-sub" numberOfLines={1} style={[type.small, { color: dark.muted, marginTop: space[1] }]}>{sub}</Text> : null}
+        <Text style={[type.label, { color: dark.text }]}>{title}</Text>
+        {sub ? <Text testID="active-order-sub" style={[type.small, { color: dark.muted, marginTop: space[1] }]}>{sub}</Text> : null}
       </View>
       <Text style={[type.label, { color: color.kesarBright }]}>{t("home.track")}</Text>
     </Pressable>
@@ -86,7 +86,7 @@ export function OrderAgain({ orders, covers }: { orders: Order[]; covers: Record
           <View key={o.id} style={{ width: 250, flexDirection: "row", alignItems: "center", gap: space[3], padding: space[3], borderRadius: radius.card, backgroundColor: color.white, borderWidth: 1, borderColor: color.line }}>
             <Thumb name={o.restaurant_name} uri={covers[o.restaurant_id] ?? null} />
             <View style={{ flex: 1 }}>
-              <Text numberOfLines={1} style={type.label}>{o.restaurant_name}</Text>
+              <Text style={type.label}>{o.restaurant_name}</Text>
               <Text style={[type.small, num, { color: color.muted }]}>{money(o.total, o.currency)}</Text>
               <Pressable
                 testID={`order-again-${o.id}`}
@@ -126,7 +126,7 @@ export function CuisineRow({ tiles, selected, onSelect }: { tiles: CuisineTileDa
                 <Photo uri={photo(c.photo, 400)} style={{ width: 66, height: 66 }}
                   fallback={<BrandTile width={66} height={66} rounded={33} />} />
               </View>
-              <Text numberOfLines={1} style={[type.label, { marginTop: space[2], color: on ? color.peacockDeep : color.kohl }]}>{cuisineName(t, c.name)}</Text>
+              <Text style={[type.label, { marginTop: space[2], color: on ? color.peacockDeep : color.kohl }]}>{cuisineName(t, c.name)}</Text>
             </Pressable>
           );
         })}
@@ -154,8 +154,8 @@ export function OfferRow({ offers, currency, covers }: { offers: Offer[]; curren
               onPress={() => kitchenId && router.push(`/restaurant/${kitchenId}`)}
               style={{ width: 280, height: 132, flexDirection: "row", borderRadius: radius.card, overflow: "hidden", backgroundColor: OFFER_TINTS[i % 3] }}>
               <View style={{ flex: 1, padding: space[4], justifyContent: "center" }}>
-                <Text numberOfLines={2} style={[type.h3, { color: color.kohl }]}>{offerTitle(o, t, money, currency)}</Text>
-                <Text numberOfLines={2} style={[type.small, { color: dark.line, marginTop: space[1] }]}>{offerSubtitle(o, t, money, currency)}</Text>
+                <Text style={[type.h3, { color: color.kohl }]}>{offerTitle(o, t, money, currency)}</Text>
+                <Text style={[type.small, { color: dark.line, marginTop: space[1] }]}>{offerSubtitle(o, t, money, currency)}</Text>
                 <Text style={[type.caption, { color: color.muted, marginTop: space[2] }]}>{offerPayer(o, t)}</Text>
               </View>
               {cover ? <Photo uri={photo(cover, 400)} style={{ width: 96, height: 132 }} /> : null}

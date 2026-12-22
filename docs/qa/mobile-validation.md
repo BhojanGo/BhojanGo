@@ -52,3 +52,20 @@ user (wrapping, alignment, colour, wording). Contrast (WCAG AA) is checked by ey
 - Debug builds (Metro) take 20 s to first screen on a Moto g31 and jank 30% in lists: they say nothing about release speed.
 - QA's demo simulator places a Hyderabad order for the demo customers every few minutes (orders tab shows it), so
   tracking can be watched without creating data. Boise kitchens are closed at night (Mountain time): no cart or order then.
+
+## 6. The font rule (R59; all three apps, in the theme: packages/mobile-core/src/ui/type.ts)
+
+- **Body text is one fixed size in sp** on every screen and follows the Android font setting (Settings > Display > Font size):
+  bodyLg 16, body 15, label 14 (buttons), small 13, caption 12 (uppercase badges only). It is never shrunk to fit.
+- **Headings step with the window's shorter side**, chosen once in the theme (`type.h1` etc. read it; no screen picks a size):
+  below 360 dp one step smaller, 360-599 dp the base, tablets (>= 600 dp) one step larger.
+  display 32 / 36 / 44, h1 24 / 28 / 32, h2 20 / 22 / 26, h3 16 / 17 / 19.
+- **Layouts wrap instead of cutting text.** No `adjustsFontSizeToFit`, `minimumFontScale`, `allowFontScaling={false}`, and no
+  `numberOfLines` on body text, names, prices or button labels (lint rule `bhojango-native/no-shrink-text` fails the first
+  three; a test in packages/mobile-core/test/type.test.ts pins the sizes). `maxFontSizeMultiplier={DENSE_FONT_SCALE}` (1.3)
+  is allowed only where a row cannot wrap: tab bars, the side rail and the rider's chart amounts; the offline/test banner caps at 1.5.
+  Buttons and bottom bars grow with the text; scroll content leaves room above the bottom bar (`useTabBarSpace`).
+- **Tablets use two columns where it helps**: the customer home restaurant list, the partner board and menu detail.
+- Check: each main screen at font scale 1.0 and 2.0 on the 360x640 phone, Pixel 7, Pixel 8 Pro and a tablet
+  (`r58_matrix.py shot`, then `sheet`): nothing cut, nothing overlapping the bottom bar or the title.
+

@@ -6,7 +6,7 @@ export { fontScale, loadScriptFonts, useBrandFonts } from "./ui/fonts";
 export { color, dark, displayFont, elevation, radius, space, textFont, touch } from "./ui/theme";
 // Round 8: the fluid type scale (the only font sizes), language-aware faces, tabular figures, the dev font audit.
 export { DENSE_FONT_SCALE, face, field, FLUID, fontAuditEnabled, MIN_READABLE, num, scriptFor, setAuditRoute, setTypeWidth, sizeAt,
-  KITCHEN_FLOOR, kitchenStyleFor, kitchenStyles, textStyles, type, TYPE_RANGES, TYPE_ROLES, TYPE_SCALE, typeScript, typeStyleFor, typeWidth } from "./ui/type";
+  KITCHEN_FLOOR, kitchenStyleFor, kitchenStyles, textStyles, type, TYPE_RANGES, TYPE_ROLES, TYPE_SCALE, typeScript, typeStyleFor, typeWidth, isTablet } from "./ui/type";
 export type { Script, TypeRole } from "./ui/type";
 export { FontAudit } from "./ui/font-audit";
 export { billTotal, receiptRefunds } from "@bhojango/ui/bill";
@@ -30,7 +30,7 @@ export { authErrorText, codeSendErrorText, EmailSignIn, SignInWays, waitText } f
 export type { Way as SignInWay } from "./ui/signin";
 export type { User } from "./session";
 // R9: every GET gives up after 8 s; screens show LoadError (title, why, Retry) when their load fails.
-export { createFirstLoad, FIRST_LOAD_TIMEOUT_MS, loadFailure, RequestTimeoutError, timeoutFetch } from "./load";
+export { AUTO_RETRY_DELAYS_MS, createAutoRetry, worthRetrying, createFirstLoad, FIRST_LOAD_TIMEOUT_MS, loadFailure, RequestTimeoutError, timeoutFetch } from "./load";
 export type { LoadFailure, LoadState } from "./load";
 // R27: a session refresh never hangs (the kitchen board's silent stall).
 export { REFRESH_TIMEOUT_MS, RefreshTimeoutError, singleFlight } from "./refresh";

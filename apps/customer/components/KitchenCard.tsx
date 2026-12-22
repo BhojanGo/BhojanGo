@@ -49,7 +49,7 @@ export function cardStatus(k: Pick<Kitchen, "open_now" | "deliverable" | "closed
   return "open";
 }
 
-export function KitchenCard({ k, currency, unit, compact = false }: { k: Kitchen; currency?: string | null; unit?: string | null; compact?: boolean }) {
+export function KitchenCard({ k, currency, unit, compact = false, columns = 1 }: { k: Kitchen; currency?: string | null; unit?: string | null; compact?: boolean; columns?: number }) {
   const { t, money, opens } = useI18n();
   const dist = useCardDistance();
   const { width } = useWindowDimensions();
@@ -59,7 +59,7 @@ export function KitchenCard({ k, currency, unit, compact = false }: { k: Kitchen
   const status = cardStatus(k);
   // R36: one line under the name: rating, first cuisine, distance (the rating never shares the name's line)
   const meta = [k.cuisine_types[0] ? cuisineName(t, k.cuisine_types[0]) : null, dist(k.distance, unit) ?? k.area].filter(Boolean).join(" · ");
-  const height = Math.round(Math.min(width - space[5] * 2, 560) / CARD_PHOTO_RATIO) - (compact ? 8 : 0);
+  const height = Math.round(Math.min((width - space[5] * 2 - space[4] * (columns - 1)) / columns, 560) / CARD_PHOTO_RATIO) - (compact ? 8 : 0);
   const dim = status !== "open";
   return (
     <View testID={`kitchen-card-${k.slug}`}>
@@ -75,12 +75,12 @@ export function KitchenCard({ k, currency, unit, compact = false }: { k: Kitchen
           {dim ? <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: `${color.white}66` }} /> : null}
         </View>
         <View style={{ paddingHorizontal: space[4], paddingTop: space[3], paddingBottom: space[4], gap: space[1] }}>
-          <Txt testID="card-name" variant="h3" numberOfLines={2}>{k.name}</Txt>
+          <Txt testID="card-name" variant="h3">{k.name}</Txt>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], flexWrap: "wrap" }}>
             <RatingBadge x={k} />
-            {meta ? <Text numberOfLines={1} style={[type.small, { color: color.muted, flexShrink: 1 }]}>· {meta}</Text> : null}
+            {meta ? <Text style={[type.small, { color: color.muted, flexShrink: 1 }]}>· {meta}</Text> : null}
           </View>
-          <Text testID="card-status" numberOfLines={1} style={[type.small, { color: color.kohl }]}>
+          <Text testID="card-status" style={[type.small, { color: color.kohl }]}>
             {status === "open" ? (
               <>
                 <Text style={textFont("700")}>{t("common.minutes", { min: k.eta_min, max: k.eta_max })}</Text>

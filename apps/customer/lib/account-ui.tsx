@@ -16,7 +16,7 @@ export function ScreenBar({ title, fallback = "/account", testID }: { title: str
         onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))} style={ui.back}>
         <Icon name="back" />
       </Pressable>
-      <Text testID={testID} accessibilityRole="header" numberOfLines={2} style={[type.h3, { flex: 1, color: color.kohl }]}>{title}</Text>
+      <Text testID={testID} accessibilityRole="header" style={[type.h3, { flex: 1, color: color.kohl }]}>{title}</Text>
     </View>
   );
 }
@@ -57,7 +57,7 @@ export function MenuRow({ label, value, icon, href, testID, last }: {
       <View style={ui.menuIcon}><Icon name={icon} size={20} stroke={color.peacockDeep} /></View>
       <View style={{ flex: 1 }}>
         <Text style={[type.label, { color: color.kohl }]}>{label}</Text>
-        {value ? <Text numberOfLines={1} style={ui.small}>{value}</Text> : null}
+        {value ? <Text style={ui.small}>{value}</Text> : null}
       </View>
       <Icon name="arrow" size={18} stroke={color.muted} />
     </Pressable>
