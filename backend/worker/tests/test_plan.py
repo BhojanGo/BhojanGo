@@ -4,7 +4,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from app.services.directory import Person
-from app.services.dispatcher import POLICY, PUSH_SOUND, plan
+from app.services.dispatcher import POLICY, PUSH_SOUND, plan, push_lifetime
 
 ORDER = uuid.UUID("ab12cd34-0000-4000-8000-000000000001")
 CUSTOMER, OWNER, RIDER, REST = (str(uuid.uuid4()) for _ in range(4))
@@ -235,3 +235,10 @@ async def test_rider_offer_is_pushed_in_every_language() -> None:
         r = m.render("rider_offer", lang, restaurant="Banjara Dosa Co.", seconds="45")
         assert "Banjara Dosa Co." in r.body and "45" in r.body, lang
     assert await plan({"event_type": "rider.offer", "payload": {"order_id": order}}, FakeDirectory()) == []  # type: ignore[arg-type]
+
+
+def test_an_offer_push_dies_with_the_offer_and_shares_the_apps_tag() -> None:
+    """R59 review: a lapsed offer never shows up later; the app's own fallback alert uses the same tag."""
+    assert push_lifetime("rider_offer", {"seconds": "45"}, {"order_id": "o1"}) == {"tag": "offer-o1", "ttl_seconds": 45}
+    assert push_lifetime("rider_offer", {"seconds": "x"}, {"order_id": "o1"})["ttl_seconds"] == 30
+    assert push_lifetime("order_placed", {}, {}) == {}

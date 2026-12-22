@@ -54,8 +54,8 @@ POLICY: dict[str, tuple[str, ...]] = {
     "payout_paid": ("push", "email"),
     "payout_setup": ("push", "email"),
     "permit_expiring": ("push", "email"),  # R39: the food permit, 30 days before it expires
-    "rider_set_offline": ("push",),
-    "rider_offer": ("push",),  # R59: realtime dispatch offered an order (the app may be closed)  # R49: realtime set a delivery partner with no location offline
+    "rider_set_offline": ("push",),  # R49: realtime set a delivery partner with no location offline
+    "rider_offer": ("push",),  # R59: realtime dispatch offered an order (the app may be closed)
     "order_message": ("push",),
     # R17: admin's bulk incident messages (shared.texts.INCIDENT_MESSAGES), by push and email
     **{f"incident_{k}": ("push", "email") for k in m.INCIDENT_MESSAGES},
@@ -67,6 +67,18 @@ STATUS_MESSAGES = {"accepted": "order_accepted", "preparing": "order_preparing",
 RECEIPTS = {"order_placed", "order_delivered", "order_collected", "order_cancelled_refunded", "refund_items"}
 # R27: a kitchen's new order sounds like the tablet's ring (apps/partner: Android channel "new_orders"
 # with new_order.wav, bundled for iOS too), so a tablet in the background or asleep still rings.
+def push_lifetime(key: str, params: dict, data: dict) -> dict:
+    """R59: an offer's push dies with the offer (a phone back online later never sees a lapsed offer) and shares the
+    tag the rider app's own fallback alert uses for that order, so the phone shows one alert, not two."""
+    if key != "rider_offer":
+        return {}
+    try:
+        ttl = max(1, int(params.get("seconds") or 30))
+    except (TypeError, ValueError):
+        ttl = 30
+    return {"tag": f"offer-{data.get('order_id', '')}", "ttl_seconds": ttl}
+
+
 PUSH_SOUND: dict[str, dict[str, str]] = {"partner_new_order": {"channel": "new_orders", "sound": "new_order.wav"},
                                           "rider_offer": {"channel": "offers", "sound": "default"}}
 
@@ -231,7 +243,8 @@ class Sender:
         if "push" in channels and person.devices:
             nid = await self._claim(event_id, person, r, "push", data)
             if nid:
-                res = await self.push.send(person.devices, PushMessage(r.title, r.body, data, **PUSH_SOUND.get(out.key, {})))
+                res = await self.push.send(person.devices, PushMessage(r.title, r.body, data, **PUSH_SOUND.get(out.key, {}),
+                                                                       **push_lifetime(out.key, out.params, data)))
                 await self.d.forget_devices(res.invalid)
                 await self._done(nid, res.sent > 0)
                 pushed = res.sent > 0

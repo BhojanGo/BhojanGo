@@ -65,14 +65,14 @@ export async function prepareOfferAlerts(): Promise<void> {
 
 async function alertOffer(orderId: string): Promise<void> {
   if (!shouldAlertOffer(orderId, alertedOffer, AppState.currentState ?? "background")) return;
-  // R59: a phone registered for push already gets the worker's "rider_offer" push; this is the fallback.
-  if (await SecureStore.getItemAsync("bg.push_token").catch(() => null)) return;
   alertedOffer = orderId;
   if (offerNotice.body === "") {
     const saved = await SecureStore.getItemAsync(OFFER_NOTICE).catch(() => null);
     if (saved) offerNotice = JSON.parse(saved) as typeof offerNotice;
   }
   await Notifications.scheduleNotificationAsync({
+    // R59: the same tag as the worker's "rider_offer" push for this order (Android shows one alert, not two)
+    identifier: `offer-${orderId}`,
     content: { title: offerNotice.title, body: offerNotice.body, sound: "default", priority: Notifications.AndroidNotificationPriority.MAX },
     trigger: { channelId: OFFER_CHANNEL },
   }).catch(() => undefined);

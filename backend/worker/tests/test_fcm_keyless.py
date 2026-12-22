@@ -32,3 +32,15 @@ def test_a_federation_config_gives_credentials_without_any_key(monkeypatch: pyte
 def test_anything_but_a_federation_config_is_refused() -> None:
     with pytest.raises(ValueError):
         fcm.federated_credential({"type": "service_account"})
+
+
+def test_firebase_admin_takes_the_federated_credential(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The real path: initialize_app accepts google-auth credentials as they are (no network until a send)."""
+    import firebase_admin
+
+    monkeypatch.setattr(fcm.settings.worker, "FIREBASE_CREDENTIALS_CONFIG_B64", base64.b64encode(json.dumps(CONFIG).encode()).decode())
+    app = firebase_admin.initialize_app(fcm._credential(), {"projectId": "bhojango-test"}, name="r59-keyless-test")
+    try:
+        assert app.project_id == "bhojango-test"
+    finally:
+        firebase_admin.delete_app(app)
