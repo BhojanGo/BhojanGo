@@ -1,9 +1,9 @@
 // "Rate this order" after delivery (the website's RateOrder): 1-5 stars and an
 // optional comment -> POST /orders/{id}/rating. Once rated, "Your rating" is
 // shown, with a change button until the API's editable_until (7 days).
-import { Button, color, Input, inZone, space, type, useI18n } from "@bhojango/mobile-core";
+import { Text, Button, color, Input, inZone, space, type, useI18n } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { getRating, rateOrder, type Order, type Rating } from "./account";
 import { LinkButton, Section, Stars, ui } from "./account-ui";

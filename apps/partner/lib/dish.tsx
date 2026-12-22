@@ -4,8 +4,8 @@
 // the right with the Add button over its bottom edge; with no photo, a text-only
 // row with the Add button at the end. The partner app shows it as the live
 // preview while a kitchen changes a dish's photo.
-import { num, space, type, useI18n } from "@bhojango/mobile-core";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Text, num, space, type, useI18n } from "@bhojango/mobile-core";
+import { Image, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { color, radius } from "./ui";

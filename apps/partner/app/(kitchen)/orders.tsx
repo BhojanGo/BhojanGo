@@ -4,9 +4,9 @@
 // On a phone (portrait, lib/layout.ts) the three columns become tabs over one list,
 // and tapping an order opens its detail (the same card); Back returns to the list.
 // R27: a tablet held upright gets the same tabs, with the full cards in the list.
-import { api, ApiError, fontScale, LanguagePill, LoadError, loadErrorText, num, SafeAreaView, space, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, fontScale, LanguagePill, LoadError, loadErrorText, num, SafeAreaView, space, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
-import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { COOKING, NEW, READY, useBoard } from "../../lib/board";
 import { code, collectPickup, move, useFormat, riderEta, setPickup, useKitchen, type Order, type Today } from "../../lib/data";

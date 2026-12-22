@@ -1,0 +1,30 @@
+{
+  "US": {
+    "en": {
+      "rider.sign_in.mobile": "Phone number",
+      "rider.join.name_hint": "As on your license",
+      "rider.checklist.cta_licence": "Upload license",
+      "rider.checklist.steps.licence": "Driver's license",
+      "rider.checklist.detail.needed_licence": "Photo of the front of your license",
+      "rider.document.hint_licence": "The front of your license, flat and in focus, with all four corners in the photo.",
+      "rider.account.documents_detail": "License, insurance, background check",
+      "signin.mobile": "Phone number",
+      "account.profile.mobile": "Phone",
+      "account.profile.read_only_note": "To change your phone number or email, contact support: they are how you sign in.",
+      "account.addresses.postal_code": "ZIP code",
+      "account.security.sub": "One account for you: sign in with your phone number, your email, or both.",
+      "account.security.phone": "Phone number",
+      "account.security.phone_change_title": "Change your phone number",
+      "account.security.phone_title": "Add a phone number",
+      "account.security.phone_saved": "Phone number added and confirmed.",
+      "partner.sign_in.mobile": "Phone number",
+      "partner.join.zip": "ZIP code",
+      "kitchen_join.phone": "Phone number",
+      "kitchen_join.zip": "ZIP code",
+      "kitchen_join.errors.phone": "Enter a valid phone number.",
+      "kitchen_join.errors.exists": "There's already an account with this email or phone number. Sign in to continue your application.",
+      "kitchen_join.business_errors": "Fill in the street, area, ZIP code and at least one cuisine.",
+      "kitchen_join.faq_later_a": "Yes. Every step is saved. Sign in with the email or phone number you applied with, come back to this page, and you'll pick up where you left off."
+    }
+  }
+}

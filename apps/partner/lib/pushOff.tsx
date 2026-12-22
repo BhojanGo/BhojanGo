@@ -1,10 +1,10 @@
 // R58: Android 13+ asks for the notification permission once. A kitchen that tapped "Don't allow" (or whose tablet came
 // with it off) heard nothing when the app was in the background or closed, and nothing on the board said so. This bar
 // shows on the orders board while notifications are off, with a button that opens the app's system settings.
-import { radius, space, type, useI18n } from "@bhojango/mobile-core";
+import { Text, radius, space, type, useI18n } from "@bhojango/mobile-core";
 import * as Notifications from "expo-notifications";
 import { useEffect, useState } from "react";
-import { AppState, Linking, Platform, Text, View } from "react-native";
+import { AppState, Linking, Platform, View } from "react-native";
 
 import { Btn, tone } from "./ui";
 

@@ -1,9 +1,9 @@
 // Favourites (GET /me/favourites): saved kitchens and dishes, as on the website's
 // account favourites. Reached from home (the heart) and from Account (link to /favourites).
-import { Button, color, cuisineName, num, radius, SafeAreaView, space, Txt, type, useI18n, touch } from "@bhojango/mobile-core";
+import { Text, Button, color, cuisineName, num, radius, SafeAreaView, space, Txt, type, useI18n, touch } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { FavouriteHeart } from "../components/Heart";
 import { RatingBadge } from "../components/KitchenCard";

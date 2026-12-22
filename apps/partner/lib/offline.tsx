@@ -3,9 +3,9 @@
 // lib/board.ts, lib/liveness.ts). It goes away by itself once updates come back. The alarm that
 // goes with it is board.ts's. Like the test-site banner (mobile-core WithTestBanner) it takes the
 // status bar's inset, and the screens under it get a top inset of 0.
-import { color, space, type, useI18n } from "@bhojango/mobile-core";
+import { Text, color, space, type, useI18n } from "@bhojango/mobile-core";
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useBoard } from "./board";

@@ -5,10 +5,10 @@
 // simulator on QA, the same rider on another phone), so this tab follows
 // /riders/me (WebSocket + a poll) and shares this phone's GPS only when the
 // rider went online here (lib/location.ts trackingHere).
-import { api, ApiError, LanguagePill, LoadError, num, SafeAreaView, touch, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, LanguagePill, LoadError, num, SafeAreaView, touch, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, Vibration, View } from "react-native";
+import { ActivityIndicator, AppState, Pressable, StyleSheet, Vibration, View } from "react-native";
 import Svg, { Circle, Text as SvgText } from "react-native-svg";
 
 import { Checklist } from "../../lib/checklist";

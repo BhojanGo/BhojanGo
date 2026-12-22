@@ -53,19 +53,47 @@ user (wrapping, alignment, colour, wording). Contrast (WCAG AA) is checked by ey
 - QA's demo simulator places a Hyderabad order for the demo customers every few minutes (orders tab shows it), so
   tracking can be watched without creating data. Boise kitchens are closed at night (Mountain time): no cart or order then.
 
-## 6. The font rule (R59; all three apps, in the theme: packages/mobile-core/src/ui/type.ts)
+## 6. The type scale (R59E; all three apps, in the theme: packages/mobile-core/src/ui/type.ts)
 
-- **Body text is one fixed size in sp** on every screen and follows the Android font setting (Settings > Display > Font size):
-  bodyLg 16, body 15, label 14 (buttons), small 13, caption 12 (uppercase badges only). It is never shrunk to fit.
-- **Headings step with the window's shorter side**, chosen once in the theme (`type.h1` etc. read it; no screen picks a size):
-  below 360 dp one step smaller, 360-599 dp the base, tablets (>= 600 dp) one step larger.
-  display 32 / 36 / 44, h1 24 / 28 / 32, h2 20 / 22 / 26, h3 16 / 17 / 19.
-- **Layouts wrap instead of cutting text.** No `adjustsFontSizeToFit`, `minimumFontScale`, `allowFontScaling={false}`, and no
-  `numberOfLines` on body text, names, prices or button labels (lint rule `bhojango-native/no-shrink-text` fails the first
-  three; a test in packages/mobile-core/test/type.test.ts pins the sizes). `maxFontSizeMultiplier={DENSE_FONT_SCALE}` (1.3)
-  is allowed only where a row cannot wrap: tab bars, the side rail and the rider's chart amounts; the offline/test banner caps at 1.5.
-  Buttons and bottom bars grow with the text; scroll content leaves room above the bottom bar (`useTabBarSpace`).
-- **Tablets use two columns where it helps**: the customer home restaurant list, the partner board and menu detail.
-- Check: each main screen at font scale 1.0 and 2.0 on the 360x640 phone, Pixel 7, Pixel 8 Pro and a tablet
-  (`r58_matrix.py shot`, then `sheet`): nothing cut, nothing overlapping the bottom bar or the title.
+One scale, in sp, the same on every screen; `type.<role>` is the only way to a size (lint `bhojango-native/no-raw-font-size`).
 
+| Role (`type.*`) | Use | Size | Weight | Cap on the Android text-size setting |
+|---|---|---|---|---|
+| `display`, `h1` | Page title | 24 | bold | 1.3x |
+| `h2` | Section heading | 18 | semibold | 1.3x |
+| `h3` | Card title | 16 | semibold | 1.3x |
+| `body`, `bodyLg` | Body | 15 | regular | 2.0x |
+| `label`, `small` | Secondary, price (`label` is the semibold one: buttons, chips) | 14 | semibold / regular | 2.0x (`label`, `small`) |
+| `caption` | Caption, uppercase badges | 12 | bold | 1.5x |
+
+- **Tablets** (shorter side >= 600 dp, the restaurant tablet) are one step larger: 28 / 20 / 18 / 16 / 15 / 13.
+- **Caps** are `maxFontSizeMultiplier`, applied by the one `Text` (`@bhojango/mobile-core`, `src/ui/text.tsx`) from the size in
+  its style: headings and titles 1.3, body and secondary 2.0. **Buttons, chips, segmented controls, the tab bar and the
+  search hint** pass `CONTROL_FONT_SCALE` (1.5; `DENSE_FONT_SCALE` is the same number). Never `allowFontScaling={false}`.
+- **Lint**: `no-native-text` (import `Text` from `@bhojango/mobile-core`, never `react-native`; a `Text` that is not nested in
+  another needs a `style`, i.e. a role), `no-raw-font-size` (nothing under 12), `no-shrink-text` (no `adjustsFontSizeToFit`,
+  `minimumFontScale`). Text wraps instead of shrinking; a name that must stay on one line (Order again cards, the search hint)
+  says `numberOfLines={1}` with an ellipsis, and its id goes in `allow_ellipsis` in `tools/mobile/screens.json`.
+- **Nothing under a sticky element**: a scroller that has a button bar, header, banner or tab bar over it ends with bottom
+  padding = that element's height + 16 dp (`useTabBarSpace` for the tab bars; the rider's checklist measures its bar).
+- **Search hint** is one line ("Search food or restaurants", key `app.home.search_hint`). **Home** (customer, 360x640 at 1.0):
+  greeting, search, Order again and the start of the cuisine row sit above the tab bar.
+- **Market wording**: words that differ by market live in `packages/i18n/market-variants.json` (US English: license, ZIP
+  code, phone number; the base `en.json` is India's: licence, PIN/postal code, mobile number). Add a key there when a term
+  differs; `tools/mobile/market_terms.json` is the table the screenshot check enforces.
+
+## 7. The screen checks (R59E; every screenshot run)
+
+- `tools/mobile/screens.json` lists every screen and state (onboarding, empty, error, every flow step) of the three apps.
+  `r59e_run.py` walks it per app, device, font scale and market; a screen of the list that was not captured is in the run's
+  `summary.json` under `missing` with the reason, and the run exits 1.
+- `layout_check.py` runs on the uiautomator dump of every screen (and of its end of scroll): fails on **covered / hidden**
+  (text or a tappable under a sticky element), **clipped**, **overlap**, **small-target** (< 48 dp), **ellipsis** (not allowed).
+  `market_wording.py` fails on the other market's terms. Findings are written next to each PNG (`*.findings.json`).
+  Unit tests: `python -m unittest tools/mobile/test_layout_check.py` (recorded dumps in `tools/mobile/fixtures/`).
+- `r59e_sheets.py` tiles the real captures into contact sheets (<= 12 per sheet, file names printed under each), per
+  app, device, font scale and phase (before/after).
+- A clean run is not a pass: someone looks at every screenshot and writes one line per screen (OK, or what is wrong) in
+  `review/rNN/screen-review.md`; a screen with no line counts as not validated.
+- Devices: 360x640 API 29, Pixel 7 API 35, Pixel 8 Pro size (1344x2992 px, 489 dpi, API 35), Pixel tablet API 35 (restaurant
+  app; phones too); font scale 1.0 / 1.3 / 2.0.

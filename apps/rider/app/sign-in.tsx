@@ -1,6 +1,6 @@
 // Delivery partners sign in with their phone and a code by SMS (first), or their email
 // (round 8, D5); dark, like the rest of the app.
-import {
+import { Text,
   codeSendErrorText,
   EmailSignIn,
   errorMessage,
@@ -27,7 +27,7 @@ import {
 import { router } from "expo-router";
 import "../lib/signin-position";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { RiderMark } from "../lib/icons";
 import { night, radius, space, ui } from "../lib/theme";

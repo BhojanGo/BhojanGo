@@ -1,9 +1,11 @@
 // RiderOnboarding.html: "Almost ready to ride", five steps, one action.
 // The API sends each step's key and status; the words are the app's (rider.checklist.*,
 // in the rider's language). A reviewer's note on a rejected document is shown as written.
-import { SafeAreaView, type Translate, touch, type, useI18n } from "@bhojango/mobile-core";
+import { Text, SafeAreaView, type Translate, touch, type, useI18n } from "@bhojango/mobile-core";
 import { router } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import type React from "react";
+import { useRef, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon, RiderMark } from "./icons";
 import type { Onboarding } from "./rider";
@@ -57,9 +59,22 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
   const { t } = useI18n();
   const next = nextStep(o);
   const current = next?.key;
+  // R59: the button is a sticky bar; the list leaves room for it (its height + 16 dp) so nothing sits under it, and the
+  // current step is scrolled into view above it when the list is longer than the screen.
+  const [barHeight, setBarHeight] = useState(touch.rider + space[5]);
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [viewport, setViewport] = useState(0);
+  const [listTop, setListTop] = useState(0);
+  const [currentY, setCurrentY] = useState<number | null>(null);
+  const settle = (view: number, y: number | null, top: number) => {
+    if (y == null || !view || !top) return;
+    const bottom = top + y + 80; // the current row's bottom edge (rows are at most ~80 dp tall at text 1.0)
+    if (bottom > view - barHeight - space[4]) scroll.current?.scrollTo({ y: Math.max(0, top + y - (view - barHeight) / 3), animated: false });
+  };
   return (
     <SafeAreaView testID="checklist" style={ui.screen} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.body}>
+      <ScrollView ref={scroll} contentContainerStyle={[styles.body, { paddingBottom: barHeight + space[4] }]}
+        onLayout={(e) => { setViewport(e.nativeEvent.layout.height); settle(e.nativeEvent.layout.height, currentY, listTop); }}>
         {onBack ? (
           <View style={styles.head}>
             <Pressable testID="back" accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={onBack} hitSlop={8} style={styles.back}>
@@ -85,7 +100,7 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
           <View style={styles.track}><View style={[styles.fill, { width: `${(o.done / o.total) * 100}%` }]} /></View>
           <Text style={ui.bold}>{t("rider.checklist.progress_short", { done: o.done, total: o.total })}</Text>
         </View>
-        <View style={styles.list}>
+        <View style={styles.list} onLayout={(e) => { setListTop(e.nativeEvent.layout.y); settle(viewport, currentY, e.nativeEvent.layout.y); }}>
           {o.steps.map((s, i) => {
             const done = s.status === "done";
             const now = s.key === current;
@@ -96,18 +111,24 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
             return (
               <Pressable key={s.key} testID={`step-${s.key}`} disabled={!tappable} onPress={() => open(s)} accessibilityRole={tappable ? "button" : undefined}
                 accessibilityLabel={`${title}, ${detail}`}
-                style={[styles.item, i < o.steps.length - 1 && styles.itemLine, now && { backgroundColor: night.raised }]}>
+                onLayout={now ? (e) => { setCurrentY(e.nativeEvent.layout.y); settle(viewport, e.nativeEvent.layout.y, listTop); } : undefined}
+                style={[done ? styles.itemDone : styles.item, i < o.steps.length - 1 && styles.itemLine, now && { backgroundColor: night.raised }]}>
                 {done ? (
-                  <View style={[styles.dot, { backgroundColor: night.doneBg }]}><Icon name="check" size={16} stroke={night.link} width={3} /></View>
+                  <View style={[styles.dotDone, { backgroundColor: night.doneBg }]}><Icon name="check" size={12} stroke={night.link} width={3} /></View>
                 ) : (
                   <View style={[styles.dot, { borderWidth: 2, borderColor: now || s.status === "rejected" ? night.kesar : night.lineStrong }]}>
                     <Text style={[type.label, { color: now ? night.kesar : night.muted }]}>{i + 1}</Text>
                   </View>
                 )}
-                <View style={{ flex: 1 }}>
-                  <Text style={[ui.bold, waiting && { color: night.muted }]}>{title}</Text>
-                  <Text style={[ui.muted, now && { color: night.needed }, s.status === "rejected" && { color: night.sosText }]}>{detail}</Text>
-                </View>
+                {done ? (
+                  // a finished step is one compact line: its name, then what it came to
+                  <Text style={[ui.muted, { flex: 1 }]}><Text style={[ui.bold, { color: night.text }]}>{title}</Text>{"  "}{detail}</Text>
+                ) : (
+                  <View style={{ flex: 1 }}>
+                    <Text style={[ui.bold, waiting && { color: night.muted }]}>{title}</Text>
+                    <Text style={[ui.muted, now && { color: night.needed }, s.status === "rejected" && { color: night.sosText }]}>{detail}</Text>
+                  </View>
+                )}
                 {tappable ? <Icon name="chevronRight" size={18} width={2.2} /> : null}
               </Pressable>
             );
@@ -120,7 +141,7 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
           </Text>
         </View>
       </ScrollView>
-      <View style={{ padding: space[5], paddingTop: 0 }}>
+      <View onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)} style={styles.bar}>
         {next ? (
           <Pressable testID="checklist-next" accessibilityRole="button" onPress={() => open(next)} style={ui.cta}>
             <Text style={ui.ctaText}>
@@ -138,7 +159,9 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: space[5], paddingBottom: space[6] },
+  body: { paddingHorizontal: space[5] },
+  // the sticky button bar: over the list's end, which carries bottom padding of the bar's height + 16
+  bar: { position: "absolute", left: 0, right: 0, bottom: 0, padding: space[5], paddingTop: space[3], backgroundColor: night.ground },
   // The same header row as Payouts: a 44 pt Back button, then the title.
   head: { flexDirection: "row", alignItems: "center", gap: space[1], marginLeft: -space[3], paddingTop: space[2] },
   back: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },
@@ -149,6 +172,8 @@ const styles = StyleSheet.create({
   fill: { height: 8, borderRadius: radius.pill, backgroundColor: night.kesar },
   list: { marginTop: space[6], borderRadius: radius.card, backgroundColor: night.surface, overflow: "hidden" },
   item: { flexDirection: "row", alignItems: "center", gap: space[4], padding: space[4] },
+  itemDone: { flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[4], minHeight: touch.min },
+  dotDone: { width: 24, height: 24, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   itemLine: { borderBottomWidth: 1, borderBottomColor: night.raised },
   dot: { width: 32, height: 32, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   info: { marginTop: space[4], padding: space[4], borderRadius: radius.card, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg },

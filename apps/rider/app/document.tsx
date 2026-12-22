@@ -1,9 +1,9 @@
 // Upload a licence or insurance photo for review (from the onboarding checklist).
-import { api, ApiError, SafeAreaView, touch, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, SafeAreaView, touch, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, View } from "react-native";
 
 import { Icon } from "../lib/icons";
 import { night, radius, space, ui } from "../lib/theme";

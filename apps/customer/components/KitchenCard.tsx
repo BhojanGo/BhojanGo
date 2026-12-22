@@ -1,9 +1,9 @@
 // A kitchen on home and search, as the website's KitchenCard: its own cover or
 // initials tile, the offer with who pays, the heart, "New" or "★4.6 (23)",
 // cuisines and distance, minutes and the delivery fee, closed until when.
-import { color, cuisineName, radius, space, textFont, Txt, type, useI18n } from "@bhojango/mobile-core";
+import { Text, color, cuisineName, radius, space, textFont, Txt, type, useI18n } from "@bhojango/mobile-core";
 import { router } from "expo-router";
-import { Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 
 import { offerBadge, ratingOf, type KitchenCard as Kitchen } from "../lib/contract";
 import { kitchenPhoto, KitchenCover } from "../lib/plate";

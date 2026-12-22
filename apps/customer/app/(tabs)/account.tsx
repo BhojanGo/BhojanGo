@@ -2,10 +2,10 @@
 // addresses, payment methods, notifications, favourites, language,
 // and privacy (download your data, delete your account); Legal (R20: the country's
 // Privacy policy and Terms of use on the website, as in the Kitchen and Delivery apps); sign out.
-import { Button, color, formatPhone, Input, LANGUAGES, LegalLinks, SafeAreaView, Sheet, space, Txt, useCountry, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, Button, color, formatPhone, Input, LANGUAGES, LegalLinks, SafeAreaView, Sheet, space, Txt, useCountry, useI18n, useSession } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import { updateMe } from "../../lib/account";
 import { LinkButton, MenuRow, Row, Section, ui } from "../../lib/account-ui";

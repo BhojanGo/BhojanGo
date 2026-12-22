@@ -1,8 +1,8 @@
 // The 6-digit code. Only partner accounts get in.
-import { errorMessage, formatPhone, num, space, type, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, errorMessage, formatPhone, num, space, type, useI18n, useSession } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { useKitchen } from "../lib/data";
 import { useLayout } from "../lib/layout";

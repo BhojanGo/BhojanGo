@@ -246,3 +246,22 @@ test("R59: an API refusal is worded by its error code in every language; unknown
   // the admin's note rides along on a pause
   assert.ok(apiErrorText({ detail: { code: "ORDERING_PAUSED", note: "Back at 6 pm" } }, t).endsWith("Back at 6 pm"));
 });
+
+test("R59 market wording: the US says license / ZIP / phone number, India licence / PIN / mobile", () => {
+  const { marketVariants, MARKET_VARIANTS } = require("../index.js");
+  const en = require("../messages/en.json");
+  const us = createTranslator("en", en, en, marketVariants("US", "en"));
+  const inn = createTranslator("en", en, en, marketVariants("IN", "en"));
+  assert.equal(us("rider.checklist.steps.licence"), "Driver's license");
+  assert.equal(inn("rider.checklist.steps.licence"), "Driving licence");
+  assert.equal(us("rider.checklist.cta_licence"), "Upload license");
+  assert.equal(inn("rider.checklist.cta_licence"), "Upload licence");
+  assert.equal(us("account.addresses.postal_code"), "ZIP code");
+  assert.equal(us("rider.sign_in.mobile"), "Phone number");
+  assert.equal(inn("rider.sign_in.mobile"), "Mobile number");
+  // every variant overrides a real key, and a US variant never keeps the Indian spelling
+  for (const k of Object.keys(MARKET_VARIANTS.US.en)) {
+    assert.ok(typeof k.split(".").reduce((o, p) => (o == null ? o : o[p]), en) === "string", `${k} exists`);
+    assert.doesNotMatch(MARKET_VARIANTS.US.en[k], /licence|postal code|mobile/i, k);
+  }
+});

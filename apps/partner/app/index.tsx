@@ -1,9 +1,9 @@
 // Where the tablet starts: sign in, pick the kitchen, then the board (or the
 // application while the kitchen isn't live yet).
-import { color, LoadError, SafeAreaView, space, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, color, LoadError, SafeAreaView, space, useI18n, useSession } from "@bhojango/mobile-core";
 import { Redirect } from "expo-router";
 import { useEffect } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 
 import { useKitchen } from "../lib/data";
 import { t } from "../lib/ui";

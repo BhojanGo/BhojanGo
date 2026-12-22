@@ -5,8 +5,8 @@
 // location to while the app is open. Shown only while the delivery partner is
 // online: going online (once per app run) or the Drive tab's banner.
 // The exact words are in docs/launch/store/play-location-declaration.md.
-import { color, radius, useI18n } from "@bhojango/mobile-core";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Text, color, radius, useI18n } from "@bhojango/mobile-core";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon } from "./icons";
 import { night, space, ui } from "./theme";

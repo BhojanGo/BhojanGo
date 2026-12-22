@@ -1,9 +1,9 @@
 // Kitchen partners sign in with their email (first: the kitchen's account is an email
 // and a password) or the kitchen's phone and a code by SMS (round 8, D5).
-import { codeSendErrorText, EmailSignIn, errorMessage, field, LoadError, PhoneCountryButton, phoneExample, phonePlaceholder, reformatPhone, SignInLegal, type SignInWay, SignInWays, space, toE164, type, typePhone, useCountry, useI18n, useSession, useSignInCountry } from "@bhojango/mobile-core";
+import { Text, codeSendErrorText, EmailSignIn, errorMessage, field, LoadError, PhoneCountryButton, phoneExample, phonePlaceholder, reformatPhone, SignInLegal, type SignInWay, SignInWays, space, toE164, type, typePhone, useCountry, useI18n, useSession, useSignInCountry } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
 
 import { useKitchen } from "../lib/data";
 import { Split } from "../lib/split";

@@ -1,9 +1,9 @@
 // RiderEarnings.html: the week so far, by day, the hourly floor, today's
 // deliveries and the next payout. Money and dates by the country (Markets).
-import { DENSE_FONT_SCALE, fontScale, inZone, LoadError, num, SafeAreaView, touch, type, useI18n } from "@bhojango/mobile-core";
+import { Text, DENSE_FONT_SCALE, fontScale, inZone, LoadError, num, SafeAreaView, touch, type, useI18n } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon } from "../../lib/icons";
 import { useFormat, useWeek, type Week } from "../../lib/rider";

@@ -3,9 +3,9 @@
 // worked out here). One confirmation that says what happens to the money, then
 // the cancelled state and the refund line. If the kitchen started cooking while
 // the screen was open, the API answers 409 and the screen says so plainly.
-import { api, ApiError, Button, cancelNote, color, inZone, radius, space, Txt, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, Button, cancelNote, color, inZone, radius, space, Txt, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 import type { Order } from "../lib/contract";
 

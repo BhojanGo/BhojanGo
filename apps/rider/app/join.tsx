@@ -3,10 +3,10 @@
 // The minimum age and the vehicles are the city's country's rules (Markets, via
 // GET /delivery/sign-up): this screen checks them to help, POST /riders/apply
 // enforces them. A number that already orders food on BhojanGo can't also deliver.
-import { api, ApiError, field, LoadError, SafeAreaView, type, unwrap, useFirstLoad, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, api, ApiError, field, LoadError, SafeAreaView, type, unwrap, useFirstLoad, useI18n, useSession } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { RiderMark } from "../lib/icons";
 import { ageOn, dateOrder, type DatePart } from "../lib/signup";

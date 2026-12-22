@@ -2,9 +2,9 @@
 // on the website, and deleting the account (the kitchen closes and leaves BhojanGo;
 // the server waits while a payout is still owed or orders are on their way).
 // Reached from Help and settings, and from the application screen.
-import { DeleteAccount, LegalLinks, SafeAreaView, space, type, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, DeleteAccount, LegalLinks, SafeAreaView, space, type, useI18n, useSession } from "@bhojango/mobile-core";
 import { router } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { useKitchen } from "../lib/data";
 import { color, Icon, radius, t } from "../lib/ui";

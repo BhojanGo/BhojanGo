@@ -1,0 +1,141 @@
+"""Unit tests for layout_check.py and market_wording.py. Run: python -m unittest tools/mobile/test_layout_check.py
+
+The dumps in fixtures/ are uiautomator dumps recorded from the running apps (the rider's onboarding screen before and
+after the R59E fix, on the 360x640 phone at text 1.0; text and phone numbers are QA seed data); the small ones below are
+built by hand to pin one rule each.
+"""
+import sys
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import layout_check as lc  # noqa: E402
+import market_wording as mw  # noqa: E402
+
+FIX = Path(__file__).parent / "fixtures"
+W, H, DPI = 1080, 1920, 480  # 360x640 dp
+
+
+def node(b, text="", rid="", clickable=False, scrollable=False, desc="", pkg="com.bhojango.rider", kids=""):
+    x1, y1, x2, y2 = b
+    return (f'<node text="{text}" resource-id="{rid}" content-desc="{desc}" clickable="{str(clickable).lower()}" '
+            f'scrollable="{str(scrollable).lower()}" package="{pkg}" bounds="[{x1},{y1}][{x2},{y2}]">{kids}</node>')
+
+
+def tree(*kids):
+    return ET.fromstring(f'<hierarchy>{node((0, 0, W, H), kids="".join(kids))}</hierarchy>')
+
+
+def rules(findings):
+    return sorted({f["rule"] for f in findings})
+
+
+class Layout(unittest.TestCase):
+    def test_sticky_button_over_the_end_of_a_list_is_covered_and_hides_the_last_step(self):
+        scroller = node((0, 100, W, H), scrollable=True, kids=node((0, 600, W, 800), "Vehicle insurance", clickable=True)
+                        + node((0, 1700, W, 1900), "Background check"))
+        bar = node((0, 1650, W, H), "Upload insurance", clickable=True)
+        f = lc.check(tree(scroller, bar), W, H, DPI, mode="end")
+        self.assertIn("hidden", rules(f))
+        self.assertTrue(any(x["node"] == "Background check" for x in f))
+
+    def test_a_partly_covered_step_is_covered(self):
+        scroller = node((0, 100, W, H), scrollable=True, kids=node((0, 1500, W, 1800), "Step four", clickable=True))
+        bar = node((0, 1700, W, H), "Upload insurance", clickable=True)
+        f = lc.check(tree(scroller, bar), W, H, DPI, mode="end")
+        self.assertEqual(rules(f), ["covered"])
+
+    def test_content_ending_above_the_bar_is_clean_and_the_top_state_may_run_under_it(self):
+        scroller = node((0, 100, W, H), scrollable=True, kids=node((0, 1300, W, 1500), "Step five"))
+        bar = node((0, 1650, W, H), "Upload insurance", clickable=True)
+        self.assertEqual(lc.check(tree(scroller, bar), W, H, DPI, mode="end"), [])
+        below = node((0, 100, W, H), scrollable=True, kids=node((0, 1700, W, 1900), "Step six"))
+        self.assertEqual(lc.check(tree(below, bar), W, H, DPI, mode="top"), [])  # below the fold at the top of the scroller
+
+    def test_tab_bar_covers_the_last_card(self):
+        scroller = node((0, 0, W, H), scrollable=True, kids=node((40, 1700, W - 40, 1900), "Last kitchen", clickable=True))
+        bar = node((0, 1750, W, H), rid="tab-bar", clickable=False, kids=node((0, 1750, 360, H), "Home", clickable=True))
+        self.assertIn("covered", rules(lc.check(tree(scroller, bar), W, H, DPI, mode="end")))
+
+    def test_text_past_the_screen_edge_is_clipped(self):
+        self.assertEqual(rules(lc.check(tree(node((100, 300, W + 80, 400), "A long heading that runs off")), W, H, DPI)), ["clipped"])
+
+    def test_text_taller_than_its_box_is_clipped(self):
+        box = node((40, 300, 600, 400), kids=node((40, 300, 600, 520), "Two lines in a one line box"))
+        self.assertIn("clipped", rules(lc.check(tree(box), W, H, DPI)))
+
+    def test_two_texts_on_top_of_each_other_overlap(self):
+        f = lc.check(tree(node((40, 300, 600, 400), "Price"), node((300, 320, 800, 420), "Name")), W, H, DPI)
+        self.assertEqual(rules(f), ["overlap"])
+
+    def test_a_row_of_separate_texts_is_clean(self):
+        self.assertEqual(lc.check(tree(node((40, 300, 500, 400), "Name"), node((520, 300, 900, 400), "Price")), W, H, DPI), [])
+
+    def test_small_targets(self):
+        f = lc.check(tree(node((40, 300, 140, 400), "x", clickable=True)), W, H, DPI)  # 33 dp
+        self.assertEqual(rules(f), ["small-target"])
+        self.assertEqual(lc.check(tree(node((40, 300, 200, 460), "ok", clickable=True)), W, H, DPI), [])  # 53 dp
+
+    def test_a_header_over_the_first_row_is_covered_at_the_top_only(self):
+        scroller = node((0, 0, W, H), scrollable=True, kids=node((0, 100, W, 300), "First row", clickable=True))
+        header = node((0, 0, W, 220), "Page title")
+        self.assertEqual(rules(lc.check(tree(scroller, header), W, H, DPI, mode="top")), ["covered"])
+        self.assertEqual(lc.check(tree(scroller, header), W, H, DPI, mode="end"), [])
+
+    def test_a_heart_on_a_card_photo_is_nested_not_an_overlap(self):
+        card = node((40, 300, W - 40, 900), "Bench Fried Chicken", clickable=True)
+        heart = node((W - 220, 320, W - 60, 480), "Save Bench Fried Chicken", clickable=True)
+        self.assertEqual(lc.check(tree(card, heart), W, H, DPI), [])
+
+    def test_the_hidden_code_field_and_system_switches_are_not_small_targets(self):
+        t = tree(node((60, 693, 1020, 729), desc="The 6-digit code", clickable=True))
+        self.assertEqual(lc.check(t, W, H, DPI), [])
+
+    def test_a_react_native_logbox_toast_is_not_the_apps_screen(self):
+        toast = node((30, 1559, 1050, 1701), desc="!, expo-notifications: Custom sound", clickable=True, kids=node((200, 1600, 900, 1660), "expo-notifications: Custom sound"))
+        scroller = node((0, 0, W, H), scrollable=True, kids=node((0, 1500, W, 1650), "A row"))
+        self.assertEqual(lc.check(tree(scroller, toast), W, H, DPI, mode="end"), [])
+
+    def test_system_ui_is_ignored(self):
+        bar = node((0, 1800, W, H), "12:00", pkg="com.android.systemui", clickable=True)
+        self.assertEqual(lc.check(tree(node((0, 1700, W, 1900), "Last row"), bar), W, H, DPI), [])
+
+    def test_recorded_onboarding_before_fails_and_after_passes(self):
+        for name, expect in (("rider_onboarding_before_end.xml", True), ("rider_onboarding_after_end.xml", False)):
+            p = FIX / name
+            if not p.exists():
+                self.skipTest(f"{name} not recorded yet")
+            f = lc.check(lc.load(str(p)), W, H, DPI, mode="end")
+            self.assertEqual(bool(f), expect, f"{name}: {f}")
+
+
+class Wording(unittest.TestCase):
+    def test_us_terms(self):
+        bad = mw.check_texts(["Driving licence", "Upload licence", "Postal code", "Mobile number", "Rs 250", "2.1 km"], "us", "en")
+        self.assertEqual({b["text"] for b in bad}, {"Driving licence", "Upload licence", "Postal code", "Mobile number", "Rs 250", "2.1 km"})
+        self.assertEqual(mw.check_texts(["Driver's license", "Upload license", "ZIP code", "Phone number", "$14.50", "2.1 mi"], "us", "en"), [])
+
+    def test_india_terms(self):
+        bad = mw.check_texts(["Driver's license", "Upload license", "ZIP code", "Cell phone", "$5.00", "1.2 miles", "Boise Bowl"], "in", "en")
+        self.assertEqual(len({b["text"] for b in bad}), 7)
+        self.assertEqual(mw.check_texts(["Driving licence", "Upload licence", "PIN code", "Mobile number", "\u20b9250", "2.1 km"], "in", "en"), [])
+
+    def test_other_languages(self):
+        self.assertEqual(len(mw.check_texts(["Número de móvil"], "us", "es")), 1)
+        self.assertEqual(mw.check_texts(["Número de celular", "Licencia de conducir"], "us", "es"), [])
+        self.assertEqual(len(mw.check_texts(["ZIP 500033", "$5"], "in", "te")), 2)
+
+    def test_the_app_catalog_follows_the_table(self):
+        """The real strings: every market-variant key in @bhojango/i18n reads right for its market."""
+        import json
+        root = Path(__file__).resolve().parents[2] / "packages" / "i18n"
+        variants = json.loads((root / "market-variants.json").read_text(encoding="utf-8"))["US"]["en"]
+        self.assertEqual(mw.check_texts(list(variants.values()), "us", "en"), [])
+        en = json.loads((root / "messages" / "en.json").read_text(encoding="utf-8"))
+        indian = [en["rider"]["checklist"]["steps"]["licence"], en["rider"]["checklist"]["cta_licence"], en["account"]["addresses"]["postal_code"]]
+        self.assertEqual(mw.check_texts(indian, "in", "en"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1118,7 +1118,8 @@
         "afternoon": "দুপুরের খাবারে কী?",
         "evening": "রাতের খাবারে কী?",
         "night": "হালকা কিছু?"
-      }
+      },
+      "search_hint": "খাবার বা রেস্তোরাঁ খুঁজুন"
     },
     "out_of_area": {
       "cooking_in": "BhojanGo {cities}-এ রান্না করছে।",
