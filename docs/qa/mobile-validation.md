@@ -91,6 +91,20 @@ One scale, in sp, the same on every screen; `type.<role>` is the only way to a s
   (text or a tappable under a sticky element), **clipped**, **overlap**, **small-target** (< 48 dp), **ellipsis** (not allowed).
   `market_wording.py` fails on the other market's terms. Findings are written next to each PNG (`*.findings.json`).
   Unit tests: `python -m unittest tools/mobile/test_layout_check.py` (recorded dumps in `tools/mobile/fixtures/`).
+- R59F additions (all in the same per-screen findings file, `capture` key for the new ones):
+  **under-system-ui** (a tappable or text under the system navigation bar or the open keyboard: read from `dumpsys`, because
+  uiautomator's dump holds only the app's window), **input-covered** (a text field with a tab bar or anything else drawn over it),
+  **clipped-glyph** (`capture_check.py`: ink on the first or last pixel row of a text node's own box means its ascenders or
+  descenders are cut; skipped for text on photos and for rows cut by their scroller's own edge), **wrong-screen** (each screen in
+  screens.json has `expect` / `forbid` regexes on ids and text; also fails on the sign-in screen after sign-in and on "aren't
+  available right now"), **wrong-language** (a `_en` capture with Indic script outside the language picker; a `_te` capture with none),
+  **raw-server-string** (Not authenticated, Internal Server Error, Network request failed, HTTP 5xx... in any language and market).
+  The picture and the tree are taken as one moment (a screen still animating is re-read). The harness sets the emulator's GPS to the
+  market's city (Boise / Hyderabad: the sign-in country follows where the phone is), picks an OPEN kitchen for item and bag, and
+  sets the UI language through the app (`--lang te|es|en`; English before every English pass, the customer's language is saved on the
+  account). A text size makes Android multiply a style's lineHeight by the whole setting, not the capped one: `Text`
+  (mobile-core) hands RN `scaledLineHeight` so a capped heading's line box is cap x size (type.ts).
+- Metro on a OneDrive checkout can serve a stale bundle after edits: restart it (`expo start --clear`) before a capture run.
 - `r59e_sheets.py` tiles the real captures into contact sheets (<= 12 per sheet, file names printed under each), per
   app, device, font scale and phase (before/after).
 - A clean run is not a pass: someone looks at every screenshot and writes one line per screen (OK, or what is wrong) in

@@ -1,4 +1,4 @@
-import { color, TabBar, useI18n, useSession } from "@bhojango/mobile-core";
+import { color, TabBar, useI18n, useKeyboardOpen, useSession } from "@bhojango/mobile-core";
 import { Redirect, router, Tabs } from "expo-router";
 import { View } from "react-native";
 
@@ -17,13 +17,14 @@ export default function TabsLayout() {
   const status = useSession((s) => s.status);
   const { t } = useI18n();
   const { bar, zone } = useTabBarOffsets();
+  const typing = useKeyboardOpen(); // the bar would sit right above the keyboard, over the field
   if (status !== "signed-in") return <Redirect href="/sign-in" />;
   return (
     <Tabs
       // Every tab screen ends above the band the bar floats in (R8: nothing under the bar at rest);
       // each one leaves useTabBarSpace() at the end of its scroll.
-      screenOptions={{ headerShown: false, sceneStyle: { paddingBottom: zone, backgroundColor: color.porcelain } }}
-      tabBar={({ state }) => (
+      screenOptions={{ headerShown: false, sceneStyle: { paddingBottom: typing ? 0 : zone, backgroundColor: color.porcelain } }}
+      tabBar={({ state }) => typing ? null : (
         <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: bar, alignItems: "center" }}>
           <TabBar
             current={state.routes[state.index]?.name ?? "home"}

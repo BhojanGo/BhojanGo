@@ -1190,6 +1190,7 @@
       "offline": "No pudimos conectar. Revisa tu conexión a internet y vuelve a intentarlo.",
       "timeout": "Nuestros servidores están tardando demasiado en responder. Vuelve a intentarlo en un momento.",
       "server": "Nuestros servidores no responden ahora mismo. Vuelve a intentarlo en un momento.",
+      "refused": "No pudimos cargar esto. Vuelve a intentarlo en un momento.",
       "retry": "Reintentar"
     },
     "payment_failed": {

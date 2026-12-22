@@ -1,6 +1,6 @@
 // The kitchen shell (PartnerOrders.html): the dark rail on the left, the screen on the right.
 // On a phone (portrait, lib/layout.ts) the rail becomes a tab bar along the bottom.
-import { Text, DENSE_FONT_SCALE, radius, SafeAreaView, space, type, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, DENSE_FONT_SCALE, radius, SafeAreaView, space, type, useI18n, useKeyboardOpen, useSession } from "@bhojango/mobile-core";
 import { Redirect, router, Slot, usePathname, type Href } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -25,6 +25,7 @@ export default function KitchenLayout() {
   const { narrow } = useLayout();
   // The board's loop runs in the root layout (R27: on every screen).
   const waiting = useWaiting().count;
+  const typing = useKeyboardOpen(); // the phone layout's bottom bar hides while the keyboard is open
 
   if (status !== "signed-in") return <Redirect href="/sign-in" />;
   if (!kitchen) return <Redirect href="/" />;
@@ -73,9 +74,11 @@ export default function KitchenLayout() {
         <View style={[{ flex: 1 }, hide]}>
           <Slot />
         </View>
-        <SafeAreaView edges={["left", "right", "bottom"]} style={[s.bar, hide]}>
-          {[...RAIL, help].map((r) => item(r))}
-        </SafeAreaView>
+        {typing ? null : (
+          <SafeAreaView edges={["left", "right", "bottom"]} style={[s.bar, hide]}>
+            {[...RAIL, help].map((r) => item(r))}
+          </SafeAreaView>
+        )}
         {takeover}
       </View>
     );

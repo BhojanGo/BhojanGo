@@ -141,7 +141,7 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
           </Text>
         </View>
       </ScrollView>
-      <View onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)} style={styles.bar}>
+      <SafeAreaView edges={["bottom"]} onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)} style={styles.bar}>
         {next ? (
           <Pressable testID="checklist-next" accessibilityRole="button" onPress={() => open(next)} style={ui.cta}>
             <Text style={ui.ctaText}>
@@ -153,7 +153,7 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
             <Text style={ui.bold}>{o.ready ? t("rider.checklist.continue") : t("rider.checklist.checking_refresh")}</Text>
           </Pressable>
         )}
-      </View>
+      </SafeAreaView>
     </SafeAreaView>
   );
 }

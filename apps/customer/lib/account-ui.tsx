@@ -67,7 +67,7 @@ export function MenuRow({ label, value, icon, href, testID, last }: {
 /** A text button in Peacock (edit, remove, make default). */
 export function LinkButton({ title, onPress, danger, testID, disabled }: { title: string; onPress: () => void; danger?: boolean; testID?: string; disabled?: boolean }) {
   return (
-    <Pressable testID={testID} accessibilityRole="button" hitSlop={8} onPress={onPress} disabled={disabled} style={{ opacity: disabled ? 0.5 : 1, minHeight: touch.min, justifyContent: "center" }}>
+    <Pressable testID={testID} accessibilityRole="button" hitSlop={8} onPress={onPress} disabled={disabled} style={{ opacity: disabled ? 0.5 : 1, minHeight: touch.min, minWidth: touch.min, alignItems: "center", justifyContent: "center" }}>
       <Text style={[type.label, { color: danger ? color.chili : color.peacock }]}>{title}</Text>
     </Pressable>
   );

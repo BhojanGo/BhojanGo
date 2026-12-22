@@ -2,35 +2,157 @@
   "_note": "R59E: words a market must not show. One table, tested in test_layout_check.py. A US screen never says what India says, and the reverse. Patterns are case-insensitive regexes over each text/description on the screen; 'ok' lists phrases that are fine in that market even though they match.",
   "US": {
     "en": [
-      {"term": "licence", "use": "license (Driver's license)", "pattern": "\\blicen[c]e\\b"},
-      {"term": "driving licence", "use": "Driver's license", "pattern": "\\bdriving licen[cs]e\\b"},
-      {"term": "postal code / PIN code", "use": "ZIP code", "pattern": "\\bpostal code\\b|\\bpin ?code\\b"},
-      {"term": "mobile number", "use": "phone number", "pattern": "\\bmobile( number| no\\.?)?\\b"},
-      {"term": "rupee / lakh / crore", "use": "dollars", "pattern": "\\u20b9|\\bRs\\.?\\s?\\d|\\blakh\\b|\\bcrore\\b"},
-      {"term": "km", "use": "miles", "pattern": "\\b\\d+(\\.\\d+)?\\s?km\\b"},
-      {"term": "Aadhaar / GST / FSSAI / PAN", "use": "(India only)", "pattern": "\\baadhaar\\b|\\bGSTIN?\\b|\\bFSSAI\\b|\\bPAN\\b"},
-      {"term": "Indian cities", "use": "(India only)", "pattern": "\\bHyderabad\\b|\\bTelangana\\b"}
+      {
+        "term": "licence",
+        "use": "license (Driver's license)",
+        "pattern": "\\blicen[c]e\\b"
+      },
+      {
+        "term": "driving licence",
+        "use": "Driver's license",
+        "pattern": "\\bdriving licen[cs]e\\b"
+      },
+      {
+        "term": "postal code / PIN code",
+        "use": "ZIP code",
+        "pattern": "\\bpostal code\\b|\\bpin ?code\\b"
+      },
+      {
+        "term": "mobile number",
+        "use": "phone number",
+        "pattern": "\\bmobile( number| no\\.?)?\\b"
+      },
+      {
+        "term": "rupee / lakh / crore",
+        "use": "dollars",
+        "pattern": "\\u20b9|\\bRs\\.?\\s?\\d|\\blakh\\b|\\bcrore\\b"
+      },
+      {
+        "term": "km",
+        "use": "miles",
+        "pattern": "\\b\\d+(\\.\\d+)?\\s?km\\b"
+      },
+      {
+        "term": "Aadhaar / GST / FSSAI / PAN",
+        "use": "(India only)",
+        "pattern": "\\baadhaar\\b|\\bGSTIN?\\b|\\bFSSAI\\b|\\bPAN\\b"
+      },
+      {
+        "term": "Indian cities",
+        "use": "(India only)",
+        "pattern": "\\bHyderabad\\b|\\bTelangana\\b"
+      },
+      {
+        "term": "province / county",
+        "use": "State",
+        "pattern": "\\bprovince\\b"
+      }
     ],
     "es": [
-      {"term": "móvil", "use": "celular", "pattern": "\\bm[o\\u00f3]vil\\b"},
-      {"term": "código PIN", "use": "ZIP", "pattern": "\\bc[o\\u00f3]digo pin\\b"},
-      {"term": "rupia / km", "use": "dólares / millas", "pattern": "\\u20b9|\\brupias?\\b|\\b\\d+(\\.\\d+)?\\s?km\\b"}
+      {
+        "term": "móvil",
+        "use": "celular",
+        "pattern": "\\bm[o\\u00f3]vil\\b"
+      },
+      {
+        "term": "código PIN",
+        "use": "ZIP",
+        "pattern": "\\bc[o\\u00f3]digo pin\\b"
+      },
+      {
+        "term": "rupia / km",
+        "use": "dólares / millas",
+        "pattern": "\\u20b9|\\brupias?\\b|\\b\\d+(\\.\\d+)?\\s?km\\b"
+      }
     ]
   },
   "IN": {
     "en": [
-      {"term": "license", "use": "licence (Driving licence)", "pattern": "\\blicense\\b"},
-      {"term": "driver's license", "use": "Driving licence", "pattern": "\\bdriver'?s licen[cs]e\\b"},
-      {"term": "ZIP code", "use": "PIN code / postal code", "pattern": "\\bzip( code)?\\b"},
-      {"term": "cell phone", "use": "mobile number", "pattern": "\\bcell( ?phone| number)?\\b"},
-      {"term": "dollar", "use": "rupees", "pattern": "\\$\\s?\\d|\\bUSD\\b"},
-      {"term": "miles", "use": "km", "pattern": "\\b\\d+(\\.\\d+)?\\s?(mi|miles?)\\b"},
-      {"term": "Boise / Idaho", "use": "(US only)", "pattern": "\\bBoise\\b|\\bIdaho\\b"}
+      {
+        "term": "license",
+        "use": "licence (Driving licence)",
+        "pattern": "\\blicense\\b"
+      },
+      {
+        "term": "driver's license",
+        "use": "Driving licence",
+        "pattern": "\\bdriver'?s licen[cs]e\\b"
+      },
+      {
+        "term": "ZIP code",
+        "use": "PIN code / postal code",
+        "pattern": "\\bzip( code)?\\b"
+      },
+      {
+        "term": "cell phone",
+        "use": "mobile number",
+        "pattern": "\\bcell( ?phone| number)?\\b"
+      },
+      {
+        "term": "dollar",
+        "use": "rupees",
+        "pattern": "\\$\\s?\\d|\\bUSD\\b"
+      },
+      {
+        "term": "miles",
+        "use": "km",
+        "pattern": "\\b\\d+(\\.\\d+)?\\s?(mi|miles?)\\b"
+      },
+      {
+        "term": "Boise / Idaho",
+        "use": "(US only)",
+        "pattern": "\\bBoise\\b|\\bIdaho\\b"
+      },
+      {
+        "term": "postal code",
+        "use": "PIN code",
+        "pattern": "\\bpostal code\\b|\\bzip ?code\\b"
+      },
+      {
+        "term": "province",
+        "use": "State",
+        "pattern": "\\bprovince\\b"
+      }
     ],
     "*": [
-      {"term": "dollar", "use": "rupees", "pattern": "\\$\\s?\\d|\\bUSD\\b"},
-      {"term": "ZIP", "use": "PIN", "pattern": "\\bZIP\\b"},
-      {"term": "miles", "use": "km", "pattern": "\\b\\d+(\\.\\d+)?\\s?(mi|miles?)\\b"}
+      {
+        "term": "dollar",
+        "use": "rupees",
+        "pattern": "\\$\\s?\\d|\\bUSD\\b"
+      },
+      {
+        "term": "ZIP",
+        "use": "PIN",
+        "pattern": "\\bZIP\\b"
+      },
+      {
+        "term": "miles",
+        "use": "km",
+        "pattern": "\\b\\d+(\\.\\d+)?\\s?(mi|miles?)\\b"
+      }
+    ]
+  },
+  "_raw_server": {
+    "_note": "R59F: English text a server or the network stack sends. Never shown on any screen, in any language: screens show translated copy only.",
+    "patterns": [
+      "not authenticated",
+      "internal server error",
+      "network request failed",
+      "bad gateway",
+      "service unavailable",
+      "gateway time-?out",
+      "\\bunauthori[sz]ed\\b",
+      "\\bforbidden\\b",
+      "could not validate credentials",
+      "request failed with status",
+      "failed to fetch",
+      "\\bHTTP [45]\\d\\d\\b",
+      "\\b(TypeError|ReferenceError|SyntaxError)\\b",
+      "\\bundefined\\b",
+      "\\[object Object\\]",
+      "\\bnull\\b",
+      "\\bECONN[A-Z]+\\b",
+      "\\bjava\\.[a-z]+\\."
     ]
   }
 }

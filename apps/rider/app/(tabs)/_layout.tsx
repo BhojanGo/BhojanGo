@@ -1,4 +1,4 @@
-import { Text, DENSE_FONT_SCALE, space, type, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, DENSE_FONT_SCALE, space, type, useI18n, useKeyboardOpen, useSession } from "@bhojango/mobile-core";
 import { Redirect, router, Tabs, type Href } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,6 +17,7 @@ export default function TabsLayout() {
   const status = useSession((s) => s.status);
   const offered = useLive((s) => s.now?.state.status === "offered" && !!s.now.offer);
   const insets = useSafeAreaInsets();
+  const typing = useKeyboardOpen();
   const { t: tr } = useI18n();
   if (status !== "signed-in") return <Redirect href="/sign-in" />;
 
@@ -24,7 +25,7 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: night.ground } }}
       tabBar={({ state }) =>
-        offered ? null : (
+        offered || typing ? null : (
           <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
             {TABS.map((t, i) => {
               const on = state.index === i;

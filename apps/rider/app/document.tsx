@@ -3,7 +3,7 @@ import { Text, api, ApiError, SafeAreaView, touch, type, unwrap, useI18n } from 
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Image, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon } from "../lib/icons";
 import { night, radius, space, ui } from "../lib/theme";
@@ -48,7 +48,10 @@ export default function Document() {
   }
 
   return (
-    <SafeAreaView testID="document-screen" style={[ui.screen, { padding: space[5], gap: space[4] }]}>
+    <SafeAreaView testID="document-screen" style={ui.screen} edges={["top", "right", "left"]}>
+      {/* R59F: the content scrolls and the send button is a footer of its own (its bottom padding clears the system
+          navigation bar), so at a large text size nothing runs under the navigation buttons */}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: space[5], gap: space[4], flexGrow: 1 }} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         <Text accessibilityRole="header" style={[ui.h1, { flex: 1 }]}>{known ? t(`rider.checklist.steps.${kind}`) : t("rider.document.title")}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={() => router.back()} style={styles.close}><Icon name="close" /></Pressable>
@@ -72,12 +75,14 @@ export default function Document() {
         </Pressable>
       </View>
       {msg ? <Text accessibilityRole="alert" style={[type.small, { color: night.sosText }]}>{msg}</Text> : null}
-      <View style={{ flex: 1 }} />
       <Text style={ui.muted}>{t("rider.document.private")}</Text>
+      </ScrollView>
+      <SafeAreaView edges={["bottom", "right", "left"]} style={{ paddingHorizontal: space[5], paddingTop: space[3], paddingBottom: space[5], backgroundColor: night.ground }}>
       <Pressable accessibilityRole="button" disabled={!picked || busy} onPress={send} style={[ui.cta, { opacity: picked && !busy ? 1 : 0.5 }]}>
         {busy ? <ActivityIndicator color={night.onKesar} /> : null}
         <Text style={ui.ctaText}>{busy ? t("rider.document.sending") : t("rider.document.send")}</Text>
       </Pressable>
+      </SafeAreaView>
     </SafeAreaView>
   );
 }
