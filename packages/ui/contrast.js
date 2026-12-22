@@ -31,7 +31,7 @@ const PAIRS = [
   ["selected chip text on peacockTint", color.peacockDeep, color.peacockTint, 4.5],
   ["text on peacockMist", color.peacockDeep, color.peacockMist, 4.5],
   ["secondary text on a peacock ground", color.onPeacock, color.peacock, 4.5],
-  ["rider button label on kesarBright", color.kohl, color.kesarBright, 4.5],
+  ["delivery partner button label on kesarBright", color.kohl, color.kesarBright, 4.5],
   ["error text on white", color.chili, color.white, 4.5],
   ["danger button label on chili", color.white, color.chili, 4.5],
   ["error text on its tint", color.chiliDeep, color.chiliTint, 4.5],
