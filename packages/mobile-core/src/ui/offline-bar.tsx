@@ -2,7 +2,7 @@
 // info" (reach.ts decides). Wrap the root Stack in it: the bar takes the top inset while it shows, so screens below keep
 // their layout; the tree never changes shape, so no screen remounts when the bar comes and goes.
 import { useEffect, type ReactNode } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useI18n } from "../i18n";
@@ -10,6 +10,7 @@ import { useReach, watchReach } from "../reach";
 import { urls } from "../session";
 import { color, space } from "./theme";
 import { type } from "./type";
+import { Text } from "./text";
 
 export function WithOfflineBar({ children }: { children: ReactNode }) {
   const offline = useReach((s) => s.offline);

@@ -3,9 +3,9 @@
 // or optional, at least / at most), categories (add, rename, hide, when they're served, drag to reorder) and the
 // menu's history (who, when, old -> new). Prices follow the API's rules before saving: more than 0, cents at most,
 // whole units where the currency has no cents in use; a change of more than 50% asks first (the API answers 409 PRICE_CONFIRM otherwise).
-import { api, ApiError, errorMessage, num, priceRule, radius, space, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, errorMessage, num, priceRule, radius, space, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { useFormat } from "./data";
 import { useKeyboardHeight, useLayout } from "./layout";
@@ -94,7 +94,7 @@ function Sheet({ testID, title, onClose, children, footer, msg, dirty }: {
         <View testID={testID} style={[s.sheet, { width: Math.min(900, width - (narrow ? 16 : 32)), maxHeight: kb > 0 ? height - kb - 16 : height - 32 },
           (narrow || kb > 0) && { padding: space[5] }]}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[3], marginBottom: space[3] }}>
-            <Text accessibilityRole="header" style={[t.h1, { flex: 1 }]} numberOfLines={2}>{title}</Text>
+            <Text accessibilityRole="header" style={[t.h1, { flex: 1 }]}>{title}</Text>
             <Btn testID={`${testID}-close`} title={tr("common.cancel")} onPress={leave} />
           </View>
           <ScrollView contentContainerStyle={{ gap: space[4], paddingBottom: space[2] }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
@@ -412,7 +412,7 @@ export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory, w
                 <View style={[s.box, on && { backgroundColor: color.peacock, borderColor: color.peacock }]}>{on ? <Text style={{ color: color.white }}>✓</Text> : null}</View>
                 <View style={{ flex: 1 }}>
                   <Text style={type.label}>{g.name} · {g.min_picks > 0 ? tr("partner.edit.required") : tr("partner.edit.optional")} · {g.min_picks}–{g.max_picks}</Text>
-                  <Text style={t.muted} numberOfLines={2}>{g.options.map((o) => `${o.name}${Number(o.price) > 0 ? ` +${cash(o.price, data.currency)}` : ""}`).join(", ")}</Text>
+                  <Text style={t.muted}>{g.options.map((o) => `${o.name}${Number(o.price) > 0 ? ` +${cash(o.price, data.currency)}` : ""}`).join(", ")}</Text>
                 </View>
               </Pressable>
               <Btn testID={`edit-group-${i}`} title={tr("partner.edit.edit_group")} onPress={() => setGroup(g)} />

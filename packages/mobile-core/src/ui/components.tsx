@@ -3,7 +3,7 @@
 import { billTotal, payeeOf, shownLines, type BillLine } from "@bhojango/ui/bill";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  ActivityIndicator, Animated, Image, Modal, Pressable, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Animated, Image, Modal, Pressable, StyleSheet, TextInput, View,
   type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from "react-native";
 import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";
@@ -13,7 +13,8 @@ import { billLineLabel } from "@bhojango/i18n";
 import { useI18n, useLocaleStore } from "../i18n";
 import { TAB_BAR_HEIGHT } from "../tabbar";
 import { color, dark, elevation, radius, space, textFont, touch } from "./theme";
-import { DENSE_FONT_SCALE, field, num, textStyles, type, type TypeRole } from "./type";
+import { Text } from "./text";
+import { CONTROL_FONT_SCALE, field, num, textStyles, type, type TypeRole } from "./type";
 
 // ── text ──────────────────────────────────────────────────────────────────────
 
@@ -73,7 +74,7 @@ export function Button({ title, variant = "primary", size = "md", loading, disab
       {...rest}
     >
       {loading ? <ActivityIndicator color={v.fg} /> : null}
-      <Text style={[variant === "rider" ? type.h3 : type.label, { color: v.fg, flexShrink: 1, textAlign: "center" }]}>{title}</Text>
+      <Text maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[variant === "rider" ? type.h3 : type.label, { color: v.fg, flexShrink: 1, textAlign: "center" }]}>{title}</Text>
     </Pressable>
   );
 }
@@ -95,7 +96,7 @@ export function Chip({ label, selected, count, onPress }: { label: string; selec
       hitSlop={4}
       style={[styles.chip, selected ? { backgroundColor: color.peacockTint, borderColor: color.peacock } : null]}
     >
-      <Text style={[type.label, { color: selected ? color.peacockDeep : color.kohl }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[type.label, { color: selected ? color.peacockDeep : color.kohl }]}>{label}</Text>
       {count != null ? (
         <View style={styles.count}>
           <Text style={[type.caption, num, { color: color.kohl }]}>{count}</Text>
@@ -127,7 +128,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, d
             onPress={() => onChange(o.value)}
             style={[styles.segment, on && { backgroundColor: color.white, ...elevation.float }, disabled.includes(o.value) && { opacity: 0.45 }]}
           >
-            <Text numberOfLines={1} style={[type.label, { color: on ? color.kohl : color.muted }]}>{o.label}</Text>
+            <Text maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[type.label, { color: on ? color.kohl : color.muted }]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -208,7 +209,7 @@ export function FairBill({ lines, currency, totalLabel }: { lines: BillLine[]; c
             <Text style={[text.billLabel, r.accent && { color: color.peacock }]}>{r.label}</Text>
             <Text style={text.payee} testID="bill-payee">{r.payee}</Text>
           </View>
-          <Text numberOfLines={1} style={[text.billAmount, { flexShrink: 0 }, r.accent && { color: color.peacock }]} testID="bill-amount">
+          <Text style={[text.billAmount, { flexShrink: 0 }, r.accent && { color: color.peacock }]} testID="bill-amount">
             {r.struck ? <Text style={{ color: color.faint, textDecorationLine: "line-through" }}>{r.struck} </Text> : null}
             {r.struck ? <Text style={textFont("700")}>{r.amount}</Text> : r.amount}
           </Text>
@@ -294,6 +295,7 @@ export function Input({ label, hint, error, shape = "field", dark: onDark, ...re
       <TextInput disableFullscreenUI
         accessibilityLabel={label ?? rest.placeholder}
         placeholderTextColor={onDark ? dark.muted : color.muted}
+        maxFontSizeMultiplier={shape === "pill" ? CONTROL_FONT_SCALE : undefined}
         style={[
           field.body,
           styles.input,
@@ -322,13 +324,14 @@ export function Sheet({ visible, onClose, title, children, footer }: {
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const { t } = useI18n();
   const [slide] = useState(() => new Animated.Value(0));
   useEffect(() => {
     Animated.timing(slide, { toValue: visible ? 1 : 0, duration: 220, useNativeDriver: true }).start();
   }, [visible, slide]);
   return (
     <Modal transparent visible={visible} onRequestClose={onClose} animationType="fade">
-      <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Close" />
+      <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel={t("common.close")} />
       <Animated.View
         accessibilityViewIsModal
         style={[styles.sheet, { transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [400, 0] }) }] }]}
@@ -369,7 +372,7 @@ export function TabBar({ items, current, onSelect, testID = "tab-bar" }: {
             style={[styles.tab, on && styles.tabOn]}
           >
             {t.icon(on ? color.white : color.lineStrong)}
-            {on ? <Text numberOfLines={1} maxFontSizeMultiplier={DENSE_FONT_SCALE} style={[type.label, { color: color.white }]}>{t.label}</Text> : null}
+            {on ? <Text numberOfLines={1} maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[type.label, { color: color.white }]}>{t.label}</Text> : null}
           </Pressable>
         );
       })}
@@ -405,12 +408,12 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[2],
   },
   chip: {
-    height: touch.min, borderRadius: radius.chip, borderWidth: 1, borderColor: color.line, backgroundColor: color.white,
+    minHeight: touch.min, borderRadius: radius.chip, borderWidth: 1, borderColor: color.line, backgroundColor: color.white,
     paddingHorizontal: space[3], flexDirection: "row", alignItems: "center", gap: space[2],
   },
   count: { minWidth: 20, height: 20, borderRadius: radius.pill, backgroundColor: color.kesar, alignItems: "center", justifyContent: "center", paddingHorizontal: space[1] },
   segmented: { flexDirection: "row", padding: space[1], borderRadius: radius.pill, backgroundColor: color.porcelain },
-  segment: { flex: 1, height: touch.min, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  segment: { flex: 1, minHeight: touch.min, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: color.white, borderRadius: radius.card, overflow: "hidden" },
   billHead: { flexDirection: "row", flexWrap: "wrap", columnGap: space[3], justifyContent: "space-between", alignItems: "baseline", marginBottom: space[3] }, // wraps at the largest font (R9)
   billRow: { flexDirection: "row", alignItems: "flex-start", gap: space[3], paddingVertical: space[1] },
@@ -418,7 +421,7 @@ const styles = StyleSheet.create({
     marginTop: space[3], paddingTop: space[3], borderTopWidth: 1.5, borderStyle: "dashed", borderTopColor: color.lineStrong,
     flexDirection: "row", justifyContent: "space-between",
   },
-  pill: { height: 28, borderRadius: radius.pill, paddingHorizontal: space[3], borderWidth: 1, alignSelf: "flex-start", justifyContent: "center" },
+  pill: { minHeight: 28, borderRadius: radius.pill, paddingHorizontal: space[3], borderWidth: 1, alignSelf: "flex-start", justifyContent: "center" },
   input: {
     height: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.fieldBorder,
     backgroundColor: color.white, paddingHorizontal: space[4], color: color.kohl,

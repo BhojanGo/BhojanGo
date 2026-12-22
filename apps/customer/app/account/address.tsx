@@ -3,10 +3,10 @@
 // where the phone is ("Use my location", asked only when tapped); the country
 // is the pin's (Markets). Then the street, city, state, postal code, a name
 // (Home, Work) and delivery notes for the rider.
-import { Button, color, Input, LoadError, radius, SafeAreaView, space, type, useI18n, touch } from "@bhojango/mobile-core";
+import { Text, Button, color, Input, LoadError, radius, SafeAreaView, space, type, useI18n, touch } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, Switch, Text, View } from "react-native";
+import { Pressable, ScrollView, Switch, View } from "react-native";
 
 import { followAddress, listAddresses, pinHere, saveAddress, searchAreas, type Address, type Area, type Pin } from "../../lib/account";
 import { ScreenBar, Section, ui } from "../../lib/account-ui";

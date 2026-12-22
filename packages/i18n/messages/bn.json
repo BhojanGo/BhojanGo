@@ -652,6 +652,7 @@
     "code_heading": "৬ সংখ্যার OTP লিখুন",
     "sent_to": "SMS পাঠানো হয়েছে",
     "code_label": "৬ সংখ্যার OTP",
+    "sms_autofill": "আমরা SMS থেকে এটি নিজে থেকেই পূরণ করে দেব।",
     "digit": "সংখ্যা {n}",
     "didnt_get": "পাননি?",
     "resend_in": "{time} পরে আবার পাঠান",
@@ -1117,7 +1118,8 @@
         "afternoon": "দুপুরের খাবারে কী?",
         "evening": "রাতের খাবারে কী?",
         "night": "হালকা কিছু?"
-      }
+      },
+      "search_hint": "খাবার বা রেস্তোরাঁ খুঁজুন"
     },
     "out_of_area": {
       "cooking_in": "BhojanGo {cities}-এ রান্না করছে।",

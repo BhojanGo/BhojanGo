@@ -10,14 +10,14 @@
 // and importing the package would throw. Then (or if the style can't load) the
 // route is drawn on a plain dark ground, with no made-up streets.
 import { useEffect, useMemo, useState } from "react";
-import { Linking, Text, TurboModuleRegistry, View } from "react-native";
+import { Linking, TurboModuleRegistry, View } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 import { roadRoute } from "./roads";
 import { night, ui } from "./theme";
 
 
-import { space } from "@bhojango/mobile-core";
+import { Text, space } from "@bhojango/mobile-core";
 type Pt = [number, number] | null | undefined; // [lat, lng]
 type MapLibre = typeof import("@maplibre/maplibre-react-native");
 

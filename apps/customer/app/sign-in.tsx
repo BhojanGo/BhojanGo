@@ -1,6 +1,6 @@
 // CustomerSignIn.html: Phone and Email as two equal ways in (round 8, D5). Phone: a code by
 // SMS, no password. Email: a password, an email code, or a new account (EmailSignIn).
-import {
+import { Text,
   Button,
   codeSendErrorText,
   color,
@@ -32,7 +32,7 @@ import {
 import { router } from "expo-router";
 import "../lib/signin-position";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { SignInCollage } from "../components/SignInCollage";
 

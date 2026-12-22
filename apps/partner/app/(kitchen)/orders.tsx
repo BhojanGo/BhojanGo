@@ -4,9 +4,9 @@
 // On a phone (portrait, lib/layout.ts) the three columns become tabs over one list,
 // and tapping an order opens its detail (the same card); Back returns to the list.
 // R27: a tablet held upright gets the same tabs, with the full cards in the list.
-import { api, ApiError, LanguagePill, LoadError, loadErrorText, num, SafeAreaView, space, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, fontScale, LanguagePill, LoadError, loadErrorText, num, SafeAreaView, space, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
-import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { COOKING, NEW, READY, useBoard } from "../../lib/board";
 import { code, collectPickup, move, useFormat, riderEta, setPickup, useKitchen, type Order, type Today } from "../../lib/data";
@@ -138,11 +138,13 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
     if (d.not_taking_orders || d.reason_code === "not_taking_orders") return tr("partner.orders.not_taking_orders");
     return tr("partner.orders.closed");
   }
+  // R59 font rule: at a large font the name has the whole width, the rating and language wrap beneath it
+  const stacked = narrow && fontScale() >= 1.3;
   const title = (
-    <View style={{ flex: 1, minWidth: 0 }}>
+    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: stacked ? undefined : narrow ? 200 : 0, minWidth: 0 }}>
       {/* R54: the restaurant's name is never cut off (it wraps); the buttons sit on their own row below */}
       <Text testID="kitchen-name" accessibilityRole="header" style={t.h1}>{today?.name ?? kitchen.name}</Text>
-      <Text style={[phone ? t.muted : k.muted, { marginTop: space[1] }]} numberOfLines={phone ? 2 : undefined}>
+      <Text style={[phone ? t.muted : k.muted, { marginTop: space[1] }]}>
         {[today?.area, today ? tr("partner.orders.today_orders", { count: today.today_orders }) : null, today ? cash(today.today_sales, cur) : null,
           // R27: sales are net of the refunds charged to the kitchen; say how much came off
           today && Number(today.today_refunds ?? 0) > 0 ? tr("partner.orders.today_refunds", { amount: cash(today.today_refunds, cur) }) : null]
@@ -152,13 +154,15 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
   );
   const chip = <RatingChip kitchenId={kitchen.id} />;
   const pill = <LanguagePill />; // the kitchen's country's languages (the account's country, Markets locales)
-  const controls = (
+  const statusChip = (
+    <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1, alignSelf: "stretch" }, { minWidth: phone ? undefined : 240, minHeight: phone ? 44 : KITCHEN_BUTTON }]}
+      accessibilityLabel={status}>
+      <View style={[s.dot, { backgroundColor: open ? color.peacock : tone.kesarInk }]} />
+      <Text style={[phone ? type.label : k.label, { color: open ? color.peacockDeep : tone.kesarInk, flexShrink: 1 }]}>{status}</Text>
+    </View>
+  );
+  const buttons = (
     <>
-      <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1 }, phone && { flexBasis: "100%" }, { minWidth: phone ? undefined : 240, minHeight: phone ? 44 : KITCHEN_BUTTON }]}
-        accessibilityLabel={status}>
-        <View style={[s.dot, { backgroundColor: open ? color.peacock : tone.kesarInk }]} />
-        <Text style={[phone ? type.label : k.label, { color: open ? color.peacockDeep : tone.kesarInk, flexShrink: 1 }]} numberOfLines={2}>{status}</Text>
-      </View>
       <Btn testID="busy" height={phone ? 44 : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
         title={today && today.busy_extra_minutes > 0 ? tr("partner.orders.busy_undo", { min: today.busy_extra_minutes })
           : compact ? tr("partner.orders.busy_short") : tr("partner.orders.busy")}
@@ -172,14 +176,25 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
         label={tr("partner.orders.pickup_toggle")} kind={today?.pickup_enabled ? "dark" : "outline"} onPress={onPickup} />
     </>
   );
+  const controls = <>{statusChip}{buttons}</>;
   // R59: on a phone the status chip takes its own row, so "Open till 10:00 pm" is never cut to "Open till 1…".
   // A phone's width, and (R54) every tablet: the name and the rating on one line, the status and the buttons
   // below, so the name has the whole width (beside four buttons it was cut short).
   if (narrow || !phone) {
     return (
       <View style={[s.header, s.headerNarrow, !phone && { paddingHorizontal: space[6] }]}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>{title}{chip}{pill}</View>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }}>{controls}</View>
+        {/* R59 font rule: at a large font the rating and language wrap under the name instead of squeezing it */}
+        {stacked ? (
+          <>
+            {title}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[3] }}>{chip}{pill}</View>
+          </>
+        ) : (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[3] }}>{title}{chip}{pill}</View>
+        )}
+        {/* the status line has its own row (never squeezed beside the buttons), the buttons wrap beneath it */}
+        {statusChip}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }}>{buttons}</View>
       </View>
     );
   }
@@ -253,17 +268,18 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
     { key: "ready", title: tr("partner.orders.ready"), short: cards ? tr("partner.orders.ready") : tr("partner.orders.ready_short"), list: ready, badge: [color.peacockTint, color.peacockDeep] },
   ];
   const current = tabs.find((x) => x.key === tab)!;
+  const bigText = fontScale() >= 1.5; // R59 font rule: three tabs no longer fit across, so they stack and the words stay whole
   return (
     <View style={{ flex: 1 }}>
-      <View accessibilityRole="tablist" style={[s.tabs, cards && { paddingHorizontal: space[6], paddingTop: space[4], gap: space[3] }]}>
+      <View accessibilityRole="tablist" style={[s.tabs, cards && { paddingHorizontal: space[6], paddingTop: space[4], gap: space[3] }, bigText && { flexDirection: "column" }]}>
         {tabs.map((x) => {
           const on = x.key === tab;
           // New orders waiting while another tab is open: the count turns red.
           const badge: [string, string] = x.key === "new" && !on && x.list.length > 0 ? [color.chili, color.white] : x.badge;
           return (
             <Pressable key={x.key} testID={`column-${x.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={x.title}
-              onPress={() => setTab(x.key)} style={[s.tab, cards && { height: KITCHEN_BUTTON }, on && s.tabOn]}>
-              <Text style={[cards ? k.label : type.label, { color: on ? color.kohl : color.muted, flexShrink: 1 }]} numberOfLines={1}>{x.short}</Text>
+              onPress={() => setTab(x.key)} style={[s.tab, cards && { height: KITCHEN_BUTTON }, bigText && { flexGrow: 0, flexShrink: 0, flexBasis: "auto" }, on && s.tabOn]}>
+              <Text style={[cards ? k.label : type.label, { color: on ? color.kohl : color.muted, flexShrink: 1 }]}>{x.short}</Text>
               <Count n={x.list.length} bg={badge[0]} fg={badge[1]} />
             </Pressable>
           );
@@ -306,8 +322,8 @@ function OrderRow({ order: o, index, onOpen }: { order: Order; index: number; on
     <Pressable testID={`order-row-${index}`} accessibilityRole="button" accessibilityLabel={tr("partner.orders.open_order", { order: who })} onPress={onOpen}
       style={({ pressed }) => [s.orderRow, fresh && index === 0 && { borderColor: color.peacock, borderWidth: 2 }, pressed && { opacity: 0.85 }]}>
       <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
-        <Text style={t.title} numberOfLines={1}>{who}</Text>
-        <Text style={t.muted} numberOfLines={2}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
+        <Text style={t.title}>{who}</Text>
+        <Text style={t.muted}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
       </View>
       <Text style={[fresh ? type.h3 : type.small, num, { color: tint }]}>{when}</Text>
       <Icon name="chevron" size={18} stroke={color.muted} />
@@ -458,7 +474,7 @@ const s = StyleSheet.create({
   },
   headerNarrow: { flexDirection: "column", alignItems: "stretch", paddingHorizontal: space[4], paddingVertical: space[3], gap: space[3] },
   tabs: { flexDirection: "row", gap: space[2], paddingHorizontal: space[4], paddingTop: space[3] },
-  tab: { flex: 1, minWidth: 0, height: 44, borderRadius: radius.pill, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[2],
+  tab: { flex: 1, minWidth: 0, minHeight: 44, borderRadius: radius.pill, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[2],
     paddingHorizontal: space[2], borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
   tabOn: { borderColor: color.kohl },
   orderRow: { flexDirection: "row", alignItems: "center", gap: space[3], padding: space[4], borderRadius: radius.card, borderWidth: 1, borderColor: color.line,

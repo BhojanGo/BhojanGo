@@ -1,8 +1,8 @@
 // CustomerOTP.html: six boxes, filled from the SMS where the phone allows.
-import { Button, codeSendErrorText, color, errorMessage, formatPhone, radius, SafeAreaView, space, textFont, Txt, type, useI18n, useSession, touch } from "@bhojango/mobile-core";
+import { Text, Button, codeSendErrorText, color, errorMessage, formatPhone, radius, SafeAreaView, space, textFont, Txt, type, useI18n, useSession, touch } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon } from "../lib/icons";
 
@@ -33,7 +33,7 @@ export default function Code() {
       // R54: a new customer (no name yet, not skipped) is asked "What should we call you?" first
       router.replace(useSession.getState().user?.needs_name ? "/name" : "/home");
     } catch (e) {
-      setError(errorMessage((e as { body?: unknown }).body, "That code didn't work. Check it and try again."));
+      setError(errorMessage((e as { body?: unknown }).body, t("signin.code_failed")));
       setCode("");
     } finally {
       setBusy(false);
@@ -42,16 +42,16 @@ export default function Code() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={styles.back}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}>
         <Icon name="back" />
       </Pressable>
-      <View style={styles.body}>
-        <Txt variant="h1" accessibilityRole="header">Enter the 6-digit code</Txt>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <Txt variant="h1" accessibilityRole="header">{t("signin.code_heading")}</Txt>
         <Txt style={{ color: color.muted }}>
-          Sent to <Text style={textFont("700")}>{formatPhone(phone)}</Text> ·{" "}
-          <Text style={[textFont("700"), { color: color.peacock }]} onPress={() => router.back()}>Edit</Text>
+          {t("signin.sent_to")} <Text style={textFont("700")}>{formatPhone(phone)}</Text> ·{" "}
+          <Text style={[textFont("700"), { color: color.peacock }]} onPress={() => router.back()} accessibilityRole="link">{t("common.edit")}</Text>
         </Txt>
-        <Pressable accessibilityLabel="Verification code" onPress={() => input.current?.focus()} style={styles.boxes}>
+        <Pressable accessibilityLabel={t("signin.code_label")} onPress={() => input.current?.focus()} style={styles.boxes}>
           {Array.from({ length: 6 }, (_, i) => (
             <View key={i} style={[styles.box, i === code.length && styles.boxActive]}>
               <Text style={[type.h2, { color: color.kohl }]}>{code[i] ?? ""}</Text>
@@ -61,7 +61,7 @@ export default function Code() {
         <TextInput
           ref={input}
           testID="code"
-          accessibilityLabel="Code"
+          accessibilityLabel={t("signin.code_label")}
           autoFocus
           value={code}
           onChangeText={(v) => {
@@ -76,22 +76,22 @@ export default function Code() {
         />
         <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
           <Icon name="message" size={18} stroke={color.muted} />
-          <Txt variant="small" style={{ color: color.muted }}>We&apos;ll fill it in from the SMS automatically.</Txt>
+          <Txt variant="small" style={{ color: color.muted }}>{t("signin.sms_autofill")}</Txt>
         </View>
         {error ? <Text style={[type.label, { color: color.chili }]}>{error}</Text> : null}
         <Txt variant="small" style={{ color: color.muted }}>
-          Didn&apos;t get it?{" "}
+          {t("signin.didnt_get")}{" "}
           {wait > 0 ? (
-            <Text>Resend in <Text style={textFont("700")}>0:{String(wait).padStart(2, "0")}</Text></Text>
+            <Text>{t("signin.resend_in", { time: `0:${String(wait).padStart(2, "0")}` })}</Text>
           ) : (
             <Text style={[textFont("700"), { color: color.peacock }]} onPress={() => { setWait(RESEND_AFTER); sendCode(phone, country).catch((e: unknown) => setError(codeSendErrorText(e, t, errorMessage((e as { body?: unknown }).body, t("signin.send_failed"))))); }}>
-              Send it again
+              {t("signin.resend")}
             </Text>
           )}
         </Txt>
-      </View>
+      </ScrollView>
       <View style={{ padding: space[5] }}>
-        <Button title="Verify" size="lg" block loading={busy} disabled={code.length !== 6} onPress={() => submit()} />
+        <Button title={t("signin.verify")} size="lg" block loading={busy} disabled={code.length !== 6} onPress={() => submit()} />
       </View>
     </SafeAreaView>
   );
@@ -100,10 +100,10 @@ export default function Code() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.white },
   back: { width: touch.min, height: touch.min, margin: space[2], alignItems: "center", justifyContent: "center" },
-  body: { flex: 1, paddingHorizontal: space[5], gap: space[4] },
+  body: { flexGrow: 1, paddingHorizontal: space[5], gap: space[4] },
   boxes: { flexDirection: "row", gap: space[2], marginTop: space[2] },
   box: {
-    flex: 1, height: 60, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong,
+    flex: 1, minHeight: 60, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong,
     alignItems: "center", justifyContent: "center",
   },
   boxActive: { borderColor: color.peacock, borderWidth: 2 },

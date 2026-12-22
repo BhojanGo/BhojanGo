@@ -1,9 +1,9 @@
 // Your orders (WebOrders): what's on its way first (tap to track), then past
 // orders (tap for the receipt: items, the fair bill, the PDF, rate, report).
-import { color, inZone, num, radius, SafeAreaView, space, StatusPill, Txt, type, useI18n } from "@bhojango/mobile-core";
+import { Text, color, inZone, num, radius, SafeAreaView, space, StatusPill, Txt, type, useI18n } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, RefreshControl, SectionList, Text, View } from "react-native";
+import { Pressable, RefreshControl, SectionList, View } from "react-native";
 
 import { isActive, itemsSummary, listOrders, orderCode, statusLabel, type Order } from "../../lib/account";
 import { LinkButton, ui } from "../../lib/account-ui";
@@ -23,13 +23,13 @@ function OrderRow({ o, index }: { o: Order; index: number }) {
       onPress={() => router.push(active ? `/order/${o.id}` : `/account/receipt/${o.id}`)}
       style={({ pressed }) => [{ backgroundColor: color.white, borderRadius: radius.card, padding: space[4], gap: space[2] }, active && { borderWidth: 1.5, borderColor: color.peacock }, pressed && { opacity: 0.85 }]}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space[2] }}>
-        <Txt variant="h3" numberOfLines={2} style={{ flex: 1 }}>{o.restaurant_name}</Txt>
+        <Txt variant="h3" style={{ flex: 1 }}>{o.restaurant_name}</Txt>
         <Text testID={`order-paid-${index}`} style={[type.label, num, { color: color.kohl }]}>{bill(paid, o.currency)}</Text>
       </View>
       {refunded ? <Text testID={`order-refunded-${index}`} style={[ui.small, num]}>{t("account.orders.refunded", { amount: bill(refunded, o.currency) })}</Text> : null}
-      <Text numberOfLines={2} style={ui.small}>{itemsSummary(o)}</Text>
+      <Text style={ui.small}>{itemsSummary(o)}</Text>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] }}>
-        <Text numberOfLines={1} style={[ui.small, { flex: 1 }]}>{t("app.orders.when", { date: date(at, tz), time: time(at, tz), code: orderCode(o.id) })}</Text>
+        <Text style={[ui.small, { flex: 1 }]}>{t("app.orders.when", { date: date(at, tz), time: time(at, tz), code: orderCode(o.id) })}</Text>
         <StatusPill status={o.status} label={status} />
       </View>
     </Pressable>

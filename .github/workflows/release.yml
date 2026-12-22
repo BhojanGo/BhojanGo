@@ -1,7 +1,7 @@
 name: Release
 
 # A tag like v1.2.0 runs the backend checks on that commit. The old ECS production deploy that followed
-# is retired (archive/infra-terraform-ecs/): production moves to AWS per country from `main` by image
+# is retired (in git history: e8fc767e23:archive/infra-terraform-ecs): production moves to AWS per country from `main` by image
 # digest (docs/launch/aws-plan.md, Phase 4).
 on:
   push:

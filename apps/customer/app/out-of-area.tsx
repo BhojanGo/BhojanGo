@@ -1,5 +1,5 @@
 // CustomerOutOfArea.html: we don't deliver here yet; leave a number to hear when we do.
-import {
+import { Text,
   api,
   Button,
   color,
@@ -21,7 +21,7 @@ import {
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Icon } from "../lib/icons";
 import { outOfAreaPlace } from "../lib/notices";

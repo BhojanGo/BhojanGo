@@ -1,0 +1,235 @@
+"""R59E layout check: reads a uiautomator hierarchy (the XML `uiautomator dump` writes) and reports what a person would
+call a broken screen. Pure Python (stdlib); used by r59e_run.py on every screenshot, and unit-tested on recorded dumps.
+
+    python tools/mobile/layout_check.py dump.xml --width 1080 --height 1920 --dpi 480 [--mode top|end|static]
+
+Rules (each finding is {"rule", "node", "bounds", "detail"}):
+  covered      a text or tappable node is under a sticky element drawn on top of it, by more than COVER_MIN of its area.
+               Footers (a bottom button bar, tab bar, floating pill: the sticky's centre is in the lower half) are judged on the
+               END-of-scroll dump (mode "end": at the end nothing may be left under a bar, i.e. bottom padding = its height + 16 dp);
+               headers and banners (upper half) on the TOP dump (mode "top": content must start below them). A screen that does not
+               scroll is judged as is (mode "static", both).
+  hidden       a text or tappable node is entirely under a sticky element (the rider's step 5 behind the button).
+  clipped      a text node whose bounds run past the screen edge or past a non-scrolling parent's bounds, or whose box is
+               squeezed to no height by a non-scrolling parent.
+  overlap      two text or tappable nodes (neither containing the other) that intersect by more than OVERLAP_MIN of the smaller.
+  small-target a tappable node under 48 x 48 dp.
+  (An ellipsized one-liner cannot be seen here: the tree holds the whole string. Those are caught by the human review of the
+   screenshot; allow_ellipsis in screens.json lists where one line with an ellipsis is the design.)
+A "sticky element" is a node that is not inside a scroller and that has text, a description, is tappable or is a bar by
+id (tab-bar, bottom-bar, bag-pill, banners), drawn after (on top of) the node it covers.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+COVER_MIN = 0.10      # share of a node's area under a sticky element that counts as covered
+OVERLAP_MIN = 0.15    # share of the smaller node's area two nodes may share
+TARGET_DP = 47.5
+BAR_IDS = re.compile(r"(^|[-_])(tab-bar|bottom-bar|sticky|bag-pill|banner|test-banner|offline-bar|rail|cta-bar)([-_]|$)", re.I)
+ELLIPSIS = re.compile(r"(\.\.\.|\u2026)\s*$")
+SYSTEM_PKGS = ("com.android.systemui",)
+_B = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
+
+
+def bounds(n: ET.Element):
+    m = _B.match(n.get("bounds", ""))
+    return tuple(map(int, m.groups())) if m else None
+
+
+def area(b) -> int:
+    return max(0, b[2] - b[0]) * max(0, b[3] - b[1])
+
+
+def inter(a, b) -> int:
+    return max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+
+
+def label(n: ET.Element) -> str:
+    return (n.get("text") or n.get("content-desc") or n.get("resource-id") or n.get("class") or "?")[:60]
+
+
+class Item:
+    __slots__ = ("el", "b", "order", "parent", "in_scroller", "text", "tappable", "rid")
+
+    def __init__(self, el, b, order, parent, in_scroller):
+        self.el, self.b, self.order, self.parent, self.in_scroller = el, b, order, parent, in_scroller
+        self.text = bool((el.get("text") or "").strip())
+        self.tappable = el.get("clickable") == "true"
+        self.rid = el.get("resource-id", "").split("/")[-1]
+
+
+def flatten(root: ET.Element):
+    """Every visible node, in draw order (document order: a later node is drawn over an earlier one), with its parent chain."""
+    items: list[Item] = []
+    parents: dict[ET.Element, ET.Element | None] = {}
+
+    def walk(el, parent, in_scroller):
+        parents[el] = parent
+        b = bounds(el) if el.tag == "node" else None
+        scroller = in_scroller or el.get("scrollable") == "true"
+        if b is not None and area(b) > 0:
+            items.append(Item(el, b, len(items), parent, in_scroller))
+        for c in el:
+            walk(c, el, scroller)
+
+    walk(root, None, False)
+    return items, parents
+
+
+def _ancestors(el, parents):
+    while el is not None:
+        el = parents.get(el)
+        if el is not None:
+            yield el
+
+
+def is_sticky(it: Item) -> bool:
+    if it.in_scroller or it.el.get("package") in SYSTEM_PKGS:
+        return False
+    return it.text or it.tappable or bool(it.el.get("content-desc")) or bool(BAR_IDS.search(it.rid))
+
+
+def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "static", allow_ellipsis: set[str] | None = None) -> list[dict]:
+    """Findings for one dump. mode: "top" (a scroller at its start: headers and banners must not cover content), "end" (every scroller at
+    its end: footers must not), "static" (the screen does not scroll: both)."""
+    allow_ellipsis = allow_ellipsis or set()
+    strip_logbox(root)
+    dp = lambda px: px * 160 / dpi  # noqa: E731
+    items, parents = flatten(root)
+    found: list[dict] = []
+    seen = set()
+
+    def add(rule, it, detail="", dedupe=None):
+        key = (rule, dedupe or it.el.get("bounds"), label(it.el))
+        if key in seen:
+            return
+        seen.add(key)
+        found.append({"rule": rule, "node": label(it.el), "bounds": it.el.get("bounds"), "detail": detail})
+
+    # the app's own window (below the status bar, above the nav bar): a node cut by its edge is a scroller's partly visible row
+    views = [bounds(n) for n in root.iter("node") if n.get("resource-id") == "android:id/content" and bounds(n)]
+    v_top, v_bottom = (min(b[1] for b in views), max(b[3] for b in views)) if views else (0, height)
+    app = [i for i in items if i.el.get("package") not in SYSTEM_PKGS]
+    content = [i for i in app if (i.text or i.tappable) and (i.b[3] > 0 and i.b[1] < height and i.b[2] > 0 and i.b[0] < width)]
+    stickies = [i for i in app if is_sticky(i)]
+
+    for t in content:
+        # a leaf that is only a wrapper for its own children is judged through the children
+        tanc = set(_ancestors(t.el, parents))
+        if not t.text and any((c.get("text") or "").strip() for c in t.el.iter("node") if c is not t.el) and not t.tappable:
+            continue
+        ta = area(t.b)
+        covered = 0
+        by = None
+        for s in stickies:
+            if s.order <= t.order or s.el in tanc or t.el in set(_ancestors(s.el, parents)):
+                continue
+            if s.in_scroller or not (t.in_scroller or BAR_IDS.search(s.rid)):
+                continue  # two things on the same layer are an "overlap", not a "cover"
+            c = inter(t.b, s.b)
+            if c > covered:
+                covered, by = c, s
+        if by is not None and ta and covered / ta > COVER_MIN:
+            footer = (by.b[1] + by.b[3]) / 2 > v_top + (v_bottom - v_top) / 2
+            if mode == "static" or (mode == "end" and footer) or (mode == "top" and not footer):
+                if covered / ta >= 0.98:
+                    add("hidden", t, f"entirely under {label(by.el)}")
+                else:
+                    add("covered", t, f"{covered * 100 // ta}% under {label(by.el)}")
+
+        # clipped: past the screen edge, or past a non-scrolling parent
+        if t.text:
+            if t.b[0] < -1 or t.b[2] > width + 1:
+                add("clipped", t, "runs past the screen edge")
+            par = t.parent
+            if par is not None and par.tag == "node" and bounds(par) and par.get("scrollable") != "true" and not t.in_scroller:
+                pb = bounds(par)
+                if pb and area(pb) and (t.b[2] > pb[2] + 2 or t.b[3] > pb[3] + 2 or t.b[0] < pb[0] - 2) and par.get("package") not in SYSTEM_PKGS \
+                        and area(pb) < width * height * 0.9:
+                    add("clipped", t, "runs past its container")
+
+        inside_big_tap = any(a.get("clickable") == "true" and (bounds(a) is not None) and dp(bounds(a)[2] - bounds(a)[0]) >= TARGET_DP
+                             and dp(bounds(a)[3] - bounds(a)[1]) >= TARGET_DP for a in _ancestors(t.el, parents))
+        if t.tappable and not inside_big_tap and t.el.get("content-desc") not in IGNORE_SMALL and t.el.get("class") not in SYSTEM_CONTROLS \
+                and not (t.in_scroller and (t.b[3] >= v_bottom - 2 or t.b[1] <= v_top + 2 or by is not None or any(
+                    s.order > t.order and not s.in_scroller and inter(t.b, s.b) > 0 for s in stickies))) and (dp(t.b[2] - t.b[0]) < TARGET_DP or dp(t.b[3] - t.b[1]) < TARGET_DP) and t.b[1] < height:
+            add("small-target", t, f"{dp(t.b[2] - t.b[0]):.0f}x{dp(t.b[3] - t.b[1]):.0f} dp")
+
+    # collapsed: text whose box has been squeezed to nothing (bottom above top) is cut off by its container
+    for el in root.iter("node"):
+        b = bounds(el)
+        if b and (el.get("text") or "").strip() and b[3] < b[1] and b[2] > b[0] and v_top <= b[1] < v_bottom and el.get("package") not in SYSTEM_PKGS:
+            if any(a.get("scrollable") == "true" for a in _ancestors(el, parents)):
+                continue  # below or above the fold of a scroller: scrolled out, not cut
+            add("clipped", Item(el, b, -1, None, False), "squeezed to no height (cut off by its container)")
+
+    # overlap: two leaves (text or tappable) that share area and neither contains the other
+    leaves = [i for i in content if i.text or (i.tappable and not any((c.get("text") or "").strip() for c in i.el.iter("node") if c is not i.el))]
+    for i, a in enumerate(leaves):
+        aanc = set(_ancestors(a.el, parents))
+        for b in leaves[i + 1:]:
+            if b.el in aanc or a.el in set(_ancestors(b.el, parents)):
+                continue
+            if (a.b[0] >= b.b[0] - 2 and a.b[1] >= b.b[1] - 2 and a.b[2] <= b.b[2] + 2 and a.b[3] <= b.b[3] + 2) or \
+               (b.b[0] >= a.b[0] - 2 and b.b[1] >= a.b[1] - 2 and b.b[2] <= a.b[2] + 2 and b.b[3] <= a.b[3] + 2):
+                continue  # one sits inside the other (a heart on a card's photo): nested by design
+            ov = inter(a.b, b.b)
+            small = min(area(a.b), area(b.b))
+            if small and ov / small > OVERLAP_MIN and ov > 16:
+                # a sticky over scrolling content is "covered"/"hidden", not "overlap"
+                if (a.in_scroller != b.in_scroller):
+                    continue
+                add("overlap", a, f"with {label(b.el)}", dedupe=a.el.get("bounds") + b.el.get("bounds"))
+    return found
+
+
+LOGBOX = re.compile(r"^(!|\u26a0\ufe0f?|Warning|Error|Log)(,|:) ")
+SYSTEM_CONTROLS = {"android.widget.Switch", "android.widget.CheckBox", "android.widget.RadioButton"}  # platform-sized
+IGNORE_SMALL = {"The 6-digit code"}  # the one-time-code field: an invisible full-width input row behind the digit boxes
+
+
+def strip_logbox(root: ET.Element) -> int:
+    """A debug build draws React Native's LogBox toast over the app (a warning, e.g. a missing notification sound). It is not
+    the app's screen: remove it (and what it covers) from the tree. Returns how many nodes were removed."""
+    toast = None
+    for n in root.iter("node"):
+        if LOGBOX.match(n.get("content-desc", "") or n.get("text", "")):
+            toast = bounds(n)
+            break
+    if not toast:
+        return 0
+    gone = 0
+    for parent in list(root.iter()):
+        for c in list(parent):
+            b = bounds(c) if c.tag == "node" else None
+            if b and b[0] >= toast[0] - 2 and b[2] <= toast[2] + 2 and b[1] >= toast[1] - 2 and b[3] <= toast[3] + 2:
+                parent.remove(c)
+                gone += 1
+    return gone
+
+
+def load(path: str) -> ET.Element:
+    return ET.parse(path).getroot()
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("dump")
+    p.add_argument("--width", type=int, required=True)
+    p.add_argument("--height", type=int, required=True)
+    p.add_argument("--dpi", type=int, required=True)
+    p.add_argument("--mode", choices=["top", "end", "static"], default="static")
+    p.add_argument("--allow-ellipsis", default="")
+    a = p.parse_args()
+    f = check(load(a.dump), a.width, a.height, a.dpi, mode=a.mode, allow_ellipsis=set(filter(None, a.allow_ellipsis.split(","))))
+    print(json.dumps(f, ensure_ascii=False, indent=1))
+    sys.exit(1 if f else 0)
+
+
+if __name__ == "__main__":
+    main()

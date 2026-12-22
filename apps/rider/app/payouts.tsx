@@ -1,11 +1,11 @@
 // Payouts: where the money goes (payout set-up with the country's provider, e.g.
 // Stripe Connect: R10) and past weekly statements. Set-up happens on the provider's
 // own pages; when the delivery partner comes back to the app we ask again.
-import { api, ApiError, errorMessage, field, LoadError, num, payoutCopy, type PayoutCopy, type PayoutSetup, providerName, repayDay, SafeAreaView, STATEMENT_NOTES,
+import { Text, api, ApiError, errorMessage, field, LoadError, num, payoutCopy, type PayoutCopy, type PayoutSetup, providerName, repayDay, SafeAreaView, STATEMENT_NOTES,
   touch, type, unwrap, useI18n, weekLabel } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, AppState, Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon } from "../lib/icons";
 import { useFormat } from "../lib/rider";
@@ -147,7 +147,7 @@ export default function Payouts() {
               accessibilityLabel={busy ? t("payout_setup.opening", { provider }) : copy.action}
               accessibilityState={{ busy, disabled: busy }} onPress={setUp} disabled={busy} style={ui.cta}>
               {busy ? <ActivityIndicator color={night.onKesar} /> : null}
-              <Text numberOfLines={1} style={[ui.ctaText, { flexShrink: 1 }]}>{busy ? t("payout_setup.opening", { provider }) : copy.action}</Text>
+              <Text style={[ui.ctaText, { flexShrink: 1 }]}>{busy ? t("payout_setup.opening", { provider }) : copy.action}</Text>
             </Pressable>
           ) : null}
           {copy.comeBack && setup.account ? <Text style={ui.muted}>{t("payout_setup.come_back")}</Text> : null}

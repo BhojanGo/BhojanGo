@@ -56,3 +56,28 @@ async def test_no_partner_alert_fires_moves_the_estimate_and_resolves(client: As
     async with AsyncSessionLocal() as db:
         alert = (await db.execute(OpsAlert.__table__.select().where(OpsAlert.fingerprint == f"no-partner-{order['id']}"))).one()
         assert alert.status == "resolved" and alert.ends_at is not None
+
+
+async def test_needing_rider_lists_ready_delivery_orders_without_a_partner(client: AsyncClient) -> None:  # noqa: F811
+    """The list realtime reconciles against: ready, no partner -> listed; assigned or unsigned -> not."""
+    cust, partner = await login(client, "customer3.hyd@example.com"), await login(client, "partner.hyd@example.com")
+    order = await new_order(client, cust)
+    await pay(client, cust, order)
+    path = "/api/v1/internal/dispatch/needing-rider"
+    assert (await client.get(path)).status_code in (401, 403)  # signed only
+    for s in ("accepted", "preparing"):
+        assert (await move(client, partner, order["id"], s)).status_code == 200
+    assert order["id"] not in (await signed(client, "GET", path)).json()["order_ids"]  # not far enough along
+    for s in ("almost_ready", "ready"):
+        assert (await move(client, partner, order["id"], s)).status_code == 200
+    r = await signed(client, "GET", path)
+    assert r.status_code == 200 and order["id"] in r.json()["order_ids"]
+
+    from core_api.modules.orders.models.order import Order
+    from shared.db import AsyncSessionLocal
+
+    async with AsyncSessionLocal() as db:
+        o = await db.get(Order, uuid.UUID(order["id"]))
+        o.driver_id = uuid.uuid4()
+        await db.commit()
+    assert order["id"] not in (await signed(client, "GET", path)).json()["order_ids"]

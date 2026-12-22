@@ -1,8 +1,8 @@
 // The kitchen shell (PartnerOrders.html): the dark rail on the left, the screen on the right.
 // On a phone (portrait, lib/layout.ts) the rail becomes a tab bar along the bottom.
-import { DENSE_FONT_SCALE, radius, SafeAreaView, space, type, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, DENSE_FONT_SCALE, radius, SafeAreaView, space, type, useI18n, useSession } from "@bhojango/mobile-core";
 import { Redirect, router, Slot, usePathname, type Href } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { useKitchen } from "../../lib/data";
 import { useLayout } from "../../lib/layout";
@@ -39,7 +39,7 @@ export default function KitchenLayout() {
             onPress={() => router.replace("/apply")} style={s.back}>
             <Text style={[type.label, { color: tone.white }]}>‹ {t("partner.apply.back_to_application")}</Text>
           </Pressable>
-          <Text style={[type.caption, { color: tone.railText, flexShrink: 1 }]} numberOfLines={2}>{t("partner.apply.menu_before_live")}</Text>
+          <Text style={[type.caption, { color: tone.railText, flexShrink: 1 }]}>{t("partner.apply.menu_before_live")}</Text>
         </SafeAreaView>
         <View style={{ flex: 1 }}>
           <Slot />

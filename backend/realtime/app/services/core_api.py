@@ -30,6 +30,10 @@ class CoreApi:
     async def dispatch_info(self, order_id: str) -> dict:
         return await self._call("GET", f"/api/v1/internal/orders/{order_id}/dispatch")
 
+    async def orders_needing_rider(self) -> list[str]:
+        """Orders that want a delivery partner now (delivery, almost ready or ready, none assigned)."""
+        return list((await self._call("GET", "/api/v1/internal/dispatch/needing-rider")).get("order_ids", []))
+
     async def assign_rider(self, order_id: str, rider_id: str, batch_id: str | None = None, position: int | None = None) -> dict:
         body: dict = {"rider_id": rider_id}
         if batch_id:

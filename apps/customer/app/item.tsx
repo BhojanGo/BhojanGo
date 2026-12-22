@@ -1,11 +1,11 @@
 // CustomerMenu.html: customise a dish (size cards, segmented choices, add-ons), then add to bag.
 // The dish's own photo on top when it has one; otherwise no photo frame at all.
-import {
+import { Text,
   color, defaultPicks, num, type OptionGroup, type Pick, radius, Segmented, space, Txt, type, useBag, useI18n, touch,
 } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { FavouriteHeart } from "../components/Heart";
 import { useKitchenBlock } from "../components/PauseBanner";
@@ -138,7 +138,7 @@ export default function Item() {
             }}
             style={[styles.addBtn, (!complete || !!blocked) && { opacity: 0.5 }]}
           >
-            <Text numberOfLines={1} style={[type.label, num, { color: color.white, flexShrink: 1 }]}>
+            <Text style={[type.label, num, { color: color.white, flexShrink: 1, textAlign: "center" }]}>
               {blocked ?? t("kitchen.add_to_bag", { price: money(unit * qty, currency) })}
             </Text>
           </Pressable>
@@ -164,10 +164,10 @@ const styles = StyleSheet.create({
   check: { width: 22, height: 22, borderRadius: space[2], borderWidth: 1.5, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
   checkOn: { backgroundColor: color.peacock, borderColor: color.peacock },
   footer: { flexDirection: "row", gap: space[3], alignItems: "center", paddingHorizontal: space[5], paddingTop: space[3], paddingBottom: space[6] },
-  stepper: { flexDirection: "row", alignItems: "center", borderRadius: radius.pill, backgroundColor: color.porcelain, height: 56 },
+  stepper: { flexDirection: "row", alignItems: "center", borderRadius: radius.pill, backgroundColor: color.porcelain, minHeight: 56 },
   step: { width: 48, height: 56, alignItems: "center", justifyContent: "center" },
   addBtn: {
-    flex: 1, height: 56, borderRadius: radius.pill, backgroundColor: color.peacock, flexDirection: "row",
+    flex: 1, minHeight: 56, paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.peacock, flexDirection: "row",
     alignItems: "center", justifyContent: "center", paddingHorizontal: space[6],
   },
 });

@@ -2,10 +2,10 @@
 // (the same /discover answer as home). R36: once something is typed the cuisine row goes, and
 // /discover/search answers with "Restaurants" (name, cuisine, tag) and "Dishes" (dish names: "curry" finds
 // every kitchen's curries), each dish with its kitchen, price and an add button.
-import { api, color, Input, LoadError, radius, SafeAreaView, space, Txt, type, unwrap, useBag, useI18n, type CoreSchemas, touch } from "@bhojango/mobile-core";
+import { Text, api, color, Input, LoadError, radius, SafeAreaView, space, Txt, type, unwrap, useBag, useI18n, type CoreSchemas, touch } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, SectionList, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, SectionList, View } from "react-native";
 
 import { CuisineRow } from "../../components/HomeSections";
 import { KitchenCard } from "../../components/KitchenCard";
@@ -69,7 +69,7 @@ export default function Search() {
     <SafeAreaView style={{ flex: 1, backgroundColor: color.porcelain }} edges={["top"]}>
       <View style={{ padding: space[5], gap: space[4] }}>
         <Txt variant="h2" accessibilityRole="header">{t("tabs.search")}</Txt>
-        <Input testID="search-input" shape="pill" placeholder={t("common.search_placeholder")} value={q} onChangeText={setQ} autoFocus
+        <Input testID="search-input" shape="pill" placeholder={t("app.home.search_hint")} value={q} onChangeText={setQ} autoFocus
           accessibilityLabel={t("common.search_label")} />
       </View>
       <SectionList
@@ -132,8 +132,8 @@ function DishResult({ d, currency }: { d: Dish; currency: string | null }) {
       style={{ flexDirection: "row", alignItems: "center", gap: space[3], padding: space[3], borderRadius: radius.card, backgroundColor: color.white }}>
       {pic ? <Photo uri={pic} label={d.name} style={{ width: 64, height: 64, borderRadius: radius.card }} /> : null}
       <View style={{ flex: 1, gap: space[1] }}>
-        <Text numberOfLines={2} style={[type.label, { color: color.kohl }]}>{d.name}</Text>
-        <Text testID="dish-hit-restaurant" numberOfLines={1} style={[type.small, { color: color.muted }]}>{d.restaurant_name}</Text>
+        <Text style={[type.label, { color: color.kohl }]}>{d.name}</Text>
+        <Text testID="dish-hit-restaurant" style={[type.small, { color: color.muted }]}>{d.restaurant_name}</Text>
         <Text style={[type.label, { color: color.kohl }]}>{money(d.price, currency)}</Text>
         {d.sold_out ? <Text testID={`dish-hit-sold-out-${d.id}`} style={[type.small, { color: color.chili }]}>{t("kitchen.sold_out")}</Text>
           : !orderable ? <Text style={[type.small, { color: color.chili }]}>{d.open_now ? t("common.too_far") : t("common.closed")}</Text> : null}

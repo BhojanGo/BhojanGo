@@ -10,10 +10,12 @@ const noRawFontSize = require("./no-raw-font-size");
 const noRawColor = require("./no-raw-color");
 const noRawFontStyle = require("./no-raw-font-style");
 const noRawSpacing = require("./no-raw-spacing");
+const noShrinkText = require("./no-shrink-text");
+const noNativeText = require("./no-native-text");
 
 const plugin = {
   meta: { name: "bhojango-native" },
-  rules: { "no-raw-font-size": noRawFontSize, "no-raw-color": noRawColor, "no-raw-font-style": noRawFontStyle, "no-raw-spacing": noRawSpacing },
+  rules: { "no-raw-font-size": noRawFontSize, "no-raw-color": noRawColor, "no-raw-font-style": noRawFontStyle, "no-raw-spacing": noRawSpacing, "no-shrink-text": noShrinkText, "no-native-text": noNativeText },
 };
 
 // Palette files: the one place a colour literal may be written (the theme itself).
@@ -22,13 +24,15 @@ const PALETTES = ["**/mobile-core/src/ui/theme.ts", "src/ui/theme.ts", "**/lib/t
 /** Flat config: the design-token rules as errors everywhere but the token files (round 58: colour, spacing, font style join font size). */
 plugin.recommended = {
   files: ["**/*.{js,jsx,ts,tsx}"],
-  ignores: ["**/mobile-core/src/ui/type.ts", "src/ui/type.ts"],
+  ignores: ["**/mobile-core/src/ui/type.ts", "src/ui/type.ts", "**/mobile-core/src/ui/text.tsx", "src/ui/text.tsx"],
   plugins: { "bhojango-native": plugin },
   rules: {
     "bhojango-native/no-raw-font-size": "error",
     "bhojango-native/no-raw-font-style": "error",
     "bhojango-native/no-raw-spacing": "error",
     "bhojango-native/no-raw-color": "error",
+    "bhojango-native/no-shrink-text": "error",
+    "bhojango-native/no-native-text": "error",
     // R8: the native SafeAreaView ignores the test banner's insets and pads the status bar twice.
     "no-restricted-imports": ["error", { paths: [{
       name: "react-native-safe-area-context", importNames: ["SafeAreaView"],

@@ -1,13 +1,13 @@
 // Report a problem (B5): which items, what went wrong, a photo if you like.
 // Up to the city's limit it's refunded at once to the original payment;
 // above it, support looks at it and gets back to you.
-import {
+import { Text,
   api, ApiError, Button, color, type CoreSchemas, field, LoadError, radius, SafeAreaView, space, textStyles, type, unwrap, useFirstLoad, useI18n, touch,
 } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon } from "../../lib/icons";
 import { uploadPhoto } from "../../lib/upload";

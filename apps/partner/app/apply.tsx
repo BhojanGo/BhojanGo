@@ -1,11 +1,11 @@
 // PartnerOnboarding.html: the partner application. Steps on the left (and
 // your terms), the current step on the right: FSSAI licence, GST and bank,
 // menu, then we check everything and switch the kitchen on.
-import { api, ApiError, field, LoadError, loadErrorText, SafeAreaView, space, type Translate, type, unwrap, useCountry, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, api, ApiError, field, LoadError, loadErrorText, SafeAreaView, space, type Translate, type, unwrap, useCountry, useI18n, useSession } from "@bhojango/mobile-core";
 import * as DocumentPicker from "expo-document-picker";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { useKitchen, useLoad, type Application } from "../lib/data";
 import { useLayout } from "../lib/layout";

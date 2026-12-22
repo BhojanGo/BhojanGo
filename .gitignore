@@ -102,3 +102,8 @@ qa-backups/
 
 # R59: Firebase config for Android push (written by android-apk.yml from a repo variable)
 apps/*/google-services.json
+
+# Local review output and leftovers: never tracked (Srini, 22 Dec 2026)
+Claude outputs/
+qa-artifacts/
+archive/

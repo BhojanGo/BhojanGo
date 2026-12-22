@@ -32,8 +32,8 @@ ReactNativeJS` shows the same lines from a dev build, and either log works here.
 Each FILE may be "app=path" (to name the app) or a bare path (named after the file).
 
 Output: per app, every screen with its roles and sizes, then the union of sizes.
-A size outside its role's [min, max] (display 36-52, h1 28-36, h2 22-28, h3 17-20,
-bodyLg 16-18, body 15-16, label 14-15, small 13-14, caption 12), a bare size that
+A size outside its role's [min, max] (display 32-44, h1 24-32, h2 20-26, h3 16-19,
+bodyLg 16, body 15, label 14, small 13, caption 12; R59: body is fixed, headings step with the width), a bare size that
 is in no role's range, or anything under 13 that is not the caption is flagged and
 the exit status is 1. --json prints the same as JSON.
 """
@@ -46,8 +46,8 @@ import re
 import sys
 
 # The scale (packages/mobile-core/src/ui/type.ts TYPE_SCALE): each role's [min, max] in dp.
-SCALE = {"display": (36, 52), "h1": (28, 36), "h2": (22, 28), "h3": (17, 20), "bodyLg": (16, 18),
-         "body": (15, 16), "label": (14, 15), "small": (13, 14), "caption": (12, 12)}
+SCALE = {"display": (32, 44), "h1": (24, 32), "h2": (20, 26), "h3": (16, 19), "bodyLg": (16, 16),
+         "body": (15, 15), "label": (14, 14), "small": (13, 13), "caption": (12, 12)}
 CAPTION = 12
 MIN_READABLE = 13
 LINE = re.compile(r"FONT_AUDIT\s+(\S+)\s+([\w.:,]*)")

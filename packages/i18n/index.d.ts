@@ -50,7 +50,9 @@ export declare function billLineLabel(t: (key: string, vars?: Record<string, str
   line: { code: string; label: string }): string;
 /** R59: the API refusal's `code` (or `reason`) in the person's language, or null (show the English message). */
 export declare function apiErrorText(body: unknown, t: Translate): string | null;
-export declare function createTranslator(language: string, messages: Messages, fallback: Messages): Translate;
+export declare function createTranslator(language: string, messages: Messages, fallback: Messages, variants?: Record<string, string>): Translate;
+export declare function marketVariants(country: string | null | undefined, language: string): Record<string, string> | undefined;
+export declare const MARKET_VARIANTS: Record<string, Record<string, Record<string, string>>>;
 export declare function pluralSelector(language: string): (count: number) => string;
 
 /** For the visible text only (tel: links keep the E.164): "+12085550291" -> "+1 208-555-0291",

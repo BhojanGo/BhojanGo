@@ -1,9 +1,9 @@
 // The personal home's parts (the website's HomeFeed / PersonalHome): the
 // active-order bar, Order again, the cuisine row and the offers near you.
-import { color, cuisineName, dark, errorMessage, num, radius, space, Txt, type, useI18n } from "@bhojango/mobile-core";
+import { Text, color, CONTROL_FONT_SCALE, cuisineName, dark, errorMessage, num, radius, space, touch, Txt, type, useI18n } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 
 import {
   minutesUntil, offerPayer, offerSubtitle, offerTitle, orderAgain, riderFirstName, type CuisineTileData, type Offer, type Order,
@@ -42,8 +42,8 @@ export function ActiveOrderBar({ order, cover }: { order: Order; cover: string |
     >
       <Thumb name={order.restaurant_name} uri={cover} size={44} />
       <View style={{ flex: 1 }}>
-        <Text numberOfLines={2} style={[type.label, { color: dark.text }]}>{title}</Text>
-        {sub ? <Text testID="active-order-sub" numberOfLines={1} style={[type.small, { color: dark.muted, marginTop: space[1] }]}>{sub}</Text> : null}
+        <Text style={[type.label, { color: dark.text }]}>{title}</Text>
+        {sub ? <Text testID="active-order-sub" style={[type.small, { color: dark.muted, marginTop: space[1] }]}>{sub}</Text> : null}
       </View>
       <Text style={[type.label, { color: color.kesarBright }]}>{t("home.track")}</Text>
     </Pressable>
@@ -55,8 +55,12 @@ export function OrderAgain({ orders, covers }: { orders: Order[]; covers: Record
   const { t, money } = useI18n();
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const { width: winWidth } = useWindowDimensions();
   const past = orderAgain(orders);
   if (!past.length) return null;
+  // Equal cards in one horizontal row: a lone card is the full width; with more, each is the same width and the next peeks in.
+  const inner = winWidth - space[5] * 2;
+  const cardWidth = past.length === 1 ? inner : Math.min(280, Math.round(inner * 0.78));
 
   async function again(o: Order) {
     if (!(await okToReplaceBag(o.restaurant_id, t))) return; // R28: asks before clearing another kitchen's bag
@@ -76,17 +80,17 @@ export function OrderAgain({ orders, covers }: { orders: Order[]; covers: Record
   }
 
   return (
-    <View style={{ marginTop: space[8] }} testID="order-again">
+    <View style={{ marginTop: space[5] }} testID="order-again">
       <View style={{ paddingHorizontal: space[5], flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
         <Txt variant="h2" accessibilityRole="header">{t("home.order_again")}</Txt>
         <Text accessibilityRole="link" onPress={() => router.push("/orders")} style={[type.label, { color: color.peacock }]}>{t("home.all_orders")}</Text>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space[5], gap: space[3], paddingTop: space[3] }}>
         {past.map((o) => (
-          <View key={o.id} style={{ width: 250, flexDirection: "row", alignItems: "center", gap: space[3], padding: space[3], borderRadius: radius.card, backgroundColor: color.white, borderWidth: 1, borderColor: color.line }}>
+          <View key={o.id} style={{ width: cardWidth, flexDirection: "row", alignItems: "center", gap: space[3], padding: space[3], borderRadius: radius.card, backgroundColor: color.white, borderWidth: 1, borderColor: color.line }}>
             <Thumb name={o.restaurant_name} uri={covers[o.restaurant_id] ?? null} />
             <View style={{ flex: 1 }}>
-              <Text numberOfLines={1} style={type.label}>{o.restaurant_name}</Text>
+              <Text numberOfLines={1} ellipsizeMode="tail" style={[type.h3, { color: color.kohl }]}>{o.restaurant_name}</Text>
               <Text style={[type.small, num, { color: color.muted }]}>{money(o.total, o.currency)}</Text>
               <Pressable
                 testID={`order-again-${o.id}`}
@@ -95,8 +99,9 @@ export function OrderAgain({ orders, covers }: { orders: Order[]; covers: Record
                 disabled={busy !== null}
                 onPress={() => void again(o)}
                 hitSlop={8}
+                style={{ minHeight: touch.min, justifyContent: "center" }}
               >
-                <Text style={[type.label, { color: color.peacock, opacity: busy && busy !== o.id ? 0.5 : 1 }]}>
+                <Text maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[type.label, { color: color.peacock, opacity: busy && busy !== o.id ? 0.5 : 1 }]}>
                   {busy === o.id ? t("common.loading") : t("home.order_again_button")}
                 </Text>
               </Pressable>
@@ -114,7 +119,7 @@ export function CuisineRow({ tiles, selected, onSelect }: { tiles: CuisineTileDa
   const { t } = useI18n();
   if (!tiles.length) return null;
   return (
-    <View style={{ marginTop: space[8] }}>
+    <View style={{ marginTop: space[5] }}>
       <Txt variant="h2" accessibilityRole="header" style={{ paddingHorizontal: space[5] }}>{t("home.craving")}</Txt>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space[5], gap: space[4], paddingTop: space[3] }}>
         {tiles.map((c) => {
@@ -126,7 +131,7 @@ export function CuisineRow({ tiles, selected, onSelect }: { tiles: CuisineTileDa
                 <Photo uri={photo(c.photo, 400)} style={{ width: 66, height: 66 }}
                   fallback={<BrandTile width={66} height={66} rounded={33} />} />
               </View>
-              <Text numberOfLines={1} style={[type.label, { marginTop: space[2], color: on ? color.peacockDeep : color.kohl }]}>{cuisineName(t, c.name)}</Text>
+              <Text numberOfLines={1} maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[type.label, { marginTop: space[2], color: on ? color.peacockDeep : color.kohl }]}>{cuisineName(t, c.name)}</Text>
             </Pressable>
           );
         })}
@@ -140,7 +145,7 @@ export function OfferRow({ offers, currency, covers }: { offers: Offer[]; curren
   const { t, money } = useI18n();
   if (!offers.length) return null;
   return (
-    <View style={{ marginTop: space[8] }} testID="offers">
+    <View style={{ marginTop: space[5] }} testID="offers">
       <View style={{ paddingHorizontal: space[5] }}>
         <Txt variant="h2" accessibilityRole="header">{t("offers.near_you")}</Txt>
         <Txt variant="small" style={{ color: color.muted, marginTop: space[1] }}>{t("offers.who_pays")}</Txt>
@@ -154,8 +159,8 @@ export function OfferRow({ offers, currency, covers }: { offers: Offer[]; curren
               onPress={() => kitchenId && router.push(`/restaurant/${kitchenId}`)}
               style={{ width: 280, height: 132, flexDirection: "row", borderRadius: radius.card, overflow: "hidden", backgroundColor: OFFER_TINTS[i % 3] }}>
               <View style={{ flex: 1, padding: space[4], justifyContent: "center" }}>
-                <Text numberOfLines={2} style={[type.h3, { color: color.kohl }]}>{offerTitle(o, t, money, currency)}</Text>
-                <Text numberOfLines={2} style={[type.small, { color: dark.line, marginTop: space[1] }]}>{offerSubtitle(o, t, money, currency)}</Text>
+                <Text style={[type.h3, { color: color.kohl }]}>{offerTitle(o, t, money, currency)}</Text>
+                <Text style={[type.small, { color: dark.line, marginTop: space[1] }]}>{offerSubtitle(o, t, money, currency)}</Text>
                 <Text style={[type.caption, { color: color.muted, marginTop: space[2] }]}>{offerPayer(o, t)}</Text>
               </View>
               {cover ? <Photo uri={photo(cover, 400)} style={{ width: 96, height: 132 }} /> : null}

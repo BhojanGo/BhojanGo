@@ -1,6 +1,6 @@
 // Language, country and test-site building blocks for the three apps (round 4).
 import { useRef, useState, type ReactNode } from "react";
-import { Dimensions, type HostInstance, Modal, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Dimensions, type HostInstance, Modal, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 
@@ -10,6 +10,7 @@ import { deployments } from "../session";
 import type { SignInCountry } from "../signin-country";
 import { color, dark, elevation, radius, space, touch } from "./theme";
 import { type } from "./type";
+import { Text } from "./text";
 
 /** "light" on the customer and partner apps' porcelain screens, "dark" on the rider app. */
 export type Tone = "light" | "dark";

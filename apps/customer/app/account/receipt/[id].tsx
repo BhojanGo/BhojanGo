@@ -3,10 +3,10 @@
 // the total, how it was paid and where it went; the PDF (a tax invoice where
 // the bill carries GST) through the share sheet, order again, track, rate a
 // delivered order, report a problem. Money in the order's currency.
-import { ApiError, Button, color, errorMessage, FairBill, inZone, num, radius, receiptRefunds, reorderToBag, SafeAreaView, space, type, useBag, useCountry, useI18n } from "@bhojango/mobile-core";
+import { Text, ApiError, Button, color, errorMessage, FairBill, inZone, num, radius, receiptRefunds, reorderToBag, SafeAreaView, space, type, useBag, useCountry, useI18n } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import {
   billLines, getBill, getOrder, isActive, itemOptions, orderCode, payLabel, reorder, shareReceipt, statusLabel,

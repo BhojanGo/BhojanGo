@@ -1,0 +1,351 @@
+"""R59E screen walk for all three Expo apps, with the layout and market-wording checks on every screen.
+
+    python tools/mobile/r59e_run.py -s <serial> --app customer|partner|rider --device small|pixel7|pro|tab --market us|in
+        --phase before|after --fonts 1.0,1.3,2.0 [--lang en] [--screens home,bag] [--root <evidence root>]
+
+For each font scale: clear the app, walk screens.json for the app (sign-in screens first, then sign in with the seed
+phone and the QA code), and for every screen write
+    <root>/<app>/<device>/f<scale>/<phase>/<app>_<screen>_<device>_f<scale>_<market>_<lang>.png      (real screencap)
+    ...same name .findings.json   {"layout": [...], "wording": [...], "audit": [...]}      and .xml (the uiautomator dump)
+A screen that is scrollable is also scrolled to its end and judged there (a button bar must not sit over the last rows);
+that dump is saved as <name>.end.xml (and a PNG <name>.end.png when it has findings). The run writes summary.json
+(captured, missing, findings per screen) and exits 1 on any finding or any screen of screens.json that was not captured.
+Layout rules: layout_check.py. Wording: market_wording.py + market_terms.json. Builds on r58_matrix.py.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import layout_check as lc  # noqa: E402
+import market_wording as mw  # noqa: E402
+import r58_matrix as m  # noqa: E402
+
+ROOT = Path(r"C:\Users\srini\OneDrive\Documents\BhojanGo\Claude outputs\review\r59\screens")
+INVENTORY = json.loads((Path(__file__).parent / "screens.json").read_text(encoding="utf-8"))["apps"]
+CC = {"us": "US", "in": "IN"}
+
+
+def say(*a) -> None:
+    print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+def light_audit(root: ET.Element, pkg: str) -> list[dict]:
+    """The r58_matrix audit's text rules, without adb calls: unfinished copy, raw errors, tappables with no label."""
+    found = []
+    for n in root.iter("node"):
+        t = n.get("text", "")
+        if t and m.PLACEHOLDER.search(t):
+            found.append({"rule": "placeholder", "node": t[:60]})
+        if t and m.RAW_ERROR.search(t):
+            found.append({"rule": "raw-error", "node": t[:80]})
+        if n.get("clickable") == "true" and n.get("package") == pkg and not any(c.get("text") or c.get("content-desc") for c in n.iter("node")):
+            found.append({"rule": "no-label", "node": (n.get("resource-id") or n.get("class") or "?")[:50], "bounds": n.get("bounds")})
+    return found
+
+
+class Run:
+    def __init__(self, a):
+        self.a, self.S = a, a.s
+        self.cfg = INVENTORY[a.app]
+        self.pkg = self.cfg["pkg"]
+        self.W, self.H = m.screen_size(self.S)
+        self.dpi = m.density(self.S)
+        self.summary: dict = {"captured": {}, "missing": {}, "findings": {}}
+
+    # ── low level ──
+    def dump(self) -> ET.Element:
+        return m.dump(self.S)
+
+    def tap(self, rid=None, desc=None, text=None, wait=8) -> bool:
+        return m.tap(self.S, rid=rid, desc=desc, text=text, wait=wait)
+
+    def link(self, route: str, wait=3.5) -> None:
+        m.sh(self.S, f'am start -a android.intent.action.VIEW -d "{self.cfg["scheme"]}:///{route}" {self.pkg}')
+        time.sleep(wait)
+
+    def scroll_to(self, rid: str, tries=14) -> bool:
+        for _ in range(tries):
+            if m.find(self.dump(), rid=rid) is not None:
+                return True
+            m.swipe_up(self.S, .4)
+            time.sleep(.8)
+        return m.find(self.dump(), rid=rid) is not None
+
+    def net(self, on: bool) -> None:
+        m.sh(self.S, f"cmd connectivity airplane-mode {'disable' if on else 'enable'}")
+        time.sleep(4 if on else 3)
+
+    # ── sign in ──
+    def launch_clean(self) -> bool:
+        S = self.S
+        m.sh(S, f"pm clear {self.pkg}")
+        time.sleep(6)
+        m.sh(S, f"am force-stop {self.pkg}")
+        for p in ("ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS"):
+            m.sh(S, f"pm grant {self.pkg} android.permission.{p}")
+        m.sh(S, f"am start -n {self.pkg}/.MainActivity")
+        return m.wait_for(S, rid="^(sign-in-screen|phone|sign-in-title|way-phone)$", seconds=240) is not None
+
+    def take_phone(self, persona: str) -> str | None:
+        """One QA login is one session (a second sign-in of the same phone ends the first), so devices running at the same time
+        take different seed phones; a phone in use by another run is locked until its font pass is done."""
+        import os
+        phones = self.cfg["personas"][persona].get(self.a.market) or []
+        lockdir = Path(os.environ.get("TEMP", ".")) / "r59e_locks"
+        lockdir.mkdir(exist_ok=True)
+        deadline = time.time() + 3600
+        while time.time() < deadline:
+            for ph in phones:
+                try:
+                    fd = os.open(lockdir / f"{ph}.lock", os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                    os.close(fd)
+                    self.lock = lockdir / f"{ph}.lock"
+                    return ph
+                except FileExistsError:
+                    try:  # a lock left by a run that died more than an hour ago
+                        if time.time() - (lockdir / f"{ph}.lock").stat().st_mtime > 3600:
+                            (lockdir / f"{ph}.lock").unlink()
+                    except OSError:
+                        pass
+            time.sleep(15)
+        return None
+
+    def release_phone(self) -> None:
+        try:
+            self.lock.unlink()
+        except (AttributeError, OSError):
+            pass
+
+    def sign_in(self, persona: str, phone: str) -> bool:
+        S, a = self.S, self.a
+        if m.find(self.dump(), rid="^way-phone$") is not None:  # the partner app opens on Email
+            m.tap(S, rid="^way-phone$", wait=4)
+            time.sleep(1.5)
+        for _ in range(6):
+            if m.find(self.dump(), rid="^phone$") is not None:
+                break
+            m.swipe_up(S, .5)
+            time.sleep(1)
+        for _ in range(6):
+            if m.find(self.dump(), rid=f"phone-country-{CC[a.market]}$") is not None:
+                break
+            m.tap(S, rid="phone-country-", wait=2)
+            time.sleep(1)
+        if not m.type_into(S, "^phone$", phone):
+            say("phone digits did not take")
+            return False
+        if not (m.tap(S, rid="^send-code$", wait=5) or m.tap(S, text="^Send code$", wait=5)):
+            return False
+        if m.wait_for(S, rid="^(code|verify|code-screen)$", seconds=75) is None and m.wait_for(S, text="6-digit", seconds=20) is None:
+            say("code screen never showed")
+            return False
+        time.sleep(1.5)
+        self.snap("code", scroll=False)  # no swiping here: the field must keep its focus for the digits
+        for ch in "123456":
+            m.sh(S, f"input text {ch}")
+            time.sleep(0.25)
+        ok = m.wait_for(S, rid=self.cfg["landing"], seconds=120) is not None
+        time.sleep(3)
+        return ok
+
+    # ── capture + checks ──
+    def out_dir(self) -> Path:
+        a = self.a
+        d = Path(a.root) / a.app / a.device / f"f{a.font}" / a.phase
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
+    def clear_logbox(self) -> None:
+        """Dismiss a debug build's LogBox toast so the screenshot shows the app (its X is at the toast's right end)."""
+        for _ in range(3):
+            for n in self.dump().iter("node"):
+                if lc.LOGBOX.match(n.get("content-desc", "") or n.get("text", "")):
+                    b = lc.bounds(n)
+                    m.sh(self.S, f"input tap {b[2] - 66} {(b[1] + b[3]) // 2}")
+                    time.sleep(1)
+                    break
+            else:
+                return
+
+    def snap(self, screen: str, allow=(), scroll: bool = True) -> None:
+        a = self.a
+        if screen not in self._wanted_ids():
+            return
+        name = f"{a.app}_{screen}_{a.device}_f{a.font}_{a.market}_{a.lang}"
+        d = self.out_dir()
+        self.clear_logbox()
+        png = d / f"{name}.png"
+        m.screencap(self.S, png)
+        root = self.dump()
+        (d / f"{name}.xml").write_text(ET.tostring(root, encoding="unicode"), encoding="utf-8")
+        scrollable = scroll and any(n.get("scrollable") == "true" for n in root.iter("node") if n.get("package") == self.pkg)
+        layout = lc.check(root, self.W, self.H, self.dpi, mode="top" if scrollable else "static")
+        wording = mw.check(root, a.market, a.lang)
+        audit = light_audit(root, self.pkg)
+        if scrollable:  # the end of the scroller: nothing may be left under a bar
+            end_root = root
+            for _ in range(5):
+                m.swipe_up(self.S, .8)
+                time.sleep(.5)
+                nxt = self.dump()
+                same = ET.tostring(nxt) == ET.tostring(end_root)
+                end_root = nxt
+                if same:
+                    break
+            (d / f"{name}.end.xml").write_text(ET.tostring(end_root, encoding="unicode"), encoding="utf-8")
+            end = lc.check(end_root, self.W, self.H, self.dpi, mode="end")
+            layout += [dict(f, where="end of scroll") for f in end if not any(g["rule"] == f["rule"] and g["node"] == f["node"] for g in layout)]
+            if layout:
+                m.screencap(self.S, d / f"{name}.end.png")
+            wording += [w for w in mw.check(end_root, a.market, a.lang) if w not in wording]
+        f = {"layout": layout, "wording": wording, "audit": audit}
+        (d / f"{name}.findings.json").write_text(json.dumps(f, ensure_ascii=False, indent=1), encoding="utf-8")
+        n = len(layout) + len(wording) + len(audit)
+        self.summary["captured"][screen] = str(png)
+        if n:
+            self.summary["findings"][screen] = f
+        say(f"{screen}: {n} finding(s)", json.dumps(layout[:2] + wording[:2], ensure_ascii=False)[:300] if n else "")
+
+    def _wanted_ids(self):
+        w = self.a.screens.split(",") if self.a.screens else None
+        return {s["id"] for s in self.cfg["screens"] if w is None or s["id"] in w}
+
+    # ── walk ──
+    def steps(self, reach) -> bool:
+        for st in reach:
+            if "net" in st:
+                self.net(st["net"] == "on")
+            if "link" in st:
+                self.link(st["link"], 2.5)
+            if "tap" in st and not self.tap(rid=st["tap"], wait=10):
+                return False
+            if "scroll_to" in st and not self.scroll_to(st["scroll_to"]):
+                return False
+            if "type" in st:
+                rid, text = st["type"].split("=", 1)
+                m.type_into(self.S, f"^{rid}$", text)
+            if "back" in st:
+                m.sh(self.S, "input keyevent 4")
+            time.sleep(st.get("sleep", 1))
+        return True
+
+    def font_pass(self) -> None:
+        a = self.a
+        m.sh(self.S, f"settings put system font_scale {a.font}")
+        time.sleep(2)
+        screens = [s for s in self.cfg["screens"] if s["id"] in self._wanted_ids()]
+        persona_of = lambda s: s.get("persona", "main")  # noqa: E731
+        for persona in dict.fromkeys(persona_of(s) for s in screens):
+            mine = [s for s in screens if persona_of(s) == persona]
+            if not self.cfg["personas"][persona].get(a.market):
+                for s in mine:
+                    self.summary["missing"][s["id"]] = f"no seeded '{persona}' account in the {a.market.upper()} market"
+                continue
+            phone = self.take_phone(persona)
+            if phone is None:
+                for s in mine:
+                    self.summary["missing"][s["id"]] = "every seed phone for this persona stayed busy"
+                continue
+            if not self.launch_clean():
+                for s in mine:
+                    self.summary["missing"][s["id"]] = "app never reached its sign-in screen"
+                self.release_phone()
+                continue
+            time.sleep(3)
+            ok = True
+            for s in mine:
+                if s["id"] in ("signin", "signin-form"):
+                    if self.steps(s["reach"]):
+                        self.snap(s["id"])
+                    else:
+                        self.summary["missing"][s["id"]] = "step failed: " + json.dumps(s["reach"])[:80]
+            if not self.sign_in(persona, phone):  # snaps "code"
+                ok = False
+                say("sign-in failed for", persona)
+            if not ok:
+                for s in mine:
+                    if s["id"] not in self.summary["captured"] and not s.get("pre_login"):
+                        self.summary["missing"][s["id"]] = f"could not sign in as {persona}"
+                self.release_phone()
+                continue
+            if m.find(self.dump(), rid="^name-screen$") is not None:  # a first sign-in asks for a name
+                for s in mine:
+                    if s["id"] == "name":
+                        self.snap("name")
+                m.tap(self.S, rid="name-skip")
+                time.sleep(3)
+            if m.find(self.dump(), rid="^kitchens-screen$") is not None:  # a partner with several kitchens picks one
+                for s in mine:
+                    if s["id"] == "kitchens":
+                        self.snap("kitchens")
+                m.tap(self.S, rid="^kitchen-[0-9a-f-]{8,}$", nth=1, wait=6)
+                m.wait_for(self.S, rid="^rail-orders$", seconds=60)
+                time.sleep(4)
+            for s in mine:
+                if s.get("pre_login") or s["id"] in self.summary["captured"]:
+                    continue
+                if self.steps(s["reach"]):
+                    self.snap(s["id"], s.get("allow_ellipsis", ()))
+                else:
+                    self.summary["missing"][s["id"]] = ("optional, not on this account: " if s.get("optional") else "unreachable: ") + json.dumps(s["reach"])[:100]
+                if any("net" in st for st in s["reach"]):
+                    self.net(True)
+                m.sh(self.S, f"am start -n {self.pkg}/.MainActivity")
+                time.sleep(1.5)
+            self.release_phone()
+
+    def finish(self) -> int:
+        a = self.a
+        want = [s["id"] for s in self.cfg["screens"] if s["id"] in self._wanted_ids()]
+        missing = {k: v for k, v in self.summary["missing"].items()}
+        for sid in want:
+            if sid not in self.summary["captured"] and sid not in missing:
+                missing[sid] = "not captured"
+        self.summary["missing"] = missing
+        self.summary["inventory"] = want
+        d = Path(a.root) / a.app / a.device / f"f{a.font}" / a.phase
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"summary_{a.market}_{a.lang}.json").write_text(json.dumps(self.summary, ensure_ascii=False, indent=1), encoding="utf-8")
+        bad = {k for k, v in self.summary["findings"].items()}
+        hard = {s for s, v in missing.items() if not v.startswith("optional")}
+        say(f"DONE {a.app} {a.device} f{a.font} {a.market} {a.phase}: captured {len(self.summary['captured'])}/{len(want)}, "
+            f"findings on {len(bad)}, missing {sorted(missing)}")
+        return 1 if (bad or hard) else 0
+
+
+def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")
+    p = argparse.ArgumentParser()
+    p.add_argument("-s", required=True)
+    p.add_argument("--app", required=True, choices=list(INVENTORY))
+    p.add_argument("--device", required=True)
+    p.add_argument("--market", required=True, choices=list(CC))
+    p.add_argument("--phase", required=True, choices=["before", "after"])
+    p.add_argument("--fonts", default="1.0,1.3,2.0")
+    p.add_argument("--lang", default="en")
+    p.add_argument("--screens")
+    p.add_argument("--root", default=str(ROOT))
+    p.add_argument("--resume", action="store_true", help="skip a font pass whose summary file exists")
+    a = p.parse_args()
+    rc = 0
+    for font in a.fonts.split(","):
+        a.font = font
+        done = Path(a.root) / a.app / a.device / f"f{font}" / a.phase / f"summary_{a.market}_{a.lang}.json"
+        if a.resume and done.exists():
+            say("skip (done)", a.app, a.device, font, a.market)
+            continue
+        r = Run(a)
+        r.font_pass()
+        rc |= r.finish()
+    sys.exit(rc)
+
+
+if __name__ == "__main__":
+    main()

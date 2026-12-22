@@ -11,13 +11,14 @@
 // messages reaching this person (per pair of people, until unblocked).
 import { unwrap, type CoreSchemas } from "@bhojango/api-client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from "react-native";
 
 import { mergeChat } from "./chatMerge";
 import { useI18n } from "./i18n";
 import { api, liveSocket } from "./session";
 import { color, dark, radius, space } from "./ui/theme";
 import { field, type } from "./ui/type";
+import { Text } from "./ui/text";
 
 type Chat = CoreSchemas["QuickMessagesOut"];
 type Message = CoreSchemas["QuickMessage"];

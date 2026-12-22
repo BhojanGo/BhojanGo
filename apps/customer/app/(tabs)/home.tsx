@@ -7,12 +7,12 @@
 // a live city "<City>, <ST> · Change" (ST: the state's short code from Markets,
 // "<City>, ID"); anything else only "Set your delivery location" (it opens Change
 // city). Never a city we guessed, never a city we don't serve.
-import {
+import { CONTROL_FONT_SCALE, Text,
   Button, color, cuisineName, LanguagePill, LoadError, radius, SafeAreaView, space, Txt, type, useBag, useCountry, useI18n, useSession, touch,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { HeartIcon } from "../../components/Heart";
 import { ActiveOrderBar, CuisineRow, OfferRow, OrderAgain } from "../../components/HomeSections";
@@ -28,6 +28,8 @@ import { TabEnd, useTabBarOffsets, useTabBarSpace } from "../../lib/tabbar";
 const BAG_PILL = 48;
 
 export default function Home() {
+  const { width: winWidth, height: winHeight } = useWindowDimensions();
+  const columns = Math.min(winWidth, winHeight) >= 600 ? 2 : 1; // R59 font rule: a tablet uses two columns
   const user = useSession((s) => s.user);
   const { t } = useI18n();
   const { country } = useCountry();
@@ -75,7 +77,7 @@ export default function Home() {
               <HeartIcon on={false} size={20} />
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={t("common.your_account")} onPress={() => router.push("/account")} style={styles.avatar}>
-              <Text style={type.label} maxFontSizeMultiplier={1.3}>{initials(user?.full_name)}</Text>
+              <Text style={type.label} maxFontSizeMultiplier={CONTROL_FONT_SCALE}>{initials(user?.full_name)}</Text>
             </Pressable>
           </View>
         </View>
@@ -84,33 +86,33 @@ export default function Home() {
           <Icon name="pin" size={18} stroke={color.peacock} />
           {city ? (
             <>
-              <Text testID="location-city" numberOfLines={1} style={[type.label, { color: color.kohl, flexShrink: 1 }]}>{city}</Text>
+              <Text testID="location-city" style={[type.label, { color: color.kohl, flexShrink: 1 }]}>{city}</Text>
               <Text style={[type.label, { color: color.muted }]}>·</Text>
               <Pressable testID="change-city" accessibilityRole="link" accessibilityLabel={t("location.change_city")} onPress={changeCity} hitSlop={8} style={styles.change}>
                 <Text style={[type.label, { color: color.peacock }]}>{t("location.change")}</Text>
               </Pressable>
             </>
           ) : locating ? (
-            <Text testID="location-finding" numberOfLines={1} style={[type.label, { color: color.muted, flexShrink: 1 }]}>{t("app.home.finding_you")}</Text>
+            <Text testID="location-finding" style={[type.label, { color: color.muted, flexShrink: 1 }]}>{t("app.home.finding_you")}</Text>
           ) : (
             <Pressable testID="set-location" accessibilityRole="button" onPress={changeCity} hitSlop={8} style={[styles.change, { flexShrink: 1 }]}>
-              <Text numberOfLines={1} style={[type.label, { color: color.peacock }]}>{t("location.set")}</Text>
+              <Text style={[type.label, { color: color.peacock }]}>{t("location.set")}</Text>
             </Pressable>
           )}
         </View>
 
         {active ? <ActiveOrderBar order={active} cover={covers[active.restaurant_id] ?? null} /> : null}
 
-        <View style={{ paddingHorizontal: space[5], paddingTop: space[4] }}>
+        <View style={{ paddingHorizontal: space[5], paddingTop: space[3] }}>
           <Txt variant="h1" accessibilityRole="header">
             {first ? t(`app.home.hello_name.${pod}`, { name: first }) : t(`app.home.hello.${pod}`)}
           </Txt>
-          <Txt variant="h1" style={{ color: color.muted }}>{t(`app.home.ask.${pod}`)}</Txt>
+          <Txt variant="body" style={{ color: color.muted }}>{t(`app.home.ask.${pod}`)}</Txt>
         </View>
 
         <Pressable testID="home-search" accessibilityRole="search" accessibilityLabel={t("common.search_label")} onPress={() => router.push("/search")} style={styles.search}>
           <Icon name="search" size={20} stroke={color.muted} />
-          <Text numberOfLines={1} style={[type.body, { color: color.muted, flex: 1 }]}>{t("common.search_placeholder")}</Text>
+          <Text numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[type.body, { color: color.muted, flex: 1 }]}>{t("app.home.search_hint")}</Text>
         </Pressable>
 
         {orders ? <OrderAgain orders={orders} covers={covers} /> : null}
@@ -142,15 +144,17 @@ export default function Home() {
             <LoadError error={failure} onRetry={reload} />
           </View>
         ) : (
-          <View testID="kitchens" style={{ gap: space[4], paddingHorizontal: space[5] }}>
+          <View testID="kitchens" style={{ gap: space[4], paddingHorizontal: space[5], ...(columns > 1 ? { flexDirection: "row", flexWrap: "wrap" } : {}) }}>
             {shown.length === 0 ? (
               <View testID="home-last">
                 <Txt style={{ color: color.muted }}>{kitchens.length ? t("home.no_filter_match") : t("home.no_kitchens")}</Txt>
               </View>
             ) : null}
-            {shown.map((k, i) => (i === shown.length - 1
-              ? <View key={k.id} testID="home-last"><KitchenCard k={k} currency={currency} unit={unit} /></View>
-              : <KitchenCard key={k.id} k={k} currency={currency} unit={unit} />))}
+            {/* R59: a tablet shows the restaurants in two columns */}
+            {shown.map((k, i) => (
+              <View key={k.id} testID={i === shown.length - 1 ? "home-last" : undefined} style={columns > 1 ? { width: (winWidth - space[5] * 2 - space[4]) / 2 } : undefined}>
+                <KitchenCard k={k} currency={currency} unit={unit} columns={columns} />
+              </View>))}
           </View>
         )}
         <TabEnd tab="home" />
@@ -193,8 +197,8 @@ function initials(name?: string | null): string {
 }
 
 const styles = StyleSheet.create({
-  top: { paddingHorizontal: space[5], paddingTop: space[4], flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] },
-  where: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: touch.min, paddingHorizontal: space[5], paddingTop: space[3] },
+  top: { paddingHorizontal: space[5], paddingTop: space[2], flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] },
+  where: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: touch.min, paddingHorizontal: space[5] },
   // Rounded, so the Android focus highlight (after a tap) follows the link instead of a grey box.
   change: { minHeight: touch.min, justifyContent: "center", borderRadius: radius.pill, paddingHorizontal: space[1] },
   avatar: {
@@ -203,12 +207,12 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   search: {
-    marginHorizontal: space[5], marginTop: space[6], minHeight: 54, paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.white,
+    marginHorizontal: space[5], marginTop: space[4], minHeight: 48, paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.white,
     flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[5],
     borderWidth: 1, borderColor: color.line, // a hairline, not an Android elevation box
   },
   sectionHead: {
-    paddingHorizontal: space[5], paddingTop: space[8], paddingBottom: space[3], flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: space[3],
+    paddingHorizontal: space[5], paddingTop: space[5], paddingBottom: space[3], flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: space[3],
   },
   bagPill: {
     position: "absolute", right: space[5], height: BAG_PILL, paddingHorizontal: space[5], borderRadius: radius.pill,

@@ -1,9 +1,9 @@
 // Account: who you are, your language (the country's, from Markets), documents,
 // payouts, safety, legal (the country's Privacy policy and Terms on the website),
 // sign-out and deleting the account (R19: location sharing stops first).
-import { DeleteAccount, formatPhone, LanguagePicker, LegalLinks, radius, SafeAreaView, type, useCountry, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, DeleteAccount, formatPhone, LanguagePicker, LegalLinks, radius, SafeAreaView, type, useCountry, useI18n, useSession } from "@bhojango/mobile-core";
 import { router, type Href } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon, type IconName } from "../../lib/icons";
 import { startTracking, stopTracking, trackingHere } from "../../lib/location";

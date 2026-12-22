@@ -3,9 +3,9 @@
 // R54 (the r53 review: a kitchen reads the tablet from across the counter): the board's text is at
 // least 18 dp, an order's number, items and countdown at least 24 dp (mobile-core KITCHEN_FLOOR),
 // and its buttons at least 56 dp tall.
-import { KITCHEN_FLOOR, kitchenStyles, num, space, type Translate, useI18n } from "@bhojango/mobile-core";
+import { Text, KITCHEN_FLOOR, kitchenStyles, num, space, type Translate, useI18n } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Alert, View } from "react-native";
 
 import { useBoard } from "./board";
 import { code, move, reject, useFormat, type Order } from "./data";

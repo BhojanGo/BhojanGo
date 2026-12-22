@@ -1,23 +1,21 @@
-// The type scale for the Expo apps (round 8): the ONLY font sizes allowed.
+// The type scale for the Expo apps: the ONLY font sizes allowed.
 // This is the token file: the one place in the apps where a number may be a
 // font size (the bhojango-native/no-raw-font-size lint rule exempts it).
 //
-// The same scale as the web (packages/ui tokens.js typeScale), fluid by screen
-// size: each role runs from its min at a 360 dp screen to its max at 1440 dp,
-// linear between, measured on the screen's shorter side (so a phone sits near
-// the min, a tablet in between, and turning the tablet does not resize text):
-//   display 36-52 · h1 28-36 · h2 22-28 · h3 17-20 · bodyLg 16-18 · body 15-16 ·
-//   label 14-15 · small 13-14 · caption 12 (uppercase labels and badges only;
-//   nothing readable is under 13).
-// Weights: display/h1/h2/caption 700, h3/label 600, body/bodyLg/small 400. Inter
+// THE TYPE SCALE (round 59, mobile-validation.md "The type scale"), in sp, the same on every screen:
+//   Page title 24 bold (display, h1) · Section heading 18 semibold (h2) · Card title 16 semibold (h3)
+//   Body 15 (body, bodyLg) · Secondary / price 14 (label semibold, small regular) · Caption 12 (uppercase badges).
+//   Tablets (shorter side >= 600 dp) are one step larger: 28 / 20 / 18 / 16 / 15 / 13.
+// Growth with the Android text-size setting (Text keeps allowFontScaling on; each role carries its cap, applied by
+// the Text component in ./text.tsx as maxFontSizeMultiplier):
+//   body and secondary up to 2.0x; page titles, section headings and card titles capped at 1.3x;
+//   buttons, chips, tab bar and search hint (they pass CONTROL_FONT_SCALE = DENSE_FONT_SCALE) and captions capped at 1.5x.
+// Text is NEVER shrunk to fit: no adjustsFontSizeToFit, no minimumFontScale (the
+// bhojango-native/no-shrink-text lint rule fails on them); layouts wrap instead.
+// Weights: display/h1/caption 700, h2/h3/label 600, body/bodyLg/small 400. Inter
 // for Latin; Noto Sans <script> for every role when the UI language is written
 // in an Indian script (React Native picks one face per Text, so the face follows
 // the language; see setTypeScript, called by I18nProvider).
-//
-// These are the sizes before the phone's own font setting: Text keeps
-// allowFontScaling on, so React Native multiplies them by the system font scale
-// (PixelRatio.getFontScale(); fontScale() in ./fonts.ts). Dense UI (tab bars,
-// rails) caps it with maxFontSizeMultiplier={DENSE_FONT_SCALE}; never turn it off.
 //
 //   <Text style={[type.body, { color: color.muted }]}>…</Text>
 //   <Text style={[type.h3, num]}>{money(total)}</Text>      tabular figures for amounts
@@ -31,22 +29,25 @@ export type TypeRole = "display" | "h1" | "h2" | "h3" | "bodyLg" | "body" | "lab
 export type Script = "latin" | "devanagari" | "telugu" | "tamil" | "kannada" | "bengali";
 type Weight = "400" | "600" | "700";
 
-interface Spec { min: number; max: number; weight: Weight; lineHeight: number; tracking: number; upper?: boolean }
+interface Spec { min: number; base: number; max: number; weight: Weight; lineHeight: number; tracking: number; cap: number; upper?: boolean }
 
-/** Sizes run from min at a FLUID.minWidth screen to max at FLUID.maxWidth (dp, the shorter side). */
-export const FLUID = Object.freeze({ minWidth: 360, maxWidth: 1440 });
+/** Window widths (dp, the shorter side) where headings step: smaller below SMALL_BELOW, larger from TABLET_FROM. */
+export const FLUID = Object.freeze({ minWidth: 360, maxWidth: 600 });
 
-/** The scale (sizes and tracking in dp). The web's is packages/ui tokens.js typeScale: the same numbers. */
+/**
+ * The scale (sizes and tracking in dp). min = a heading below 360 dp, base = a phone, max = a tablet;
+ * body roles have min = base = max (one fixed size).
+ */
 export const TYPE_SCALE: Readonly<Record<TypeRole, Spec>> = {
-  display: { min: 36, max: 52, weight: "700", lineHeight: 1.1, tracking: -0.8 },
-  h1: { min: 28, max: 36, weight: "700", lineHeight: 1.15, tracking: -0.4 },
-  h2: { min: 22, max: 28, weight: "700", lineHeight: 1.2, tracking: 0 },
-  h3: { min: 17, max: 20, weight: "600", lineHeight: 1.3, tracking: 0 },
-  bodyLg: { min: 16, max: 18, weight: "400", lineHeight: 1.5, tracking: 0 },
-  body: { min: 15, max: 16, weight: "400", lineHeight: 1.5, tracking: 0 },
-  label: { min: 14, max: 15, weight: "600", lineHeight: 1.4, tracking: 0 },
-  small: { min: 13, max: 14, weight: "400", lineHeight: 1.45, tracking: 0 },
-  caption: { min: 12, max: 12, weight: "700", lineHeight: 1.3, tracking: 0.72, upper: true },
+  display: { min: 24, base: 24, max: 28, weight: "700", lineHeight: 1.2, tracking: -0.3, cap: 1.3 },
+  h1: { min: 24, base: 24, max: 28, weight: "700", lineHeight: 1.2, tracking: -0.3, cap: 1.3 },
+  h2: { min: 18, base: 18, max: 20, weight: "600", lineHeight: 1.25, tracking: 0, cap: 1.3 },
+  h3: { min: 16, base: 16, max: 18, weight: "600", lineHeight: 1.3, tracking: 0, cap: 1.3 },
+  bodyLg: { min: 15, base: 15, max: 16, weight: "400", lineHeight: 1.45, tracking: 0, cap: 2 },
+  body: { min: 15, base: 15, max: 16, weight: "400", lineHeight: 1.45, tracking: 0, cap: 2 },
+  label: { min: 14, base: 14, max: 15, weight: "600", lineHeight: 1.4, tracking: 0, cap: 2 },
+  small: { min: 14, base: 14, max: 15, weight: "400", lineHeight: 1.4, tracking: 0, cap: 2 },
+  caption: { min: 12, base: 12, max: 13, weight: "700", lineHeight: 1.3, tracking: 0.6, cap: 1.5, upper: true },
 };
 
 export const TYPE_ROLES = Object.keys(TYPE_SCALE) as TypeRole[];
@@ -56,17 +57,28 @@ export const TYPE_RANGES: Readonly<Record<TypeRole, readonly [number, number]>> 
   Object.fromEntries(TYPE_ROLES.map((r) => [r, Object.freeze([TYPE_SCALE[r].min, TYPE_SCALE[r].max] as const)])) as Record<TypeRole, readonly [number, number]>,
 );
 
-/** The smallest readable size (the min of small); only the uppercase caption is under it. */
-export const MIN_READABLE = TYPE_SCALE.small.min;
+/** The smallest size in the scale (caption, 12). */
+export const MIN_READABLE = TYPE_SCALE.caption.min;
 
-/** maxFontSizeMultiplier for dense UI (tab bars, side rails): the phone's font setting still applies, capped. */
-export const DENSE_FONT_SCALE = 1.3;
+/** maxFontSizeMultiplier for buttons, chips, the tab bar, the search hint and side rails: the phone's font setting still applies, capped at 1.5. */
+export const DENSE_FONT_SCALE = 1.5;
+export const CONTROL_FONT_SCALE = DENSE_FONT_SCALE;
+/** Page titles, section headings and card titles. */
+export const HEADING_FONT_SCALE = 1.3;
+/** Body and secondary text. */
+export const BODY_FONT_SCALE = 2;
 
-/** The size of a role on a screen of this width (dp): min at 360, max at 1440, linear between, to 0.1 dp. */
+/** The font-setting cap for a rendered size on a screen of this width (the Text component's default maxFontSizeMultiplier). */
+export function capForSize(size: number | undefined, width: number = currentWidth): number {
+  if (size == null) return BODY_FONT_SCALE;
+  for (const r of TYPE_ROLES) if (sizeAt(r, width) === size) return TYPE_SCALE[r].cap;
+  return size >= 18 ? HEADING_FONT_SCALE : BODY_FONT_SCALE; // kitchen floors and other large figures
+}
+
+/** The size of a role on a screen of this width (dp): body roles never change; headings step down below 360 and up from 600. */
 export function sizeAt(role: TypeRole, width: number): number {
   const s = TYPE_SCALE[role];
-  const k = Math.min(1, Math.max(0, (width - FLUID.minWidth) / (FLUID.maxWidth - FLUID.minWidth)));
-  return Math.round((s.min + (s.max - s.min) * k) * 10) / 10;
+  return width < FLUID.minWidth ? s.min : width >= FLUID.maxWidth ? s.max : s.base;
 }
 
 // Loaded faces (useBrandFonts, loadScriptFonts). Android ignores fontWeight for custom fonts, so every weight is its own family.
@@ -144,6 +156,10 @@ export function setTypeWidth(width: number): void {
 }
 export function typeWidth(): number {
   return currentWidth;
+}
+/** A tablet (shorter side >= 600 dp): headings step up, and lists may use two columns. */
+export function isTablet(): boolean {
+  return currentWidth >= FLUID.maxWidth;
 }
 
 // ── font audit (dev only) ────────────────────────────────────────────────────

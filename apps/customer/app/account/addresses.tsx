@@ -1,10 +1,10 @@
 // Saved addresses (WebProfile): the default first, delivery notes, make
 // default, edit, delete, add. Making one the default also makes it where the
 // app shows food for (and so the country, its languages and prices).
-import { Button, color, SafeAreaView, space, type, useI18n } from "@bhojango/mobile-core";
+import { Text, Button, color, SafeAreaView, space, type, useI18n } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, ScrollView, Text, View } from "react-native";
+import { Alert, ScrollView, View } from "react-native";
 
 import { deleteAddress, followAddress, listAddresses, makeDefaultAddress, type Address } from "../../lib/account";
 import { LinkButton, ScreenBar, Section, Status, ui } from "../../lib/account-ui";
@@ -50,7 +50,7 @@ export default function Addresses() {
         {items.map((a, i) => (
           <Section key={a.id} testID={`address-${i}`} style={a.is_default ? { borderWidth: 1.5, borderColor: color.peacock, backgroundColor: color.peacockMist } : undefined}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2] }}>
-              <Text numberOfLines={1} style={[ui.h2, { flex: 1 }]}>{a.label || a.street}</Text>
+              <Text style={[ui.h2, { flex: 1 }]}>{a.label || a.street}</Text>
               {a.is_default ? (
                 <Text testID="address-default" style={[type.caption, { color: color.peacockDeep }]}>
                   {t("account.addresses.default")}

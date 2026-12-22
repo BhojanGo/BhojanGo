@@ -14,7 +14,7 @@
 // country's first Markets locale, never the language. The language is kept on the
 // device in SecureStore.
 import { chooseLanguage, createTranslator, dateLocale, formatLocale as countryLocale, LANGUAGES, languageList, languagesFor,
-  localizePeriod, opensLabel, wallClock, type Language, type Translate } from "@bhojango/i18n";
+  localizePeriod, marketVariants, opensLabel, wallClock, type Language, type Translate } from "@bhojango/i18n";
 import MESSAGES from "@bhojango/i18n/all-messages";
 import { unwrap } from "@bhojango/api-client";
 import * as SecureStore from "expo-secure-store";
@@ -230,7 +230,7 @@ export function useI18n(): I18n {
     const languages = languagesFor(locales);
     const options = languageList(locales);
     const loc = country ? countryLocale(country.locales) : undefined;
-    const t = createTranslator(language, MESSAGES[language], MESSAGES.en);
+    const t = createTranslator(language, MESSAGES[language], MESSAGES.en, marketVariants(country?.code, language));
     const period = { am: t("app.time.am"), pm: t("app.time.pm") };
     return {
       t, language, languages, options, setLanguage, formatLocale: loc, script,

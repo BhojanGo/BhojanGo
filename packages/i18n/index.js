@@ -20,6 +20,16 @@ const LANGUAGES = {
 
 const DEFAULT_LANGUAGE = "en";
 
+// R59: words that differ by market inside one language (market-variants.json: { US: { en: { key: text } } }); India's
+// are the language files' own (en.json is Indian English; hi, te, ta, kn, mr, bn are offered in India only).
+const MARKET_VARIANTS = require("./market-variants.json");
+
+/** The overrides for a country code ("US") and language ("en"): a flat { key: text }, or undefined. */
+function marketVariants(country, language) {
+  const m = MARKET_VARIANTS[String(country || "").toUpperCase()];
+  return m ? m[language] : undefined;
+}
+
 /** "hi-IN" -> "hi". */
 function languageOf(locale) {
   return String(locale || "").split(/[-_]/)[0].toLowerCase();
@@ -214,10 +224,11 @@ function pluralSelector(language) {
  * A message can be plural: {"one": "{count} kitchen", "other": "{count} kitchens"},
  * chosen by vars.count with the language's plural rules.
  */
-function createTranslator(language, messages, fallback) {
+function createTranslator(language, messages, fallback, variants) {
   const select = pluralSelector(language);
   return function t(key, vars) {
-    let msg = lookup(messages, key);
+    // R59: a market's own word ("Driver's license" in the US, "Driving licence" in India) wins over the language's
+    let msg = variants && variants[key] != null ? variants[key] : lookup(messages, key);
     if (msg == null || msg === "") msg = lookup(fallback, key);
     if (msg == null) return key;
     if (typeof msg === "object") {
@@ -307,5 +318,5 @@ const { opensWhen, opensLabel, wallClock, localizePeriod } = require("./hours.js
 module.exports = {
   formatPhone, parsePhone, toE164, isValidPhone, callingCode, phonePlaceholder, phoneExample, formatAsYouType, typePhone, reformatPhone, opensWhen, opensLabel, wallClock, localizePeriod,
   LANGUAGES, DEFAULT_LANGUAGE, languageOf, languagesFor, languageList, pickLanguage, chooseLanguage, detectCountry,
-  resolveLocation, formatLocale, dateLocale, createTranslator, apiErrorText, pluralSelector, cuisineKey, cuisineName, countryName, billLineLabel,
+  resolveLocation, formatLocale, dateLocale, createTranslator, marketVariants, MARKET_VARIANTS, apiErrorText, pluralSelector, cuisineKey, cuisineName, countryName, billLineLabel,
 };

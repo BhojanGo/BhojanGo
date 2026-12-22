@@ -1,10 +1,10 @@
 // CustomerCheckout.html: your bag, the tip, the fair bill (from a quote), pay.
-import {
+import { Text,
   api, ApiError, apiErrorText, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, SafeAreaView, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { useOrderingPauses } from "../components/PauseBanner";
 import { Icon } from "../lib/icons";
@@ -325,7 +325,7 @@ export default function Bag() {
         {/* R54 (the r53 review: the cart's header said only "Your cart" and its first row the city): whose food it is */}
         <View style={{ flexGrow: 1, flexBasis: 160, minWidth: 0 }}>
           <Text style={[type.small, { color: color.muted }]}>{t("kitchen.your_bag")}</Text>
-          <Txt testID="bag-restaurant" variant="h2" accessibilityRole="header" numberOfLines={2}>{bag.restaurantName ?? rest?.name ?? t("kitchen.your_bag")}</Txt>
+          <Txt testID="bag-restaurant" variant="h2" accessibilityRole="header">{bag.restaurantName ?? rest?.name ?? t("kitchen.your_bag")}</Txt>
         </View>
         {quote ? (
           <View style={styles.held} testID="price-held">
@@ -366,7 +366,7 @@ export default function Bag() {
                 <Text style={[type.label, { color: color.peacock }]}>{t("checkout.change")}</Text>
               </Pressable>
             </View>
-            <Text testID="deliver-to-place" style={type.label} numberOfLines={2}>
+            <Text testID="deliver-to-place" style={type.label}>
               {point ? [point.label || t("app.home.current_location"), point.street && point.street !== point.label ? point.street : null].filter(Boolean).join(" · ")
                 : t("checkout.no_address")}
             </Text>

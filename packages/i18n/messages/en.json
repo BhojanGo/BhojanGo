@@ -652,6 +652,7 @@
     "code_heading": "Enter the 6-digit code",
     "sent_to": "Sent by SMS to",
     "code_label": "The 6-digit code",
+    "sms_autofill": "We'll fill it in from the SMS automatically.",
     "digit": "Digit {n}",
     "didnt_get": "Didn't get it?",
     "resend_in": "Resend in {time}",
@@ -1117,7 +1118,8 @@
         "afternoon": "What's for lunch?",
         "evening": "What's for dinner?",
         "night": "Something to keep you going?"
-      }
+      },
+      "search_hint": "Search food or restaurants"
     },
     "out_of_area": {
       "cooking_in": "BhojanGo is cooking in {cities}.",

@@ -1,8 +1,8 @@
 // The partner tablet's pieces, as drawn on PartnerOrders.html / PartnerMenu.html
 // (1194 × 834 landscape): the dark side rail, pills, cards, segmented choices.
-import { color, dark, displayFont, radius, space, textFont, textStyles, type } from "@bhojango/mobile-core";
+import { Text, color, dark, displayFont, radius, space, textFont, textStyles, type } from "@bhojango/mobile-core";
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
 export const tone = {
@@ -72,7 +72,7 @@ export function Btn({ title, onPress, kind = "outline", height = 48, disabled, b
       style={({ pressed }) => [s.btn, { minHeight: height, backgroundColor: k.bg, borderColor: k.border ?? k.bg, borderWidth: k.border ? 1.5 : 0,
         opacity: disabled ? 0.45 : pressed ? 0.85 : 1 }, grow && { flexGrow: 1 }, style]}>
       {busy ? <ActivityIndicator color={k.fg} /> : null}
-      <Text numberOfLines={2} style={[textStyle ?? type.label, { color: k.fg, flexShrink: 1, textAlign: "center" }]}>{title}</Text>
+      <Text style={[textStyle ?? type.label, { color: k.fg, flexShrink: 1, textAlign: "center" }]}>{title}</Text>
     </Pressable>
   );
 }

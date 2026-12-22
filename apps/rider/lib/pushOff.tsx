@@ -1,10 +1,10 @@
 // R59: Android 13+ asks for the notification permission once. A delivery partner who tapped "Don't allow" (or whose phone
 // came with it off) hears nothing about new offers when the app is in the background or closed. This card shows on the
 // Drive tab while notifications are off, with a button that opens the app's system settings (the kitchen app's bar, R58).
-import { radius, space, useI18n } from "@bhojango/mobile-core";
+import { Text, radius, space, useI18n } from "@bhojango/mobile-core";
 import * as Notifications from "expo-notifications";
 import { useEffect, useState } from "react";
-import { AppState, Linking, Platform, Pressable, Text, View } from "react-native";
+import { AppState, Linking, Platform, Pressable, View } from "react-native";
 
 import { night, ui } from "./theme";
 

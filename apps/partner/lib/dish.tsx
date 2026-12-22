@@ -4,8 +4,8 @@
 // the right with the Add button over its bottom edge; with no photo, a text-only
 // row with the Add button at the end. The partner app shows it as the live
 // preview while a kitchen changes a dish's photo.
-import { num, space, type, useI18n } from "@bhojango/mobile-core";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Text, num, space, type, useI18n } from "@bhojango/mobile-core";
+import { Image, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { color, radius } from "./ui";
@@ -98,7 +98,7 @@ const s = StyleSheet.create({
   elsewhere: { alignItems: "center", justifyContent: "center", padding: space[2] },
   addOver: { position: "absolute", bottom: -18, left: 0, right: 0, alignItems: "center" },
   add: {
-    height: 40, paddingHorizontal: space[6], borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.peacock, backgroundColor: color.white,
+    minHeight: 40, paddingHorizontal: space[6], borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.peacock, backgroundColor: color.white,
     alignItems: "center", justifyContent: "center",
     shadowColor: color.kohl, shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 6 }, elevation: 3,
   },
