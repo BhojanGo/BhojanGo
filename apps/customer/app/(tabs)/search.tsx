@@ -132,8 +132,8 @@ function DishResult({ d, currency }: { d: Dish; currency: string | null }) {
       style={{ flexDirection: "row", alignItems: "center", gap: space[3], padding: space[3], borderRadius: radius.card, backgroundColor: color.white }}>
       {pic ? <Photo uri={pic} label={d.name} style={{ width: 64, height: 64, borderRadius: radius.card }} /> : null}
       <View style={{ flex: 1, gap: space[1] }}>
-        <Text numberOfLines={2} style={[type.label, { color: color.kohl }]}>{d.name}</Text>
-        <Text testID="dish-hit-restaurant" numberOfLines={1} style={[type.small, { color: color.muted }]}>{d.restaurant_name}</Text>
+        <Text style={[type.label, { color: color.kohl }]}>{d.name}</Text>
+        <Text testID="dish-hit-restaurant" style={[type.small, { color: color.muted }]}>{d.restaurant_name}</Text>
         <Text style={[type.label, { color: color.kohl }]}>{money(d.price, currency)}</Text>
         {d.sold_out ? <Text testID={`dish-hit-sold-out-${d.id}`} style={[type.small, { color: color.chili }]}>{t("kitchen.sold_out")}</Text>
           : !orderable ? <Text style={[type.small, { color: color.chili }]}>{d.open_now ? t("common.too_far") : t("common.closed")}</Text> : null}

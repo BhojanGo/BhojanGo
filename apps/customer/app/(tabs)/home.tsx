@@ -12,7 +12,7 @@ import {
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { HeartIcon } from "../../components/Heart";
 import { ActiveOrderBar, CuisineRow, OfferRow, OrderAgain } from "../../components/HomeSections";
@@ -28,6 +28,8 @@ import { TabEnd, useTabBarOffsets, useTabBarSpace } from "../../lib/tabbar";
 const BAG_PILL = 48;
 
 export default function Home() {
+  const { width: winWidth, height: winHeight } = useWindowDimensions();
+  const columns = Math.min(winWidth, winHeight) >= 600 ? 2 : 1; // R59 font rule: a tablet uses two columns
   const user = useSession((s) => s.user);
   const { t } = useI18n();
   const { country } = useCountry();
@@ -84,17 +86,17 @@ export default function Home() {
           <Icon name="pin" size={18} stroke={color.peacock} />
           {city ? (
             <>
-              <Text testID="location-city" numberOfLines={1} style={[type.label, { color: color.kohl, flexShrink: 1 }]}>{city}</Text>
+              <Text testID="location-city" style={[type.label, { color: color.kohl, flexShrink: 1 }]}>{city}</Text>
               <Text style={[type.label, { color: color.muted }]}>·</Text>
               <Pressable testID="change-city" accessibilityRole="link" accessibilityLabel={t("location.change_city")} onPress={changeCity} hitSlop={8} style={styles.change}>
                 <Text style={[type.label, { color: color.peacock }]}>{t("location.change")}</Text>
               </Pressable>
             </>
           ) : locating ? (
-            <Text testID="location-finding" numberOfLines={1} style={[type.label, { color: color.muted, flexShrink: 1 }]}>{t("app.home.finding_you")}</Text>
+            <Text testID="location-finding" style={[type.label, { color: color.muted, flexShrink: 1 }]}>{t("app.home.finding_you")}</Text>
           ) : (
             <Pressable testID="set-location" accessibilityRole="button" onPress={changeCity} hitSlop={8} style={[styles.change, { flexShrink: 1 }]}>
-              <Text numberOfLines={1} style={[type.label, { color: color.peacock }]}>{t("location.set")}</Text>
+              <Text style={[type.label, { color: color.peacock }]}>{t("location.set")}</Text>
             </Pressable>
           )}
         </View>
@@ -110,7 +112,7 @@ export default function Home() {
 
         <Pressable testID="home-search" accessibilityRole="search" accessibilityLabel={t("common.search_label")} onPress={() => router.push("/search")} style={styles.search}>
           <Icon name="search" size={20} stroke={color.muted} />
-          <Text numberOfLines={1} style={[type.body, { color: color.muted, flex: 1 }]}>{t("common.search_placeholder")}</Text>
+          <Text style={[type.body, { color: color.muted, flex: 1 }]}>{t("common.search_placeholder")}</Text>
         </Pressable>
 
         {orders ? <OrderAgain orders={orders} covers={covers} /> : null}
@@ -142,15 +144,17 @@ export default function Home() {
             <LoadError error={failure} onRetry={reload} />
           </View>
         ) : (
-          <View testID="kitchens" style={{ gap: space[4], paddingHorizontal: space[5] }}>
+          <View testID="kitchens" style={{ gap: space[4], paddingHorizontal: space[5], ...(columns > 1 ? { flexDirection: "row", flexWrap: "wrap" } : {}) }}>
             {shown.length === 0 ? (
               <View testID="home-last">
                 <Txt style={{ color: color.muted }}>{kitchens.length ? t("home.no_filter_match") : t("home.no_kitchens")}</Txt>
               </View>
             ) : null}
-            {shown.map((k, i) => (i === shown.length - 1
-              ? <View key={k.id} testID="home-last"><KitchenCard k={k} currency={currency} unit={unit} /></View>
-              : <KitchenCard key={k.id} k={k} currency={currency} unit={unit} />))}
+            {/* R59: a tablet shows the restaurants in two columns */}
+            {shown.map((k, i) => (
+              <View key={k.id} testID={i === shown.length - 1 ? "home-last" : undefined} style={columns > 1 ? { width: (winWidth - space[5] * 2 - space[4]) / 2 } : undefined}>
+                <KitchenCard k={k} currency={currency} unit={unit} columns={columns} />
+              </View>))}
           </View>
         )}
         <TabEnd tab="home" />

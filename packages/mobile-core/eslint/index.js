@@ -10,10 +10,11 @@ const noRawFontSize = require("./no-raw-font-size");
 const noRawColor = require("./no-raw-color");
 const noRawFontStyle = require("./no-raw-font-style");
 const noRawSpacing = require("./no-raw-spacing");
+const noShrinkText = require("./no-shrink-text");
 
 const plugin = {
   meta: { name: "bhojango-native" },
-  rules: { "no-raw-font-size": noRawFontSize, "no-raw-color": noRawColor, "no-raw-font-style": noRawFontStyle, "no-raw-spacing": noRawSpacing },
+  rules: { "no-raw-font-size": noRawFontSize, "no-raw-color": noRawColor, "no-raw-font-style": noRawFontStyle, "no-raw-spacing": noRawSpacing, "no-shrink-text": noShrinkText },
 };
 
 // Palette files: the one place a colour literal may be written (the theme itself).
@@ -29,6 +30,7 @@ plugin.recommended = {
     "bhojango-native/no-raw-font-style": "error",
     "bhojango-native/no-raw-spacing": "error",
     "bhojango-native/no-raw-color": "error",
+    "bhojango-native/no-shrink-text": "error",
     // R8: the native SafeAreaView ignores the test banner's insets and pads the status bar twice.
     "no-restricted-imports": ["error", { paths: [{
       name: "react-native-safe-area-context", importNames: ["SafeAreaView"],

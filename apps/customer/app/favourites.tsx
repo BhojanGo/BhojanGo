@@ -53,10 +53,10 @@ export default function FavouritesScreen() {
               <KitchenCover name={k.name} cover={kitchenPhoto(k)} height={120} width={800} />
               <View style={{ padding: space[4], gap: space[1] }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
-                  <Txt variant="h3" numberOfLines={1} style={{ flex: 1 }}>{k.name}</Txt>
+                  <Txt variant="h3" style={{ flex: 1 }}>{k.name}</Txt>
                   <RatingBadge x={k} />
                 </View>
-                <Text numberOfLines={1} style={[type.small, { color: color.muted }]}>
+                <Text style={[type.small, { color: color.muted }]}>
                   {[...k.cuisine_types.slice(0, 2).map((c) => cuisineName(t, c)), t("common.minutes", { min: k.delivery_time_min, max: k.delivery_time_max })].join(" · ")}
                 </Text>
               </View>
@@ -76,8 +76,8 @@ export default function FavouritesScreen() {
               style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space[3], opacity: d.available ? 1 : 0.5 }}>
               {d.image_url ? <Thumb name={d.name} uri={d.image_url} size={56} /> : null}
               <View style={{ flex: 1 }}>
-                <Text numberOfLines={1} style={type.label}>{d.name}</Text>
-                <Text numberOfLines={1} style={[type.small, { color: color.muted }]}>{d.restaurant.name}</Text>
+                <Text style={type.label}>{d.name}</Text>
+                <Text style={[type.small, { color: color.muted }]}>{d.restaurant.name}</Text>
                 <Text style={[type.label, num]}>{d.available ? money(d.price, d.currency) : t("favourites.sold_out")}</Text>
               </View>
             </Pressable>

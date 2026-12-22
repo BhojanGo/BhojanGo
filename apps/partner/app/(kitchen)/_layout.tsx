@@ -39,7 +39,7 @@ export default function KitchenLayout() {
             onPress={() => router.replace("/apply")} style={s.back}>
             <Text style={[type.label, { color: tone.white }]}>‹ {t("partner.apply.back_to_application")}</Text>
           </Pressable>
-          <Text style={[type.caption, { color: tone.railText, flexShrink: 1 }]} numberOfLines={2}>{t("partner.apply.menu_before_live")}</Text>
+          <Text style={[type.caption, { color: tone.railText, flexShrink: 1 }]}>{t("partner.apply.menu_before_live")}</Text>
         </SafeAreaView>
         <View style={{ flex: 1 }}>
           <Slot />

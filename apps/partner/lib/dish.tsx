@@ -98,7 +98,7 @@ const s = StyleSheet.create({
   elsewhere: { alignItems: "center", justifyContent: "center", padding: space[2] },
   addOver: { position: "absolute", bottom: -18, left: 0, right: 0, alignItems: "center" },
   add: {
-    height: 40, paddingHorizontal: space[6], borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.peacock, backgroundColor: color.white,
+    minHeight: 40, paddingHorizontal: space[6], borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.peacock, backgroundColor: color.white,
     alignItems: "center", justifyContent: "center",
     shadowColor: color.kohl, shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 6 }, elevation: 3,
   },

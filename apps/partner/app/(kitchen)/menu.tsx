@@ -192,7 +192,7 @@ export default function MenuScreen() {
           // R43: why customers don't see it, or when it's served
           const tags = [!i.is_available ? tr("partner.edit.off_tag") : null,
             i.available_from && i.available_until ? `${hm(i.available_from)} – ${hm(i.available_until)}` : null].filter(Boolean);
-          const price = <Text numberOfLines={1} style={[type.label, num, { minWidth: narrow ? undefined : 96, flexShrink: 0, paddingLeft: narrow ? 0 : space[2], paddingRight: narrow ? 0 : space[2] }]}>{menuCash(i.price, cur)}</Text>;
+          const price = <Text style={[type.label, num, { minWidth: narrow ? undefined : 96, flexShrink: 0, paddingLeft: narrow ? 0 : space[2], paddingRight: narrow ? 0 : space[2] }]}>{menuCash(i.price, cur)}</Text>;
           const stock = (
             <Pressable accessibilityRole="switch" accessibilityState={{ checked: inStock }} accessibilityLabel={tr("partner.menu.in_stock_label", { name: i.name })}
               onPress={() => toggle(i)} style={{ width: narrow ? undefined : stacked ? 150 : 190, flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 44 }}>
@@ -224,12 +224,12 @@ export default function MenuScreen() {
                     const c = menu.data?.categories.find((x) => x.id === i.category_id);
                     const check = servedCheck(i.available_from ?? c?.available_from, i.available_from ? i.available_until : c?.available_until, hours.data?.weekly ?? []);
                     return check !== "ok" ? (
-                      <Text testID={`served-warning-${i.name}`} style={[type.caption, { color: tone.kesarInk }]} numberOfLines={2}>
+                      <Text testID={`served-warning-${i.name}`} style={[type.caption, { color: tone.kesarInk }]}>
                         {tr(check === "never" ? "partner.edit.served_never" : "partner.edit.served_partly")}
                       </Text>
                     ) : null;
                   })()}
-                  <Text style={t.muted} numberOfLines={1}>
+                  <Text style={t.muted}>
                     {i.sold_out_today ? tr("partner.menu.back_tomorrow") : groups.length ? groups.join(", ") : i.description || (menu.data?.veg_marks && i.is_veg ? tr("common.veg") : "")}
                   </Text>
                 </View>
@@ -265,7 +265,7 @@ export default function MenuScreen() {
         )) : null}
         {hours.data?.overrides.slice(0, 3).map((o) => (
           <View key={o.day} style={s.hoursRow}>
-            <Text style={[t.body, { flexShrink: 1 }]} numberOfLines={1}>{date(o.day)} · {o.note ?? tr("partner.menu.special_hours")}</Text>
+            <Text style={[t.body, { flexShrink: 1 }]}>{date(o.day)} · {o.note ?? tr("partner.menu.special_hours")}</Text>
             <Text style={[t.label, o.closed && { color: color.chili }]}>{o.closed ? tr("partner.menu.closed") : `${hm(o.opens!)} – ${hm(o.closes!)}`}</Text>
           </View>
         ))}
@@ -306,7 +306,7 @@ export default function MenuScreen() {
   return (
     <SafeAreaView testID="menu-screen" edges={["top", "right"]} style={{ flex: 1 }}>
       <View style={[s.header, narrow && s.headerNarrow]}>
-        <Text accessibilityRole="header" style={[t.h1, { flex: narrow ? undefined : 1 }]} numberOfLines={1}>{tr("partner.menu.title")}</Text>
+        <Text accessibilityRole="header" style={[t.h1, { flex: narrow ? undefined : 1 }]}>{tr("partner.menu.title")}</Text>
         <View style={[s.search, stacked && { width: 220 }, narrow && { width: "100%" }]}>
           <Icon name="search" size={18} stroke={color.muted} />
           <TextInput disableFullscreenUI testID="menu-search" accessibilityLabel={tr("partner.menu.search")} placeholder={tr("partner.menu.search")} placeholderTextColor={color.muted}
@@ -424,7 +424,7 @@ function DishPhoto({ item, currency, kitchenId, vegMarks, onClose, onSaved }: {
         <View testID="dish-photo" style={[s.editor, { width: Math.min(980, width - (narrow ? 16 : 32)), maxHeight: height - 32 }, narrow && { padding: space[5] }]}>
           <ScrollView contentContainerStyle={{ gap: space[5] }} keyboardShouldPersistTaps="handled">
             <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
-              <Text accessibilityRole="header" style={[t.h1, { flex: 1 }]} numberOfLines={2}>{tr("partner.photo.title", { name: item.name })}</Text>
+              <Text accessibilityRole="header" style={[t.h1, { flex: 1 }]}>{tr("partner.photo.title", { name: item.name })}</Text>
               <Btn testID="photo-cancel" title={tr("common.cancel")} onPress={onClose} />
             </View>
             <View style={{ flexDirection: wide ? "row" : "column", gap: narrow ? space[4] : space[6] }}>
@@ -548,7 +548,7 @@ const s = StyleSheet.create({
   body: { flex: 1, flexDirection: "row", padding: space[6], gap: space[4] },
   panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[3] },
   panelNarrow: { padding: space[4] },
-  chip: { height: 44, paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, justifyContent: "center" },
+  chip: { minHeight: 44, paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, justifyContent: "center" },
   th: { flexDirection: "row", paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: color.line },
   thText: { color: color.muted },
   tr: { flexDirection: "row", alignItems: "center", minHeight: 64, borderBottomWidth: 1, borderBottomColor: color.divider },

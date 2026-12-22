@@ -147,7 +147,7 @@ export default function Payouts() {
               accessibilityLabel={busy ? t("payout_setup.opening", { provider }) : copy.action}
               accessibilityState={{ busy, disabled: busy }} onPress={setUp} disabled={busy} style={ui.cta}>
               {busy ? <ActivityIndicator color={night.onKesar} /> : null}
-              <Text numberOfLines={1} style={[ui.ctaText, { flexShrink: 1 }]}>{busy ? t("payout_setup.opening", { provider }) : copy.action}</Text>
+              <Text style={[ui.ctaText, { flexShrink: 1 }]}>{busy ? t("payout_setup.opening", { provider }) : copy.action}</Text>
             </Pressable>
           ) : null}
           {copy.comeBack && setup.account ? <Text style={ui.muted}>{t("payout_setup.come_back")}</Text> : null}
