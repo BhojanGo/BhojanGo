@@ -7,6 +7,7 @@ TASK=run      restaurant owner (website sign-up and application, then the tablet
               with a tip), customer 2 (website: pickup order), a problem report with a partial refund; every amount is
               recorded and checked against the API.
 TASK=payout   after the week ends: finance prepares the weekly run, a second admin approves, every statement is checked.
+TASK=cancel_order  city ops cancels one stuck QA test order (ORDER_ID; refunded in full if paid).
 TASK=cleanup  the rehearsal restaurant off, the partner offline, the accounts deleted (money records stay).
 
 The admin logins file (where, who, email, password, totp_secret) is read from LOGINS and never printed. Nothing secret is
@@ -950,6 +951,19 @@ def login_phone(phone: str) -> str:
     raise Fail(f"phone sign-in {phone} -> {st} {str(body)[:200]}")
 
 
+def cancel_order() -> None:
+    oid = os.environ.get("ORDER_ID", "").strip()
+    ok(len(oid) == 36, "ORDER_ID (the order's full id) is needed")
+
+    def go() -> str:
+        ops = admin_token(CFG["ops"])
+        st, body = core("POST", f"/orders/{oid}/cancel", ops,
+                        {"reason": "driver_not_found", "note": "QA test order left with no delivery partner: closed by city ops"}, raw=True)
+        ok(st == 200, f"cancel {oid} -> {st} {str(body)[:300]}")
+        return f"order {oid[:8]} {body.get('status')}"
+    step("X1", "City ops cancels a stuck test order", "city ops", go)
+
+
 def end_deals() -> None:
     """Owner's decision (20 Dec): 0% commission and no restaurant has a commission deal anywhere. The super admin ends
     every published restaurant-level commission rule now (POST /rules/{id}/end: audited), then reads them back."""
@@ -1006,7 +1020,7 @@ def payout() -> None:
 if __name__ == "__main__":
     code = 0
     try:
-        {"run": run, "payout": payout, "cleanup": cleanup, "end_deals": end_deals}[TASK]()
+        {"run": run, "payout": payout, "cleanup": cleanup, "end_deals": end_deals, "cancel_order": cancel_order}[TASK]()
     except Blocked:
         code = 1
     except Exception:  # noqa: BLE001
