@@ -42,7 +42,7 @@ on:
         description: QA task
         required: true
         type: choice
-        options: [check, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals, payments-proof, payments-proof-boi, payments-proof-hyd]
+        options: [check, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals, payments-proof, payments-proof-boi, payments-proof-hyd, disk]
       state_run:
         description: Rehearsal payout / clean-up - the run id of the city run whose state to use
         required: false
@@ -415,6 +415,10 @@ jobs:
         if: inputs.qa_task == 'tls'
         shell: bash
         run: bash infra/scripts/qa-tls.sh
+      - name: Free disk space on the QA server (unused images and build cache)
+        if: inputs.qa_task == 'disk'
+        shell: bash
+        run: bash infra/scripts/qa-disk.sh | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Check every QA host
         if: inputs.qa_task == 'check'
         env:
