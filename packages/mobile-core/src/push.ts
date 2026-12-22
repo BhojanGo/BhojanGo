@@ -21,7 +21,7 @@ export interface PushModule {
   getExpoPushTokenAsync(options: { projectId: string }): Promise<{ data: string }>;
   /** R59: the phone's own FCM token (Android); the worker sends to it with Firebase directly. */
   getDevicePushTokenAsync(): Promise<{ data: string }>;
-  setNotificationChannelAsync(id: string, channel: { name: string; importance: number; sound?: string | null }): Promise<unknown>;
+  setNotificationChannelAsync(id: string, channel: { name: string; importance: number; sound?: string | null; vibrationPattern?: number[] }): Promise<unknown>;
   AndroidImportance: { HIGH: number; MAX?: number };
 }
 
@@ -35,6 +35,7 @@ export interface PushChannel {
   name: string;
   sound?: string;
   max?: boolean;
+  vibrationPattern?: number[];
 }
 
 const TOKEN = "bg.push_token"; // the token this phone registered (to remove on sign-out)
@@ -59,6 +60,7 @@ export async function registerPush(n: PushModule, projectId: unknown,
       for (const c of channels) {
         await n.setNotificationChannelAsync(c.id, {
           name: c.name, importance: (c.max ? n.AndroidImportance.MAX : undefined) ?? n.AndroidImportance.HIGH, sound: c.sound ?? "default",
+          ...(c.vibrationPattern ? { vibrationPattern: c.vibrationPattern } : {}),
         });
       }
     }

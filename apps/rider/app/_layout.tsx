@@ -1,5 +1,5 @@
 import {
-  FontAudit, fontAuditEnabled, I18nProvider, UnreachableScreen, useBrandFonts, useKnownCountry, usePushRegistration, useSession, WithKeyboardInset, WithTestBanner,
+  FontAudit, fontAuditEnabled, type PushChannel, I18nProvider, UnreachableScreen, useBrandFonts, useKnownCountry, usePushRegistration, useSession, WithKeyboardInset, WithTestBanner,
 } from "@bhojango/mobile-core";
 import Constants from "expo-constants";
 import * as Sentry from "@sentry/react-native";
@@ -13,6 +13,9 @@ import { stopTracking } from "../lib/location"; // also defines the background l
 import { night } from "../lib/theme";
 
 void SplashScreen.preventAutoHideAsync();
+
+// The "offers" channel (the one lib/location.ts uses for delivery offers) exists from sign-in, not only after Go online.
+const OFFER_CHANNELS: PushChannel[] = [{ id: "offers", name: "New deliveries", sound: "default", max: true, vibrationPattern: [0, 400, 200, 400] }];
 
 // Error reports to Sentry (R19, the free plan), only when the build sets EXPO_PUBLIC_SENTRY_DSN
 // (without it: no init, no network).
@@ -29,7 +32,7 @@ export default function RootLayout() {
   const status = useSession((s) => s.status);
   const initialize = useSession((s) => s.initialize);
   const failure = useSession((s) => s.failure);
-  usePushRegistration(Notifications, Constants.expoConfig?.extra?.eas?.projectId); // R19: after sign-in
+  usePushRegistration(Notifications, Constants.expoConfig?.extra?.eas?.projectId, OFFER_CHANNELS); // R19: after sign-in
   // The delivery partner's account country (Markets): its languages (R20: I18nProvider rule "partner";
   // signed out, the phone's region, else the first live country).
   useKnownCountry(useSession((s) => s.user?.country));
