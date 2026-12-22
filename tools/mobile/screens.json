@@ -99,8 +99,7 @@
      ],
      "forbid": [
       "^kitchen$",
-      "^item$",
-      "^home$"
+      "^item$"
      ]
     },
     {

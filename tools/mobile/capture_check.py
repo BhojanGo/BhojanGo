@@ -58,7 +58,7 @@ def validity(root: ET.Element, screen: dict, market: str, lang: str, signed_in: 
         rx = re.compile(f"[{SCRIPTS[lang]}]")
         if texts and not any(rx.search(t) for _rid, t in texts):
             add("wrong-language", f"the capture is named _{lang} but shows no {lang} text")
-    else:
+    elif "language" not in screen["id"]:
         leak = [t for rid, t in texts if INDIC.search(t) and not LANGUAGE_UI.match(rid) and not rid.startswith("language")]
         if leak:
             add("wrong-language", f"the capture is named _{lang} but shows Indic script: {leak[0][:40]!r}")

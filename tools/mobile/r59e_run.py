@@ -133,7 +133,7 @@ class Run:
 
     def net(self, on: bool) -> None:
         m.sh(self.S, f"cmd connectivity airplane-mode {'disable' if on else 'enable'}")
-        time.sleep(4 if on else 3)
+        time.sleep(10 if on else 3)
 
     # ── sign in ──
     def launch_clean(self) -> bool:
