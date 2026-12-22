@@ -138,8 +138,10 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
     if (d.not_taking_orders || d.reason_code === "not_taking_orders") return tr("partner.orders.not_taking_orders");
     return tr("partner.orders.closed");
   }
+  // R59 font rule: at a large font the name has the whole width, the rating and language wrap beneath it
+  const stacked = narrow && fontScale() >= 1.3;
   const title = (
-    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: narrow ? (fontScale() >= 1.3 ? "100%" : 200) : 0, minWidth: 0 }}>
+    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: stacked ? undefined : narrow ? 200 : 0, minWidth: 0 }}>
       {/* R54: the restaurant's name is never cut off (it wraps); the buttons sit on their own row below */}
       <Text testID="kitchen-name" accessibilityRole="header" style={t.h1}>{today?.name ?? kitchen.name}</Text>
       <Text style={[phone ? t.muted : k.muted, { marginTop: space[1] }]}>
@@ -179,7 +181,14 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
     return (
       <View style={[s.header, s.headerNarrow, !phone && { paddingHorizontal: space[6] }]}>
         {/* R59 font rule: at a large font the rating and language wrap under the name instead of squeezing it */}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[3] }}>{title}{chip}{pill}</View>
+        {stacked ? (
+          <>
+            {title}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[3] }}>{chip}{pill}</View>
+          </>
+        ) : (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[3] }}>{title}{chip}{pill}</View>
+        )}
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }}>{controls}</View>
       </View>
     );

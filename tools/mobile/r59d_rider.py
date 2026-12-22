@@ -46,7 +46,7 @@ def drive(c, tok, order, a, b, seconds):
     for i in range(steps + 1):
         k = i / steps
         try:
-            call(c["rt"] + "/delivery/driver/location", "POST", tok,
+            call(c["rt"] + "/api/v1/delivery/driver/location", "POST", tok,
                  {"lat": a[0] + (b[0] - a[0]) * k, "lng": a[1] + (b[1] - a[1]) * k, "order_id": order, "speed": 8, "heading": 0, "accuracy": 8})
         except Exception as e:  # noqa: BLE001
             say("fix failed", str(e)[:60])
@@ -69,7 +69,7 @@ def main() -> None:
     order = None
     while time.time() < deadline and not order:
         try:
-            call(c["rt"] + "/delivery/driver/location", "POST", tok, {"lat": start[0], "lng": start[1], "speed": 0, "heading": 0, "accuracy": 8})
+            call(c["rt"] + "/api/v1/delivery/driver/location", "POST", tok, {"lat": start[0], "lng": start[1], "speed": 0, "heading": 0, "accuracy": 8})
             offer = call(c["rt"] + "/api/v1/riders/me", "GET", tok).get("offer")
         except Exception as e:  # noqa: BLE001
             say("poll failed", str(e)[:60])
@@ -83,7 +83,7 @@ def main() -> None:
     if not order:
         say("no offer")
         sys.exit(1)
-    info = call(c["rt"] + "/delivery/active-order", "GET", tok)["order"] or {}
+    info = call(c["rt"] + "/api/v1/delivery/driver/active-order", "GET", tok)["order"] or {}
     pickup, dropoff = tuple(info.get("pickup") or start), tuple(info.get("dropoff") or start)
     say("driving to the restaurant")
     # start about 1 km away, arrive at the kitchen
@@ -94,7 +94,7 @@ def main() -> None:
         st = call(c["api"] + f"/orders/{order}", "GET", tok).get("status")
         if st in ("ready", "picked_up", "delivered"):
             break
-        call(c["rt"] + "/delivery/driver/location", "POST", tok, {"lat": pickup[0], "lng": pickup[1], "order_id": order, "speed": 0, "heading": 0, "accuracy": 8})
+        call(c["rt"] + "/api/v1/delivery/driver/location", "POST", tok, {"lat": pickup[0], "lng": pickup[1], "order_id": order, "speed": 0, "heading": 0, "accuracy": 8})
         time.sleep(2)
     say("status", st)
     call(c["api"] + f"/orders/{order}/status", "PUT", tok, {"status": "picked_up"})
