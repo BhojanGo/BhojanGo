@@ -1,7 +1,7 @@
 // RiderOnboarding.html: "Almost ready to ride", five steps, one action.
 // The API sends each step's key and status; the words are the app's (rider.checklist.*,
 // in the rider's language). A reviewer's note on a rejected document is shown as written.
-import { Text, SafeAreaView, type Translate, touch, type, useI18n } from "@bhojango/mobile-core";
+import { Text, SafeAreaView, type Translate, touch, type, useI18n, useStickyBar } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import type React from "react";
 import { useRef, useState } from "react";
@@ -57,6 +57,7 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
   onBack?: () => void; title?: string;
 }) {
   const { t } = useI18n();
+  const sticky = useStickyBar();
   const next = nextStep(o);
   const current = next?.key;
   // R59: the button is a sticky bar; the list leaves room for it (its height + 16 dp) so nothing sits under it, and the
@@ -141,7 +142,7 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
           </Text>
         </View>
       </ScrollView>
-      <View onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)} style={styles.bar}>
+      <View onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)} style={[styles.bar, onBack ? { paddingBottom: sticky.padBottom(space[5]) } : null]}>
         {next ? (
           <Pressable testID="checklist-next" accessibilityRole="button" onPress={() => open(next)} style={ui.cta}>
             <Text style={ui.ctaText}>
