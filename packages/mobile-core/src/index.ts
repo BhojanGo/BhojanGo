@@ -2,6 +2,7 @@
 
 // Design system (P16): tokens, fonts and components; same tokens as @bhojango/ui on the web.
 export * from "./ui/components";
+export { useStickyBar } from "./ui/sticky-bar";
 export { fontScale, loadScriptFonts, useBrandFonts } from "./ui/fonts";
 export { color, dark, displayFont, elevation, radius, space, textFont, touch } from "./ui/theme";
 // Round 8: the fluid type scale (the only font sizes), language-aware faces, tabular figures, the dev font audit.
