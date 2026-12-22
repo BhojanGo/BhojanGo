@@ -2,7 +2,7 @@
 // `node --test` covers it (test/signin-detect.test.ts).
 // Order (R59G, signed out): where the phone is (GPS, only when location was already allowed, never asked here), the SIM's
 // country, the phone's language region (device locale), then the IP hint (GET /markets/hint). The time zone is NOT used: an
-// emulator or a phone set to a US zone in India would start on +1. Before R59 the IP hint came first, so a phone in the
+// emulator or a phone still on its home time zone abroad would start in the wrong country. Before R59 the IP hint came first, so a phone in the
 // second country that reached the server over a US address (QA, a VPN, roaming) started on +1.
 
 /** A position the phone already has (last known fix). */
