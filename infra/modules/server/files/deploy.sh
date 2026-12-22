@@ -93,6 +93,11 @@ for image in $IMAGES; do
 done
 export AWS_REGION="$REGION"
 aws ecr get-login-password --region us-west-2 | docker login --username AWS --password-stdin "$REGISTRY" >/dev/null
+# R59: QA deploys ~20 times a day; a week of old images filled its 30 GB disk ("no space left on device" while
+# pulling, 21 Dec). Before pulling, drop images no container uses that are older than an hour (a rollback
+# re-pulls from ECR), and say how much room is left.
+docker image prune -af --filter until=1h >/dev/null || true
+df -h / | awk 'NR==2 {print "disk before pull: " $4 " free of " $2}'
 docker compose pull --quiet
 
 # 3. Data services and the databases.
@@ -153,6 +158,6 @@ for c in $COUNTRIES; do
     exit 3
   fi
 done
-docker image prune -af --filter until=168h >/dev/null
+docker image prune -af --filter until=24h >/dev/null
 docker compose ps --format '{{.Service}} {{.State}}'
 echo "deploy: done ($TAG)"
