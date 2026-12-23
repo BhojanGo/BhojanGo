@@ -15,7 +15,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = Path(r"C:\Users\srini\OneDrive\Documents\BhojanGo\Claude outputs\review\r59\screens")
+ROOT = Path(__import__("os").environ.get("R60_ROOT", r"C:\Users\srini\OneDrive\Documents\BhojanGo\Claude outputs\review\r60\screens"))
 
 
 def sheet(files: list[Path], out: Path) -> None:
@@ -41,7 +41,7 @@ def sheet(files: list[Path], out: Path) -> None:
         bad = False
         if f.exists():
             j = json.loads(f.read_text(encoding="utf-8"))
-            bad = any(j.get(k) for k in ("layout", "wording", "audit"))
+            bad = any(j.get(k) for k in ("layout", "wording", "audit", "capture"))
         img.paste(t, (x, y))
         if bad:
             d.rectangle([x - 2, y - 2, x + t.width + 1, y + t.height + 1], outline="red", width=3)

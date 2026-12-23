@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -155,6 +156,9 @@ class Run:
         take different seed phones; a phone in use by another run is locked until its font pass is done."""
         import os
         phones = self.cfg["personas"][persona].get(self.a.market) or []
+        if os.environ.get("R60_PHONE_INDEX"):  # R60: a CI leg owns one seed phone (the matrix gives each leg of an app and market its own)
+            i = int(os.environ["R60_PHONE_INDEX"])
+            return phones[i % len(phones)] if phones else None
         lockdir = Path(os.environ.get("TEMP", ".")) / "r59e_locks"
         lockdir.mkdir(exist_ok=True)
         deadline = time.time() + 3600
