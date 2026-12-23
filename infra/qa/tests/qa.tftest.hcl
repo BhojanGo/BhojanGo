@@ -70,7 +70,7 @@ run "qa" {
     error_message = "One database per country; OSRM on QA"
   }
   assert {
-    condition     = strcontains(module.server.secrets_list, "us JWT_PRIVATE_KEY rsa\n") && strcontains(module.server.secrets_list, "shared PEER_TOTALS_SECRET token\n") && strcontains(module.server.secrets_list, "db POSTGRES_PASSWORD hex\n")
+    condition     = strcontains(module.server.secrets_list, "us JWT_PRIVATE_KEY rsa\n") && strcontains(module.server.secrets_list, "shared PEER_TOTALS_SECRET token\n") && strcontains(module.server.secrets_list, "shared QA_FIXTURE_KEY token\n") && strcontains(module.server.secrets_list, "db POSTGRES_PASSWORD hex\n")
     error_message = "QA secrets are made on the server"
   }
 }

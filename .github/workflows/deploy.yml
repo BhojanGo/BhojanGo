@@ -36,13 +36,15 @@ on:
   #          server only; idempotent).   check  read-only: every QA host and API, both countries (qa-check.sh).
 #          tls  Caddy's certificate messages, then a Caddy restart (qa-tls.sh).
 #          payments-proof[-boi|-hyd]  a real TEST payment per country on QA, then its refund (tools/payments).
+#          fixtures-proof  the QA screen fixtures answer (HTTP codes only); fixtures-key-handback  their key, encrypted
+#          to public_key, for the GitHub secret QA_FIXTURE_KEY (infra/scripts/qa-fixtures.sh, docs/qa-screen-links.md).
   workflow_dispatch:
     inputs:
       qa_task:
         description: QA task
         required: true
         type: choice
-        options: [check, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals, rehearsal-cancel-order-boi, rehearsal-cancel-order-hyd, payments-proof, payments-proof-boi, payments-proof-hyd, payments-proof-hyd-webhook, disk]
+        options: [check, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals, rehearsal-cancel-order-boi, rehearsal-cancel-order-hyd, fixtures-proof, fixtures-key-handback, payments-proof, payments-proof-boi, payments-proof-hyd, payments-proof-hyd-webhook, disk]
       state_run:
         description: Rehearsal payout / clean-up - the run id of the city run whose state to use
         required: false
@@ -57,6 +59,10 @@ on:
         type: string
       order_id:
         description: Rehearsal cancel-order - the stuck QA test order's id
+        required: false
+        type: string
+      public_key:
+        description: fixtures-key-handback only - base64 of a one-time RSA public key (PEM); the key comes back encrypted to it
         required: false
         type: string
 
@@ -373,6 +379,9 @@ jobs:
           pattern: digest-*
           path: digests
           merge-multiple: true
+      - name: QA screen fixtures' key (made on the server if missing, never printed; the release loads it)
+        if: steps.preflight.outputs.configured == 'true'
+        run: bash infra/scripts/qa-fixtures.sh key
       - name: Release (dump, migrate both countries, swap, smoke; swap back on failure)
         if: steps.preflight.outputs.configured == 'true'
         env:
@@ -392,6 +401,10 @@ jobs:
           DNS_READY: ${{ vars.DNS_READY }}
         shell: bash # -eo pipefail: a failed check fails the step (tee alone would hide it)
         run: bash infra/scripts/qa-check.sh | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: QA screen fixtures answer, both countries (HTTP codes only; the fixture is deleted)
+        if: steps.preflight.outputs.configured == 'true'
+        shell: bash
+        run: bash infra/scripts/qa-fixtures.sh proof | tee -a "$GITHUB_STEP_SUMMARY"
 
   qa-task:
     name: QA ${{ inputs.qa_task }}
@@ -423,6 +436,15 @@ jobs:
         if: inputs.qa_task == 'disk'
         shell: bash
         run: bash infra/scripts/qa-disk.sh | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: QA screen fixtures answer (HTTP codes only)
+        if: inputs.qa_task == 'fixtures-proof'
+        shell: bash
+        run: bash infra/scripts/qa-fixtures.sh proof | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: QA screen fixtures' key, encrypted to the given public key (ciphertext only)
+        if: inputs.qa_task == 'fixtures-key-handback'
+        env:
+          PUBLIC_KEY_B64: ${{ inputs.public_key }}
+        run: bash infra/scripts/qa-fixtures.sh handback
       - name: Check every QA host
         if: inputs.qa_task == 'check'
         env:

@@ -1,5 +1,5 @@
 {
- "_note": "R59E screen inventory: every screen and state of the three Expo apps. r59e_run.py walks it, writes one PNG + findings JSON per entry (a screen missing from a run is listed in the run's summary.json as 'missing'). reach = steps from a fresh launch of a signed-in app: link <route> (the app's own scheme), tap/wait/scroll_to <resource-id regex>, tapdesc <content-desc regex>, type <rid>=<text>, net on|off, sleep <s>, back. kind: screen, onboarding, empty, error, step. persona: which seed account is signed in. scroll=false: the screen does not scroll. allow_ellipsis: resource-ids where one line with an ellipsis is the design (names on cards).",
+ "_note": "R59E screen inventory: every screen and state of the three Expo apps. r59e_run.py walks it, writes one PNG + findings JSON per entry (a screen missing from a run is listed in the run's summary.json as 'missing'). reach = steps from a fresh launch of a signed-in app: link <route> (the app's own scheme), tap/wait/scroll_to <resource-id regex>, tapdesc <content-desc regex>, type <rid>=<text>, net on|off, sleep <s>, back. kind: screen, onboarding, empty, error, step. persona: which seed account is signed in. scroll=false: the screen does not scroll. allow_ellipsis: resource-ids where one line with an ellipsis is the design (names on cards). R60: fixture = the QA seed fixture the screen needs (null: before sign-in); link_screen = expo-router route the qa/open test link opens ({id} = the link's id); via_test_link: reach is the test link alone (no manual steps); net: offline = the link's net=offline.",
  "apps": {
   "customer": {
    "pkg": "com.bhojango.app",
@@ -25,7 +25,9 @@
      "reach": [],
      "expect": [
       "^sign-in-screen$"
-     ]
+     ],
+     "link_screen": "/sign-in",
+     "fixture": null
     },
     {
      "id": "signin-form",
@@ -40,7 +42,9 @@
       "^sign-in-screen$",
       "^phone$"
      ],
-     "keep_scroll": true
+     "keep_scroll": true,
+     "link_screen": "/sign-in",
+     "fixture": null
     },
     {
      "id": "code",
@@ -49,13 +53,17 @@
      "reach": [],
      "expect": [
       "6-digit|code"
-     ]
+     ],
+     "link_screen": "/code",
+     "fixture": null
     },
     {
      "id": "name",
      "kind": "onboarding",
      "reach": [],
-     "optional": true
+     "optional": true,
+     "link_screen": "/name",
+     "fixture": "customer-signed-in"
     },
     {
      "id": "home",
@@ -77,7 +85,9 @@
       "^kitchen$",
       "^item$",
       "^load-error$"
-     ]
+     ],
+     "link_screen": "/home",
+     "fixture": "customer-signed-in"
     },
     {
      "id": "orders-error-offline",
@@ -100,7 +110,10 @@
      "forbid": [
       "^kitchen$",
       "^item$"
-     ]
+     ],
+     "link_screen": "/orders",
+     "fixture": "customer-signed-in",
+     "net": "offline"
     },
     {
      "id": "search",
@@ -113,7 +126,9 @@
      "expect": [
       "^search-input$",
       "^search-cuisines$"
-     ]
+     ],
+     "link_screen": "/search",
+     "fixture": "customer-signed-in"
     },
     {
      "id": "search-keyboard",
@@ -129,7 +144,9 @@
      ],
      "expect": [
       "^search-input$"
-     ]
+     ],
+     "link_screen": "/search",
+     "fixture": "customer-signed-in"
     },
     {
      "id": "search-empty",
@@ -147,7 +164,9 @@
      ],
      "expect": [
       "^search-input$"
-     ]
+     ],
+     "link_screen": "/search",
+     "fixture": "customer-signed-in"
     },
     {
      "id": "orders",
@@ -159,7 +178,9 @@
      ],
      "expect": [
       "^orders-list$"
-     ]
+     ],
+     "link_screen": "/orders",
+     "fixture": "customer-signed-in"
     },
     {
      "id": "account",
@@ -171,7 +192,9 @@
      ],
      "expect": [
       "^account-screen$"
-     ]
+     ],
+     "link_screen": "/account",
+     "fixture": "customer-signed-in"
     },
     {
      "id": "name-edit",
@@ -188,7 +211,9 @@
      ],
      "expect": [
       "^name-input$"
-     ]
+     ],
+     "link_screen": "/account",
+     "fixture": "customer-signed-in"
     },
     {
      "id": "account-addresses",
@@ -200,7 +225,9 @@
      ],
      "expect": [
       "^addresses-title$"
-     ]
+     ],
+     "link_screen": "/account/addresses",
+     "fixture": "customer-signed-in"
     },
     {
      "id": "account-address",
@@ -212,7 +239,9 @@
      ],
      "expect": [
       "^address-form-title$"
-     ]
+     ],
+     "link_screen": "/account/address",
+     "fixture": "customer-signed-in"
     },
     {
      "id": "account-language",
@@ -224,7 +253,9 @@
      ],
      "expect": [
       "^language-title$"
-     ]
+     ],
+     "link_screen": "/account/language",
+     "fixture": "customer-signed-in"
     },
     {
      "id": "account-notifications",
@@ -236,7 +267,9 @@
      ],
      "expect": [
       "^notifications-title$"
-     ]
+     ],
+     "link_screen": "/account/notifications",
+     "fixture": "customer-signed-in"
     },
     {
      "id": "account-payments",
@@ -248,7 +281,9 @@
      ],
      "expect": [
       "^payments-title$"
-     ]
+     ],
+     "link_screen": "/account/payments",
+     "fixture": "customer-signed-in"
     },
     {
      "id": "account-privacy",
@@ -260,7 +295,9 @@
      ],
      "expect": [
       "^privacy-title$"
-     ]
+     ],
+     "link_screen": "/account/privacy",
+     "fixture": "customer-signed-in"
     },
     {
      "id": "favourites",
@@ -272,7 +309,9 @@
      ],
      "expect": [
       "^favourites$"
-     ]
+     ],
+     "link_screen": "/favourites",
+     "fixture": "customer-signed-in"
     },
     {
      "id": "where",
@@ -284,7 +323,9 @@
      ],
      "expect": [
       "^where-screen$"
-     ]
+     ],
+     "link_screen": "/where",
+     "fixture": "customer-signed-in"
     },
     {
      "id": "out-of-area",
@@ -296,7 +337,9 @@
      ],
      "expect": [
       "^try-another$"
-     ]
+     ],
+     "link_screen": "/out-of-area",
+     "fixture": "customer-signed-in"
     },
     {
      "id": "payment-failed",
@@ -308,7 +351,9 @@
      ],
      "expect": [
       "^payment-failed-message$"
-     ]
+     ],
+     "link_screen": "/payment-failed",
+     "fixture": "payment-failed"
     },
     {
      "id": "bag-empty",
@@ -320,7 +365,9 @@
      ],
      "expect": [
       "^bag-find-food$"
-     ]
+     ],
+     "link_screen": "/bag",
+     "fixture": "customer-signed-in"
     },
     {
      "id": "restaurant",
@@ -340,7 +387,10 @@
      ],
      "forbid": [
       "^item$"
-     ]
+     ],
+     "link_screen": "/restaurant/{id}",
+     "fixture": "customer-signed-in",
+     "link_note": "pass id = restaurant id"
     },
     {
      "id": "item",
@@ -368,7 +418,10 @@
      "forbid": [
       "^kitchen$",
       "add-to-bag-blocked"
-     ]
+     ],
+     "link_screen": null,
+     "fixture": "customer-signed-in",
+     "link_note": "needs restaurantId + itemId params; no id-only route (reach by tapping a dish)"
     },
     {
      "id": "bag",
@@ -408,7 +461,9 @@
       "^kitchen$",
       "^item$",
       "add-to-bag-blocked"
-     ]
+     ],
+     "link_screen": "/bag",
+     "fixture": "cart-with-items"
     },
     {
      "id": "tracking",
@@ -426,7 +481,119 @@
      "optional": true,
      "expect": [
       "^tracking$"
-     ]
+     ],
+     "link_screen": "/order/{id}",
+     "fixture": "order-placed"
+    },
+    {
+     "id": "tracking-placed",
+     "kind": "step",
+     "reach": [],
+     "expect": [
+      "^tracking$"
+     ],
+     "fixture": "order-placed",
+     "link_screen": "/order/{id}",
+     "via_test_link": true
+    },
+    {
+     "id": "tracking-accepted",
+     "kind": "step",
+     "reach": [],
+     "expect": [
+      "^tracking$"
+     ],
+     "fixture": "order-accepted",
+     "link_screen": "/order/{id}",
+     "via_test_link": true
+    },
+    {
+     "id": "tracking-preparing",
+     "kind": "step",
+     "reach": [],
+     "expect": [
+      "^tracking$"
+     ],
+     "fixture": "order-preparing",
+     "link_screen": "/order/{id}",
+     "via_test_link": true
+    },
+    {
+     "id": "tracking-ready",
+     "kind": "step",
+     "reach": [],
+     "expect": [
+      "^tracking$"
+     ],
+     "fixture": "order-ready",
+     "link_screen": "/order/{id}",
+     "via_test_link": true
+    },
+    {
+     "id": "tracking-picked-up",
+     "kind": "step",
+     "reach": [],
+     "expect": [
+      "^tracking$"
+     ],
+     "fixture": "order-picked-up",
+     "link_screen": "/order/{id}",
+     "via_test_link": true
+    },
+    {
+     "id": "tracking-delivered",
+     "kind": "step",
+     "reach": [],
+     "expect": [
+      "^tracking$"
+     ],
+     "fixture": "order-delivered",
+     "link_screen": "/order/{id}",
+     "via_test_link": true
+    },
+    {
+     "id": "tracking-cancelled",
+     "kind": "step",
+     "reach": [],
+     "expect": [
+      "^tracking$"
+     ],
+     "fixture": "order-cancelled",
+     "link_screen": "/order/{id}",
+     "via_test_link": true
+    },
+    {
+     "id": "checkout",
+     "kind": "screen",
+     "reach": [],
+     "expect": [
+      "^bag-screen$"
+     ],
+     "fixture": "checkout",
+     "link_screen": "/bag",
+     "via_test_link": true
+    },
+    {
+     "id": "restaurant-closed",
+     "kind": "state",
+     "reach": [],
+     "expect": [
+      "^restaurant-screen$"
+     ],
+     "fixture": "restaurant-closed",
+     "link_screen": "/restaurant/{id}",
+     "via_test_link": true
+    },
+    {
+     "id": "orders-empty",
+     "kind": "empty",
+     "reach": [],
+     "expect": [
+      "^orders-screen$"
+     ],
+     "fixture": "empty-orders",
+     "link_screen": "/orders",
+     "via_test_link": true
     }
    ]
   },
@@ -459,7 +626,9 @@
      "reach": [],
      "expect": [
       "^split-band$"
-     ]
+     ],
+     "link_screen": "/sign-in",
+     "fixture": null
     },
     {
      "id": "signin-form",
@@ -479,7 +648,9 @@
      "expect": [
       "^phone$"
      ],
-     "keep_scroll": true
+     "keep_scroll": true,
+     "link_screen": "/sign-in",
+     "fixture": null
     },
     {
      "id": "code",
@@ -488,7 +659,9 @@
      "reach": [],
      "expect": [
       "^verify$|6-digit"
-     ]
+     ],
+     "link_screen": "/code",
+     "fixture": null
     },
     {
      "id": "kitchens",
@@ -497,7 +670,9 @@
      "optional": true,
      "expect": [
       "^kitchens-screen$"
-     ]
+     ],
+     "link_screen": "/kitchens",
+     "fixture": "partner-signed-in"
     },
     {
      "id": "orders",
@@ -513,7 +688,9 @@
      ],
      "allow_ellipsis": [
       "kitchen-name"
-     ]
+     ],
+     "link_screen": "/orders",
+     "fixture": "partner-signed-in"
     },
     {
      "id": "menu",
@@ -526,7 +703,9 @@
      ],
      "expect": [
       "^menu-screen$"
-     ]
+     ],
+     "link_screen": "/menu",
+     "fixture": "partner-menu"
     },
     {
      "id": "payouts",
@@ -539,7 +718,9 @@
      ],
      "expect": [
       "^payouts-screen$"
-     ]
+     ],
+     "link_screen": "/payouts",
+     "fixture": "partner-signed-in"
     },
     {
      "id": "help",
@@ -552,7 +733,9 @@
      ],
      "expect": [
       "^help-screen$"
-     ]
+     ],
+     "link_screen": "/help",
+     "fixture": "partner-signed-in"
     },
     {
      "id": "account",
@@ -564,7 +747,9 @@
      ],
      "expect": [
       "^account-screen$"
-     ]
+     ],
+     "link_screen": "/account",
+     "fixture": "partner-signed-in"
     },
     {
      "id": "apply",
@@ -577,7 +762,9 @@
      "expect": [
       "^open-account$|fssai|permit"
      ],
-     "persona": "applicant"
+     "persona": "applicant",
+     "link_screen": "/apply",
+     "fixture": "partner-apply"
     },
     {
      "id": "join",
@@ -589,7 +776,9 @@
      ],
      "expect": [
       "^full_name$"
-     ]
+     ],
+     "link_screen": "/join",
+     "fixture": "partner-signed-in"
     },
     {
      "id": "orders-error-offline",
@@ -608,7 +797,21 @@
      ],
      "expect": [
       "^load-error$|Can.t reach|connect"
-     ]
+     ],
+     "link_screen": "/menu",
+     "fixture": "partner-signed-in",
+     "net": "offline"
+    },
+    {
+     "id": "orders-new",
+     "kind": "state",
+     "reach": [],
+     "expect": [
+      "^orders-screen$"
+     ],
+     "fixture": "partner-new-order",
+     "link_screen": "/orders",
+     "via_test_link": true
     }
    ]
   },
@@ -643,7 +846,9 @@
      "reach": [],
      "expect": [
       "^sign-in-screen$"
-     ]
+     ],
+     "link_screen": "/sign-in",
+     "fixture": null
     },
     {
      "id": "signin-form",
@@ -658,7 +863,9 @@
      "expect": [
       "^phone$"
      ],
-     "keep_scroll": true
+     "keep_scroll": true,
+     "link_screen": "/sign-in",
+     "fixture": null
     },
     {
      "id": "code",
@@ -668,7 +875,9 @@
      "reach": [],
      "expect": [
       "^code-screen$"
-     ]
+     ],
+     "link_screen": "/code",
+     "fixture": null
     },
     {
      "id": "onboarding",
@@ -687,7 +896,9 @@
       "Vehicle insurance",
       "Needed now"
      ],
-     "keep_scroll": true
+     "keep_scroll": true,
+     "link_screen": "/drive",
+     "fixture": "rider-onboarding-step-1"
     },
     {
      "id": "onboarding-account",
@@ -701,7 +912,9 @@
      ],
      "expect": [
       "^account-screen$"
-     ]
+     ],
+     "link_screen": "/account",
+     "fixture": "rider-onboarding-step-1"
     },
     {
      "id": "documents",
@@ -714,7 +927,9 @@
      ],
      "expect": [
       "^checklist$"
-     ]
+     ],
+     "link_screen": "/documents",
+     "fixture": "rider-signed-in"
     },
     {
      "id": "document-insurance",
@@ -727,7 +942,9 @@
      ],
      "expect": [
       "^document-screen$"
-     ]
+     ],
+     "link_screen": "/document?kind=insurance",
+     "fixture": "rider-signed-in"
     },
     {
      "id": "payouts",
@@ -740,7 +957,9 @@
      ],
      "expect": [
       "^payouts-screen$"
-     ]
+     ],
+     "link_screen": "/payouts",
+     "fixture": "rider-signed-in"
     },
     {
      "id": "drive",
@@ -754,7 +973,9 @@
      ],
      "expect": [
       "^route-map$|^status-offline$|^today-total$"
-     ]
+     ],
+     "link_screen": "/drive",
+     "fixture": "rider-signed-in"
     },
     {
      "id": "earnings",
@@ -768,7 +989,9 @@
      ],
      "expect": [
       "^earnings-screen$"
-     ]
+     ],
+     "link_screen": "/earnings",
+     "fixture": "rider-signed-in"
     },
     {
      "id": "account",
@@ -782,7 +1005,9 @@
      ],
      "expect": [
       "^account-screen$"
-     ]
+     ],
+     "link_screen": "/account",
+     "fixture": "rider-signed-in"
     },
     {
      "id": "sos",
@@ -795,7 +1020,9 @@
      ],
      "expect": [
       "^sos-screen$"
-     ]
+     ],
+     "link_screen": "/sos",
+     "fixture": "rider-signed-in"
     },
     {
      "id": "drive-error-offline",
@@ -815,7 +1042,92 @@
      ],
      "expect": [
       "^load-error$|Can.t reach|connect"
-     ]
+     ],
+     "link_screen": "/earnings",
+     "fixture": "rider-signed-in",
+     "net": "offline"
+    },
+    {
+     "id": "onboarding-step-1",
+     "kind": "onboarding",
+     "reach": [],
+     "expect": [
+      "^checklist$"
+     ],
+     "fixture": "rider-onboarding-step-1",
+     "link_screen": "/drive",
+     "keep_scroll": true,
+     "via_test_link": true
+    },
+    {
+     "id": "onboarding-step-2",
+     "kind": "onboarding",
+     "reach": [],
+     "expect": [
+      "^checklist$"
+     ],
+     "fixture": "rider-onboarding-step-2",
+     "link_screen": "/drive",
+     "keep_scroll": true,
+     "via_test_link": true
+    },
+    {
+     "id": "onboarding-step-3",
+     "kind": "onboarding",
+     "reach": [],
+     "expect": [
+      "^checklist$"
+     ],
+     "fixture": "rider-onboarding-step-3",
+     "link_screen": "/drive",
+     "keep_scroll": true,
+     "via_test_link": true
+    },
+    {
+     "id": "onboarding-step-4",
+     "kind": "onboarding",
+     "reach": [],
+     "expect": [
+      "^checklist$"
+     ],
+     "fixture": "rider-onboarding-step-4",
+     "link_screen": "/drive",
+     "keep_scroll": true,
+     "via_test_link": true
+    },
+    {
+     "id": "onboarding-step-5",
+     "kind": "onboarding",
+     "reach": [],
+     "expect": [
+      "^checklist$"
+     ],
+     "fixture": "rider-onboarding-step-5",
+     "link_screen": "/drive",
+     "keep_scroll": true,
+     "via_test_link": true
+    },
+    {
+     "id": "drive-offer",
+     "kind": "state",
+     "reach": [],
+     "expect": [
+      "^drive-screen$"
+     ],
+     "fixture": "rider-online-with-offer",
+     "link_screen": "/drive",
+     "via_test_link": true
+    },
+    {
+     "id": "drive-on-delivery",
+     "kind": "step",
+     "reach": [],
+     "expect": [
+      "^delivery-screen$"
+     ],
+     "fixture": "rider-on-delivery",
+     "link_screen": "/delivery/{id}",
+     "via_test_link": true
     }
    ]
   }

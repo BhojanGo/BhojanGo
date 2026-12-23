@@ -165,6 +165,10 @@ POLICY: dict[tuple[str, str], Policy] = {
     ("GET", "/api/v1/internal/riders/{rider_id}/ready"): Policy("signed"),
     ("GET", "/api/v1/internal/restaurants/{restaurant_id}/staff/{user_id}"): Policy("signed"),  # R27: the kitchen socket
     ("POST", "/api/v1/internal/review/orders/{order_id}/step"): Policy("signed", body=lambda c: {"step": "accept"}),
+    # R60: QA screen fixtures (test environments only; never mounted in production): the X-QA-Fixture-Key, no user token
+    ("GET", "/qa/fixtures"): Policy("signed"),
+    ("POST", "/qa/fixtures/{name}"): Policy("signed", body=lambda c: {"market": "in"}),
+    ("DELETE", "/qa/fixtures/{fixture_id}"): Policy("signed"),
     # ── signed-in, own data only (nothing in the path points at someone else) ─
     ("POST", "/api/v1/auth/logout"): user(), ("GET", "/api/v1/users/me"): user(),
     ("POST", "/api/v1/auth/socket-ticket"): user(),  # R22 S8: the website's realtime ticket, for the signed-in person
@@ -555,7 +559,8 @@ class Ctx:
                   "doc_id": self.legal_doc, "number": "1",
                   "day": (date.today() + timedelta(days=30)).isoformat(),
                   "pause_id": self.pause, "refund_id": self.bulk_refund, "message_id": self.message, "dispute_id": self.dispute,
-                  "country": "IN", "region": "IN-TG", "city": "IN-TG-HYD", "code": "IN-TG-HYD"}
+                  "country": "IN", "region": "IN-TG", "city": "IN-TG-HYD", "code": "IN-TG-HYD",
+                  "name": "customer-signed-in", "fixture_id": "0" * 32}
         return template.format(**values)
 
 

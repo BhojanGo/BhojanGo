@@ -69,6 +69,7 @@ export { apiErrorText, billLineLabel, chooseLanguage, countryName, cuisineName, 
 export { isValidPhone, phoneExample, phonePlaceholder, reformatPhone, toE164, typePhone } from "@bhojango/i18n";
 export { LanguagePicker, LanguagePill, PhoneCountryButton, TestBanner, WithTestBanner } from "./ui/locale";
 export { useOffline, WithOfflineBar } from "./ui/offline-bar"; // R55: "You're offline — showing saved info"
+export { useQaLink, qaLinkPath, type QaLinkOptions } from "./qa-link"; // R60: QA test links (qa and local builds only)
 export { reachFetch, unreachable, useReach, watchReach } from "./reach";
 export type { Tone } from "./ui/locale";
 // R8: the screens' SafeAreaView (follows the test banner's insets; the native one padded the status bar twice).

@@ -58,6 +58,11 @@ function activate(code: string | null | undefined): void {
   deploymentListeners.forEach((l) => l(next));
 }
 
+/** R60: the QA test link moves the session to a country (a signed-in session too). */
+export function forceCountry(code: string): void {
+  activate(code);
+}
+
 /**
  * Run a sign-in step on the deployment of `country`; a wrong_country answer moves to the country it names and
  * tries once more there (the person typed a number of the other country). Returns the country it worked on.

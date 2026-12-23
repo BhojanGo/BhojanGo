@@ -1,14 +1,16 @@
 import {
-  color, FontAudit, fontAuditEnabled, I18nProvider, UnreachableScreen, useBrandFonts, useKnownCountry, usePushRegistration, useSession, WithKeyboardInset, WithTestBanner,
+  color, FontAudit, fontAuditEnabled, I18nProvider, UnreachableScreen, useBrandFonts, useQaLink, useKnownCountry, usePushRegistration, useSession, WithKeyboardInset, WithTestBanner,
   type PushChannel,
 } from "@bhojango/mobile-core";
 import Constants from "expo-constants";
 import * as Sentry from "@sentry/react-native";
 import * as Notifications from "expo-notifications";
-import { Stack, usePathname } from "expo-router";
+import { Stack, useRouter, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+
+import { QA_ROUTES } from "../lib/qa-routes";
 
 import { useTabletAwake } from "../lib/awake";
 import { useBoard, useBoardLoop } from "../lib/board";
@@ -35,6 +37,9 @@ if (process.env.EXPO_PUBLIC_SENTRY_DSN) {
 export default function RootLayout() {
   useOrientationLock(); // phones upright, tablets sideways (lib/formFactor.ts)
   const fontsReady = useBrandFonts();
+  // R60: QA test links (qa and local builds only; in production this does nothing)
+  const router = useRouter();
+  useQaLink({ routes: QA_ROUTES, navigate: (r) => void setTimeout(() => router.replace(r as never), 600) });
   const status = useSession((s) => s.status);
   // A kitchen tablet stays on while signed in: new orders must never wait for the screen (R28: lib/awake.ts).
   useTabletAwake(status === "signed-in");

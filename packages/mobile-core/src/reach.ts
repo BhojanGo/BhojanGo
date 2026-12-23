@@ -11,10 +11,18 @@ interface Reach {
   set: (offline: boolean) => void;
 }
 
+/** R60: held on by a QA test link (net=offline): every request fails as it would with no connection. Never set in production. */
+let forcedOffline = false;
+export function forceOffline(on: boolean): void {
+  forcedOffline = on;
+  useReach.getState().set(on);
+}
+
 export const useReach = create<Reach>((set, get) => ({
   offline: false,
   since: null,
   set: (offline) => {
+    if (forcedOffline) offline = true; // R60: a QA test link holds the app offline
     if (get().offline === offline) return;
     set({ offline, since: offline ? Date.now() : null });
   },
@@ -33,6 +41,10 @@ export function unreachable(outcome: { status?: number; error?: unknown }): bool
 /** Wraps the API's fetch: every outcome updates useReach (a caller's own abort says nothing either way). */
 export function reachFetch(inner: Fetch, onChange: (offline: boolean) => void = (o) => useReach.getState().set(o)): Fetch {
   return async (request: Request) => {
+    if (forcedOffline) {
+      onChange(true);
+      throw new TypeError("Network request failed");
+    }
     try {
       const r = await inner(request);
       onChange(unreachable({ status: r.status }));
