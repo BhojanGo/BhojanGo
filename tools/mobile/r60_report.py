@@ -1,0 +1,67 @@
+"""R60: contact sheets and the list of every screen with its check result, from the legs' output.
+
+    python tools/mobile/r60_report.py --root <merged legs root> [--out screens.md]
+Root layout (r59e_run.py): <app>/<device>/f<scale>/after/{summary_<market>_<lang>.json, <name>.png, <name>.findings.json}.
+Writes <root>/sheets/ (r59e_sheets.py) and screens.md: one line per screen per leg, OK or the findings. Exit 1 on any finding
+or missing screen (so the merged job can show the verdict); the totals are the last lines of screens.md.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).parent
+
+
+def short(f: dict) -> str:
+    parts = []
+    for kind in ("layout", "wording", "capture", "audit"):
+        for x in f.get(kind, []):
+            parts.append(f"{kind}:{x.get('rule', '?')} {str(x.get('node') or x.get('text') or x.get('term') or '')[:40]}".strip())
+    return "; ".join(parts[:6]) + (f" (+{len(parts) - 6} more)" if len(parts) > 6 else "")
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--root", required=True)
+    p.add_argument("--out", default=None)
+    a = p.parse_args()
+    root = Path(a.root)
+    lines = ["# R60 screens", "", "| app | device | text | market | lang | screen | result |", "|---|---|---|---|---|---|---|"]
+    ok = bad = miss = 0
+    per_app: dict[str, set] = {}
+    for sj in sorted(root.glob("*/*/f*/after/summary_*.json")):
+        app, dev, font = sj.parts[-5], sj.parts[-4], sj.parts[-3]
+        market, lang = sj.stem.split("_")[1:3]
+        s = json.loads(sj.read_text(encoding="utf-8"))
+        for sid in sorted(s.get("captured", {})):
+            f = s.get("findings", {}).get(sid)
+            if f:
+                bad += 1
+                res = "FINDINGS: " + short(f)
+            else:
+                ok += 1
+                res = "OK"
+            per_app.setdefault(app, set()).add(sid)
+            lines.append(f"| {app} | {dev} | {font[1:]} | {market} | {lang} | {sid} | {res} |")
+        for sid, why in sorted(s.get("missing", {}).items()):
+            if why.startswith("optional"):
+                continue
+            miss += 1
+            lines.append(f"| {app} | {dev} | {font[1:]} | {market} | {lang} | {sid} | MISSING: {why[:80]} |")
+        if s.get("skipped"):
+            lines.append(f"| {app} | {dev} | {font[1:]} | {market} | {lang} | (all) | SKIPPED: {s['skipped']} |")
+    lines += ["", f"Screens OK: {ok}; with findings: {bad}; missing: {miss}",
+              "Distinct screens per app: " + ", ".join(f"{k} {len(v)}" for k, v in sorted(per_app.items()))]
+    out = Path(a.out) if a.out else root / "screens.md"
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    subprocess.run([sys.executable, str(HERE / "r59e_sheets.py"), "--root", str(root), "--phase", "after"], check=False)
+    print(lines[-2], lines[-1], sep="\n")
+    sys.exit(1 if (bad or miss) else 0)
+
+
+if __name__ == "__main__":
+    main()

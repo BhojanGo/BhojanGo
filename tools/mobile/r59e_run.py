@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -155,6 +156,9 @@ class Run:
         take different seed phones; a phone in use by another run is locked until its font pass is done."""
         import os
         phones = self.cfg["personas"][persona].get(self.a.market) or []
+        if os.environ.get("R60_PHONE_INDEX"):  # R60: a CI leg owns one seed phone (the matrix gives each leg of an app and market its own)
+            i = int(os.environ["R60_PHONE_INDEX"])
+            return phones[i % len(phones)] if phones else None
         lockdir = Path(os.environ.get("TEMP", ".")) / "r59e_locks"
         lockdir.mkdir(exist_ok=True)
         deadline = time.time() + 3600
@@ -425,6 +429,24 @@ class Run:
             time.sleep(st.get("sleep", 1))
         return True
 
+    def reach_screen(self, s: dict) -> bool:
+        """R60: with R60_LINKS=1 a screen that has a fixture and a link_screen opens by the QA test link (the app's qa/open route,
+        QA builds only) with a fresh fixture's tokens; otherwise, or when the fixture cannot be made, by its reach steps."""
+        if os.environ.get("R60_LINKS") == "1" and s.get("link_screen") and s.get("fixture") and os.environ.get("QA_FIXTURE_KEY"):
+            try:
+                import qa_fixtures as qf  # noqa: E402
+                fx = qf.create(self.a.market, s["fixture"], os.environ.get("R60_FIXTURE_LOG"))
+                q = {"screen": s["link_screen"], "token": fx.get("access_token", ""), "refresh": fx.get("refresh_token", "")}
+                if any("net" in st for st in s["reach"]):
+                    q["net"] = "offline"
+                from urllib.parse import urlencode
+                m.sh(self.S, f"am start -a android.intent.action.VIEW -d '{self.cfg['scheme']}://qa/open?{urlencode(q)}' {self.pkg}")
+                time.sleep(6)
+                return True
+            except Exception as e:  # noqa: BLE001
+                say("test link failed, using the reach steps:", type(e).__name__)
+        return self.steps(s["reach"])
+
     def font_pass(self) -> None:
         a = self.a
         m.sh(self.S, f"settings put system font_scale {a.font}")
@@ -495,7 +517,7 @@ class Run:
                     self.summary["missing"][s["id"]] = "optional, not shown to this account"
                     continue
                 try:
-                    if self.steps(s["reach"]):
+                    if self.reach_screen(s):
                         self.snap(s["id"], s.get("allow_ellipsis", ()), top=not s.get("keep_scroll"))
                     else:
                         self.summary["missing"][s["id"]] = ("optional, not on this account: " if s.get("optional") else "unreachable: ") + (self.why or json.dumps(s["reach"])[:100])
