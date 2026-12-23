@@ -309,6 +309,32 @@ class GlyphClipFalsePositives(unittest.TestCase):
         path = self._png(lambda d: d.rectangle((0, 98, 399, 100), fill="black"))  # an underline / pill border along the bottom row
         self.assertEqual(self.cc.glyph_clip(path, tree(node((0, 0, 400, 100), "An order", pkg="p"))), [])
 
+    def test_a_pill_on_a_coloured_screen_is_not_a_glyph(self):
+        """A pill's box is the text's box: its rounded corners show the screen behind (teal), its edge a pale border."""
+        def draw(d):
+            d.rectangle((0, 0, 399, 99), fill=(11, 94, 107))  # the screen behind
+            d.rounded_rectangle((0, 0, 399, 99), radius=50, fill="white", outline=(225, 225, 225), width=2)
+            d.rectangle((150, 30, 175, 70), fill=(17, 24, 39))  # the label, well inside
+        path = self._png(draw)
+        self.assertEqual(self.cc.glyph_clip(path, tree(node((0, 0, 400, 100), "EN", pkg="p"))), [])
+
+    def test_light_text_on_a_dark_pill_with_a_light_page_behind_the_corners_is_not_a_glyph(self):
+        def draw(d):
+            d.rounded_rectangle((0, 0, 399, 99), radius=50, fill=(11, 94, 107))  # white page behind the corners
+            d.rectangle((150, 30, 175, 70), fill="white")
+        self.assertEqual(self.cc.glyph_clip(self._png(draw), tree(node((0, 0, 400, 100), "Add to cart", pkg="p"))), [])
+
+    def test_a_row_scrolled_half_under_the_top_of_its_scroller_is_not_a_glyph(self):
+        path = self._png(lambda d: d.rectangle((40, 100, 60, 130), fill="black"))  # a stem that starts on the scroller's top edge
+        row = node((0, 100, 400, 160), "Heading", pkg="p")
+        root = tree(node((0, 100, 1000, 800), scrollable=True, pkg="p", kids=row))
+        self.assertEqual(self.cc.glyph_clip(path, root), [])
+
+    def test_the_baseline_on_the_bottom_edge_is_not_a_cut_descender_when_the_text_has_none(self):
+        path = self._png(lambda d: d.rectangle((40, 50, 60, 100), fill="black"))
+        self.assertEqual(self.cc.glyph_clip(path, tree(node((0, 0, 400, 100), "4", pkg="p"))), [])
+        self.assertEqual(len(self.cc.glyph_clip(path, tree(node((0, 0, 400, 100), "Typography", pkg="p")))), 1)
+
     def test_the_navigation_bar_handle_over_the_bottom_of_the_box_is_not_a_glyph(self):
         path = self._png(lambda d: d.rectangle((40, 50, 60, 100), fill="black"))
         root = tree(node((0, 0, 400, 100), "Accepted", pkg="p"))

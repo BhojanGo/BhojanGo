@@ -394,8 +394,30 @@ async def create(db: AsyncSession, name: str, market: str) -> dict:
 
 
 # ── realtime state (the rider's offer / current delivery), Redis keys as realtime/app/services/dispatch.py ──
+def realtime_redis_url(redis_url: str, explicit: str = "") -> str:
+    """Realtime keeps rider state in its own Redis database, not core_api's (R61: the fixture wrote the offer to core_api's, so the
+    rider app never saw it and the delivery was freed as stale). REALTIME_REDIS_URL, else the database three above this one's."""
+    if explicit:
+        return explicit
+    base, sep, db = redis_url.rpartition("/")
+    return f"{base}/{int(db) + 3}" if sep and db.isdigit() else redis_url
+
+
+_rt: Any = None
+
+
+async def get_realtime_redis():  # type: ignore[no-untyped-def]
+    global _rt
+    if _rt is None:
+        from redis.asyncio import Redis
+
+        s = get_settings()
+        _rt = Redis.from_url(realtime_redis_url(s.REDIS_URL, s.REALTIME_REDIS_URL), password=s.REDIS_PASSWORD or None, decode_responses=True)
+    return _rt
+
+
 async def _offer(rider: User, order: Order, kitchen: Restaurant, m: dict) -> None:
-    r = await get_redis()
+    r = await get_realtime_redis()
     expires = _now() + timedelta(minutes=10)
     offer = {"order_id": str(order.id), "rider_id": str(rider.id), "expires_at": expires.isoformat(),
              "expires_in": 600, "distance_km": 1.2, "restaurant_name": kitchen.name,
@@ -410,7 +432,7 @@ async def _offer(rider: User, order: Order, kitchen: Restaurant, m: dict) -> Non
 
 
 async def _busy(rider: User, order: Order) -> None:
-    r = await get_redis()
+    r = await get_realtime_redis()
     await r.hset(f"rider:{rider.id}:state", mapping={"status": "busy", "order_id": str(order.id)})
     await r.expire(f"rider:{rider.id}:state", int(EXPIRY.total_seconds()))
 
@@ -458,7 +480,8 @@ async def _remove_record(db: AsyncSession, rec: dict) -> dict[str, int]:
             await r.srem(refresh_families_key(uid), fam)
     if rec.get("offer"):
         o = rec["offer"]
-        await r.delete(f"offer:{o['order']}", f"rider:{o['rider']}:state", f"rider:{o['rider']}:offer_lock")
+        rt = await get_realtime_redis()
+        await rt.delete(f"offer:{o['order']}", f"rider:{o['rider']}:state", f"rider:{o['rider']}:offer_lock")
     if rec.get("closed"):
         await r.srem(CLOSED, rec["fixture_id"])
         if not await r.scard(CLOSED):  # the last fixture holding it closed: open it again (if still our pause)

@@ -405,6 +405,9 @@ class Settings(BaseSettings):
     # database (core_api reads them for every quote), so a service whose REDIS_URL is another database
     # (realtime: /3) sets this to core_api's REDIS_URL. Empty = REDIS_URL (core_api, the worker).
     KITCHEN_LIVE_REDIS_URL: str = ""
+    # R61: realtime's own Redis database (rider state and offers live there). Only the QA fixtures (core_api/modules/qa_fixtures)
+    # write to it. Empty = the database three above REDIS_URL's, the layout of every deployment (core 0 / realtime 3, India 1 / 4).
+    REALTIME_REDIS_URL: str = ""
 
     # JWT: RS256 (shared/jwt_keys.py). Only core_api signs; everyone verifies.
     JWT_PRIVATE_KEY: str = ""  # PEM; required in production (core_api)

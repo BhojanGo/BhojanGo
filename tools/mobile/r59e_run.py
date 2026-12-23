@@ -378,6 +378,12 @@ class Run:
         self.summary["captured"][screen] = str(png)
         if n:
             self.summary["findings"][screen] = f
+        if any(v["rule"] == "wrong-screen" for v in valid):  # R61: what the app's own requests said (failed calls are logged as "[api] ... status")
+            try:
+                tail = [ln for ln in m.sh(self.S, "logcat -d -s ReactNativeJS:I").splitlines() if "[api]" in ln][-6:]
+                say(f"{screen}: app's failed requests", " | ".join(t[-110:] for t in tail) or "none logged")
+            except Exception:  # noqa: BLE001 - a diagnostic only
+                pass
         say(f"{screen}: {n} finding(s) [{' '.join(f'{k}={v}' for k, v in marks)}]", json.dumps(layout[:2] + wording[:2] + valid[:2], ensure_ascii=False)[:300] if n else "")
 
     def _wanted_ids(self):
