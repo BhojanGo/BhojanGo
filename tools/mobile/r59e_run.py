@@ -62,6 +62,12 @@ class Run:
         self.dpi = m.density(self.S)
         self.summary: dict = {"captured": {}, "missing": {}, "findings": {}}
 
+    def dev_market(self) -> str:
+        """The market the PHONE is set to: the leg's own, or (R60_OPPOSITE) the other one, to prove the app follows the account."""
+        if os.environ.get("R60_OPPOSITE") == "1":
+            return "us" if self.a.market == "in" else "in"
+        return self.a.market
+
     # ── low level ──
     def dump(self) -> ET.Element:
         for i in range(4):  # a busy emulator drops a dump now and then: wait and ask again
@@ -145,7 +151,7 @@ class Run:
         m.sh(S, f"am force-stop {self.pkg}")
         # R59G: the phone's region follows the market (an Indian phone is en-IN, a US one en-US): the partner app has no GPS, so its
         # signed-out sign-in market comes from this (SIM, then device locale)
-        m.sh(S, f"cmd locale set-app-locales {self.pkg} --locales {'en-IN' if self.a.market == 'in' else 'en-US'}")
+        m.sh(S, f"cmd locale set-app-locales {self.pkg} --locales {'en-IN' if self.dev_market() == 'in' else 'en-US'}")
         for p in ("ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS"):
             m.sh(S, f"pm grant {self.pkg} android.permission.{p}")
         m.sh(S, f"am start -n {self.pkg}/.MainActivity")
@@ -237,10 +243,10 @@ class Run:
         return lc.system_regions_from_dumpsys(win, ime, self.W, self.H)
 
     def set_geo(self) -> None:
-        lat, lng = GEO[self.a.market]
+        lat, lng = GEO[self.dev_market()]
         m.adb(self.S, "emu", "geo", "fix", str(lng), str(lat))  # the emulator takes longitude first
         # the phone's time zone follows the market (the app no longer reads it, R59G; the clock and dates do)
-        m.sh(self.S, "cmd alarm set-timezone " + ("Asia/Kolkata" if self.a.market == "in" else "America/Boise"))
+        m.sh(self.S, "cmd alarm set-timezone " + ("Asia/Kolkata" if self.dev_market() == "in" else "America/Boise"))
         for prov in ("gps", "network"):  # R59G: `geo fix` alone left every provider's last location empty (the app got no fix); a test provider always has one
             for c in (f"add-test-provider {prov}", f"set-test-provider-enabled {prov} true", f"set-test-provider-location {prov} --location {lat},{lng} --accuracy 20"):
                 m.sh(self.S, f"cmd location providers {c}")
@@ -491,7 +497,7 @@ class Run:
     def font_pass(self) -> None:
         a = self.a
         m.sh(self.S, f"settings put system font_scale {a.font}")
-        lat, lng = GEO[a.market]
+        lat, lng = GEO[self.dev_market()]
         m.adb(self.S, "emu", "geo", "fix", str(lng), str(lat))
         time.sleep(2)
         screens = [s for s in self.cfg["screens"] if s["id"] in self._wanted_ids()]

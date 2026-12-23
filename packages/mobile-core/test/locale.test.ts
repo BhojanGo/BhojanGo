@@ -28,10 +28,10 @@ test("regionOf reads a locale's region", () => {
   assert.equal(regionOf(null), null);
 });
 
-test("country: address, then the IP hint, then the device's region, then the first live one", () => {
+test("country: account, address, IP hint, then the phone's language, then the first live one", () => {
   assert.deepEqual(resolveCountry({ countries: ALL, addressCountry: "BB", ipCountry: "AA", deviceLocale: "en-AA" }), { country: BB, source: "address" });
   assert.deepEqual(resolveCountry({ countries: ALL, addressCountry: "ZZ", ipCountry: "aa", deviceLocale: "en-BB" }), { country: AA, source: "ip" });
-  assert.deepEqual(resolveCountry({ countries: ALL, ipCountry: "ZZ", deviceLocale: "es-BB" }), { country: BB, source: "browser" });
+  assert.deepEqual(resolveCountry({ countries: ALL, ipCountry: "ZZ", deviceLocale: "es-BB" }), { country: BB, source: "default" }); // the phone's language (Spanish), not its region
   assert.deepEqual(resolveCountry({ countries: ALL, deviceLocale: "fr-FR" }), { country: AA, source: "default" });
   assert.deepEqual(resolveCountry({ countries: ALL, deviceLocale: "es-FR" }), { country: BB, source: "default" }); // speaks the phone's language
   assert.deepEqual(resolveCountry({ countries: [], addressCountry: "AA" }), { country: null, source: "none" });
@@ -116,4 +116,28 @@ test("a city's state short code from Markets, for \"Boise, ID\" (R27)", () => {
   assert.equal(cityRegionCode(ALL, "Gamma", "AA"), null); // not a city of that country
   assert.equal(cityRegionCode(ALL, "Nowhere", "BB"), null);
   assert.equal(cityRegionCode(ALL, "", "BB"), null);
+});
+
+// R60: the market follows the account, never the phone's region or time zone.
+const IN_ = country("IN", "INR", ["en-IN", "hi-IN", "te-IN", "ta-IN"], "km", "+91", ["Hyderabad"]);
+const US_ = country("US", "USD", ["en-US", "es-US"], "mi", "+1", ["Boise"]);
+
+test("an India account on a phone set to US English and a US time zone is India: rupees, India, Hyderabad", () => {
+  const r = resolveCountry({ countries: [US_, IN_], accountCountry: "IN", ipCountry: "US", deviceLocale: "en-US" });
+  assert.equal(r.country, IN_);
+  assert.equal(r.country?.currency, "INR");
+  assert.equal(r.country?.regions[0]!.cities[0]!.name, "Hyderabad");
+  assert.equal(resolveCountry({ countries: [US_, IN_], addressCountry: "IN", deviceLocale: "en-US" }).country, IN_); // a saved address or the GPS point, no account yet
+});
+
+test("a US account on a phone set to Indian English and an Indian time zone is the US: dollars, Boise", () => {
+  const r = resolveCountry({ countries: [IN_, US_], accountCountry: "US", ipCountry: "IN", deviceLocale: "en-IN" });
+  assert.equal(r.country, US_);
+  assert.equal(r.country?.currency, "USD");
+  assert.equal(r.country?.regions[0]!.cities[0]!.name, "Boise");
+});
+
+test("the phone's region alone never picks the market (only its language can)", () => {
+  assert.equal(resolveCountry({ countries: [US_, IN_], deviceLocale: "en-IN" }).country, US_); // Markets' first, not India
+  assert.equal(resolveCountry({ countries: [US_, IN_], deviceLocale: "te-US" }).country, IN_); // Telugu is spoken in India
 });

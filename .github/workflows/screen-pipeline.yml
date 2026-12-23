@@ -29,6 +29,9 @@ on:
       markets:
         description: "Markets (full preset)"
         default: "us,in"
+      opposite:
+        description: "1: add the legs whose emulator is set to the OTHER market's locale, time zone and GPS (the app must follow the account)"
+        default: "1"
       langs:
         description: "all: add Telugu, Hindi, Tamil (India) and Spanish (US) legs on Pixel 7 at 1.0"
         type: choice
@@ -69,9 +72,10 @@ jobs:
           FONTS: ${{ inputs.fonts }}
           MARKETS: ${{ inputs.markets }}
           LANGS: ${{ inputs.langs }}
+          OPPOSITE: ${{ inputs.opposite }}
         run: |
           if [ "${PRESET:-smoke}" = smoke ]; then APPS=customer DEVICES=pixel7 FONTS=1.0 MARKETS=us,in LANGS=en; fi
-          legs=$(python3 tools/mobile/r60_matrix.py --apps "$APPS" --devices "$DEVICES" --fonts "$FONTS" --markets "$MARKETS" --langs "$LANGS")
+          legs=$(python3 tools/mobile/r60_matrix.py --apps "$APPS" --devices "$DEVICES" --fonts "$FONTS" --markets "$MARKETS" --langs "$LANGS" $([ "${OPPOSITE:-1}" = 1 ] && echo --opposite))
           apps=$(python3 -c "import json,sys;print(json.dumps(sorted({l['app'] for l in json.loads(sys.argv[1])})))" "$legs")
           n=$(python3 -c "import json,sys;print(len(json.loads(sys.argv[1])))" "$legs")
           profiles=$(python3 -c "import json,sys;print(json.dumps(sorted({l['profile'] for l in json.loads(sys.argv[1])})))" "$legs")
@@ -227,7 +231,7 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
           disable-animations: true
-          script: bash tools/mobile/r60_leg.sh ${{ matrix.app }} ${{ matrix.device }} ${{ matrix.market }} ${{ matrix.lang }} ${{ matrix.fonts }} ${{ matrix.w }} ${{ matrix.h }} ${{ matrix.dpi }} .apk/${{ matrix.app }}-release.apk leg-out
+          script: bash tools/mobile/r60_leg.sh ${{ matrix.app }} ${{ matrix.device }} ${{ matrix.market }} ${{ matrix.lang }} ${{ matrix.fonts }} ${{ matrix.w }} ${{ matrix.h }} ${{ matrix.dpi }} .apk/${{ matrix.app }}-release.apk leg-out ${{ matrix.opposite }} ${{ matrix.screens }}
 
       - name: Delete this leg's fixtures
         if: always() && inputs.use_fixtures == '1'

@@ -310,3 +310,14 @@ class OtherMarketTest(unittest.TestCase):
     def test_map_credit_is_not_a_clipped_glyph(self):
         import capture_check as cc
         self.assertTrue(cc.MAP_CREDIT.search("\u00a9 OpenStreetMap contributors \u00b7 OpenMapTiles"))
+
+
+class OppositeLegsTest(unittest.TestCase):
+    def test_opposite_legs_are_customer_only_and_one_per_market(self):
+        import r60_matrix as rm
+        legs = rm.legs(["customer", "rider"], ["pixel7"], ["1.0"], ["us", "in"], "en", 1, opposite=True)
+        opp = [l for l in legs if l["opposite"] == "1"]
+        self.assertEqual(sorted((l["app"], l["market"]) for l in opp), [("customer", "in"), ("customer", "us")])
+        self.assertTrue(all(l["device"] == "pixel7opp" and l["screens"] != "-" for l in opp))
+        self.assertEqual(len({l["name"] for l in legs}), len(legs))  # names are the artifact names: no two the same
+        self.assertTrue(all(l["opposite"] == "0" for l in legs if l not in opp))

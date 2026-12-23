@@ -23,7 +23,7 @@ import { create } from "zustand";
 
 import { convertDistance, deviceLocale, formatDate, formatMoney, formatNumber, formatTime, localeForCurrency,
   partnerCountry, partnerLanguage, resolveCountry, wholeForCustomers, type CountrySource, type MarketCountry } from "./locale";
-import { api, onDeploymentChange } from "./session";
+import { api, onDeploymentChange, useSession } from "./session";
 import { loadScriptFonts } from "./ui/fonts";
 import { scriptFor, setTypeScript, type Script } from "./ui/type";
 
@@ -171,15 +171,17 @@ export interface CountryContext {
 /** The current country: the address's (or account's), then the IP hint, then the phone's region, then the first live one. */
 export function useCountry(): CountryContext {
   const s = useLocaleStore();
+  // R60: a signed-in account's market is the deployment its session lives on (an India account is on India's server), whatever the phone says
+  const account = useSession((x) => (x.status === "signed-in" || x.status === "unreachable" ? x.deployment : null));
   return useMemo(() => {
     const { country, source } = s.rule === "partner"
-      ? partnerCountry({ countries: s.countries, accountCountry: s.addressCountry, deviceLocale: s.device })
-      : resolveCountry({ countries: s.countries, addressCountry: s.addressCountry, ipCountry: s.ipCountry, deviceLocale: s.device });
+      ? partnerCountry({ countries: s.countries, accountCountry: account || s.addressCountry, deviceLocale: s.device })
+      : resolveCountry({ countries: s.countries, accountCountry: account, addressCountry: s.addressCountry, ipCountry: s.ipCountry, deviceLocale: s.device });
     return {
       country, source, countries: s.countries, loading: !s.countries.length && !s.directoryError, error: s.directoryError,
       failure: s.directoryFailure, reload: s.loadDirectory, setAddressCountry: s.setAddressCountry,
     };
-  }, [s.rule, s.countries, s.addressCountry, s.ipCountry, s.device, s.directoryError, s.directoryFailure, s.loadDirectory, s.setAddressCountry]);
+  }, [account, s.rule, s.countries, s.addressCountry, s.ipCountry, s.device, s.directoryError, s.directoryFailure, s.loadDirectory, s.setAddressCountry]);
 }
 
 export interface I18n {
