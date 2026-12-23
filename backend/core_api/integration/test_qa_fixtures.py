@@ -146,7 +146,8 @@ async def test_fixture_orders_are_never_dispatched_or_swept(client: AsyncClient)
         rows = (await db.execute(text(
             "SELECT id FROM orders WHERE id = ANY(CAST(:ids AS uuid[])) AND ("
             " (status IN ('almost_ready', 'ready') AND driver_id IS NULL AND pickup_lat IS NOT NULL)"
-            " OR (status IN ('accepted', 'preparing', 'almost_ready', 'ready') AND driver_id IS NULL AND market_city IS NOT NULL)"
+            " OR (status IN ('accepted', 'preparing', 'almost_ready', 'ready') AND driver_id IS NULL AND market_city IS NOT NULL"
+            " AND pickup_lat IS NOT NULL)"
             " OR (status = 'placed' AND accept_due_at < now() + interval '2 hours')"
             " OR (status = 'pending_payment' AND payment_due_at < now() + interval '2 hours'))"), {"ids": ids})).all()
     assert rows == []

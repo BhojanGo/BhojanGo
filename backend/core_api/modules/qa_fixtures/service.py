@@ -27,7 +27,7 @@ from urllib.parse import urlencode
 
 import structlog
 from sqlalchemy import delete as sa_delete
-from sqlalchemy import select, text, update
+from sqlalchemy import or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core_api.modules.catalog.models.menu import MenuItem
@@ -54,6 +54,7 @@ POOL = "qa_fixture"
 RECORD_TTL = int(timedelta(hours=3).total_seconds())
 INDEX = "qa_fixtures:index"  # zset fixture_id -> created (unix seconds)
 CLOSED = "qa_fixtures:closed"  # set of fixture ids that hold the closed kitchen paused
+CLOSED_KITCHEN = "qa_fixtures:closed_kitchen"  # the kitchen they hold (id)
 
 MARKETS = {
     "us": {"country": "US", "currency": "USD", "locale": "en-US", "prefix": "+12085550", "seed": ("+12085550",),
@@ -160,14 +161,31 @@ class Builder:
             select(Restaurant).join(User, User.id == Restaurant.owner_id)
             .where(Restaurant.country == self.m["country"], Restaurant.status == "active",
                    Restaurant.is_active.is_(True), Restaurant.deleted_at.is_(None),
-                   User.phone.startswith(self.m["seed"][0]), User.email.not_like(f"{EMAIL_PREFIX}%"))
+                   User.phone.startswith(self.m["seed"][0]),
+                   or_(User.email.is_(None), User.email.not_like(f"{EMAIL_PREFIX}%")))
             .order_by(Restaurant.slug))).scalars().all()
         if len(rows) < 2:
             raise FixtureError(f"needs two seeded demo kitchens in {self.m['country']} (run the QA seed)")
         return list(rows)
 
+    async def closed_kitchen(self) -> Restaurant:
+        """The kitchen restaurant-closed holds paused: the one already held, else the last open demo kitchen."""
+        r = await get_redis()
+        held = await r.get(CLOSED_KITCHEN)
+        rows = await self.kitchens()
+        k = next((x for x in rows if str(x.id) == held), None) or next((x for x in reversed(rows) if x.is_open), None)
+        if k is None or k.id == (await self.kitchen()).id:
+            raise FixtureError(f"needs two open seeded demo kitchens in {self.m['country']}")
+        await r.set(CLOSED_KITCHEN, str(k.id), ex=int(EXPIRY.total_seconds()))
+        return k
+
     async def kitchen(self) -> Restaurant:
-        return (await self.kitchens())[0]
+        """The kitchen every other fixture uses: the first open demo kitchen that restaurant-closed doesn't hold."""
+        held = await (await get_redis()).get(CLOSED_KITCHEN)
+        k = next((x for x in await self.kitchens() if x.is_open and str(x.id) != held), None)
+        if k is None:
+            raise FixtureError(f"no open seeded demo kitchen in {self.m['country']}")
+        return k
 
     async def items(self, kitchen: Restaurant, n: int = 2) -> list[MenuItem]:
         rows = (await self.db.execute(
@@ -178,6 +196,12 @@ class Builder:
         return list(rows)
 
     # ── orders ────────────────────────────────────────────────────────────
+    async def city(self, kitchen: Restaurant) -> str | None:
+        """The kitchen's city code (IN-TG-HYD), as a quote sets orders.market_city."""
+        from core_api.modules.markets.models import City
+
+        return (await self.db.execute(select(City.code).where(City.name.ilike(kitchen.city or "")).limit(1))).scalar()
+
     async def order(self, customer: User, kitchen: Restaurant, st: str, rider: User | None = None,
                     pickup_point: bool = True) -> Order:
         if st not in ORDER_STATUSES:
@@ -200,7 +224,7 @@ class Builder:
         assigned = rider is not None and st not in ("pending_payment", "placed", "cancelled")
         order = Order(
             customer_id=customer.id, restaurant_id=kitchen.id, restaurant_name=kitchen.name,
-            driver_id=rider.id if assigned else None, items=lines, status=st, market_city=None,
+            driver_id=rider.id if assigned else None, items=lines, status=st, market_city=await self.city(kitchen),
             payment_due_at=now + FAR_DEADLINE if st == "pending_payment" else start + timedelta(minutes=10),
             accept_due_at=now + FAR_DEADLINE if st == "placed" else None,
             placed_at=None if st == "pending_payment" else start + timedelta(minutes=4),
@@ -290,7 +314,7 @@ async def create(db: AsyncSession, name: str, market: str) -> dict:
         b.ids.update(restaurant_id=str(k.id), menu_item_ids=",".join(str(d.id) for d in dishes))
         b.params.update(restaurant=str(k.id), items=",".join(str(d.id) for d in dishes))
     elif f.kind == "closed":
-        k = (await b.kitchens())[-1]
+        k = await b.closed_kitchen()
         k.is_open = False
         k.paused_until = _now() + EXPIRY
         b.rec["closed"] = str(k.id)
@@ -416,9 +440,11 @@ async def _remove_record(db: AsyncSession, rec: dict) -> dict[str, int]:
         await r.delete(f"offer:{o['order']}", f"rider:{o['rider']}:state", f"rider:{o['rider']}:offer_lock")
     if rec.get("closed"):
         await r.srem(CLOSED, rec["fixture_id"])
-        if not await r.scard(CLOSED):  # the last fixture holding it closed: open it again
-            await db.execute(update(Restaurant).where(Restaurant.id == uuid.UUID(rec["closed"]))
+        if not await r.scard(CLOSED):  # the last fixture holding it closed: open it again (if still our pause)
+            await db.execute(update(Restaurant).where(Restaurant.id == uuid.UUID(rec["closed"]),
+                                                      Restaurant.paused_until.is_not(None))
                              .values(is_open=True, paused_until=None))
+            await r.delete(CLOSED_KITCHEN)
     await r.delete(record_key(rec["fixture_id"]))
     await r.zrem(INDEX, rec["fixture_id"])
     return removed
