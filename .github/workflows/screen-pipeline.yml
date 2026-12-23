@@ -35,7 +35,7 @@ on:
         options: [en, all]
         default: en
       use_fixtures:
-        description: "1: sign in with QA fixtures (needs the QA seed endpoint and its key in SSM); 0: the seed phones"
+        description: "1: sign in with QA fixtures (needs the QA seed endpoint and the QA_FIXTURE_KEY secret); 0: the seed phones"
         default: "0"
       max_parallel:
         description: "Most legs at once"
@@ -153,17 +153,13 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      # QA fixtures (agent A's seed endpoint): the key comes from SSM through the repo's OIDC role, masked, never printed.
-      - uses: aws-actions/configure-aws-credentials@v4
-        if: inputs.use_fixtures == '1'
-        with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: us-west-2
-          role-session-name: gh-screens-${{ github.run_id }}
+      # QA fixtures (the seed endpoint): the key is the repo secret QA_FIXTURE_KEY (filled by deploy.yml's fixtures-key-handback), masked.
       - name: Fixture key (masked) and the test-link switch
         if: inputs.use_fixtures == '1'
+        env:
+          KEY: ${{ secrets.QA_FIXTURE_KEY }}
         run: |
-          KEY=$(aws ssm get-parameter --name /bhojango/qa/secret/qa_fixture_key --with-decryption --query Parameter.Value --output text)
+          [ -n "$KEY" ] || { echo "::error::secret QA_FIXTURE_KEY is not set"; exit 1; }
           echo "::add-mask::$KEY"
           { echo "QA_FIXTURE_KEY=$KEY"; echo "R60_LINKS=1"; echo "R60_FIXTURE_LOG=$RUNNER_TEMP/fixtures.log"; } >> "$GITHUB_ENV"
 
