@@ -561,7 +561,7 @@ const s = StyleSheet.create({
   boxOn: { backgroundColor: color.peacock, borderColor: color.peacock },
   veg: { width: 16, height: 16, borderWidth: 1.5, borderRadius: space[1], alignItems: "center", justifyContent: "center" },
   vegDot: { width: 6, height: 6, borderRadius: space[1] },
-  photoTag: { paddingHorizontal: space[3], height: 28, borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, justifyContent: "center" },
+  photoTag: { paddingHorizontal: space[3], minHeight: 28, borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, justifyContent: "center" },
   photoTagOn: { borderColor: color.peacockTint, backgroundColor: color.peacockMist },
   switch: { width: 46, height: 26, borderRadius: space[3], backgroundColor: color.lineStrong },
   knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: space[3], backgroundColor: color.white },

@@ -127,7 +127,7 @@ const s = StyleSheet.create({
   seg: { flexDirection: "row", padding: space[1], borderRadius: radius.pill, backgroundColor: color.porcelain },
   segBtn: { flex: 1, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   segOn: { backgroundColor: color.white, shadowColor: color.kohl, shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
-  count: { minWidth: 24, height: 24, paddingHorizontal: space[2], borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  count: { minWidth: 24, minHeight: 24, paddingHorizontal: space[2], borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[3] },
   cardHi: {
     borderWidth: 2, borderColor: color.peacock, gap: space[4],
