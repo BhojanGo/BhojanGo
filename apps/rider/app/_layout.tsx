@@ -1,13 +1,15 @@
 import {
-  FontAudit, fontAuditEnabled, type PushChannel, I18nProvider, UnreachableScreen, useBrandFonts, useKnownCountry, usePushRegistration, useSession, WithKeyboardInset, WithTestBanner,
+  FontAudit, fontAuditEnabled, type PushChannel, I18nProvider, UnreachableScreen, useBrandFonts, useQaLink, useKnownCountry, usePushRegistration, useSession, WithKeyboardInset, WithTestBanner,
 } from "@bhojango/mobile-core";
 import Constants from "expo-constants";
 import * as Sentry from "@sentry/react-native";
 import * as Notifications from "expo-notifications";
-import { Stack, usePathname } from "expo-router";
+import { Stack, useRouter, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+
+import { QA_ROUTES } from "../lib/qa-routes";
 
 import { stopTracking } from "../lib/location"; // also defines the background location task at start-up
 import { night } from "../lib/theme";
@@ -29,6 +31,9 @@ Notifications.setNotificationHandler({
 
 export default function RootLayout() {
   const fontsReady = useBrandFonts();
+  // R60: QA test links (qa and local builds only; in production this does nothing)
+  const router = useRouter();
+  useQaLink({ routes: QA_ROUTES, navigate: (r) => void setTimeout(() => router.replace(r as never), 600) });
   const status = useSession((s) => s.status);
   const initialize = useSession((s) => s.initialize);
   const failure = useSession((s) => s.failure);
