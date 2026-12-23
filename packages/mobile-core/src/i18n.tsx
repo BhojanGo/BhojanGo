@@ -171,7 +171,7 @@ export interface CountryContext {
 /** The current country: the address's (or account's), then the IP hint, then the phone's region, then the first live one. */
 export function useCountry(): CountryContext {
   const s = useLocaleStore();
-  // R60: a signed-in account's market is the deployment its session lives on (an India account is on India's server), whatever the phone says
+  // R60: a signed-in account's market is the deployment its session lives on (an account of one country is on that country's server), whatever the phone says
   const account = useSession((x) => (x.status === "signed-in" || x.status === "unreachable" ? x.deployment : null));
   return useMemo(() => {
     const { country, source } = s.rule === "partner"

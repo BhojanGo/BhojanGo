@@ -21,7 +21,7 @@ export function regionOf(locale: string | null | undefined): string | null {
   return m ? m[1]!.toUpperCase() : null;
 }
 
-/** A locale tag without its region ("en-US" -> "en"): the phone's language, never where the phone says it is. */
+/** A locale tag without its region (a region tag -> its language): the phone's language, never where the phone says it is. */
 export function languageOnly(locale: string | null | undefined): string | null {
   const m = /^([a-z]{2,3})(?:[-_]|$)/i.exec(String(locale ?? ""));
   return m ? m[1]!.toLowerCase() : null;
@@ -31,7 +31,7 @@ export function languageOnly(locale: string | null | undefined): string | null {
  * The country to use (there is no country selector). R60 rule: the signed-in ACCOUNT's market first (the deployment its session
  * lives on), then the delivery address's country (which includes the GPS point), then the IP hint (GET /markets/hint), then a
  * country offering the phone's (non-English) LANGUAGE, else Markets' first; none until Markets loads. The phone's region and
- * time zone never decide: an India account on a US-English phone is India, a US account on an Indian phone is the US.
+ * time zone never decide: an account of one country on a phone set to another country stays in its own.
  */
 export function resolveCountry(opts: {
   countries: readonly MarketCountry[];

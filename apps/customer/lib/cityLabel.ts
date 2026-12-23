@@ -1,5 +1,5 @@
-// The home header's place: "Hyderabad, TS" when there is room, just "Hyderabad" at a large text size. R60: the state used to be
-// cut off at the end of the line ("Hyderabad, ." with the state missing); the city is the part a person needs, so the state goes first.
+// The home header's place: "<City>, <ST>" when there is room, just the city at a large text size. R60: the state used to be
+// cut off at the end of the line ("<City>, ." with the state missing); the city is the part a person needs, so the state goes first.
 /** At and above this text-size setting the state is dropped. */
 export const STATE_DROPPED_FROM = 1.3;
 
