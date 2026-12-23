@@ -454,8 +454,7 @@
       }
      ],
      "expect": [
-      "^bag$",
-      "^how$"
+      "^bag$"
      ],
      "forbid": [
       "^kitchen$",

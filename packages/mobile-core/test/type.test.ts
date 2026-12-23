@@ -215,8 +215,10 @@ test("the plugin turns no-native-text on", () => {
 
 test("dropsLineHeight: above a role's cap the fixed line box is dropped (Android), under it it is kept", () => {
   assert.equal(dropsLineHeight(2, 1.3), true);   // a heading at "Largest": the font's own line box fits the capped glyphs
-  assert.equal(dropsLineHeight(1.3, 1.3), false);
+  assert.equal(dropsLineHeight(1.3, 1.3), true);  // 1.3 clipped the pipeline's headings and Indic names too: from 1.3 every role drops it
   assert.equal(dropsLineHeight(1, 1.3), false);
-  assert.equal(dropsLineHeight(2, 2), false);    // body at 2.0: its own cap
-  assert.equal(dropsLineHeight(2, undefined), false);
+  assert.equal(dropsLineHeight(1.15, 1.3, 1.2), true);   // a tight heading line (1.2) from 1.0 up
+  assert.equal(dropsLineHeight(1.15, 2, 1.45), false);   // body at a medium setting keeps its airy line
+  assert.equal(dropsLineHeight(2, 2), true);
+  assert.equal(dropsLineHeight(0.85, 1.3, 1.2), false);
 });

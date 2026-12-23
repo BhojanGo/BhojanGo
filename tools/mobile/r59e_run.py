@@ -20,6 +20,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -445,7 +446,11 @@ class Run:
     FIXTURE_FOR = {"customer-signed-in": "cart-with-items"}
     BASE = {"customer": ("cart-with-items", "home"), "partner": ("partner-signed-in", "orders"), "rider": ("rider-signed-in", "drive")}
 
-    def open_link(self, fixture: str, screen: str, offline: bool = False, kind: str = "") -> dict:
+    def on_screen(self, rx: str) -> bool:
+        pat = re.compile(rx, re.I)
+        return any(pat.search(s) for n in self.dump().iter("node") for s in (n.get("resource-id", "").split("/")[-1], n.get("text") or "", n.get("content-desc") or "") if s)
+
+    def open_link(self, fixture: str, screen: str, offline: bool = False, kind: str = "", expect: list | None = None) -> dict:
         """Make the fixture (deleted by the workflow's cleanup step: every id goes to R60_FIXTURE_LOG) and open its test link."""
         import qa_fixtures as qf  # noqa: E402
         from urllib.parse import urlencode
@@ -464,6 +469,13 @@ class Run:
         url = f"{self.cfg['scheme']}://qa/open?{urlencode(q)}"
         m.sh(self.S, f"am start -a android.intent.action.VIEW -d '{url}' {self.pkg}")
         time.sleep(6)
+        for attempt in range(3):  # a cold start can be slow: wait until a screen this one expects shows, then open the link once more
+            if not expect or any(self.on_screen(rx) for rx in expect):
+                break
+            time.sleep(5)
+            if attempt == 1:
+                m.sh(self.S, f"am start -a android.intent.action.VIEW -d '{url}' {self.pkg}")
+                time.sleep(6)
         if self.a.app == "partner" and m.find(self.dump(), rid="^kitchens-screen$") is not None:
             # the seed owner has several kitchens: the app asks which one this tablet is for. Pick the fixture's own, then open the link again.
             rid = ids.get("restaurant_id")
@@ -480,13 +492,15 @@ class Run:
         """R60: with R60_LINKS=1 a screen opens by the QA test link (the app's qa/open route, QA builds only) with a fresh fixture's
         session, then the taps its reach steps make after the link (open the name editor, type a search); a screen with no fixture
         of its own first signs in by the app's base fixture, then runs its reach steps. Otherwise by its reach steps."""
+        self.why = None
         if self.LINKS():
             try:
                 reach = s["reach"]
                 if s.get("link_screen") and s.get("fixture"):
                     fixture = self.FIXTURE_FOR.get(s["fixture"], s["fixture"])
                     self.open_link(fixture, s["id"], offline=any("net" in st for st in reach),
-                                   kind="cart" if s["fixture"] in ("cart-with-items", "checkout") else "")
+                                   kind="cart" if s["fixture"] in ("cart-with-items", "checkout") else "",
+                                   expect=None if any("net" in st for st in reach) else s.get("expect"))
                     # the taps after the link, only when the reach's own first step is the link to this very screen (the bag's reach goes home first)
                     same = bool(reach) and "link" in reach[0] and "/" + reach[0]["link"].strip("/") == s["link_screen"]
                     post = s.get("after_link") or ([st for st in reach[1:] if "open_kitchen" not in st and "link" not in st] if same else [])
@@ -494,6 +508,11 @@ class Run:
                 if not s.get("pre_login"):
                     fixture, screen = self.BASE[self.a.app]
                     self.open_link(fixture, screen)
+            except urllib.error.HTTPError as e:
+                if e.code == 409:  # the fixture server cannot make this state now (no open demo kitchen at this hour in that market): not an app finding
+                    self.why = f"optional, fixture unavailable now (HTTP 409: the QA data needs an open demo kitchen in the {self.a.market.upper()} market)"
+                    return False
+                say("test link failed, using the reach steps: HTTP", e.code)
             except Exception as e:  # noqa: BLE001
                 say("test link failed, using the reach steps:", type(e).__name__, str(e)[:80])
         return self.steps(s["reach"])
@@ -572,7 +591,7 @@ class Run:
                     if self.reach_screen(s):
                         self.snap(s["id"], s.get("allow_ellipsis", ()), top=not s.get("keep_scroll"))
                     else:
-                        self.summary["missing"][s["id"]] = ("optional, not on this account: " if s.get("optional") else "unreachable: ") + (self.why or json.dumps(s["reach"])[:100])
+                        self.summary["missing"][s["id"]] = (self.why if (self.why or "").startswith("optional") else ("optional, not on this account: " if s.get("optional") else "unreachable: ") + (self.why or json.dumps(s["reach"])[:100]))
                 except Exception as e:  # noqa: BLE001  one screen failing must not end the pass
                     self.summary["missing"][s["id"]] = f"error: {type(e).__name__}: {str(e)[:80]}"
                     say("error on", s["id"], e)

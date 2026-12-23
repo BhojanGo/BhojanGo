@@ -48,6 +48,9 @@ def main() -> None:
             per_app.setdefault(app, set()).add(sid)
             lines.append(f"| {app} | {dev} | {font[1:]} | {market} | {lang} | {sid} | {res} |")
         for sid, why in sorted(s.get("missing", {}).items()):
+            if why.startswith("optional, fixture unavailable"):  # not an app finding, but never silent
+                lines.append(f"| {app} | {dev} | {font[1:]} | {market} | {lang} | {sid} | NOT RUN: {why[10:110]} |")
+                continue
             if why.startswith("optional"):
                 continue
             miss += 1

@@ -14,6 +14,6 @@ export function Text({ style, maxFontSizeMultiplier, ...rest }: TextProps) {
   const cap = maxFontSizeMultiplier ?? (size == null ? undefined : capForSize(size));
   const flat = StyleSheet.flatten(style);
   // Android: above the role's cap the fixed line box outgrows the capped glyphs unevenly (type.ts, dropsLineHeight): use the font's own.
-  const drop = Platform.OS === "android" && flat?.lineHeight != null && size != null && dropsLineHeight(PixelRatio.getFontScale(), cap);
+  const drop = Platform.OS === "android" && flat?.lineHeight != null && size != null && dropsLineHeight(PixelRatio.getFontScale(), cap, flat.lineHeight / size);
   return <RNText style={drop ? [style, { lineHeight: undefined }] : style} maxFontSizeMultiplier={cap} {...rest} />;
 }
