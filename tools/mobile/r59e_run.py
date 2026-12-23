@@ -461,7 +461,8 @@ class Run:
         m.adb(self.S, "emu", "geo", "fix", str(lng), str(lat))
         time.sleep(2)
         screens = [s for s in self.cfg["screens"] if s["id"] in self._wanted_ids()]
-        persona_of = lambda s: s.get("persona", "main")  # noqa: E731
+        default = "main" if "main" in self.cfg["personas"] else next(iter(self.cfg["personas"]))
+        persona_of = lambda s: s.get("persona", default)  # noqa: E731
         for persona in dict.fromkeys(persona_of(s) for s in screens):
             mine = [s for s in screens if persona_of(s) == persona]
             if not self.cfg["personas"][persona].get(a.market):
