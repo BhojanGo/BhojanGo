@@ -222,6 +222,8 @@ class Run:
         self.show("^send-code$") or self.show("Send code")
         if not (m.tap(S, rid="^send-code$", wait=5) or m.tap(S, text="^Send code$", wait=5)):
             say("send-code button not found")
+            m.screencap(S, self.out_dir() / f"{a.app}_signin-failed_{a.device}_f{a.font}_{a.market}_{a.lang}.png")
+            say("on screen:", ", ".join(sorted({(n.get("resource-id") or "").split("/")[-1] + ("[off]" if n.get("enabled") == "false" else "") for n in self.dump().iter("node") if n.get("resource-id")}))[:600])
             return False
         if m.wait_for(S, rid="^(code|verify|code-screen)$", seconds=75) is None and m.wait_for(S, text="6-digit", seconds=20) is None:
             say("code screen never showed")
