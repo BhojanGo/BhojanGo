@@ -43,10 +43,13 @@ export function useScrollToAnchorOnKeyboard() {
     if (Keyboard.isVisible() && viewport.current > 0) ref.current?.scrollTo({ y: Math.max(0, anchorBottom.current + 16 - viewport.current), animated: false });
   };
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const show = Keyboard.addListener("keyboardDidShow", () => { setUp(true); timer = setTimeout(toAnchor, 300); });
+    // again after a moment: the focused (hidden) input makes Android scroll the view itself, and the layout changes when the bar goes
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const again = () => { for (const ms of [300, 800, 1600]) timers.push(setTimeout(toAnchor, ms)); };
+    const show = Keyboard.addListener("keyboardDidShow", () => { setUp(true); again(); });
     const hide = Keyboard.addListener("keyboardDidHide", () => { setUp(false); });
-    return () => { show.remove(); hide.remove(); if (timer) clearTimeout(timer); };
+    if (Keyboard.isVisible()) again();
+    return () => { show.remove(); hide.remove(); timers.forEach(clearTimeout); };
   }, []);
   const compact = up && (height < 700 || fontScale > 1.3);
   return {
