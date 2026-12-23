@@ -1,6 +1,6 @@
 // The partner's restaurant and what the tablet shows: today's state, the
 // orders board (lib/board.ts), the menu, offers and the application.
-import { api, formatMoney, inZone, unwrap, urls, useI18n, type CoreSchemas } from "@bhojango/mobile-core";
+import { api, formatMoney, inZone, unwrap, urls, useI18n, useSession, type CoreSchemas } from "@bhojango/mobile-core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as SecureStore from "expo-secure-store";
 import { create } from "zustand";
@@ -39,13 +39,16 @@ export const useKitchen = create<KitchenStore>()((set) => ({
   failure: null,
   none: false,
   load: async () => {
+    const asked = kitchensOf;
     try {
       const all = unwrap(await api.core.GET("/api/v1/restaurants/mine"));
       const saved = await SecureStore.getItemAsync(CHOSEN).catch(() => null);
+      if (asked !== kitchensOf) return null; // the account changed meanwhile: its own load runs
       const k = all.find((x) => x.id === saved) ?? (all.length === 1 ? all[0] : null);
       set({ kitchens: all, kitchen: k ?? null, error: null, failure: null, none: !all.length });
       return k ?? null;
     } catch (e) {
+      if (asked !== kitchensOf) return null;
       set({ error: (e as Error).message, failure: e });
       return null;
     }
@@ -55,6 +58,19 @@ export const useKitchen = create<KitchenStore>()((set) => ({
     set({ kitchen: k });
   },
 }));
+
+// R61: the kitchens belong to the signed-in account. When it changes (another sign-in, a QA test link's session, signing out)
+// the list is dropped and the new account's loaded: before, the tablet kept the previous account's kitchen and the
+// application screen asked for a kitchen that isn't this account's ("This didn't load"), or showed nothing.
+let kitchensOf: string | null = null;
+useSession.subscribe((st) => {
+  const id = st.status === "signed-in" ? (st.user?.id ?? null) : null;
+  if (id === kitchensOf || (id === null && st.status === "loading")) return;
+  const before = kitchensOf;
+  kitchensOf = id;
+  if (before !== null) useKitchen.setState({ kitchens: null, kitchen: null, error: null, failure: null, none: false });
+  if (id && st.user?.role !== "customer" && (before !== null || useKitchen.getState().kitchens === null)) void useKitchen.getState().load();
+});
 
 /**
  * Money, times and dates for the kitchen's screens, by the country (Markets data
