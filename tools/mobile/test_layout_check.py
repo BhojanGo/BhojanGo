@@ -53,6 +53,16 @@ class Layout(unittest.TestCase):
         below = node((0, 100, W, H), scrollable=True, kids=node((0, 1700, W, 1900), "Step six"))
         self.assertEqual(lc.check(tree(below, bar), W, H, DPI, mode="top"), [])  # below the fold at the top of the scroller
 
+    def test_show_button_a_few_pixels_over_the_password_field_edge_is_not_an_overlap(self):
+        field = node((53, 1334, 1028, 1481), "Password", clickable=True)
+        show = node((900, 1370, 1030, 1490), "Show", clickable=True)  # its touch box runs 9 px under the field's border
+        self.assertNotIn("overlap", rules(lc.check(tree(field, show), W, H, DPI, mode="static")))
+
+    def test_two_labels_of_similar_size_that_share_a_corner_still_overlap(self):
+        a = node((100, 500, 600, 600), "Delivery fee")
+        b = node((400, 540, 900, 640), "Tip")
+        self.assertIn("overlap", rules(lc.check(tree(a, b), W, H, DPI, mode="static")))
+
     def test_tab_bar_covers_the_last_card(self):
         scroller = node((0, 0, W, H), scrollable=True, kids=node((40, 1700, W - 40, 1900), "Last kitchen", clickable=True))
         bar = node((0, 1750, W, H), rid="tab-bar", clickable=False, kids=node((0, 1750, 360, H), "Home", clickable=True))

@@ -269,6 +269,8 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
                 continue  # one sits inside the other (a heart on a card's photo): nested by design
             ov = inter(a.b, b.b)
             small = min(area(a.b), area(b.b))
+            if small and ov / small >= 0.85 and max(area(a.b), area(b.b)) >= 3 * small:
+                continue  # R60: a small control inside a much bigger box, its touch area a few pixels over the edge (Show in the password field)
             if small and ov / small > OVERLAP_MIN and ov > 16:
                 # a sticky over scrolling content is "covered"/"hidden", not "overlap"
                 if (a.in_scroller != b.in_scroller):

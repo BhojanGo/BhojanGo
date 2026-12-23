@@ -58,6 +58,7 @@ jobs:
       legs: ${{ steps.m.outputs.legs }}
       apps: ${{ steps.m.outputs.apps }}
       count: ${{ steps.m.outputs.count }}
+      profiles: ${{ steps.m.outputs.profiles }}
     steps:
       - uses: actions/checkout@v4
       - id: m
@@ -73,7 +74,8 @@ jobs:
           legs=$(python3 tools/mobile/r60_matrix.py --apps "$APPS" --devices "$DEVICES" --fonts "$FONTS" --markets "$MARKETS" --langs "$LANGS")
           apps=$(python3 -c "import json,sys;print(json.dumps(sorted({l['app'] for l in json.loads(sys.argv[1])})))" "$legs")
           n=$(python3 -c "import json,sys;print(len(json.loads(sys.argv[1])))" "$legs")
-          { echo "legs=$legs"; echo "apps=$apps"; echo "count=$n"; } >> "$GITHUB_OUTPUT"
+          profiles=$(python3 -c "import json,sys;print(json.dumps(sorted({l['profile'] for l in json.loads(sys.argv[1])})))" "$legs")
+          { echo "legs=$legs"; echo "apps=$apps"; echo "count=$n"; echo "profiles=$profiles"; } >> "$GITHUB_OUTPUT"
           echo "$n legs for $apps" >> "$GITHUB_STEP_SUMMARY"
 
   apk:
@@ -116,9 +118,51 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # The emulator's first boot is the slow part of a leg. One job per device profile makes the AVD and its snapshot once and caches
+  # them (a warm run restores it in seconds); a leg boots from the snapshot. A cache miss only costs this job's time.
+  avd:
+    name: AVD snapshot (${{ matrix.profile }})
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ${{ fromJSON(needs.plan.outputs.profiles) }}
+    steps:
+      - name: AVD cache
+        id: avd-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-api34-x86_64-${{ matrix.profile }}-v1
+      - name: Enable KVM
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Make the AVD and its snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          ram-size: 4096M
+          disk-size: 6000M
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: echo "AVD snapshot made"
+
   capture:
     name: ${{ matrix.name }}
-    needs: [plan, apk]
+    needs: [plan, apk, avd]
+    if: always() && needs.plan.result == 'success' && needs.apk.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -163,6 +207,14 @@ jobs:
           echo "::add-mask::$KEY"
           { echo "QA_FIXTURE_KEY=$KEY"; echo "R60_LINKS=1"; echo "R60_FIXTURE_LOG=$RUNNER_TEMP/fixtures.log"; } >> "$GITHUB_ENV"
 
+      - name: AVD cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-api34-x86_64-${{ matrix.profile }}-v1
+
       - name: Emulator, walk the screens (tools/mobile/r60_leg.sh)
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -172,7 +224,8 @@ jobs:
           profile: ${{ matrix.profile }}
           ram-size: 4096M
           disk-size: 6000M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
           disable-animations: true
           script: bash tools/mobile/r60_leg.sh ${{ matrix.app }} ${{ matrix.device }} ${{ matrix.market }} ${{ matrix.lang }} ${{ matrix.fonts }} ${{ matrix.w }} ${{ matrix.h }} ${{ matrix.dpi }} .apk/${{ matrix.app }}-release.apk leg-out
 
