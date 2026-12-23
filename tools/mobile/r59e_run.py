@@ -219,6 +219,8 @@ class Run:
             return False
         time.sleep(1.5)
         self.snap("code", scroll=False)  # no swiping here: the field must keep its focus for the digits
+        if os.environ.get("R60_LINKS") == "1":  # R60: the session comes from the test link's fixture, not from this phone (no shared seed login)
+            return True
         for ch in "123456":
             m.sh(S, f"input text {ch}")
             time.sleep(0.25)
@@ -436,9 +438,14 @@ class Run:
             try:
                 import qa_fixtures as qf  # noqa: E402
                 fx = qf.create(self.a.market, s["fixture"], os.environ.get("R60_FIXTURE_LOG"))
-                q = {"screen": s["link_screen"], "token": fx.get("access_token", ""), "refresh": fx.get("refresh_token", "")}
-                if any("net" in st for st in s["reach"]):
-                    q["net"] = "offline"
+                ids = fx.get("ids") or {}
+                q = {"screen": s["id"], "token": fx.get("access_token", ""), "refresh": fx.get("refresh_token", ""),
+                     "net": "offline" if any("net" in st for st in s["reach"]) else "online", "country": self.a.market.upper()}
+                if "{id}" in s["link_screen"]:
+                    q["id"] = ids.get("order_id") if "order" in s["link_screen"] else ids.get("restaurant_id")
+                if ids.get("menu_item_ids") and ids.get("restaurant_id") and s["fixture"] in ("cart-with-items", "checkout"):
+                    q["restaurant"], q["items"] = ids["restaurant_id"], ",".join(ids["menu_item_ids"][:2])
+                q = {k: v for k, v in q.items() if v}
                 from urllib.parse import urlencode
                 m.sh(self.S, f"am start -a android.intent.action.VIEW -d '{self.cfg['scheme']}://qa/open?{urlencode(q)}' {self.pkg}")
                 time.sleep(6)
@@ -454,7 +461,8 @@ class Run:
         m.adb(self.S, "emu", "geo", "fix", str(lng), str(lat))
         time.sleep(2)
         screens = [s for s in self.cfg["screens"] if s["id"] in self._wanted_ids()]
-        persona_of = lambda s: s.get("persona", "main")  # noqa: E731
+        default = "main" if "main" in self.cfg["personas"] else next(iter(self.cfg["personas"]))
+        persona_of = lambda s: s.get("persona", default)  # noqa: E731
         for persona in dict.fromkeys(persona_of(s) for s in screens):
             mine = [s for s in screens if persona_of(s) == persona]
             if not self.cfg["personas"][persona].get(a.market):
@@ -493,7 +501,7 @@ class Run:
                         self.summary["missing"][s["id"]] = f"could not sign in as {persona}"
                 self.release_phone()
                 continue
-            if m.find(self.dump(), rid="^name-screen$") is None:  # signed in as a person who has a name: set the language (English too: it is saved on the account)
+            if os.environ.get("R60_LINKS") != "1" and m.find(self.dump(), rid="^name-screen$") is None:  # signed in as a person who has a name: set the language (English too: it is saved on the account)
                 if not self.set_language(a.lang):
                     say("could not set the language to", a.lang)
             if m.find(self.dump(), rid="^name-screen$") is not None:  # a first sign-in asks for a name
