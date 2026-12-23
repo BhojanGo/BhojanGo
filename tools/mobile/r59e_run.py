@@ -241,12 +241,20 @@ class Run:
         m.sh(S, f"cmd locale set-app-locales {self.pkg} --locales {'en-IN' if self.dev_market() == 'in' else 'en-US'}")
         for p in ("ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS"):
             m.sh(S, f"pm grant {self.pkg} android.permission.{p}")
-        m.sh(S, f"am start -n {self.pkg}/.MainActivity")
-        ok = m.wait_for(S, rid="^(sign-in-screen|phone|sign-in-title|way-phone)$", seconds=240) is not None
-        if not ok:  # R61: what was on the phone instead (a picture and the resumed activity), so a lost pass can be explained
+        want = "^(sign-in-screen|phone|sign-in-title|way-phone)$"
+        for attempt in range(2):
+            m.sh(S, "logcat -c")
+            m.sh(S, f"am start -n {self.pkg}/.MainActivity")
+            ok = m.wait_for(S, rid=want, seconds=90) is not None
+            if ok:
+                break
+            # R61: what was on the phone instead (a picture and the app's last log lines), then one more cold start: a clean start
+            # now and then stayed on the splash screen for good (the JavaScript never drew), and a pass of 4 minutes was lost
             a = self.a
             m.screencap(S, self.out_dir() / f"{a.app}_launch-failed_{a.device}_f{a.font}_{a.market}_{a.lang}.png")
-            say("sign-in screen never showed; resumed:", m.sh(S, "dumpsys activity activities | grep -m1 -E 'mResumedActivity|topResumedActivity'").strip()[:160])
+            tail = [ln for ln in m.sh(S, "logcat -d -t 400 ReactNativeJS:V AndroidRuntime:E ReactNative:V *:S").splitlines() if ln.strip()][-8:]
+            say(f"sign-in screen never showed (try {attempt + 1}); app log:", " | ".join(t[-140:] for t in tail) or "nothing")
+            m.sh(S, f"am force-stop {self.pkg}")
         return ok
 
     def take_phone(self, persona: str) -> str | None:

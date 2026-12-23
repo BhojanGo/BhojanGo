@@ -170,13 +170,13 @@ def dump(serial: str) -> ET.Element:
                 d.start_uiautomator()
             except Exception as e:  # noqa: BLE001
                 print("fast dump: restart failed:", type(e).__name__, str(e)[:80], flush=True)
-        if _EMPTY[serial] >= 6:  # still nothing: the old way for the rest of this run (it needs the server gone)
-            print("fast dump: giving up, back to uiautomator dump", flush=True)
+        if _EMPTY[serial] >= 6:  # still nothing: this one dump the old way (it needs the server gone; the next call starts it again)
+            print("fast dump: no window again, one uiautomator dump", flush=True)
             try:
                 d.stop_uiautomator()
             except Exception:  # noqa: BLE001
                 pass
-            _FAST[serial] = None
+            _EMPTY[serial] = 0
         else:
             raise RuntimeError("uiautomator2 dump failed")
     for _ in range(4):  # R59D: a busy emulator needs a few tries (R61: 4 x 30 s, not 6 x 45 s: a screen that never goes idle cost a leg 15 minutes)
