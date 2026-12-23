@@ -122,6 +122,8 @@ async def test_expiry_removes_fixtures_even_without_their_record(client: AsyncCl
     before = await counts()
     kept = await make(client, "order-preparing", "in")
     lost = await make(client, "rider-onboarding-step-3", "in")
+    closed = await make(client, "restaurant-closed", "in")  # its kitchen must open again on expiry
+    assert (await counts())["closed"] == before["closed"] + 1
     await (await get_redis()).delete(service.record_key(lost["fixture_id"]))  # Redis lost it: Postgres still knows
     async with AsyncSessionLocal() as db:
         assert (await service.cleanup_expired(db))["users"] == 0  # nothing is old yet
@@ -133,6 +135,7 @@ async def test_expiry_removes_fixtures_even_without_their_record(client: AsyncCl
     assert done["records"] >= 1 and done["users"] >= 1
     assert await counts() == before
     assert not await exists("orders", kept["ids"]["order_id"])
+    assert (await client.delete(f"/qa/fixtures/{closed['fixture_id']}", headers=H)).status_code == 404  # already gone
 
 
 async def test_fixture_orders_are_never_dispatched_or_swept(client: AsyncClient) -> None:
