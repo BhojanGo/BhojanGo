@@ -1,7 +1,7 @@
 // A kitchen on home and search, as the website's KitchenCard: its own cover or
 // initials tile, the offer with who pays, the heart, "New" or "★4.6 (23)",
 // cuisines and distance, minutes and the delivery fee, closed until when.
-import { Text, color, cuisineName, radius, space, textFont, Txt, type, useI18n } from "@bhojango/mobile-core";
+import { Text, color, cuisineName, radius, space, textFont, touch, Txt, type, useI18n } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { Pressable, useWindowDimensions, View } from "react-native";
 
@@ -68,8 +68,11 @@ export function KitchenCard({ k, currency, unit, compact = false, columns = 1 }:
         <View testID="card-photo" style={{ height }}>
           <KitchenCover name={k.name} cover={kitchenPhoto(k)} height={height} />
           {k.offer ? (
-            <View testID="offer-badge" style={{ position: "absolute", left: 10, top: 10, paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.pill, backgroundColor: color.kohl }}>
-              <Text style={[type.caption, { color: color.white }]}>{offerBadge(k.offer, t, money, currency)}</Text>
+            // the heart sits at the photo's top right: the badge wraps to a second line before it reaches it
+            <View style={{ position: "absolute", left: 10, top: 10, right: 10 + touch.min + space[2] }} pointerEvents="none">
+              <View testID="offer-badge" style={{ alignSelf: "flex-start", paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.pill, backgroundColor: color.kohl }}>
+                <Text style={[type.caption, { color: color.white }]}>{offerBadge(k.offer, t, money, currency)}</Text>
+              </View>
             </View>
           ) : null}
           {dim ? <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: `${color.white}66` }} /> : null}

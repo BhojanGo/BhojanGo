@@ -115,6 +115,13 @@ class Run:
             b = lc.bounds(n)
             if n.get("scrollable") == "true" and b and n.get("package") == self.pkg and (best is None or lc.area(b) > lc.area(best)):
                 best = b
+        if best is not None:
+            # R61: a sticky bar over the scroller's lower part (Save, a tab bar) takes the swipe: start above it, or the scroll never moves
+            items, _parents = lc.flatten(root)
+            tops = [i.b[1] for i in items if lc.is_sticky(i) and i.el.get("package") == self.pkg and (i.b[1] + i.b[3]) / 2 > (best[1] + best[3]) / 2
+                    and i.b[0] < best[2] and i.b[2] > best[0] and i.b[1] > best[1] + (best[3] - best[1]) * .4]
+            if tops:
+                best = (best[0], best[1], best[2], min(best[3], min(tops)))
         return best
 
     def swipe_in(self, up: bool, box=None, frac=.6) -> None:
@@ -338,7 +345,7 @@ class Run:
         layout = lc.check(root, self.W, self.H, self.dpi, mode="top" if scrollable else "static", must_show=lc.must_show_for(a.app, screen), regions=regions)
         wording = mw.check(root, a.market, a.lang)
         scr = next((x for x in self.cfg["screens"] if x["id"] == screen), {"id": screen})
-        valid = cc.validity(root, scr, a.market, a.lang, signed_in=not scr.get("pre_login")) + cc.glyph_clip(png, root, pkg=self.pkg)
+        valid = cc.validity(root, scr, a.market, a.lang, signed_in=not scr.get("pre_login")) + cc.glyph_clip(png, root, pkg=self.pkg, regions=regions)
         audit = light_audit(root, self.pkg)
         mark("checks")
         if scrollable:  # the end of the scroller: nothing may be left under a bar

@@ -892,8 +892,8 @@
       "^checklist$"
      ],
      "must_show": [
-      "Vehicle insurance",
-      "Needed now"
+      "rid:^step-licence$",
+      "rid:^checklist-next$"
      ],
      "keep_scroll": true,
      "link_screen": "/drive",

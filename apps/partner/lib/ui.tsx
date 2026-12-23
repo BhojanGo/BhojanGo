@@ -93,7 +93,7 @@ export function Segmented<T extends string | number>({ options, value, onChange,
         const on = o.value === value;
         return (
           <Pressable key={String(o.value)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${label} ${o.label}`}
-            onPress={() => onChange(o.value)} style={[s.segBtn, { height }, on && s.segOn]}>
+            onPress={() => onChange(o.value)} style={[s.segBtn, { minHeight: height }, on && s.segOn]}>
             <Text style={[textStyle ?? type.label, { color: on ? color.kohl : color.muted }]}>{o.label}</Text>
           </Pressable>
         );

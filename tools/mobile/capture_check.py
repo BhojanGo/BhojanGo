@@ -95,7 +95,7 @@ def validity(root: ET.Element, screen: dict, market: str, lang: str, signed_in: 
     return found
 
 
-def glyph_clip(png_path, root: ET.Element, *, pkg: str | None = None, min_ink: int = 3) -> list[dict]:
+def glyph_clip(png_path, root: ET.Element, *, pkg: str | None = None, min_ink: int = 3, regions=None) -> list[dict]:
     from PIL import Image  # Pillow, as r58_matrix
 
     im = Image.open(png_path).convert("RGB")
@@ -137,14 +137,33 @@ def glyph_clip(png_path, root: ET.Element, *, pkg: str | None = None, min_ink: i
         if border.count(bg) < len(border) * 0.5:
             continue  # text on a photo or a gradient: not judged
 
+        if any(min(y1, rb[3]) > max(y0, rb[1]) and min(x1, rb[2]) > max(x0, rb[0]) for _name, rb in (regions or [])):
+            continue  # R61: the navigation bar's handle is drawn over the bottom of the box: system UI, not a cut glyph
+
+        def row(y: int):
+            """(ink pixels, longest run) of the box's row y: ink = unlike the row's own commonest colour (a banner or a border edge is its own row background)."""
+            line = [px[x, y] for x in range(x0, x1)]
+            rbg = max(set(line[::3]), key=line[::3].count)
+            n = run = best = 0
+            for c in line:
+                if max(abs(c[i] - rbg[i]) for i in range(3)) > 90:
+                    n += 1
+                    run += 1
+                    best = max(best, run)
+                else:
+                    run = 0
+            return n, best
+
         def ink(y: int) -> int:
-            return sum(1 for x in range(x0, x1) if max(abs(px[x, y][i] - bg[i]) for i in range(3)) > 90)
+            return row(y)[0]
 
         total = sum(ink(y) for y in range(y0, y1, 2))
         if total > (x1 - x0) * (y1 - y0) / 2 * 0.6:
             continue  # a filled shape, not text
         for where, y in (("bottom", y1 - 1), ("top", y0)):
-            k = ink(y)
+            k, longest = row(y)
+            if longest >= 0.45 * (y1 - y0):
+                continue  # R61: one long unbroken run is a border or an underline (a pill, a selected tab), not the stems and arcs of a cut glyph
             if min_ink <= k <= (x1 - x0) * 0.5 and (n.get("bounds"), where) not in seen:  # a full-width line is a border, not a glyph
                 seen.add((n.get("bounds"), where))
                 out.append({"rule": "clipped-glyph", "node": text[:60], "bounds": n.get("bounds"),
