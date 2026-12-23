@@ -11,10 +11,12 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
 
+_LOG_LOCK = threading.Lock()  # R61: the screen walk makes fixtures from several threads at once
 CORE = {"us": "https://api.qa.bhojango.com", "in": "https://api.qa.in.bhojango.com"}
 
 
@@ -30,7 +32,7 @@ def _req(method: str, url: str, body: dict | None = None):
 def create(market: str, name: str, log: str | None = None) -> dict:
     fx = _req("POST", f"{CORE[market]}/qa/fixtures/{urllib.parse.quote(name)}", {"market": market})
     if log:  # the cleanup step reads this, so a leg that dies still deletes what it made
-        with open(log, "a", encoding="utf-8") as f:
+        with _LOG_LOCK, open(log, "a", encoding="utf-8") as f:
             f.write(json.dumps({"market": market, "fixture_id": fx["fixture_id"]}) + "\n")
     return fx
 

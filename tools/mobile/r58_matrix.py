@@ -93,7 +93,51 @@ def setup(a) -> None:
 
 
 # ── screen reading ───────────────────────────────────────────────────────────────────────────────────────────────────
+_FAST: dict = {}
+
+
+def _fast(serial: str):
+    """R61 speed: a resident uiautomator2 server (pip uiautomator2; its u2.apk is pushed from the wheel, no network) answers a dump in
+    a fraction of a second and without `uiautomator dump`'s wait for an idle screen. That wait cost about 2 s per dump, and on a screen
+    that never goes idle (a live timer, a pulsing badge) `uiautomator dump` gave up with "could not get idle state" after 4 x 30 s.
+    Only the active window is dumped, as `uiautomator dump` does. R61_FAST_DUMP=0, or a server that does not start, keeps the old way."""
+    if serial in _FAST:
+        return _FAST[serial]
+    _FAST[serial] = None
+    if os.environ.get("R61_FAST_DUMP", "1") != "1":
+        return None
+    try:
+        import uiautomator2 as u2  # noqa: PLC0415
+        d = u2.connect(serial, timeout=60)
+        try:  # never wait for an idle screen: the caller compares two dumps itself when it needs a still screen
+            cfg = d.jsonrpc.getConfigurator()
+            if isinstance(cfg, dict):
+                d.jsonrpc.setConfigurator({k: (0 if "idle" in k.lower() else v) for k, v in cfg.items()})
+        except Exception as e:  # noqa: BLE001
+            print("fast dump: idle timeout left as is:", type(e).__name__, str(e)[:80], flush=True)
+        d.dump_hierarchy(compressed=False, max_depth=200, root_in_active=True)
+        _FAST[serial] = d
+        print("fast dump: uiautomator2 server ready", flush=True)
+    except Exception as e:  # noqa: BLE001
+        print("fast dump unavailable, using uiautomator dump:", type(e).__name__, str(e)[:120], flush=True)
+    return _FAST[serial]
+
+
 def dump(serial: str) -> ET.Element:
+    d = _fast(serial)
+    if d is not None:
+        for _ in range(3):
+            try:
+                out = d.dump_hierarchy(compressed=False, max_depth=200, root_in_active=True)
+                i = out.find("<hierarchy")
+                if i >= 0:
+                    root = ET.fromstring(out[i:].encode("utf-8"))
+                    if len(root):
+                        return root
+            except Exception:  # noqa: BLE001  (the server restarts itself on the next call)
+                pass
+            time.sleep(.5)
+        raise RuntimeError("uiautomator2 dump failed")
     for _ in range(4):  # R59D: a busy emulator needs a few tries (R61: 4 x 30 s, not 6 x 45 s: a screen that never goes idle cost a leg 15 minutes)
         try:
             out = adb(serial, "exec-out", "uiautomator", "dump", "/dev/tty", timeout=30)
@@ -149,7 +193,7 @@ def tap(serial: str, text=None, rid=None, desc=None, nth=0, wait: float = 8) -> 
             return True
         if time.time() > end:
             return False
-        time.sleep(1)
+        time.sleep(.4 if _FAST.get(serial) else 1)
 
 
 def wait_for(serial: str, text=None, rid=None, desc=None, seconds: float = 30):
@@ -162,7 +206,7 @@ def wait_for(serial: str, text=None, rid=None, desc=None, seconds: float = 30):
             continue
         if find(r, text, rid, desc) is not None:
             return r
-        time.sleep(1.5)
+        time.sleep(.4 if _FAST.get(serial) else 1.5)
     return None
 
 
