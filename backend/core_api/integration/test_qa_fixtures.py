@@ -69,8 +69,8 @@ async def make(client: AsyncClient, name: str, market: str) -> dict:
 ALL = ["customer-signed-in", "cart-with-items", "checkout", "empty-orders", "restaurant-closed", "payment-failed",
        "order-placed", "order-accepted", "order-preparing", "order-ready", "order-picked-up", "order-delivered",
        "order-cancelled", *(f"rider-onboarding-step-{n}" for n in range(1, 6)), "rider-signed-in",
-       "rider-online-with-offer", "rider-on-delivery", "partner-apply", "partner-signed-in", "partner-new-order",
-       "partner-menu"]
+       "rider-online-with-offer", "rider-on-delivery", "partner-apply", "partner-applying", "partner-signed-in",
+       "partner-new-order", "partner-menu"]
 
 
 @pytest.mark.parametrize("market", ["in", "us"])
@@ -100,6 +100,12 @@ async def test_every_fixture_then_delete_removes_every_row(client: AsyncClient, 
             assert q["restaurant"] == out["ids"]["restaurant_id"] and q["items"]
         if name == "restaurant-closed":
             assert (await counts())["closed"] == before["closed"] + 1
+        if name == "partner-applying":  # R61: the applicant's own kitchen, pending approval, and its application answers
+            r = await api.get(f"/api/v1/restaurants/{out['ids']['restaurant_id']}/application",
+                              headers={"Authorization": f"Bearer {out['access_token']}"})
+            assert r.status_code == 200, r.text
+            mine = await api.get("/api/v1/restaurants/mine", headers={"Authorization": f"Bearer {out['access_token']}"})
+            assert [k["id"] for k in mine.json()] == [out["ids"]["restaurant_id"]], mine.text
         assert (await counts()) != before or name.startswith("partner-") and name != "partner-new-order"
 
         d = await client.delete(f"/qa/fixtures/{out['fixture_id']}", headers=H)

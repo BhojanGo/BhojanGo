@@ -83,7 +83,7 @@ async def test_right_key_lists_the_contract_fixtures(key: str) -> None:
     names = {f["name"] for f in r.json()["fixtures"]}
     contract = {"cart-with-items", "checkout", "order-placed", "order-accepted", "order-preparing", "order-ready",
                 "order-picked-up", "order-delivered", "order-cancelled", "payment-failed", "restaurant-closed",
-                "empty-orders", "rider-online-with-offer", "rider-on-delivery", "partner-apply", "partner-new-order",
+                "empty-orders", "rider-online-with-offer", "rider-on-delivery", "partner-apply", "partner-applying", "partner-new-order",
                 "partner-menu", "customer-signed-in", "rider-signed-in", "partner-signed-in",
                 *(f"rider-onboarding-step-{n}" for n in range(1, 6))}
     assert names == contract

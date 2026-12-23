@@ -763,7 +763,7 @@
      ],
      "persona": "applicant",
      "link_screen": "/apply",
-     "fixture": "partner-apply"
+     "fixture": "partner-applying"
     },
     {
      "id": "join",
