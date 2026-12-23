@@ -37,6 +37,15 @@ def create(market: str, name: str, log: str | None = None) -> dict:
     return fx
 
 
+def delete(market: str, fixture_id: str) -> None:
+    """R61: one fixture, right after its screen (404: already gone, fine)."""
+    try:
+        _req("DELETE", f"{CORE[market]}/qa/fixtures/{fixture_id}")
+    except urllib.error.HTTPError as ex:
+        if ex.code != 404:
+            raise
+
+
 def cleanup(log: str) -> int:
     bad = 0
     if not os.path.exists(log):

@@ -15,13 +15,11 @@ Layout rules: layout_check.py. Wording: market_wording.py + market_terms.json. B
 from __future__ import annotations
 
 import argparse
-import collections
 import concurrent.futures as cf
 import json
 import os
 import re
 import sys
-import threading
 import time
 import urllib.error
 import xml.etree.ElementTree as ET
@@ -71,8 +69,6 @@ class Run:
         self.summary: dict = {"captured": {}, "missing": {}, "findings": {}}
         self.offline = False
         self._pool = None  # R61 speed: fixtures made ahead of the screen that needs them (see fixture())
-        self._pending: collections.deque = collections.deque()
-        self._plan: collections.deque = collections.deque()
         self._shared: dict = {}
 
     def dev_market(self) -> str:
@@ -620,7 +616,7 @@ class Run:
             self.wait_expected(url, expect) if self.fast() else time.sleep(5)
         return ids
 
-    def wait_expected(self, url: str, expect: list | None, most: float = 30) -> None:
+    def wait_expected(self, url: str | None, expect: list | None, most: float = 30) -> None:
         """R61 speed: after a test link, wait until a node the screen expects shows (polled), then until the screen is still with no
         spinner (data loaded), instead of the fixed 6 s + 5 s. No sign after 12 s: open the link once more (a slow cold start drops it)."""
         pats = [re.compile(rx, re.I) for rx in (expect or [])]
@@ -634,51 +630,54 @@ class Run:
                 if not pats or any(p.search(x) for n in root.iter("node") for p in pats
                                    for x in (n.get("resource-id", "").split("/")[-1], n.get("text") or "", n.get("content-desc") or "") if x):
                     break
-            if not resent and time.time() - t0 > 12:
+            if url and not resent and time.time() - t0 > 12:
                 m.sh(self.S, f"am start -a android.intent.action.VIEW -d '{url}' {self.pkg}")
                 resent = True
             time.sleep(.4)
         self.wait_settled(8, least=1.0)
 
     # ── R61 speed: fixtures ──
-    SHARED = {"cart-with-items", "partner-signed-in", "rider-signed-in"}  # signed-in states no screen changes on the server: one per pass
+    # The signed-in states no screen changes on the server: one per pass, made in the background at the pass's start. Every other
+    # fixture is made when its screen comes and deleted right after it: the partner fixtures and the customers' orders share the
+    # seed kitchens, so a fixture made ahead (a partner-new-order's pending order) or left until the job's end showed up on other
+    # screens, in this job and in the other jobs of the same market (the new-order takeover over the payouts and help screens).
+    SHARED = {"cart-with-items", "partner-signed-in", "rider-signed-in"}
     SHARED_TTL = 480  # s: a fresh one well inside the access token's life (the app must not need to refresh it mid-pass)
 
     def _create(self, name: str) -> dict:
         import qa_fixtures as qf  # noqa: PLC0415
         return qf.create(self.a.market, name, os.environ.get("R60_FIXTURE_LOG"))
 
+    def _delete(self, fx: dict) -> None:
+        import qa_fixtures as qf  # noqa: PLC0415
+        try:
+            qf.delete(self.a.market, fx["fixture_id"])
+        except Exception as e:  # noqa: BLE001  (the job's cleanup step deletes what is left)
+            say("fixture delete failed:", type(e).__name__, str(e)[:80])
+
     def plan_fixtures(self, names: list[str]) -> None:
-        """The fixtures this pass's screens will ask for, in order: the next three are made in the background while screens are walked."""
         self._pool = self._pool or cf.ThreadPoolExecutor(4)
-        self._plan = collections.deque(n for n in names if n not in self.SHARED)
-        self._pending = collections.deque()
         for n in dict.fromkeys(x for x in names if x in self.SHARED):
             self._shared[n] = (time.time(), self._pool.submit(self._create, n))
-        self._refill()
-
-    def _refill(self) -> None:
-        while self._plan and len(self._pending) < 3:
-            n = self._plan.popleft()
-            self._pending.append((n, self._pool.submit(self._create, n)))
 
     def fixture(self, name: str) -> dict:
-        if self._pool is None:
-            return self._create(name)
-        if name in self.SHARED:
-            made = self._shared.get(name)
-            if made is None or time.time() - made[0] > self.SHARED_TTL or (made[1].done() and made[1].exception() is not None):
-                made = (time.time(), self._pool.submit(self._create, name))
-                self._shared[name] = made
-            return made[1].result()
-        for i, (n, fut) in enumerate(self._pending):
-            if n == name:
-                del self._pending[i]
-                self._refill()
-                return fut.result()
-        if name in self._plan:  # asked out of the planned order: drop the earlier planned ones it skipped over
-            self._plan.remove(name)
-        return self._create(name)
+        if self._pool is None or name not in self.SHARED:
+            fx = self._create(name)
+            self._used = fx
+            return fx
+        made = self._shared.get(name)
+        if made is None or time.time() - made[0] > self.SHARED_TTL or (made[1].done() and made[1].exception() is not None):
+            if made is not None and made[1].done() and made[1].exception() is None:
+                self._pool.submit(self._delete, made[1].result())
+            made = (time.time(), self._pool.submit(self._create, name))
+            self._shared[name] = made
+        return made[1].result()
+
+    def done_with_fixture(self) -> None:
+        """The screen is captured: its own fixture goes now (in the background)."""
+        fx, self._used = getattr(self, "_used", None), None
+        if fx and fx.get("fixture_id"):
+            (self._pool or cf.ThreadPoolExecutor(1)).submit(self._delete, fx)
 
     def fixture_name(self, s: dict) -> str | None:
         """The fixture reach_screen will open this screen with (None: none, it is reached by taps)."""
@@ -704,7 +703,10 @@ class Run:
                     # the taps after the link, only when the reach's own first step is the link to this very screen (the bag's reach goes home first)
                     same = bool(reach) and "link" in reach[0] and "/" + reach[0]["link"].strip("/") == s["link_screen"]
                     post = s.get("after_link") or ([st for st in reach[1:] if "open_kitchen" not in st and "link" not in st] if same else [])
-                    return self.steps(post) if post else True
+                    ok = self.steps(post) if post else True
+                    if ok and post and self.fast() and s.get("expect"):  # R61: what the steps lead to may come later than the screen settles
+                        self.wait_expected(None, s["expect"], most=max(8, sum(st.get("sleep", 1) for st in post) + 4))
+                    return ok
                 if not s.get("pre_login"):
                     fixture, screen = self.BASE[self.a.app]
                     self.open_link(fixture, screen)
@@ -798,6 +800,7 @@ class Run:
                 except Exception as e:  # noqa: BLE001  one screen failing must not end the pass
                     self.summary["missing"][s["id"]] = f"error: {type(e).__name__}: {str(e)[:80]}"
                     say("error on", s["id"], e)
+                self.done_with_fixture()
                 if self.offline or (any("net" in st for st in s["reach"]) and not self.fast()):
                     self.net(True)
                 if not self.LINKS():  # the next test link cold-starts the app itself
@@ -808,6 +811,9 @@ class Run:
     def finish(self) -> int:
         a = self.a
         if self._pool is not None:
+            for _t, fut in self._shared.values():
+                if fut.done() and fut.exception() is None:
+                    self._pool.submit(self._delete, fut.result())
             self._pool.shutdown(wait=True)
         want = [s["id"] for s in self.cfg["screens"] if s["id"] in self._wanted_ids()]
         missing = {k: v for k, v in self.summary["missing"].items()}
