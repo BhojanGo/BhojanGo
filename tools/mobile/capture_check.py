@@ -37,7 +37,7 @@ def _strings(root: ET.Element):
 # R60: what only the other market shows. A US capture never shows India's country name, rupee or UPI; an India one never the
 # United States, dollars or Apple Pay. (Screens that list markets by design are exempt.)
 OTHER_MARKET = {
-    "us": re.compile(r"\bIndia\b|\u20b9|\bINR\b|\bRs\.?\s?\d|\bUPI\b|\bPaytm\b|\bPhonePe\b|\bRuPay\b|\bNet ?banking\b", re.I),
+    "us": re.compile(r"(?<!comida )(?<!cocina )\bIndia\b|\u20b9|\bINR\b|\bRs\.?\s?\d|\bUPI\b|\bPaytm\b|\bPhonePe\b|\bRuPay\b|\bNet ?banking\b", re.I),
     "in": re.compile(r"\bUnited States\b|\bUSA\b|\bU\.S\.|(?<![\w])\$\s?\d|\bUSD\b|\bApple Pay\b|\bZIP\b", re.I),
 }
 MARKET_LISTS = {"where", "out-of-area"}

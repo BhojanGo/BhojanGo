@@ -133,7 +133,8 @@ class Run:
         if not box:
             return
         x, h = (box[0] + box[2]) // 2, box[3] - box[1]
-        y0, y1 = (box[1] + int(h * .8), box[1] + int(h * (.8 - frac))) if up else (box[1] + int(h * .2), box[1] + int(h * (.2 + frac)))
+        # R61: from the middle of the scroller's lower half (a bar the dump did not call sticky, at large text, took the swipes that started at .8)
+        y0, y1 = (box[1] + int(h * .7), box[1] + max(int(h * .05), int(h * (.7 - frac)))) if up else (box[1] + int(h * .2), box[1] + int(h * (.2 + frac)))
         m.sh(self.S, f"input swipe {x} {y0} {x} {y1} 300")
 
 

@@ -105,7 +105,7 @@
       }
      ],
      "expect": [
-      "^load-error$|Can.t reach|couldn.t"
+      "^orders-error$|^load-error$|Can.t reach|couldn.t"
      ],
      "forbid": [
       "^kitchen$",
@@ -336,7 +336,7 @@
       }
      ],
      "expect": [
-      "^try-another$"
+      "^out-of-area-screen$"
      ],
      "link_screen": "/out-of-area",
      "fixture": "customer-signed-in"

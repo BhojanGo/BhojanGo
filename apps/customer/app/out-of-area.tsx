@@ -54,7 +54,7 @@ export default function OutOfArea() {
   }
 
   return (
-    <Screen style={{ flex: 1, backgroundColor: color.porcelain }}>
+    <Screen testID="out-of-area-screen" style={{ flex: 1, backgroundColor: color.porcelain }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], padding: space[5] }}>
         <Icon name="pin" size={20} stroke={color.peacock} />
         <Text style={type.label}>{place && point ? (point.label || t("app.home.current_location")) : ""}</Text>

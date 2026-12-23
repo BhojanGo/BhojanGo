@@ -381,6 +381,12 @@ class OtherMarketTest(unittest.TestCase):
         for t in ("Ways to pay in India", "Total \u20b9250", "UPI", "Paytm", "Rs. 250"):
             self.assertIn("wrong-market", self.rules("us", t), t)
 
+    def test_spanish_words_that_look_like_the_other_market_are_not_leaks(self):
+        self.assertNotIn("wrong-market", self.rules("us", "Comida india", "Cocina india"))
+        import r58_matrix as m
+        self.assertIsNone(m.PLACEHOLDER.search("Todo lo que ganas esta semana"))
+        self.assertIsNotNone(m.PLACEHOLDER.search("TODO: write this"))
+
     def test_own_market_passes(self):
         self.assertNotIn("wrong-market", self.rules("in", "Ways to pay in India", "UPI", "Total \u20b9250"))
         self.assertNotIn("wrong-market", self.rules("us", "Ways to pay in United States", "Card", "Apple Pay", "Total $12.50"))

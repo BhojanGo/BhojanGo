@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   top: { paddingHorizontal: space[5], paddingTop: space[2], flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] },
   where: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: touch.min, paddingHorizontal: space[5] },
   // Rounded, so the Android focus highlight (after a tap) follows the link instead of a grey box.
-  change: { minHeight: touch.min, justifyContent: "center", borderRadius: radius.pill, paddingHorizontal: space[1] },
+  change: { minHeight: touch.min, minWidth: touch.min, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, paddingHorizontal: space[1] },
   avatar: {
     // min, not fixed: the largest phone font setting (200 %) clipped the initial (R9).
     minWidth: touch.min, minHeight: touch.min, paddingHorizontal: space[1], borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, backgroundColor: color.white,
