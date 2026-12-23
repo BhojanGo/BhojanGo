@@ -124,7 +124,7 @@ export default function SignIn() {
                 </View>
                 {country ? <Text testID="phone-example" style={[type.small, { color: color.muted }]}>{t("common.phone_example", { example: phoneExample(country.code) })}</Text> : null}
                 {error ? <Text testID="phone-error" style={[type.small, { color: color.chili }]}>{error}</Text> : null}
-                <Button title={busy ? t("signin.sending") : t("signin.send_code")} size="lg" block loading={busy}
+                <Button testID="send-code" title={busy ? t("signin.sending") : t("signin.send_code")} size="lg" block loading={busy}
                   disabled={!country || digits.length < 6 || digits.length > 15} onPress={send} />
               </>
             )}

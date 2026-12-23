@@ -132,6 +132,15 @@ class Layout(unittest.TestCase):
             self.assertEqual(bool(f), expect, f"{name}: {f}")
 
 
+class MustShowById(unittest.TestCase):
+    def test_a_resource_id_pattern_is_found_in_any_language_and_fails_when_under_the_bar(self):
+        row = node((60, 400, W - 60, 600), rid="step-licence", clickable=True, desc="\u0932\u093e\u0907\u0938\u0947\u0902\u0938")
+        self.assertEqual([f["rule"] for f in lc.check(tree(row), W, H, DPI, mode="top", must_show=["rid:^step-licence$"])], [])
+        bar = node((0, 300, W, 700), "Upload", clickable=True)
+        self.assertIn("not-visible", [f["rule"] for f in lc.check(tree(row, bar), W, H, DPI, mode="top", must_show=["rid:^step-licence$"])])
+        self.assertIn("not-visible", [f["rule"] for f in lc.check(tree(), W, H, DPI, mode="top", must_show=["rid:^step-licence$"])])
+
+
 class SystemUi(unittest.TestCase):
     NAV = [("navigation bar", (0, 1776, W, H))]
     KEYS = [("keyboard", (0, 1100, W, 1776))]
@@ -175,11 +184,11 @@ class SystemUi(unittest.TestCase):
         other = node((0, 300, W, 430), "Banner", rid="banner")
         self.assertIn("hidden", rules(lc.check(tree(text, other), W, H, DPI)))
 
-    def test_an_oversized_navigation_frame_is_clamped_to_the_tallest_real_bar(self):
-        # R61: Pixel 8 Pro (wm size 1344x2992 @489) read as a 640 px nav bar: every footer looked 81% under it
-        win = "InsetsSource id=1 type=navigationBars frame=[0,2351][1344,2992] visibleFrame=[0,2351][1344,2992] visible=true flags=\n"
+    def test_a_frame_in_the_physical_displays_pixels_is_rescaled_after_wm_size(self):
+        # R61: Pixel 8 Pro (wm size 1344x2992) still reported the 1080x2400 frame [0,2274][1080,2400]: every footer looked under the nav bar
+        win = "InsetsSource id=1 type=navigationBars frame=[0,2274][1080,2400] visibleFrame=[0,2274][1080,2400] visible=true flags=\n"
         got = dict(lc.system_regions_from_dumpsys(win, "mInputShown=false", 1344, 2992, 489))
-        self.assertEqual(got["navigation bar"], (0, 2992 - round(64 * 489 / 160), 1344, 2992))
+        self.assertEqual(got["navigation bar"], (0, 2992 - round(126 * 2992 / 2400), 1344, 2992))
         ok = "InsetsSource id=1 type=navigationBars frame=[0,2845][1344,2992] visibleFrame=[0,2845][1344,2992] visible=true flags=\n"
         self.assertEqual(dict(lc.system_regions_from_dumpsys(ok, "mInputShown=false", 1344, 2992, 489))["navigation bar"], (0, 2845, 1344, 2992))
 
@@ -277,6 +286,33 @@ class Capture(unittest.TestCase):
         self.assertEqual(self.cc.glyph_clip(path, root), [])
 
 
+class GlyphClipFalsePositives(unittest.TestCase):
+    """R61: edges that are not cut glyphs: a pill's border, the banner above, the nav bar's handle."""
+
+    def setUp(self):
+        import capture_check as cc
+        self.cc = cc
+
+    def _png(self, draw):
+        from PIL import Image, ImageDraw
+        import tempfile, os
+        img = Image.new("RGB", (1000, 800), "white")
+        draw(ImageDraw.Draw(img))
+        path = os.path.join(tempfile.mkdtemp(), "x.png")
+        img.save(path)
+        return path
+
+    def test_a_border_line_on_the_edge_of_the_box_is_not_a_glyph(self):
+        path = self._png(lambda d: d.rectangle((0, 98, 399, 100), fill="black"))  # an underline / pill border along the bottom row
+        self.assertEqual(self.cc.glyph_clip(path, tree(node((0, 0, 400, 100), "An order", pkg="p"))), [])
+
+    def test_the_navigation_bar_handle_over_the_bottom_of_the_box_is_not_a_glyph(self):
+        path = self._png(lambda d: d.rectangle((40, 50, 60, 100), fill="black"))
+        root = tree(node((0, 0, 400, 100), "Accepted", pkg="p"))
+        self.assertEqual(len(self.cc.glyph_clip(path, root)), 1)
+        self.assertEqual(self.cc.glyph_clip(path, root, regions=[("navigation bar", (0, 90, 1000, 800))]), [])
+
+
 class SignInMarketTest(unittest.TestCase):
     """R59G: the signed-out India sign-in form must show +91, the US one +1 (it showed US +1 in India)."""
 
@@ -350,6 +386,26 @@ class OppositeLegsTest(unittest.TestCase):
         self.assertTrue(all(l["device"] == "pixel7opp" and l["screens"] != "-" for l in opp))
         self.assertEqual(len({l["name"] for l in legs}), len(legs))  # names are the artifact names: no two the same
         self.assertTrue(all(l["opposite"] == "0" for l in legs if l not in opp))
+
+
+class ThinMatrixTest(unittest.TestCase):
+    def test_thin_keeps_pixel7_whole_and_gives_other_devices_the_extremes_in_one_market(self):
+        import r60_matrix as rm
+        args = (["customer", "partner"], ["small", "pixel7", "pro", "tab", "tabp"], ["1.0", "1.3", "2.0"], ["us", "in"], "en")
+        full, thin = rm.legs(*args), rm.legs(*args, thin=True)
+        self.assertLess(len(thin), len(full) * 0.6)
+        p7 = lambda ls: sorted((l["app"], l["market"], l["fonts"]) for l in ls if l["device"] == "pixel7")  # noqa: E731
+        self.assertEqual(p7(thin), p7(full))
+        for l in thin:
+            if l["device"] != "pixel7":
+                self.assertIn(l["fonts"], ("1.0", "2.0"))
+        pairs = {(l["app"], l["device"]): set() for l in thin if l["device"] != "pixel7"}
+        for l in thin:
+            if l["device"] != "pixel7":
+                pairs[(l["app"], l["device"])].add(l["market"])
+        self.assertTrue(all(len(m) == 1 for m in pairs.values()))
+        self.assertEqual({next(iter(m)) for m in pairs.values()}, {"us", "in"})
+        self.assertEqual(len({l["name"] for l in thin}), len(thin))
 
 
 class NativeLanguageNameTest(unittest.TestCase):

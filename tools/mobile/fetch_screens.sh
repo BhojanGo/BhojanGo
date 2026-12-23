@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 RUN="${1:-$(gh run list --workflow screen-pipeline.yml --limit 1 --json databaseId --jq '.[0].databaseId')}"
-OUT="Claude outputs/review/r60"
+OUT="${R60_OUT:-Claude outputs/review/r61}"
 rm -rf "$OUT"; mkdir -p "$OUT"
 gh run download "$RUN" --name screens-r60 --dir "$OUT"
 echo "run $RUN -> $OUT"; tail -3 "$OUT/screens.md" 2>/dev/null || true

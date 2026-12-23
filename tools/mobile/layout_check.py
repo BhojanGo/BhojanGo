@@ -110,6 +110,9 @@ def system_regions_from_dumpsys(window_dump: str, ime_dump: str, width: int, hei
     if nav:
         l, t, r, b = map(int, nav.groups())
         if r - l >= width * 0.5 and b - t > 0:
+            if b != height and b > 0:  # R61: after `wm size` dumpsys still reports the frame in the physical display's pixels (1080x2400 on a 1344x2992 Pixel 8 Pro): rescale to the screen as it is now
+                nh = round((b - t) * height / b)
+                l, r, t, b = 0, width, height - nh, height
             if dpi:  # R61: after `wm size`/`wm density` (Pixel 8 Pro, tablets) dumpsys can report a frame in the old display's pixels: clamp it
                 t = max(t, b - round(NAV_MAX_DP * dpi / 160))
             out.append(("navigation bar", (l, t, r, b)))
@@ -251,7 +254,8 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
     # screens that name what the first view must show (rider onboarding: the current step) fail if it is missing or under a bar
     if mode in ("top", "static"):
         for pat in must_show or []:
-            hits = [i for i in content if i.text and re.search(pat, i.el.get("text") or "")]
+            # "rid:<regex>" names a resource-id (language-proof: the words are the rider's language, the ids are not)
+            hits = [i for i in content if re.search(pat[4:], i.rid)] if pat.startswith("rid:") else [i for i in content if i.text and re.search(pat, i.el.get("text") or "")]
             if not hits:
                 found.append({"rule": "not-visible", "node": pat, "bounds": "", "detail": "not on the first view"})
                 continue

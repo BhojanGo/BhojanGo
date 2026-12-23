@@ -75,11 +75,11 @@ class Run:
 
     # ── low level ──
     def dump(self) -> ET.Element:
-        for i in range(4):  # a busy emulator drops a dump now and then: wait and ask again
+        for i in range(2):  # a busy emulator drops a dump now and then: wait and ask again (m.dump already retries)
             try:
                 return m.dump(self.S)
             except Exception:  # noqa: BLE001
-                if i == 3:
+                if i == 1:
                     raise
                 time.sleep(4)
 
@@ -119,6 +119,13 @@ class Run:
             b = lc.bounds(n)
             if n.get("scrollable") == "true" and b and n.get("package") == self.pkg and (best is None or lc.area(b) > lc.area(best)):
                 best = b
+        if best is not None:
+            # R61: a sticky bar over the scroller's lower part (Save, a tab bar) takes the swipe: start above it, or the scroll never moves
+            items, _parents = lc.flatten(root)
+            tops = [i.b[1] for i in items if lc.is_sticky(i) and i.el.get("package") == self.pkg and (i.b[1] + i.b[3]) / 2 > (best[1] + best[3]) / 2
+                    and i.b[0] < best[2] and i.b[2] > best[0] and i.b[1] > best[1] + (best[3] - best[1]) * .4]
+            if tops:
+                best = (best[0], best[1], best[2], min(best[3], min(tops)))
         return best
 
     def swipe_in(self, up: bool, box=None, frac=.6) -> None:
@@ -226,6 +233,8 @@ class Run:
         self.show("^send-code$") or self.show("Send code")
         if not (m.tap(S, rid="^send-code$", wait=5) or m.tap(S, text="^Send code$", wait=5)):
             say("send-code button not found")
+            m.screencap(S, self.out_dir() / f"{a.app}_signin-failed_{a.device}_f{a.font}_{a.market}_{a.lang}.png")
+            say("on screen:", ", ".join(sorted({(n.get("resource-id") or "").split("/")[-1] + ("[off]" if n.get("enabled") == "false" else "") for n in self.dump().iter("node") if n.get("resource-id")}))[:600])
             return False
         if m.wait_for(S, rid="^(code|verify|code-screen)$", seconds=75) is None and m.wait_for(S, text="6-digit", seconds=20) is None:
             say("code screen never showed")
@@ -319,7 +328,11 @@ class Run:
             return
         name = f"{a.app}_{screen}_{a.device}_f{a.font}_{a.market}_{a.lang}"
         d = self.out_dir()
+        t0 = time.time()
+        marks: list[tuple[str, float]] = []
+        mark = lambda k: marks.append((k, round(time.time() - t0, 1)))  # noqa: E731  (R61: where a screen's seconds go, printed with its result)
         self.settle(scroll and top)
+        mark("settle")
         png = d / f"{name}.png"
         for _ in range(4):  # the picture and the tree must be the same moment (a screen still animating gives a picture of one state and a tree of the next)
             before = ET.tostring(self.dump())
@@ -331,13 +344,16 @@ class Run:
         (d / f"{name}.xml").write_text(ET.tostring(root, encoding="unicode"), encoding="utf-8")
         if not scr_pre_login(self.cfg, screen):  # R61: the signed-in screens' words, for the leg's own-market check
             self.summary.setdefault("_texts", []).extend(t for _n, _r, text, desc in cc._strings(root) for t in (text, desc) if t)
+        mark("shot")
         regions = self.regions()
+        mark("regions")
         scrollable = scroll and any(n.get("scrollable") == "true" for n in root.iter("node") if n.get("package") == self.pkg)
         layout = lc.check(root, self.W, self.H, self.dpi, mode="top" if scrollable else "static", must_show=lc.must_show_for(a.app, screen), regions=regions)
         wording = mw.check(root, a.market, a.lang)
         scr = next((x for x in self.cfg["screens"] if x["id"] == screen), {"id": screen})
-        valid = cc.validity(root, scr, a.market, a.lang, signed_in=not scr.get("pre_login")) + cc.glyph_clip(png, root, pkg=self.pkg)
+        valid = cc.validity(root, scr, a.market, a.lang, signed_in=not scr.get("pre_login")) + cc.glyph_clip(png, root, pkg=self.pkg, regions=regions)
         audit = light_audit(root, self.pkg)
+        mark("checks")
         if scrollable:  # the end of the scroller: nothing may be left under a bar
             end_root = root
             for _ in range(5):  # long swipes inside the scroller (never on the keyboard), then look: unchanged means the end was reached
@@ -355,13 +371,14 @@ class Run:
             if layout:
                 m.screencap(self.S, d / f"{name}.end.png")
             wording += [w for w in mw.check(end_root, a.market, a.lang) if w not in wording]
+        mark("end")
         f = {"layout": layout, "wording": wording, "audit": audit, "capture": valid}
         (d / f"{name}.findings.json").write_text(json.dumps(f, ensure_ascii=False, indent=1), encoding="utf-8")
         n = len(layout) + len(wording) + len(audit) + len(valid)
         self.summary["captured"][screen] = str(png)
         if n:
             self.summary["findings"][screen] = f
-        say(f"{screen}: {n} finding(s)", json.dumps(layout[:2] + wording[:2] + valid[:2], ensure_ascii=False)[:300] if n else "")
+        say(f"{screen}: {n} finding(s) [{' '.join(f'{k}={v}' for k, v in marks)}]", json.dumps(layout[:2] + wording[:2] + valid[:2], ensure_ascii=False)[:300] if n else "")
 
     def _wanted_ids(self):
         w = self.a.screens.split(",") if self.a.screens else None
