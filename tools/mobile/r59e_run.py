@@ -315,7 +315,11 @@ class Run:
             return
         name = f"{a.app}_{screen}_{a.device}_f{a.font}_{a.market}_{a.lang}"
         d = self.out_dir()
+        t0 = time.time()
+        marks: list[tuple[str, float]] = []
+        mark = lambda k: marks.append((k, round(time.time() - t0, 1)))  # noqa: E731  (R61: where a screen's seconds go, printed with its result)
         self.settle(scroll and top)
+        mark("settle")
         png = d / f"{name}.png"
         for _ in range(4):  # the picture and the tree must be the same moment (a screen still animating gives a picture of one state and a tree of the next)
             before = ET.tostring(self.dump())
@@ -325,13 +329,16 @@ class Run:
                 break
             time.sleep(1.5)
         (d / f"{name}.xml").write_text(ET.tostring(root, encoding="unicode"), encoding="utf-8")
+        mark("shot")
         regions = self.regions()
+        mark("regions")
         scrollable = scroll and any(n.get("scrollable") == "true" for n in root.iter("node") if n.get("package") == self.pkg)
         layout = lc.check(root, self.W, self.H, self.dpi, mode="top" if scrollable else "static", must_show=lc.must_show_for(a.app, screen), regions=regions)
         wording = mw.check(root, a.market, a.lang)
         scr = next((x for x in self.cfg["screens"] if x["id"] == screen), {"id": screen})
         valid = cc.validity(root, scr, a.market, a.lang, signed_in=not scr.get("pre_login")) + cc.glyph_clip(png, root, pkg=self.pkg)
         audit = light_audit(root, self.pkg)
+        mark("checks")
         if scrollable:  # the end of the scroller: nothing may be left under a bar
             end_root = root
             for _ in range(5):  # long swipes inside the scroller (never on the keyboard), then look: unchanged means the end was reached
@@ -349,13 +356,14 @@ class Run:
             if layout:
                 m.screencap(self.S, d / f"{name}.end.png")
             wording += [w for w in mw.check(end_root, a.market, a.lang) if w not in wording]
+        mark("end")
         f = {"layout": layout, "wording": wording, "audit": audit, "capture": valid}
         (d / f"{name}.findings.json").write_text(json.dumps(f, ensure_ascii=False, indent=1), encoding="utf-8")
         n = len(layout) + len(wording) + len(audit) + len(valid)
         self.summary["captured"][screen] = str(png)
         if n:
             self.summary["findings"][screen] = f
-        say(f"{screen}: {n} finding(s)", json.dumps(layout[:2] + wording[:2] + valid[:2], ensure_ascii=False)[:300] if n else "")
+        say(f"{screen}: {n} finding(s) [{' '.join(f'{k}={v}' for k, v in marks)}]", json.dumps(layout[:2] + wording[:2] + valid[:2], ensure_ascii=False)[:300] if n else "")
 
     def _wanted_ids(self):
         w = self.a.screens.split(",") if self.a.screens else None
