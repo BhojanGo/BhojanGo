@@ -459,6 +459,9 @@ class Run:
                         self.snap(s["id"], top=not s.get("keep_scroll"))
                     else:
                         self.summary["missing"][s["id"]] = "step failed: " + json.dumps(s["reach"])[:80]
+            if a.presign_only:  # R59G: only the signed-out screens (the sign-in market proof): no login
+                self.release_phone()
+                continue
             if not self.sign_in(persona, phone):  # snaps "code"
                 ok = False
                 say("sign-in failed for", persona)
@@ -536,6 +539,7 @@ def main() -> None:
     p.add_argument("--lang", default="en")
     p.add_argument("--screens")
     p.add_argument("--root", default=str(ROOT))
+    p.add_argument("--presign-only", dest="presign_only", action="store_true", help="capture the signed-out screens only, then stop (no login)")
     p.add_argument("--resume", action="store_true", help="skip a font pass whose summary file exists")
     a = p.parse_args()
     rc = 0
