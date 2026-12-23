@@ -1,7 +1,7 @@
 // Payouts: where the money goes (payout set-up with the country's provider, e.g.
 // Stripe Connect: R10) and past weekly statements. Set-up happens on the provider's
 // own pages; when the delivery partner comes back to the app we ask again.
-import { Text, api, ApiError, errorMessage, field, LoadError, num, payoutCopy, type PayoutCopy, type PayoutSetup, providerName, repayDay, SafeAreaView, STATEMENT_NOTES,
+import { Text, api, ApiError, errorMessage, field, LoadError, num, payoutCopy, type PayoutCopy, type PayoutSetup, providerName, repayDay, Screen, STATEMENT_NOTES,
   touch, type, unwrap, useI18n, weekLabel } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -112,7 +112,7 @@ export default function Payouts() {
   const setup = data?.setup;
   const copy = setup ? payoutCopy(t, setup) : null;
   return (
-    <SafeAreaView testID="payouts-screen" style={ui.screen}>
+    <Screen testID="payouts-screen" style={ui.screen}>
       <View style={styles.head}>
         <Pressable testID="back" accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}><Icon name="back" /></Pressable>
         <Text accessibilityRole="header" style={[type.h2, { color: night.text }]}>{t("rider.payouts.title")}</Text>
@@ -181,12 +181,12 @@ export default function Payouts() {
           ))}
         </ScrollView>
       )}
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  input: { height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, paddingHorizontal: space[4],
+  input: { minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, paddingHorizontal: space[4],
     color: night.text, backgroundColor: night.surface },
   head: { flexDirection: "row", alignItems: "center", gap: space[1], paddingHorizontal: space[2], paddingTop: space[2] },
   back: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },

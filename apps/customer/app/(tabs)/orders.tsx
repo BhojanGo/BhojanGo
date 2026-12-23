@@ -1,6 +1,6 @@
 // Your orders (WebOrders): what's on its way first (tap to track), then past
 // orders (tap for the receipt: items, the fair bill, the PDF, rate, report).
-import { Text, color, inZone, num, radius, SafeAreaView, space, StatusPill, Txt, type, useI18n } from "@bhojango/mobile-core";
+import { Text, color, inZone, num, radius, Screen, space, StatusPill, Txt, type, useI18n } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, RefreshControl, SectionList, View } from "react-native";
@@ -59,7 +59,7 @@ export default function Orders() {
   ].filter((s) => s.data.length);
 
   return (
-    <SafeAreaView style={ui.screen} edges={["top"]}>
+    <Screen tab style={ui.screen}>
       <Txt variant="h2" accessibilityRole="header" style={{ padding: space[5] }}>{t("account.orders.title")}</Txt>
       <SectionList
         testID="orders-list"
@@ -93,6 +93,6 @@ export default function Orders() {
           )
         }
       />
-    </SafeAreaView>
+    </Screen>
   );
 }

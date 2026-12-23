@@ -3,7 +3,7 @@
 // the total, how it was paid and where it went; the PDF (a tax invoice where
 // the bill carries GST) through the share sheet, order again, track, rate a
 // delivered order, report a problem. Money in the order's currency.
-import { Text, ApiError, Button, color, errorMessage, FairBill, inZone, num, radius, receiptRefunds, reorderToBag, SafeAreaView, space, type, useBag, useCountry, useI18n } from "@bhojango/mobile-core";
+import { Text, ApiError, Button, color, errorMessage, FairBill, inZone, num, radius, receiptRefunds, reorderToBag, Screen, space, type, useBag, useCountry, useI18n } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
@@ -35,12 +35,12 @@ export default function Receipt() {
   const code = orderCode(id);
   if (data === null || data === "error") {
     return (
-      <SafeAreaView style={ui.screen} edges={["top", "left", "right"]}>
+      <Screen style={ui.screen}>
         <ScreenBar title={code} fallback="/orders" />
         <View style={{ padding: space[5] }}>
           <Status loading={data === null} error={data === "error" ? t("account.receipt.not_found") : null} onRetry={() => { setData(null); load(); }} />
         </View>
-      </SafeAreaView>
+      </Screen>
     );
   }
 
@@ -96,7 +96,7 @@ export default function Receipt() {
   }
 
   return (
-    <SafeAreaView style={ui.screen} edges={["top", "left", "right"]}>
+    <Screen style={ui.screen}>
       <ScreenBar title={code} fallback="/orders" testID="receipt-title" />
       <ScrollView testID="receipt" contentContainerStyle={ui.scroll}>
         <View accessible accessibilityLabel={t("account.receipt.label", { code })} style={{ gap: space[1] }}>
@@ -196,6 +196,6 @@ export default function Receipt() {
           </Section>
         ) : null}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

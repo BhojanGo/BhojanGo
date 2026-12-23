@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
     position: "absolute", minWidth: 200, maxWidth: 280, paddingVertical: space[2], borderRadius: radius.card, borderWidth: 1, ...elevation.float,
   },
   option: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[4] },
-  cc: { height: 56, paddingHorizontal: space[4], borderRadius: radius.card, borderWidth: 1.5, justifyContent: "center" },
+  cc: { minHeight: 56, paddingHorizontal: space[4], borderRadius: radius.card, borderWidth: 1.5, justifyContent: "center" },
   banner: { paddingHorizontal: space[4], paddingVertical: space[2], alignItems: "center" },
   bannerLight: { backgroundColor: color.kesarBright },
   bannerDark: { backgroundColor: dark.raised },

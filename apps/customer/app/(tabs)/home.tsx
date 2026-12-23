@@ -8,7 +8,7 @@
 // "<City>, ID"); anything else only "Set your delivery location" (it opens Change
 // city). Never a city we guessed, never a city we don't serve.
 import { CONTROL_FONT_SCALE, Text,
-  Button, color, cuisineName, LanguagePill, LoadError, radius, SafeAreaView, space, Txt, type, useBag, useCountry, useI18n, useSession, touch,
+  Button, color, cuisineName, LanguagePill, LoadError, radius, Screen, space, Txt, type, useBag, useCountry, useI18n, useSession, touch,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -71,7 +71,7 @@ export default function Home() {
   const changeCity = () => router.push("/where");
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: color.porcelain }} edges={["top"]}>
+    <Screen tab style={{ flex: 1, backgroundColor: color.porcelain }}>
       <ScrollView testID="home" contentContainerStyle={{ paddingBottom: bottom }}
         refreshControl={<RefreshControl refreshing={false} onRefresh={() => void reload()} />}>
         <View style={styles.top}>
@@ -169,7 +169,7 @@ export default function Home() {
           <Text style={[type.label, { color: color.white }]}>{t("common.bag_count", { count: bagCount })}</Text>
         </Pressable>
       ) : null}
-    </SafeAreaView>
+    </Screen>
   );
 }
 
@@ -181,6 +181,7 @@ function Loading({ near }: { near?: string | null }) {
     <View testID="home-last" accessibilityLabel={label} style={{ paddingHorizontal: space[5], gap: space[3] }}>
       {[0, 1].map((i) => (
         <View key={i} style={{ backgroundColor: color.white, borderRadius: radius.card, overflow: "hidden" }}>
+          {/* fixed-ok: a loading placeholder block */}
           <View style={{ height: 172, backgroundColor: color.divider }} />
           <View style={{ padding: space[4], gap: space[2] }}>
             <View style={{ height: 18, width: "60%", borderRadius: space[2], backgroundColor: color.divider }} />

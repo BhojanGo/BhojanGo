@@ -1,0 +1,26 @@
+// R61: THE screen container: every screen of the three apps renders inside it (a test fails the build on a route file that
+// does not, or on the native SafeAreaView). It pads the phone's system bars (status bar, navigation bar, punch-hole cut-out,
+// tablet and landscape side insets) from useSafeAreaInsets(), so content is never under them.
+//   <Screen>                  a stack screen or modal: all four edges
+//   <Screen tab>              a tab screen: the tab bar zone ends the screen above the navigation bar, so no bottom edge
+//   <Screen footer>           a screen that ends with its own sticky bar: the bar pads the navigation inset itself (useStickyBar)
+//   <Screen edges={[...]}>    a rail or a band that sits beside another container (the partner kitchen's side rail)
+import { type ViewProps } from "react-native";
+
+import { ALL_EDGES, type Edge } from "./safe-area-pad";
+import { SafeAreaView } from "./safe-area";
+
+const NO_BOTTOM: readonly Edge[] = ["top", "left", "right"];
+
+export interface ScreenProps extends ViewProps {
+  /** A tab screen: the tab bar's zone is the bottom, so no bottom inset. */
+  tab?: boolean;
+  /** The screen ends with a sticky bar that pads the navigation inset itself. */
+  footer?: boolean;
+  /** Only for a container beside another (a side rail): the edges it owns. */
+  edges?: readonly Edge[];
+}
+
+export function Screen({ tab, footer, edges, ...rest }: ScreenProps) {
+  return <SafeAreaView {...rest} edges={edges ?? (tab || footer ? NO_BOTTOM : ALL_EDGES)} />;
+}

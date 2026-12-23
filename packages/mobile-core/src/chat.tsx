@@ -359,7 +359,7 @@ export function QuickChat({ orderId, tone = "light", render }: {
 }
 
 const s = StyleSheet.create({
-  round: { height: 48, paddingHorizontal: space[5], borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  round: { minHeight: 48, paddingHorizontal: space[5], borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   badge: {
     position: "absolute", top: -4, right: -4, minWidth: 20, height: 20, borderRadius: space[3], paddingHorizontal: space[1],
     backgroundColor: color.chili, alignItems: "center", justifyContent: "center",
@@ -369,8 +369,8 @@ const s = StyleSheet.create({
   bubble: { maxWidth: "80%", paddingHorizontal: space[4], paddingVertical: space[3], borderRadius: space[5] },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space[2], paddingVertical: space[1] },
   chip: { paddingHorizontal: space[4], paddingVertical: space[3], borderRadius: radius.pill },
-  input: { flex: 1, height: 48, borderRadius: radius.pill, borderWidth: 1.5, paddingHorizontal: space[4] },
-  send: { height: 48, paddingHorizontal: space[5], borderRadius: radius.pill, backgroundColor: color.peacock, alignItems: "center", justifyContent: "center" },
-  ghost: { height: 48, paddingHorizontal: space[5], borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  input: { flex: 1, minHeight: 48, borderRadius: radius.pill, borderWidth: 1.5, paddingHorizontal: space[4] },
+  send: { minHeight: 48, paddingHorizontal: space[5], borderRadius: radius.pill, backgroundColor: color.peacock, alignItems: "center", justifyContent: "center" },
+  ghost: { minHeight: 48, paddingHorizontal: space[5], borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   quote: { borderLeftWidth: 3, paddingLeft: space[3], paddingVertical: space[1] },
 });

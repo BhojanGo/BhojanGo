@@ -1,7 +1,7 @@
 // A partner with several kitchens picks the one this tablet runs (remembered).
 // R55 (the r54 review): sorted A–Z (in the tablet's language) with a search box, so a partner with many restaurants
 // finds theirs without scrolling.
-import { Text, field, SafeAreaView, space, useI18n } from "@bhojango/mobile-core";
+import { Text, field, Screen, space, useI18n } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -23,7 +23,7 @@ export default function Kitchens() {
   const needle = fold(q.trim());
   const shown = needle ? sorted.filter((k) => fold(`${k.name} ${k.city ?? ""}`).includes(needle)) : sorted;
   return (
-    <SafeAreaView testID="kitchens-screen" style={{ flex: 1, alignItems: "center", backgroundColor: color.porcelain }}>
+    <Screen testID="kitchens-screen" style={{ flex: 1, alignItems: "center", backgroundColor: color.porcelain }}>
       <View style={{ width: "100%", maxWidth: 640, flex: 1, paddingTop: space[12], paddingHorizontal: space[6], gap: space[4] }}>
         <Mark />
         <Text accessibilityRole="header" style={t.big}>{tr("partner.kitchens.title")}</Text>
@@ -45,7 +45,7 @@ export default function Kitchens() {
           {needle && !shown.length ? <Text testID="kitchens-none" style={t.muted}>{tr("partner.kitchens.none", { q: q.trim() })}</Text> : null}
         </ScrollView>
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 }
 

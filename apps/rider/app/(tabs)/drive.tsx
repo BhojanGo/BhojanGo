@@ -5,10 +5,10 @@
 // simulator on QA, the same rider on another phone), so this tab follows
 // /riders/me (WebSocket + a poll) and shares this phone's GPS only when the
 // rider went online here (lib/location.ts trackingHere).
-import { Text, api, ApiError, LanguagePill, LoadError, num, SafeAreaView, touch, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, LanguagePill, LoadError, num, Screen, touch, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, Pressable, StyleSheet, Vibration, View } from "react-native";
+import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Vibration, View } from "react-native";
 import Svg, { Circle, Text as SvgText } from "react-native-svg";
 
 import { Checklist } from "../../lib/checklist";
@@ -63,6 +63,7 @@ export default function Drive() {
   const [here, setHere] = useState<boolean | null>(null);
   // The map fills the screen; the part above the sheet is where the route is fitted.
   const [screenH, setScreenH] = useState(640);
+  const [topH, setTopH] = useState(120);
   const [panelH, setPanelH] = useState(300);
 
   useFocusEffect(useCallback(() => {
@@ -155,10 +156,10 @@ export default function Drive() {
 
   if (!onboarding.data) {
     return (
-      <SafeAreaView style={[ui.screen, styles.center]}>
+      <Screen style={[ui.screen, styles.center]}>
         {onboarding.failure ? <LoadError error={onboarding.failure} onRetry={onboarding.reload} tone="dark" fill style={{ alignSelf: "stretch" }} />
           : <ActivityIndicator testID="drive-loading" color={night.kesar} />}
-      </SafeAreaView>
+      </Screen>
     );
   }
   const w = week.data;
@@ -242,7 +243,7 @@ export default function Drive() {
       <RouteMap rider={fix} pickup={now?.offer?.pickup} dropoff={now?.offer?.dropoff} height={screenH}
         visible={screenH - (status === "offered" && now?.offer ? (now.offer.batch && now.offer.batch.length > 1 ? 540 : 470) : panelH) - 10}
         center={cityCentre(w?.city)} label={t("rider.map.label")} />
-      <SafeAreaView edges={["top"]} style={styles.top}>
+      <Screen tab style={styles.top} onLayout={(e) => setTopH(Math.round(e.nativeEvent.layout.height + e.nativeEvent.layout.y))}>
         <View testID={online ? "status-online" : "status-offline"} style={ui.pill} accessibilityLabel={statusText}>
           <View style={[styles.dot, { backgroundColor: online ? night.online : night.muted }]} />
           <Text style={ui.pillText}>{statusText}</Text>
@@ -253,11 +254,12 @@ export default function Drive() {
           </View>
           <LanguagePill tone="dark" style={{ minHeight: touch.min }} />
         </View>
-      </SafeAreaView>
+      </Screen>
       {status === "offered" && now?.offer ? (
         <OfferSheet key={now.offer.order_id} offer={now.offer} onDone={() => void refresh()} onAccepted={(id) => { opened.current = id; }} />
       ) : (
-        <View testID="drive-panel" style={[ui.sheet, styles.panel]} onLayout={(e) => setPanelH(Math.round(e.nativeEvent.layout.height))}>
+        <View testID="drive-panel" style={[ui.sheet, { maxHeight: Math.max(240, screenH - topH - space[4]) }]} onLayout={(e) => setPanelH(Math.round(e.nativeEvent.layout.height))}>
+          <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={styles.panel} showsVerticalScrollIndicator={false}>
           <Text testID="drive-title" style={ui.h2}>
             {busyWith ? t("rider.drive.busy_title") : online ? t("rider.drive.looking_title") : t("rider.drive.offline_title")}
           </Text>
@@ -299,6 +301,7 @@ export default function Drive() {
               <Text style={ui.ctaText}>{busy ? t("rider.drive.going_online") : t("rider.drive.go_online")}</Text>
             </Pressable>
           )}
+          </ScrollView>
         </View>
       )}
     </View>
@@ -348,7 +351,7 @@ function OfferSheet({ offer, onDone, onAccepted }: { offer: Offer; onDone: () =>
 
   const tip = Number(offer.tip ?? 0) > 0 ? t(batch ? "rider.offer.includes_tips" : "rider.offer.includes_tip", { amount: cash(offer.tip, cur) }) : null;
   return (
-    <View testID="offer-sheet" style={[ui.sheet, styles.offer, batch && { height: 540 }]}
+    <View testID="offer-sheet" style={[ui.sheet, styles.offer, batch && { minHeight: 540 }]}
       accessibilityLabel={batch ? t("rider.offer.label_batch", { count: batch.length }) : t("rider.offer.label_single")}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
         <View style={{ flex: 1 }}>
@@ -453,7 +456,7 @@ const styles = StyleSheet.create({
   dot: { width: 9, height: 9, borderRadius: radius.pill },
   panel: { padding: space[6], gap: space[3] },
   bg: { padding: space[4], borderRadius: radius.card, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg },
-  offer: { height: 470, paddingTop: space[6], paddingHorizontal: space[6], paddingBottom: space[6], gap: space[5] },
+  offer: { minHeight: 470, paddingTop: space[6], paddingHorizontal: space[6], paddingBottom: space[6], gap: space[5] },
   pay: { color: night.text, marginTop: space[2] },
   statMid: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: night.divider },
   stop: { flexDirection: "row", gap: space[4] },

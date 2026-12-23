@@ -1,7 +1,7 @@
 // Apply with a kitchen (B1): your name, the kitchen, where it is. The kitchen is
 // created pending approval and the partner application (FSSAI, GST and bank,
 // menu) follows. BhojanGo checks it and switches the kitchen on.
-import { Text, api, ApiError, field as input, LoadError, SafeAreaView, space, type, unwrap, useFirstLoad, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, api, ApiError, field as input, LoadError, Screen, space, type, unwrap, useFirstLoad, useI18n, useSession } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -62,7 +62,7 @@ export default function Join() {
     </View>
   );
   return (
-    <SafeAreaView edges={["left", "right", "top"]} style={{ flex: 1, backgroundColor: color.porcelain }}>
+    <Screen style={{ flex: 1, backgroundColor: color.porcelain }}>
       <ScrollView contentContainerStyle={{ padding: narrow ? space[5] : space[8], gap: space[4], maxWidth: 900, alignSelf: "center", width: "100%" }}>
         <Text accessibilityRole="header" style={t.big}>{tr("partner.join.title")}</Text>
         <Text style={t.muted}>{tr("partner.join.sub")}</Text>
@@ -86,12 +86,12 @@ export default function Join() {
           <Btn testID="send-application" title={tr("partner.join.send")} kind="primary" height={56} busy={busy} disabled={!ok} onPress={apply} />
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const s = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: space[4] },
-  input: { height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4], backgroundColor: color.white },
+  input: { minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4], backgroundColor: color.white },
   city: { flex: 1, minWidth: 180, padding: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
 });

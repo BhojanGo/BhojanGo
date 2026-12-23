@@ -239,9 +239,16 @@ class Run:
 
     def regions(self):
         """The system navigation bar and the open keyboard (not in uiautomator's dump): read from dumpsys."""
-        win = m.adb(self.S, "shell", "dumpsys", "window", timeout=45)
-        ime = m.adb(self.S, "shell", "dumpsys", "input_method", timeout=30)
-        return lc.system_regions_from_dumpsys(win, ime, self.W, self.H)
+        # R61 speed: the navigation bar does not move during a leg (read once); only the keyboard is asked each time, filtered on the phone
+        grep_win = "dumpsys window | grep -E 'type=(navigationBars|ime) |NavigationBar|mFrame='"
+        ime = m.adb(self.S, "shell", "dumpsys input_method | grep -E 'mInputShown|touchableRegion'", timeout=30)
+        if getattr(self, "_win", None) is None or "mInputShown=true" in ime:  # the keyboard's frame is in the window dump too
+            win = m.adb(self.S, "shell", grep_win, timeout=45)
+            if getattr(self, "_win", None) is None:
+                self._win = win
+        else:
+            win = self._win
+        return lc.system_regions_from_dumpsys(win, ime, self.W, self.H, self.dpi)
 
     def set_geo(self) -> None:
         lat, lng = GEO[self.dev_market()]
@@ -298,9 +305,7 @@ class Run:
                 time.sleep(.8)
                 break
         if to_top and any(n.get("scrollable") == "true" for n in root.iter("node") if n.get("package") == self.pkg):
-            for _ in range(4):
-                m.sh(self.S, f"input swipe {self.W // 2} {int(self.H * .2)} {self.W // 2} {int(self.H * .9)} 90")
-                time.sleep(.25)
+            m.sh(self.S, "; sleep 0.25; ".join([f"input swipe {self.W // 2} {int(self.H * .2)} {self.W // 2} {int(self.H * .9)} 90"] * 4))  # one adb call, not four
             time.sleep(1.2)  # let the fling settle: a capture mid-scroll is not the screen as it opens
         return root
 

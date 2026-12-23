@@ -139,7 +139,7 @@ const s = StyleSheet.create({
   card: { backgroundColor: color.white, borderRadius: radius.sheet, padding: space[6] },
   big: { color: color.kohl },
   barRow: { flexDirection: "row", alignItems: "center", gap: space[3] },
-  track: { flex: 1, height: 10, borderRadius: space[1], backgroundColor: color.divider, overflow: "hidden" },
-  fill: { height: 10, borderRadius: space[1], backgroundColor: color.kesar },
+  track: { flex: 1, height: 10, borderRadius: space[1], backgroundColor: color.divider, overflow: "hidden" }, // fixed-ok: a chart bar, no text
+  fill: { height: 10, borderRadius: space[1], backgroundColor: color.kesar }, // fixed-ok: a chart bar, no text
   comment: { padding: space[4], borderRadius: space[3], backgroundColor: color.porcelain, gap: space[1] },
 });

@@ -167,6 +167,22 @@ class SystemUi(unittest.TestCase):
         hidden = win.replace("type=ime frame=[0,1630][1080,2400] visibleFrame=[0,1630][1080,2400] visible=true", "type=ime frame=[0,0][0,0] visibleFrame=[0,2274][1080,2400] visible=false")
         self.assertNotIn("keyboard", dict(lc.system_regions_from_dumpsys(hidden, "mInputShown=false", 1080, 2400)))
 
+    def test_a_wrapper_with_the_texts_own_box_is_not_a_cover(self):
+        # R61: the offline bar's live-region view has exactly its text's box: customer-pro "hidden: entirely under offline-bar"
+        text = node((0, 306, W, 418), "You're offline")
+        bar_after = node((0, 306, W, 418), rid="offline-bar")
+        self.assertEqual(rules(lc.check(tree(text, bar_after), W, H, DPI)), [])
+        other = node((0, 300, W, 430), "Banner", rid="banner")
+        self.assertIn("hidden", rules(lc.check(tree(text, other), W, H, DPI)))
+
+    def test_an_oversized_navigation_frame_is_clamped_to_the_tallest_real_bar(self):
+        # R61: Pixel 8 Pro (wm size 1344x2992 @489) read as a 640 px nav bar: every footer looked 81% under it
+        win = "InsetsSource id=1 type=navigationBars frame=[0,2351][1344,2992] visibleFrame=[0,2351][1344,2992] visible=true flags=\n"
+        got = dict(lc.system_regions_from_dumpsys(win, "mInputShown=false", 1344, 2992, 489))
+        self.assertEqual(got["navigation bar"], (0, 2992 - round(64 * 489 / 160), 1344, 2992))
+        ok = "InsetsSource id=1 type=navigationBars frame=[0,2845][1344,2992] visibleFrame=[0,2845][1344,2992] visible=true flags=\n"
+        self.assertEqual(dict(lc.system_regions_from_dumpsys(ok, "mInputShown=false", 1344, 2992, 489))["navigation bar"], (0, 2845, 1344, 2992))
+
     def test_parsing_the_windows_dumpsys(self):
         win = "  Window #1 Window{6d98d50 u0 NavigationBar0}:\n    Frames: containing=[0,1776][1080,1920] parent=[0,1776][1080,1920]\n    mFrame=[0,1776][1080,1920] last=[0,1776][1080,1920]\n"
         ime = "mInputShown=true\n touchableRegion=SkRegion((0,1089,1080,1704))"

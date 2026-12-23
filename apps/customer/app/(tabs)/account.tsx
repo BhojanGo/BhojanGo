@@ -2,7 +2,7 @@
 // addresses, payment methods, notifications, favourites, language,
 // and privacy (download your data, delete your account); Legal (R20: the country's
 // Privacy policy and Terms of use on the website, as in the Kitchen and Delivery apps); sign out.
-import { Text, Button, color, formatPhone, Input, LANGUAGES, LegalLinks, SafeAreaView, Sheet, space, Txt, useCountry, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, Button, color, formatPhone, Input, LANGUAGES, LegalLinks, Screen, Sheet, space, Txt, useCountry, useI18n, useSession } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
@@ -39,7 +39,7 @@ export default function Account() {
 
   const languageValue = LANGUAGES[language].name;
   return (
-    <SafeAreaView style={ui.screen} edges={["top"]}>
+    <Screen tab style={ui.screen}>
       <ScrollView testID="account-screen" contentContainerStyle={{ padding: space[5], gap: space[4], paddingBottom: bottom }}>
         <Txt variant="h2" accessibilityRole="header">{t("app.account.title")}</Txt>
 
@@ -83,6 +83,6 @@ export default function Account() {
         <Input testID="name-input" label={t("account.profile.name")} value={name} onChangeText={setName} maxLength={100} autoComplete="name" autoFocus />
         {msg && !msg.ok ? <Text style={[ui.error, { color: color.chili }]}>{msg.text}</Text> : null}
       </Sheet>
-    </SafeAreaView>
+    </Screen>
   );
 }

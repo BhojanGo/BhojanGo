@@ -1,7 +1,7 @@
 // PartnerOnboarding.html: the partner application. Steps on the left (and
 // your terms), the current step on the right: FSSAI licence, GST and bank,
 // menu, then we check everything and switch the kitchen on.
-import { Text, api, ApiError, field, LoadError, loadErrorText, SafeAreaView, space, type Translate, type, unwrap, useCountry, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, api, ApiError, field, LoadError, loadErrorText, Screen, space, type Translate, type, unwrap, useCountry, useI18n, useSession } from "@bhojango/mobile-core";
 import * as DocumentPicker from "expo-document-picker";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -93,7 +93,7 @@ export default function Apply() {
   const idx = a ? a.steps.findIndex((x) => x.key === current) : 1;
 
   return (
-    <SafeAreaView edges={["left", "right", "top"]} style={{ flex: 1, backgroundColor: color.porcelain }}>
+    <Screen style={{ flex: 1, backgroundColor: color.porcelain }}>
       <View style={[s.header, phone && { height: undefined, paddingHorizontal: space[4], paddingVertical: space[3] }]}>
         <View style={{ flex: 1 }}>
           <Text accessibilityRole="header" style={t.h1}>{tr("partner.apply.title")}</Text>
@@ -148,7 +148,7 @@ export default function Apply() {
         </ScrollView>
       </View>
       </Scroller>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
@@ -445,12 +445,12 @@ function GstBank({ app: a, onSaved }: { app: Application; onSaved: () => Promise
 }
 
 const s = StyleSheet.create({
-  header: { height: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, flexDirection: "row", alignItems: "center", gap: space[4] },
+  header: { minHeight: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, flexDirection: "row", alignItems: "center", gap: space[4] },
   panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[2] },
   between: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: space[1] },
-  step: { flexDirection: "row", alignItems: "center", gap: space[3], height: 52, paddingHorizontal: space[3], borderRadius: space[3] },
+  step: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 52, paddingHorizontal: space[3], borderRadius: space[3] },
   num: { width: 28, height: 28, borderRadius: space[4], borderWidth: 2, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
-  input: { height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
+  input: { minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
   file: { flexDirection: "row", alignItems: "center", gap: space[3], padding: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: color.line },
   pdf: { width: 44, height: 52, borderRadius: radius.chip, backgroundColor: color.chiliTint, alignItems: "center", justifyContent: "center" },
   info: { flexDirection: "row", gap: space[3], padding: space[4], borderRadius: radius.card, backgroundColor: color.peacockMist },

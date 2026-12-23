@@ -7,7 +7,7 @@ import { describe, it, test } from "node:test";
 import { RuleTester } from "eslint";
 
 import {
-  BODY_FONT_SCALE, capForSize, dropsLineHeight, CONTROL_FONT_SCALE, DENSE_FONT_SCALE, face, HEADING_FONT_SCALE, KITCHEN_FLOOR, kitchenStyleFor, kitchenStyles, familyFor, field, MIN_READABLE, num, scriptFor, setTypeScript, setTypeWidth, sizeAt, textStyles, type,
+  BODY_FONT_SCALE, capForSize, CONTROL_FONT_SCALE, DENSE_FONT_SCALE, face, HEADING_FONT_SCALE, KITCHEN_FLOOR, kitchenStyleFor, kitchenStyles, familyFor, field, MIN_READABLE, num, scriptFor, setTypeScript, setTypeWidth, sizeAt, scaledText, lineRatioFor, textStyles, type,
   TYPE_RANGES, TYPE_ROLES, TYPE_SCALE, typeScript, typeStyleFor, typeWidth,
 } from "../src/ui/type.ts";
 
@@ -213,12 +213,18 @@ test("the plugin turns no-native-text on", () => {
   assert.equal(plugin.recommended.rules["bhojango-native/no-native-text"], "error");
 });
 
-test("dropsLineHeight: above a role's cap the fixed line box is dropped (Android), under it it is kept", () => {
-  assert.equal(dropsLineHeight(2, 1.3), true);   // a heading at "Largest": the font's own line box fits the capped glyphs
-  assert.equal(dropsLineHeight(1.3, 1.3), true);  // 1.3 clipped the pipeline's headings and Indic names too: from 1.3 every role drops it
-  assert.equal(dropsLineHeight(1, 1.3), false);
-  assert.equal(dropsLineHeight(1.15, 1.3, 1.2), true);   // a tight heading line (1.2) from 1.0 up
-  assert.equal(dropsLineHeight(1.15, 2, 1.45), false);   // body at a medium setting keeps its airy line
-  assert.equal(dropsLineHeight(2, 2), true);
-  assert.equal(dropsLineHeight(0.85, 1.3, 1.2), false);
+test("R61: line height is a ratio of the scaled size: body 1.4+, Indian scripts 1.55+, never under the glyphs", () => {
+  for (const r of TYPE_ROLES) {
+    const sc = TYPE_SCALE[r];
+    assert.ok(sc.lineHeight >= (sc.cap === 2 ? 1.4 : 1.3), `${r} ${sc.lineHeight}`);
+    for (const script of ["devanagari", "telugu", "tamil", "kannada", "bengali"] as const) assert.ok(lineRatioFor(r, script) >= 1.5, `${r} ${script}`);
+  }
+  for (const [fs, cap, ratio] of [[1, 1.3, 1.3], [1.3, 1.3, 1.3], [2, 1.3, 1.3], [2, 2, 1.5], [1.15, 2, 1.45], [2, 1.5, 1.4]] as const) {
+    const o = scaledText(16, ratio, fs, cap);
+    assert.equal(o.fontSize, 16 * Math.min(fs, cap), `size at ${fs}/${cap}`);
+    assert.ok(o.lineHeight >= o.fontSize * ratio - 0.01 && o.lineHeight >= o.fontSize * 1.3, `line at ${fs}/${cap}: ${o.lineHeight}`);
+  }
+  assert.ok(scaledText(14, undefined, 1, 2).lineHeight >= 14 * 1.4, "no line height asked: still 1.4");
+  assert.ok(scaledText(14, 1.2, 1, 2, "telugu").lineHeight >= 14 * 1.55, "Indian script: at least 1.55 whatever the style asked");
+  assert.equal(scaledText(14, 1.5, 0.85, 2).fontSize, 14, "a text size below 1 never shrinks the text");
 });

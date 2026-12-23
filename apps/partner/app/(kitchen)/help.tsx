@@ -2,7 +2,7 @@
 // support console), this tablet (kitchen, the alert sound, the language: the
 // country's languages from Markets), sign out, and Account and legal (R19:
 // Privacy policy, Terms, delete the account: app/account.tsx).
-import { Text, api, ApiError, type CoreSchemas, field, LanguagePicker, LoadError, SafeAreaView, space, type, unwrap, useFirstLoad, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, api, ApiError, type CoreSchemas, field, LanguagePicker, LoadError, Screen, space, type, unwrap, useFirstLoad, useI18n, useSession } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
@@ -18,7 +18,7 @@ export default function Help() {
   const { width } = useWindowDimensions();
   const stacked = width < 900; // a phone held sideways: one column
   return (
-    <SafeAreaView testID="help-screen" edges={["top", "right"]} style={{ flex: 1 }}>
+    <Screen testID="help-screen" edges={["top", "right", "bottom"]} style={{ flex: 1 }}>
       <View style={s.header}><Text accessibilityRole="header" style={t.h1}>{tr("partner.help.title")}</Text></View>
       <ScrollView contentContainerStyle={{ padding: stacked ? space[4] : space[6], gap: space[4], flexDirection: stacked ? "column" : "row", alignItems: stacked ? "stretch" : "flex-start" }}>
         {kitchen ? <CallBack restaurantId={kitchen.id} /> : null}
@@ -42,7 +42,7 @@ export default function Help() {
           </View>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
@@ -119,7 +119,7 @@ function CallBack({ restaurantId }: { restaurantId: string }) {
 const s = StyleSheet.create({
   done: { padding: space[4], borderRadius: radius.card, backgroundColor: color.peacockMist, gap: space[2] },
   chip: { paddingHorizontal: space[4], minHeight: 48, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
-  input: { height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4], backgroundColor: color.white },
-  header: { height: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, justifyContent: "center" },
+  input: { minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4], backgroundColor: color.white },
+  header: { minHeight: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, justifyContent: "center" },
   panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[3] },
 });

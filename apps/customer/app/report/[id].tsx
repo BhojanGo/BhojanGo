@@ -2,7 +2,7 @@
 // Up to the city's limit it's refunded at once to the original payment;
 // above it, support looks at it and gets back to you.
 import { Text,
-  api, ApiError, Button, color, type CoreSchemas, field, LoadError, radius, SafeAreaView, space, textStyles, type, unwrap, useFirstLoad, useI18n, touch, useStickyBar,
+  api, ApiError, Button, color, type CoreSchemas, field, LoadError, radius, Screen, space, textStyles, type, unwrap, useFirstLoad, useI18n, touch, useStickyBar,
 } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
@@ -71,19 +71,19 @@ export default function Report() {
 
   if (done) {
     return (
-      <SafeAreaView style={[s.screen, { justifyContent: "center", gap: space[4] }]}>
+      <Screen style={[s.screen, { justifyContent: "center", gap: space[4] }]}>
         <Text accessibilityRole="header" style={s.h1}>{done.outcome === "refunded" ? t("account.report.refunded") : t("account.report.ticket")}</Text>
         <Text style={[type.bodyLg, { color: color.kohl }]}>{done.message}</Text>
         {done.outcome === "ticket" ? <Text style={s.muted}>{t("account.report.ticket_note", { amount: money(done.limit, done.currency) })}</Text> : null}
         <Button testID="back-to-order" title={t("account.report.back_to_order")} size="lg" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/account/receipt/${id}`))} />
-      </SafeAreaView>
+      </Screen>
     );
   }
 
   const items = (order?.items ?? []) as { menu_item_id: string; name: string; quantity: number }[];
   const chosen = Object.values(pick).some((n) => n > 0);
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1, backgroundColor: color.porcelain }}>
+    <Screen footer style={{ flex: 1, backgroundColor: color.porcelain }}>
       <View style={s.bar}>
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => (router.canGoBack() ? router.back() : router.replace(`/account/receipt/${id}`))} style={s.back}>
           <Icon name="back" />
@@ -152,7 +152,7 @@ export default function Report() {
       </View>
       </>
       )}
-    </SafeAreaView>
+    </Screen>
   );
 }
 
@@ -169,8 +169,8 @@ const s = textStyles(StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: space[2] },
   step: { width: touch.min, height: touch.min, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
   chip: { paddingHorizontal: space[4], height: touch.min, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
-  input: { height: 52, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
-  photo: { height: 120, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: color.lineStrong, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  input: { minHeight: 52, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
+  photo: { height: 120, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: color.lineStrong, alignItems: "center", justifyContent: "center", overflow: "hidden" }, // fixed-ok: the photo drop box (an icon, no text)
   footer: { position: "absolute", left: 0, right: 0, bottom: 0, padding: space[5], backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line },
 }), {
   h1: ["h1", { color: color.kohl }],
@@ -214,7 +214,7 @@ function SupportChat({ orderId }: { orderId: string }) {
     <View style={s.card}>
       <Text style={type.label}>{t("account.report.chat_label")}</Text>
       <TextInput testID="support-message" accessibilityLabel={t("account.report.chat_label")} value={message} onChangeText={setMessage}
-        multiline maxLength={2000} autoFocus style={[field.body, s.input, { height: 120, paddingVertical: space[3], textAlignVertical: "top" }]} />
+        multiline maxLength={2000} autoFocus style={[field.body, s.input, { minHeight: 120, paddingVertical: space[3], textAlignVertical: "top" }]} />
       {error ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: color.chili }]}>{error}</Text> : null}
       <Button testID="support-send" title={busy ? t("helpcentre.form_sending") : t("helpcentre.form_send")} loading={busy}
         disabled={message.trim().length < 10} onPress={() => void send()} />

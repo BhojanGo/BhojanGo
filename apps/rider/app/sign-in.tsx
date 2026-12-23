@@ -11,7 +11,7 @@ import { Text,
   phoneExample,
   phonePlaceholder,
   reformatPhone,
-  SafeAreaView,
+  Screen,
   SignInLegal,
   SignInWays,
   toE164,
@@ -87,7 +87,7 @@ export default function SignIn() {
   }
 
   return (
-    <SafeAreaView testID="sign-in-screen" style={ui.screen}>
+    <Screen testID="sign-in-screen" style={ui.screen}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
       <ScrollView ref={scroll} onLayout={toEnd} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <View style={styles.brand}>
@@ -134,20 +134,20 @@ export default function SignIn() {
         {unreachable ? null : <SignInLegal tone="dark" country={country?.code} />}
       </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   body: { flexGrow: 1, padding: space[5], gap: space[3] },
-  brand: { flexDirection: "row", alignItems: "center", gap: space[2], height: 44 },
+  brand: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 44 },
   phone: { flexDirection: "row", gap: space[2] },
   cc: {
-    height: 56, paddingHorizontal: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong,
+    minHeight: 56, paddingHorizontal: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong,
     justifyContent: "center", backgroundColor: night.surface,
   },
   number: {
-    flex: 1, height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, paddingHorizontal: space[4],
+    flex: 1, minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, paddingHorizontal: space[4],
     letterSpacing: 0.5, color: night.text, backgroundColor: night.surface,
   },
 });

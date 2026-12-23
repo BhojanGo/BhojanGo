@@ -1,5 +1,5 @@
 // The 6-digit code. Only rider accounts get in: anyone else is signed out again.
-import { Text, codeSendErrorText, errorMessage, formatPhoneUnbroken, SafeAreaView, TextLink, touch, type, useI18n, useSession, useScrollToAnchorOnKeyboard } from "@bhojango/mobile-core";
+import { Text, codeSendErrorText, errorMessage, formatPhoneUnbroken, Screen, TextLink, touch, type, useI18n, useSession, useScrollToAnchorOnKeyboard } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -54,7 +54,7 @@ export default function Code() {
   }
 
   return (
-    <SafeAreaView testID="code-screen" style={ui.screen}>
+    <Screen testID="code-screen" style={ui.screen}>
       <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}>
         <Icon name="back" />
       </Pressable>
@@ -104,7 +104,7 @@ export default function Code() {
           </Pressable>
         </View>
       )}
-    </SafeAreaView>
+    </Screen>
   );
 }
 
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   sent: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space[2] },
   boxes: { flexDirection: "row", gap: space[2], marginTop: space[2] },
   box: {
-    flex: 1, height: 60, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, backgroundColor: night.surface,
+    flex: 1, minHeight: 60, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, backgroundColor: night.surface,
     alignItems: "center", justifyContent: "center",
   },
   boxActive: { borderColor: night.kesar, borderWidth: 2 },
