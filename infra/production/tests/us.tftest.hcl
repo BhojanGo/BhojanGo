@@ -58,7 +58,7 @@ run "production_us" {
     error_message = "5 A records and the SES MAIL FROM records"
   }
   assert {
-    condition     = !strcontains(module.server.secrets_list, "PEER_TOTALS_SECRET") && strcontains(module.server.secrets_list, "us JWT_PRIVATE_KEY rsa\n")
+    condition     = !strcontains(module.server.secrets_list, "PEER_TOTALS_SECRET") && !strcontains(module.server.secrets_list, "QA_FIXTURE_KEY") && strcontains(module.server.secrets_list, "us JWT_PRIVATE_KEY rsa\n")
     error_message = "The server makes its own keys; the peer key is set by a person (the same in both countries)"
   }
 }

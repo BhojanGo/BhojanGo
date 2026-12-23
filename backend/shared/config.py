@@ -455,6 +455,9 @@ class Settings(BaseSettings):
     # Spec 03 section 6: the key the deployments share for GET /internal/v1/totals (never INTERNAL_SERVICE_SECRET).
     # Empty = the endpoint answers 404 to everyone and no peer is asked.
     PEER_TOTALS_SECRET: str = ""
+    # R60: the key for the QA screen fixtures (core_api/modules/qa_fixtures, docs/qa-screen-links.md). The router
+    # exists only where APP_ENV is qa/local/test/development (never production or staging); empty = every call 401.
+    QA_FIXTURE_KEY: str = ""
     # The countries whose totals admin's "All countries" view asks for (their `api` in config/markets.json).
     PEER_COUNTRIES: list[str] = []
     PEER_TIMEOUT_SECONDS: float = 5.0

@@ -28,6 +28,7 @@ from core_api.modules.orders.main import register as register_orders
 from core_api.modules.payments.main import register as register_payments
 from core_api.modules.support.main import register as register_support
 from core_api.modules.incidents.main import register as register_incidents
+from core_api.modules.qa_fixtures.main import register as register_qa_fixtures
 from shared.config import get_settings
 from shared.db import engine
 from shared.logging import configure_logging
@@ -56,6 +57,7 @@ MODULES = [
     register_incidents,
     register_legal,
     register_content,
+    register_qa_fixtures,  # R60: test environments only (it mounts nothing in production)
 ]
 
 

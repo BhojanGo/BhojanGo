@@ -122,11 +122,12 @@ module "server" {
     REALTIME_INTERNAL_URLS = jsonencode({ for c, v in local.countries : v.code => "http://realtime-${c}:8004" })
   }
 
-  # Made on the server (deploy.sh). PEER_TOTALS_SECRET is shared by the two countries (spec 03 §6).
+  # Made on the server (deploy.sh). PEER_TOTALS_SECRET is shared by the two countries (spec 03 §6). QA_FIXTURE_KEY (R60,
+  # QA only, never production): the QA screen fixtures' key (docs/qa-screen-links.md).
   generated_secrets = {
     us     = ["INTERNAL_SERVICE_SECRET", "FAKE_PAYMENT_WEBHOOK_SECRET", "ALERT_WEBHOOK_TOKEN", "JWT_PRIVATE_KEY"]
     in     = ["INTERNAL_SERVICE_SECRET", "FAKE_PAYMENT_WEBHOOK_SECRET", "ALERT_WEBHOOK_TOKEN", "JWT_PRIVATE_KEY"]
-    shared = ["PEER_TOTALS_SECRET"]
+    shared = ["PEER_TOTALS_SECRET", "QA_FIXTURE_KEY"]
   }
 }
 
