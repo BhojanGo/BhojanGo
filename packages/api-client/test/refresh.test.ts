@@ -65,3 +65,19 @@ test("a refused refresh (null) signs out", async () => {
   assert.equal(r.response.status, 401);
   assert.equal(signedOut, true);
 });
+
+test("R61: the refresh and the sign-out hear the token the refused request carried (null: none)", async () => {
+  const heard: (string | null)[] = [];
+  let token: string | null = "old-session";
+  const api = createApi({
+    coreUrl: BASE, realtimeUrl: BASE, workerUrl: BASE,
+    getAccessToken: () => token,
+    refreshAccessToken: async (sent) => { heard.push(`refresh:${sent}`); return null; },
+    onSignedOut: (sent) => { heard.push(`out:${sent}`); },
+    fetch: server({ good: "never" }),
+  });
+  await api.core.GET("/api/v1/users/me" as never);
+  token = null;
+  await api.core.GET("/api/v1/users/me" as never);
+  assert.deepEqual(heard, ["refresh:old-session", "out:old-session", "refresh:null", "out:null"]);
+});

@@ -49,15 +49,18 @@ export interface ApiConfig {
   workerUrl: BaseUrl;
   /** The current access token, if signed in. */
   getAccessToken: () => string | null | undefined;
-  /** Called once on a 401; return a new access token (after refreshing) or null to give up. */
-  refreshAccessToken?: () => Promise<string | null>;
+  /**
+   * Called once on a 401; return a new access token (after refreshing) or null to give up. `sent` (R61): the token the
+   * refused request carried (null: none), so a session that has moved on (a new sign-in) answers with its current token.
+   */
+  refreshAccessToken?: (sent: string | null) => Promise<string | null>;
   /**
    * R27: how long a request waits for the shared refresh before it fails (default
    * REFRESH_WAIT_MS). A refresh that never settles must not hold every later request.
    */
   refreshWaitMs?: number;
-  /** Called when the session can't be refreshed (sign the person out). */
-  onSignedOut?: () => void;
+  /** Called when the session can't be refreshed (sign the person out). `sent` (R61): the refused request's token, as above. */
+  onSignedOut?: (sent: string | null) => void;
   /** The fetch to send requests with (the apps' gives up a GET that hangs: mobile-core timeoutFetch). */
   fetch?: (input: Request) => Promise<Response>;
   /**
@@ -296,8 +299,9 @@ export function createApi(config: ApiConfig): Api {
       // One refresh shared by concurrent requests; cleared once it settles, and never awaited
       // longer than refreshWaitMs: a refresh that hangs fails this request instead of freezing
       // it and every request after it (R27, the kitchen board's silent stall).
+      const sent = request.headers.get("Authorization")?.replace(/^Bearer /, "") || null;
       if (!refreshing) {
-        const shared: Promise<string | null> = within(Promise.resolve().then(() => config.refreshAccessToken!()),
+        const shared: Promise<string | null> = within(Promise.resolve().then(() => config.refreshAccessToken!(sent)),
           config.refreshWaitMs ?? REFRESH_WAIT_MS).finally(() => {
           if (refreshing === shared) refreshing = null;
         });
@@ -305,7 +309,7 @@ export function createApi(config: ApiConfig): Api {
       }
       const token = await refreshing;
       if (!token) {
-        config.onSignedOut?.();
+        config.onSignedOut?.(sent);
         return undefined;
       }
       const retry = new Request(unsent.get(request) ?? request, { headers: new Headers(request.headers) });

@@ -41,6 +41,23 @@ OTHER_MARKET = {
 }
 MARKET_LISTS = {"where", "out-of-area"}
 
+# R61: what the account's own market must show somewhere across an opposite-device leg (a phone set to the other market):
+# proof the app follows the account, not the phone. Per app, only what its opposite-leg screens show (r60_matrix.py OPPOSITE_SCREENS).
+OWN_MARKET = {
+    ("customer", "in"): {"rupee": r"\u20b9", "UPI": r"\bUPI\b", "India": r"\bIndia\b", "Hyderabad": r"\bHyderabad\b"},
+    ("customer", "us"): {"dollar": r"(?<![\w])\$\s?\d", "card or Apple Pay": r"\bcards?\b|\bApple Pay\b", "Boise": r"\bBoise\b"},
+    ("rider", "in"): {"rupee": r"\u20b9", "India": r"\bIndia\b"},
+    ("rider", "us"): {"dollar": r"(?<![\w])\$\s?\d", "United States": r"\bUnited States\b"},
+    ("partner", "in"): {"rupee": r"\u20b9", "Hyderabad": r"\bHyderabad\b"},
+    ("partner", "us"): {"dollar": r"(?<![\w])\$\s?\d", "Boise": r"\bBoise\b"},
+}
+
+
+def own_market_missing(app: str, market: str, texts: list[str]) -> list[str]:
+    """R61: the own-market terms (OWN_MARKET) that no screen of the leg showed."""
+    terms = OWN_MARKET.get((app, market), {})
+    return [label for label, rx in terms.items() if not any(re.search(rx, t, re.I) for t in texts)]
+
 
 def market_leaks(root: ET.Element, screen: dict, market: str) -> list[dict]:
     """"wrong-market": a screen of the {market} leg showing the other market's country name, currency or payment methods."""

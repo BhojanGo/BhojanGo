@@ -163,7 +163,9 @@ class QuoteService:
         from core_api.modules.identity.service.addresses import address_details
 
         a = await address_details(self.db, user_id, w.address_id)
-        if a is None or a["lat"] is None:
+        if a is None:  # R61: not this account's address (an app still holding another session's pick): choose again, not "not on the map"
+            raise refuse("CHOOSE_ADDRESS")
+        if a["lat"] is None:
             raise refuse("ADDRESS_NOT_ON_MAP")
         return a["lat"], a["lng"], a
 

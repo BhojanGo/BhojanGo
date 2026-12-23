@@ -70,8 +70,10 @@ export function parseQaLink(url: unknown): QaLink | null {
 export interface QaLinkDeps {
   /** Map of screen id -> route, with "{id}" where the link's id goes. */
   routes: Record<string, string>;
+  /** A link without a session: the sign-in screen's country (never moves a session). */
   setCountry: (code: string) => void;
-  adopt: (tokens: { access_token: string; refresh_token: string }) => Promise<void>;
+  /** R61: the session is stored with the link's country as its market (the server the fixture's tokens came from). */
+  adopt: (tokens: { access_token: string; refresh_token: string }, country: string | null) => Promise<void>;
   fillBag: (restaurantId: string, itemIds: string[]) => Promise<void>;
   setOffline: (offline: boolean) => void;
   navigate: (route: string) => void;
@@ -97,8 +99,8 @@ export async function runQaLink(url: unknown, appEnv: string | undefined, deps: 
   const route = qaRoute(link, deps.routes);
   if (!route) return false;
   deps.setOffline(false); // the session and the menu need the network; offline is applied last
-  if (link.country) deps.setCountry(link.country);
-  if (link.token && link.refresh) await deps.adopt({ access_token: link.token, refresh_token: link.refresh });
+  if (link.token && link.refresh) await deps.adopt({ access_token: link.token, refresh_token: link.refresh }, link.country);
+  else if (link.country) deps.setCountry(link.country);
   if (link.restaurant && link.items.length) await deps.fillBag(link.restaurant, link.items);
   if (link.net === "offline") deps.setOffline(true);
   deps.navigate(route);
