@@ -10,8 +10,6 @@ name: Screen pipeline (R60)
 # preset smoke = customer, Pixel 7, 1.0, US + India. preset full = every app, device, text size, market + the language legs.
 
 on:
-  push:
-    branches: ["r60/screen-pipeline"]  # TEMP while the workflow is not on dev
   workflow_dispatch:
     inputs:
       preset:
