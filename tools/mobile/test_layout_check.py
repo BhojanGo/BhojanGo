@@ -122,8 +122,8 @@ class Layout(unittest.TestCase):
 
     def test_recorded_onboarding_before_fails_and_after_passes(self):
         # the first view on the small phone (text 1.0): before, the sticky button hid the current step; after, it is above the button
-        show = lc.must_show_for("rider", "onboarding")
-        self.assertTrue(show)
+        self.assertTrue(lc.must_show_for("rider", "onboarding"))
+        show = ["Vehicle insurance", "Needed now"]  # the recorded dumps are of the state where the insurance step was the current one
         for name, expect in (("rider_onboarding_before_top.xml", True), ("rider_onboarding_after_top.xml", False)):
             p = FIX / name
             if not p.exists():
@@ -138,6 +138,9 @@ class MustShowById(unittest.TestCase):
         self.assertEqual([f["rule"] for f in lc.check(tree(row), W, H, DPI, mode="top", must_show=["rid:^step-licence$"])], [])
         bar = node((0, 300, W, 700), "Upload", clickable=True)
         self.assertIn("not-visible", [f["rule"] for f in lc.check(tree(row, bar), W, H, DPI, mode="top", must_show=["rid:^step-licence$"])])
+        # R61: the button's own label (a child drawn after it) is not "a bar over it"
+        cta = node((53, 1500, W - 53, 1668), rid="checklist-next", clickable=True, kids=node((200, 1540, 800, 1620), "Upload license"))
+        self.assertEqual([f["rule"] for f in lc.check(tree(cta), W, H, DPI, mode="top", must_show=["rid:^checklist-next$"])], [])
         self.assertIn("not-visible", [f["rule"] for f in lc.check(tree(), W, H, DPI, mode="top", must_show=["rid:^step-licence$"])])
 
 

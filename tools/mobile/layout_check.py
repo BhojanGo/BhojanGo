@@ -261,7 +261,7 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
                 continue
             for t in hits:
                 hidden = t.b[1] < v_top or t.b[3] > v_bottom or any(
-                    s.order > t.order and not s.in_scroller and inter(t.b, s.b) > 0 and s.el not in set(_ancestors(t.el, parents)) for s in stickies)
+                    s.order > t.order and not s.in_scroller and inter(t.b, s.b) > 0 and s.el not in set(_ancestors(t.el, parents)) and t.el not in set(_ancestors(s.el, parents)) for s in stickies)
                 if hidden:
                     add("not-visible", t, "under a bar or cut off on the first view")
 
