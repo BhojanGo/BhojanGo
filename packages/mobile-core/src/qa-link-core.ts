@@ -11,7 +11,7 @@ export interface QaLink {
   token: string | null;
   refresh: string | null;
   net: "online" | "offline";
-  country: "US" | "IN" | null;
+  country: "US" | "IN" | null; // data-ok: the link's country parameter (QA test links only)
   /** The order id (tracking, delivery, partner order) or restaurant id (restaurant-closed). */
   id: string | null;
   /** Cart and checkout: fill the bag from this restaurant's menu ... */
@@ -56,7 +56,7 @@ export function parseQaLink(url: unknown): QaLink | null {
   const net = q.get("net") ?? "online";
   if (net !== "online" && net !== "offline") return null;
   const country = q.get("country")?.toUpperCase() ?? null;
-  if (country != null && country !== "US" && country !== "IN") return null;
+  if (country != null && country !== "US" && country !== "IN") return null; // data-ok: the two deployments a QA link may name
   const id = q.get("id") ?? null;
   if (id != null && !ID.test(id)) return null;
   const restaurant = q.get("restaurant") ?? null;

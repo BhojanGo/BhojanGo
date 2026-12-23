@@ -49,7 +49,7 @@ def require_key(x_qa_fixture_key: Annotated[str | None, Header()] = None) -> Non
 
 router = APIRouter(prefix="/qa/fixtures", tags=["qa-fixtures (test only)"], dependencies=[Depends(require_key)],
                    include_in_schema=False)
-DB = Annotated[AsyncSession, Depends(get_db)]
+DB = Annotated[AsyncSession, Depends(get_db, scope="function")]
 
 
 class FixtureIn(BaseModel):
