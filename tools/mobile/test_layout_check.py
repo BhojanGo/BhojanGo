@@ -249,3 +249,23 @@ class Capture(unittest.TestCase):
         ImageDraw.Draw(img).rectangle((40, 40, 60, 85), fill="black")  # the same stem ending inside its box
         img.save(path)
         self.assertEqual(self.cc.glyph_clip(path, root), [])
+
+
+class SignInMarketTest(unittest.TestCase):
+    """R59G: the signed-out India sign-in form must show +91, the US one +1 (it showed US +1 in India)."""
+
+    @staticmethod
+    def _form(code: str):
+        import xml.etree.ElementTree as ET
+        return ET.fromstring(f'<hierarchy><node resource-id="com.bhojango.app:id/phone-country-X" text="{code}" content-desc="" bounds="[0,0,10,10]"/></hierarchy>')
+
+    def test_india_form_with_us_code_is_flagged(self):
+        import capture_check as cc
+        found = cc.validity(self._form("US +1"), {"id": "signin-form", "pre_login": True}, "in", "en", signed_in=False)
+        self.assertIn("wrong-market", [f["rule"] for f in found])
+
+    def test_matching_codes_pass(self):
+        import capture_check as cc
+        self.assertNotIn("wrong-market", [f["rule"] for f in cc.validity(self._form("IN +91"), {"id": "signin-form"}, "in", "en", signed_in=False)])
+        self.assertNotIn("wrong-market", [f["rule"] for f in cc.validity(self._form("US +1"), {"id": "signin-form"}, "us", "en", signed_in=False)])
+        self.assertIn("wrong-market", [f["rule"] for f in cc.validity(self._form("IN +91"), {"id": "signin-form"}, "us", "en", signed_in=False)])

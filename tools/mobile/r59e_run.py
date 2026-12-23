@@ -142,6 +142,9 @@ class Run:
         m.sh(S, f"pm clear {self.pkg}")
         time.sleep(6)
         m.sh(S, f"am force-stop {self.pkg}")
+        # R59G: the phone's region follows the market (an Indian phone is en-IN, a US one en-US): the partner app has no GPS, so its
+        # signed-out sign-in market comes from this (SIM, then device locale)
+        m.sh(S, f"cmd locale set-app-locales {self.pkg} --locales {'en-IN' if self.a.market == 'in' else 'en-US'}")
         for p in ("ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS"):
             m.sh(S, f"pm grant {self.pkg} android.permission.{p}")
         m.sh(S, f"am start -n {self.pkg}/.MainActivity")
@@ -228,8 +231,11 @@ class Run:
     def set_geo(self) -> None:
         lat, lng = GEO[self.a.market]
         m.adb(self.S, "emu", "geo", "fix", str(lng), str(lat))  # the emulator takes longitude first
-        # the sign-in country follows the phone's position, else its time zone: a phone in Hyderabad has India's
+        # the phone's time zone follows the market (the app no longer reads it, R59G; the clock and dates do)
         m.sh(self.S, "cmd alarm set-timezone " + ("Asia/Kolkata" if self.a.market == "in" else "America/Boise"))
+        for prov in ("gps", "network"):  # R59G: `geo fix` alone left every provider's last location empty (the app got no fix); a test provider always has one
+            for c in (f"add-test-provider {prov}", f"set-test-provider-enabled {prov} true", f"set-test-provider-location {prov} --location {lat},{lng} --accuracy 20"):
+                m.sh(self.S, f"cmd location providers {c}")
 
     def set_language(self, lang: str) -> bool:
         """Pick the UI language: the header pill when the screen has one (this device only), else the customer's account screen
@@ -453,6 +459,9 @@ class Run:
                         self.snap(s["id"], top=not s.get("keep_scroll"))
                     else:
                         self.summary["missing"][s["id"]] = "step failed: " + json.dumps(s["reach"])[:80]
+            if a.presign_only:  # R59G: only the signed-out screens (the sign-in market proof): no login
+                self.release_phone()
+                continue
             if not self.sign_in(persona, phone):  # snaps "code"
                 ok = False
                 say("sign-in failed for", persona)
@@ -530,6 +539,7 @@ def main() -> None:
     p.add_argument("--lang", default="en")
     p.add_argument("--screens")
     p.add_argument("--root", default=str(ROOT))
+    p.add_argument("--presign-only", dest="presign_only", action="store_true", help="capture the signed-out screens only, then stop (no login)")
     p.add_argument("--resume", action="store_true", help="skip a font pass whose summary file exists")
     a = p.parse_args()
     rc = 0

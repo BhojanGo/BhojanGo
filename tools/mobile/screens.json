@@ -443,6 +443,12 @@
       "9000000900",
       "9000000910"
      ]
+    },
+    "applicant": {
+     "us": [],
+     "in": [
+      "9000000901"
+     ]
     }
    },
    "screens": [
@@ -565,12 +571,13 @@
      "kind": "onboarding",
      "reach": [
       {
-       "link": "apply"
+       "sleep": 3
       }
      ],
      "expect": [
       "^open-account$|fssai|permit"
-     ]
+     ],
+     "persona": "applicant"
     },
     {
      "id": "join",

@@ -1,6 +1,6 @@
 // Spec 03 section 4: the country on the sign-in screens (the phone number's country, and with it the server).
 // The list is config/markets.json's for this build, not the Markets API (each server only knows its own country).
-// Before sign-in the country is the stored one, else the detected one (where the phone is, its time zone, the IP hint, the phone's region), else the first.
+// Before sign-in the country is the stored one, else the detected one (where the phone is, its SIM, the phone's region, the IP hint), else the first.
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { chooseDeployment, type Deployment } from "./deployment";
@@ -21,9 +21,9 @@ let pickedCode: string | null = null;
 let positionProvider: (() => Promise<PositionHint | null>) | null = null;
 export function setSignInPositionProvider(fn: (() => Promise<PositionHint | null>) | null): void { positionProvider = fn; }
 
-function deviceTimeZone(): string | null {
-  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch { return null; }
-}
+// R59G: the SIM's country (ISO code), when the app has a way to read it (a native module); null otherwise.
+let simProvider: (() => Promise<string | null>) | null = null;
+export function setSignInSimProvider(fn: (() => Promise<string | null>) | null): void { simProvider = fn; }
 
 export function useSignInCountry(): { country: SignInCountry; countries: SignInCountry[]; pick: (c: SignInCountry) => void } {
   const active = useSession((s) => s.deployment);
@@ -32,12 +32,14 @@ export function useSignInCountry(): { country: SignInCountry; countries: SignInC
   const device = useLocaleStore((s) => s.device);
   const [picked, setPicked] = useState<string | null>(pickedCode);
   const [position, setPosition] = useState<PositionHint | null>(null);
+  const [sim, setSim] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
     positionProvider?.().then((p) => live && setPosition(p)).catch(() => undefined);
+    simProvider?.().then((c) => live && setSim(c)).catch(() => undefined);
     return () => { live = false; };
   }, []);
-  const detected = detectSignInCountry({ codes: deployments.map((d) => d.code), position, timeZone: deviceTimeZone(), ip, region: regionOf(device) });
+  const detected = detectSignInCountry({ codes: deployments.map((d) => d.code), position, sim, region: regionOf(device), ip });
   const code = chooseDeployment(deployments, { stored: picked ?? (stored ? active : null), detected }).code;
   // The session's servers are the shown country's from now on (a signed-in person's stay put).
   useEffect(() => {

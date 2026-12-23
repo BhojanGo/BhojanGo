@@ -423,16 +423,15 @@ export default function Bag() {
           : unreachable ? <LoadError error={unreachable} onRetry={() => setAttempt((a) => a + 1)} />
           : blocked ? <Text testID="bill-when-open" style={[type.small, { color: color.muted }]}>{t("kitchen.bill_when_open")}</Text>
           : error ? null : <ActivityIndicator color={color.peacock} />}
+        <Text testID="method-note" style={[type.small, { color: color.muted }]}>{t(`checkout.method_${method}_sub`)}</Text>
         {shownError ? <Text style={[type.label, { color: color.chili }]}>{shownError}</Text> : null}
         {blocked ? notes.map((n) => <Text key={n} testID="bag-pause-note" style={[type.small, { color: color.muted }]}>{n}</Text>) : null}
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: bar.padBottom(space[6]) }]}>
         <View style={styles.method}>
           <View style={styles.methodTag}><Text style={type.caption}>{t(`checkout.method_${method}`)}</Text></View>
-          <Text style={[type.small, { flex: 1 }]}>
-            <Text style={textFont("700")}>{t(`checkout.method_${method}`)}</Text>
-            <Text style={{ color: color.muted }}> · {t(`checkout.method_${method}_sub`)}</Text>
-          </Text>
+          {/* R59G: the bar stays one line at any text size (it was four lines at 2.0 and hid the tip); the explanation is in the page, above */}
+          <Text numberOfLines={1} ellipsizeMode="tail" style={[type.small, textFont("700"), { flex: 1 }]}>{t(`checkout.method_${method}`)}</Text>
         </View>
         {changes.length ? (
           <View testID="price-changed" accessibilityRole="alert" style={styles.changed}>

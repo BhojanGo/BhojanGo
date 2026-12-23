@@ -42,8 +42,8 @@ export function LegalLinks({ tone = "light", country }: { tone?: AccountTone; co
         <Pressable key={r.key} testID={`legal-${r.key}`} accessibilityRole="link" accessibilityHint={t("account.legal.opens")}
           onPress={() => void Linking.openURL(legalUrl(r.key, country)).catch(() => undefined)}
           style={[s.row, i < rows.length - 1 && { borderBottomWidth: 1, borderBottomColor: c.line }]}>
-          <Text style={[type.label, { color: c.link, flex: 1 }]}>{r.title}</Text>
-          <Text style={[type.small, { color: c.muted }]}>{t("account.legal.opens")}</Text>
+          <Text style={[type.label, { color: c.link, flexGrow: 1, flexShrink: 1 }]}>{r.title}</Text>
+          <Text style={[type.small, { color: c.muted, flexShrink: 1 }]}>{t("account.legal.opens")}</Text>
         </Pressable>
       ))}
     </View>
@@ -152,7 +152,8 @@ const s = StyleSheet.create({
   link: { textDecorationLine: "underline" },
   legalLinks: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: space[2] },
   legalLink: { minHeight: 48, minWidth: 48, justifyContent: "center", alignItems: "center", paddingHorizontal: space[3] },
-  row: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: space[3], paddingVertical: space[3] },
+  // R59G: wraps, so at 2.0x the "opens the website" note drops under the link instead of squeezing it into Priv/acy/policy
+  row: { minHeight: 52, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space[3], rowGap: space[1], paddingVertical: space[3] },
   btn: { minHeight: 48, borderRadius: radius.pill, borderWidth: 1.5, flexDirection: "row", gap: space[2], alignItems: "center", justifyContent: "center", paddingHorizontal: space[5] },
   big: { minHeight: 56 },
   scrim: { flex: 1, backgroundColor: color.scrim },
