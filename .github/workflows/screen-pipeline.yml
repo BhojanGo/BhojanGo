@@ -40,6 +40,9 @@ on:
       use_fixtures:
         description: "1: sign in with QA fixtures (needs the QA seed endpoint and the QA_FIXTURE_KEY secret); 0: the seed phones"
         default: "0"
+      thin:
+        description: "1 (R61, fits the hour): Pixel 7 in full; other devices at the smallest and largest text size, one market each. 0: every combination"
+        default: "1"
       max_parallel:
         description: "Most legs at once"
         default: "20"
@@ -73,9 +76,10 @@ jobs:
           MARKETS: ${{ inputs.markets }}
           LANGS: ${{ inputs.langs }}
           OPPOSITE: ${{ inputs.opposite }}
+          THIN: ${{ inputs.thin }}
         run: |
           if [ "${PRESET:-smoke}" = smoke ]; then APPS=customer DEVICES=pixel7 FONTS=1.0 MARKETS=us,in LANGS=en; fi
-          legs=$(python3 tools/mobile/r60_matrix.py --apps "$APPS" --devices "$DEVICES" --fonts "$FONTS" --markets "$MARKETS" --langs "$LANGS" $([ "${OPPOSITE:-1}" = 1 ] && echo --opposite))
+          legs=$(python3 tools/mobile/r60_matrix.py --apps "$APPS" --devices "$DEVICES" --fonts "$FONTS" --markets "$MARKETS" --langs "$LANGS" $([ "${OPPOSITE:-1}" = 1 ] && echo --opposite) $([ "${THIN:-1}" = 1 ] && echo --thin))
           apps=$(python3 -c "import json,sys;print(json.dumps(sorted({l['app'] for l in json.loads(sys.argv[1])})))" "$legs")
           n=$(python3 -c "import json,sys;print(len(json.loads(sys.argv[1])))" "$legs")
           profiles=$(python3 -c "import json,sys;print(json.dumps(sorted({l['profile'] for l in json.loads(sys.argv[1])})))" "$legs")

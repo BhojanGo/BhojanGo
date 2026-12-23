@@ -375,6 +375,26 @@ class OppositeLegsTest(unittest.TestCase):
         self.assertTrue(all(l["opposite"] == "0" for l in legs if l not in opp))
 
 
+class ThinMatrixTest(unittest.TestCase):
+    def test_thin_keeps_pixel7_whole_and_gives_other_devices_the_extremes_in_one_market(self):
+        import r60_matrix as rm
+        args = (["customer", "partner"], ["small", "pixel7", "pro", "tab", "tabp"], ["1.0", "1.3", "2.0"], ["us", "in"], "en")
+        full, thin = rm.legs(*args), rm.legs(*args, thin=True)
+        self.assertLess(len(thin), len(full) * 0.6)
+        p7 = lambda ls: sorted((l["app"], l["market"], l["fonts"]) for l in ls if l["device"] == "pixel7")  # noqa: E731
+        self.assertEqual(p7(thin), p7(full))
+        for l in thin:
+            if l["device"] != "pixel7":
+                self.assertIn(l["fonts"], ("1.0", "2.0"))
+        pairs = {(l["app"], l["device"]): set() for l in thin if l["device"] != "pixel7"}
+        for l in thin:
+            if l["device"] != "pixel7":
+                pairs[(l["app"], l["device"])].add(l["market"])
+        self.assertTrue(all(len(m) == 1 for m in pairs.values()))
+        self.assertEqual({next(iter(m)) for m in pairs.values()}, {"us", "in"})
+        self.assertEqual(len({l["name"] for l in thin}), len(thin))
+
+
 class NativeLanguageNameTest(unittest.TestCase):
     def test_a_language_list_naming_hindi_in_hindi_is_not_a_language_leak(self):
         import capture_check as cc

@@ -71,11 +71,11 @@ class Run:
 
     # ── low level ──
     def dump(self) -> ET.Element:
-        for i in range(4):  # a busy emulator drops a dump now and then: wait and ask again
+        for i in range(2):  # a busy emulator drops a dump now and then: wait and ask again (m.dump already retries)
             try:
                 return m.dump(self.S)
             except Exception:  # noqa: BLE001
-                if i == 3:
+                if i == 1:
                     raise
                 time.sleep(4)
 

@@ -94,9 +94,9 @@ def setup(a) -> None:
 
 # ── screen reading ───────────────────────────────────────────────────────────────────────────────────────────────────
 def dump(serial: str) -> ET.Element:
-    for _ in range(6):  # R59D: a busy emulator needs a few tries
+    for _ in range(4):  # R59D: a busy emulator needs a few tries (R61: 4 x 30 s, not 6 x 45 s: a screen that never goes idle cost a leg 15 minutes)
         try:
-            out = adb(serial, "exec-out", "uiautomator", "dump", "/dev/tty", timeout=45)
+            out = adb(serial, "exec-out", "uiautomator", "dump", "/dev/tty", timeout=30)
         except subprocess.TimeoutExpired:
             continue
         i = out.find("<?xml")
