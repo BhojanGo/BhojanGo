@@ -12,10 +12,6 @@ import { detectSignInCountry, type PositionHint } from "./signin-detect";
 /** A country on the sign-in screen (PhoneCountryButton). */
 export type SignInCountry = Pick<Deployment, "code" | "name" | "phone_code">;
 
-// R58 (P3): the person's pick outlives the screen. A system font-size change recreates the activity and remounts the
-// sign-in screen, which used to drop the pick back to the detected country; kept here it survives that (not a restart).
-let pickedCode: string | null = null;
-
 // R59 (item 4): an app that has location (customer, rider) registers a way to read the phone's last known position
 // WITHOUT asking (null when the permission isn't granted); the sign-in country then follows where the phone is.
 let positionProvider: (() => Promise<PositionHint | null>) | null = null;
@@ -30,7 +26,9 @@ export function useSignInCountry(): { country: SignInCountry; countries: SignInC
   const stored = useSession((s) => s.deploymentStored);
   const ip = useLocaleStore((s) => s.ipCountry);
   const device = useLocaleStore((s) => s.device);
-  const [picked, setPicked] = useState<string | null>(pickedCode);
+  // R58 (P3): the person's pick outlives the screen (kept in the session store: a system font-size change remounts the
+  // sign-in screen, which used to drop the pick back to the detected country); not a restart.
+  const picked = useSession((s) => s.signedOutPick);
   const [position, setPosition] = useState<PositionHint | null>(null);
   const [sim, setSim] = useState<string | null>(null);
   useEffect(() => {
@@ -41,11 +39,11 @@ export function useSignInCountry(): { country: SignInCountry; countries: SignInC
   }, []);
   const detected = detectSignInCountry({ codes: deployments.map((d) => d.code), position, sim, region: regionOf(device), ip });
   const code = chooseDeployment(deployments, { stored: picked ?? (stored ? active : null), detected }).code;
-  // The session's servers are the shown country's from now on (a signed-in person's stay put).
+  // The next sign-in goes to the shown country's server. R61: a session (or one being stored) never moves: its market is its own.
   useEffect(() => {
     useSession.getState().chooseCountry(code);
   }, [code]);
-  const pick = useCallback((c: SignInCountry) => { pickedCode = c.code; setPicked(c.code); }, []);
+  const pick = useCallback((c: SignInCountry) => useSession.getState().pickCountry(c.code), []);
   const countries = useMemo<SignInCountry[]>(() => deployments.map(({ code: c, name, phone_code }) => ({ code: c, name, phone_code })), []);
   return { country: countries.find((c) => c.code === code) ?? countries[0]!, countries, pick };
 }

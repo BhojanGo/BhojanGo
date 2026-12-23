@@ -88,11 +88,12 @@ Every call needs the header `X-QA-Fixture-Key`. The rules:
     that session.
   - Add `net=offline` for the offline states. The app is then held offline: every API call fails as with no network.
 - **What the app does, in order:**
-  1. switches to `country`;
-  2. stores the session through the normal sign-in path;
-  3. fills the bag for `restaurant`/`items`;
-  4. applies `net`;
-  5. navigates.
+  1. stores the session through the normal sign-in path, with `country` as its market (the server that issued the
+     fixture's tokens; R61: the market is stored with the tokens and the phone's region never changes it). A link
+     without a session picks `country` on the sign-in screen instead;
+  2. fills the bag for `restaurant`/`items`;
+  3. applies `net`;
+  4. navigates.
 - **Production builds.** The handler is compiled in only when `EXPO_PUBLIC_APP_ENV` is `qa` or `local`:
   - The guard sits at module level in `packages/mobile-core/src/qa-link.ts`, so a production bundle has no route
     that accepts a token.

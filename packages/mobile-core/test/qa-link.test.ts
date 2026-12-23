@@ -18,7 +18,7 @@ function fakes() {
   const deps: QaLinkDeps = {
     routes: { "tracking-placed": "/order/{id}", bag: "/bag", signin: "/sign-in" },
     setCountry: (c) => calls.push(`country:${c}`),
-    adopt: async (t) => void calls.push(`adopt:${t.access_token}:${t.refresh_token}`),
+    adopt: async (t, c) => void calls.push(`adopt:${t.access_token}:${t.refresh_token}:${c}`),
     fillBag: async (r, items) => void calls.push(`bag:${r}:${items.join("+")}`),
     setOffline: (o) => calls.push(`offline:${o}`),
     navigate: (r) => calls.push(`go:${r}`),
@@ -61,8 +61,14 @@ test("qa and local: the link stores the session, fills the bag, goes offline las
   for (const env of ["qa", "local"]) {
     const { calls, deps } = fakes();
     assert.equal(await runQaLink(base, env, deps), true);
-    assert.deepEqual(calls, ["offline:false", "country:IN", `adopt:${TOK}:${REF}`, `bag:${R}:${I1}+${I2}`, "offline:true", `go:/order/${U}`]);
+    assert.deepEqual(calls, ["offline:false", `adopt:${TOK}:${REF}:IN`, `bag:${R}:${I1}+${I2}`, "offline:true", `go:/order/${U}`]);
   }
+});
+
+test("R61: a link with a session stores it with the link's country (never a separate country switch); one without picks the sign-in country", async () => {
+  const { calls, deps } = fakes();
+  assert.equal(await runQaLink("bhojango://qa/open?screen=signin&country=IN", "qa", deps), true);
+  assert.deepEqual(calls, ["offline:false", "country:IN", "go:/sign-in"]);
 });
 
 test("unknown screen, or a route that needs an id the link lacks, is ignored", async () => {

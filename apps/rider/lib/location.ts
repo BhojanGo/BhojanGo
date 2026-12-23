@@ -13,7 +13,7 @@
 // the delivery partner is online (on shift): it starts when they go online, and
 // stops when they go offline, sign out or delete the account (stopTracking), or
 // when the server says they are offline.
-import { api, color, urls, useSession } from "@bhojango/mobile-core";
+import { api, color, sessionDeployment, urls, useSession } from "@bhojango/mobile-core";
 import * as Location from "expo-location";
 import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
@@ -93,7 +93,10 @@ async function send(lat: number, lng: number, extra: { heading?: number | null; 
     speed: extra.speed != null && extra.speed >= 0 ? extra.speed : undefined,
     accuracy: extra.accuracy ?? undefined,
   });
-  const post = (bearer: string) => fetch(`${urls.realtime}/api/v1/delivery/driver/location`, {
+  // R61: the session's own server, read from the store when the app isn't running (a background task): before, a task that ran
+  // before the session store started posted to the first country's server, so the position of a rider of the second market never arrived.
+  const realtime = (await sessionDeployment().catch(() => null))?.realtime ?? urls.realtime;
+  const post = (bearer: string) => fetch(`${realtime}/api/v1/delivery/driver/location`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${bearer}` },
     body,

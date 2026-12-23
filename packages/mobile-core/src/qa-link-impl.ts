@@ -6,7 +6,7 @@ import { Linking } from "react-native";
 import { useLocaleStore } from "./i18n";
 import { forceOffline } from "./reach";
 import { runQaLink } from "./qa-link-core";
-import { forceCountry, useSession } from "./session";
+import { useSession } from "./session";
 
 export interface QaLinkOptions {
   routes: Record<string, string>;
@@ -25,10 +25,13 @@ export function useQaLink(opts: QaLinkOptions): void {
       if (!url) return;
       void runQaLink(url, process.env.EXPO_PUBLIC_APP_ENV, {
         routes: opts.routes,
-        // R60: the link's country is also the app's market (a fixture customer has no saved address, and the CI runner's IP is American:
-        // without this a leg of one market showed the other's country, cards and wallets)
-        setCountry: (c) => { forceCountry(c); useLocaleStore.getState().setAddressCountry(c); },
-        adopt: (t) => useSession.getState().adopt(t),
+        // R61: a link with a session stores it with the link's country as its market (the fixture's server); one without picks the
+        // sign-in screen's country. The address country follows (a fixture customer has no saved address before the home loads).
+        setCountry: (c) => { useSession.getState().pickCountry(c); useLocaleStore.getState().setAddressCountry(c); },
+        adopt: async (t, c) => {
+          if (c) useLocaleStore.getState().setAddressCountry(c);
+          await useSession.getState().adopt(t, c);
+        },
         fillBag: opts.fillBag ?? (async () => undefined),
         setOffline: forceOffline,
         navigate: opts.navigate,
