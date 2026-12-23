@@ -189,6 +189,14 @@ class Builder:
             raise FixtureError(f"no open seeded demo restaurant in {self.m['country']}")
         return k
 
+    async def quiet_kitchen(self) -> Restaurant:
+        """R61: the kitchen the partner screens run: an open demo kitchen no fixture order goes to (orders go to ``kitchen()``,
+        restaurant-closed holds another), so a pending order of another run never covers the menu, payouts or help screens."""
+        held = await (await get_redis()).get(CLOSED_KITCHEN)
+        busy = (await self.kitchen()).id
+        k = next((x for x in await self.kitchens() if x.is_open and str(x.id) != held and x.id != busy), None)
+        return k or await self.kitchen()
+
     async def applying_kitchen(self, owner: User) -> Restaurant:
         """R61: a kitchen of this fixture account, pending approval, in the demo kitchen's city (removed with the account)."""
         from core_api.modules.catalog.service.applications import open_kitchen
@@ -372,10 +380,13 @@ async def create(db: AsyncSession, name: str, market: str) -> dict:
         k = await b.applying_kitchen(signed_in)
         b.ids["restaurant_id"] = str(k.id)
     elif f.kind in ("partner", "partner_order"):
-        k = await b.kitchen()
+        # R61: a new order is shown in the kitchen fixture orders go to; every other partner screen runs a quiet kitchen, and the
+        # link names it (the seed owner runs all demo kitchens: the app opened whichever it had last)
+        k = await b.kitchen() if f.kind == "partner_order" else await b.quiet_kitchen()
         signed_in = await _seed_owner(b, k)
         keep = True
         b.ids["restaurant_id"] = str(k.id)
+        b.params["restaurant"] = str(k.id)
         if f.kind == "partner_order":
             customer = await b.person("customer", "Customer")
             o = await b.order(customer, k, "placed")

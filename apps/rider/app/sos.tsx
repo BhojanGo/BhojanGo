@@ -5,7 +5,7 @@
 import { Text, api, ApiError, Screen, touch, type, unwrap, useCountry, useI18n } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon } from "../lib/icons";
 import { currentFix } from "../lib/location";
@@ -34,7 +34,9 @@ export default function Sos() {
   }
 
   return (
-    <Screen testID="sos-screen" style={[ui.screen, { padding: space[5], gap: space[4] }]}>
+    <Screen testID="sos-screen" style={ui.screen}>
+      {/* R61: at a big text size on a small phone the page is taller than the screen: it scrolls, and nothing sits under the nav bar */}
+      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: space[5], gap: space[4] }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         <Text accessibilityRole="header" style={[ui.h1, { color: night.sosText, flex: 1 }]}>{t("rider.sos.title")}</Text>
         <Pressable testID="sos-close" accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={() => router.back()} style={styles.close}>
@@ -45,7 +47,7 @@ export default function Sos() {
       {emergency ? (
         <Pressable testID="sos-call" accessibilityRole="button" onPress={() => void Linking.openURL(`tel:${emergency}`).catch(() => undefined)} style={styles.call}>
           <Icon name="phone" stroke={night.text} />
-          <Text style={[type.h3, { color: night.text }]}>{t("rider.sos.call", { number: emergency })}</Text>
+          <Text style={[type.h3, { color: night.text, flexShrink: 1, textAlign: "center" }]}>{t("rider.sos.call", { number: emergency })}</Text>
         </Pressable>
       ) : null}
       {sent ? (
@@ -58,10 +60,11 @@ export default function Sos() {
       ) : (
         <Pressable testID="sos-alert" accessibilityRole="button" onPress={alertTeam} disabled={busy} style={[ui.outline, { minHeight: 64, borderColor: night.sosBorder }]}>
           <Icon name="alert" stroke={night.sosText} />
-          <Text style={[type.h3, { color: night.sosText }]}>{busy ? t("rider.sos.sending") : t("rider.sos.alert")}</Text>
+          <Text style={[type.h3, { color: night.sosText, flexShrink: 1, textAlign: "center" }]}>{busy ? t("rider.sos.sending") : t("rider.sos.alert")}</Text>
         </Pressable>
       )}
       {msg ? <Text accessibilityRole="alert" style={[type.small, { color: night.sosText }]}>{msg}</Text> : null}
+      </ScrollView>
     </Screen>
   );
 }

@@ -71,6 +71,21 @@ test("R61: a link with a session stores it with the link's country (never a sepa
   assert.deepEqual(calls, ["offline:false", "country:IN", "go:/sign-in"]);
 });
 
+test("R61: a partner link naming a restaurant (no items) picks that kitchen before the session; never with items, never without the hook", async () => {
+  const { calls, deps } = fakes();
+  deps.routes = { orders: "/orders" };
+  deps.chooseKitchen = async (r) => void calls.push(`kitchen:${r}`);
+  assert.equal(await runQaLink(`bhojango-partner://qa/open?screen=orders&token=${TOK}&refresh=${REF}&country=US&restaurant=${R}`, "qa", deps), true);
+  assert.deepEqual(calls, ["offline:false", `kitchen:${R}`, `adopt:${TOK}:${REF}:US`, "go:/orders"]);
+  const withItems = fakes();
+  withItems.deps.chooseKitchen = async (r) => void withItems.calls.push(`kitchen:${r}`);
+  await runQaLink(base, "qa", withItems.deps);
+  assert.ok(!withItems.calls.some((c) => c.startsWith("kitchen:")));
+  const none = fakes();
+  none.deps.routes = { orders: "/orders" };
+  assert.equal(await runQaLink(`bhojango-partner://qa/open?screen=orders&restaurant=${R}`, "qa", none.deps), true);
+});
+
 test("unknown screen, or a route that needs an id the link lacks, is ignored", async () => {
   const { calls, deps } = fakes();
   assert.equal(await runQaLink("bhojango://qa/open?screen=nope", "qa", deps), false);

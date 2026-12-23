@@ -14,7 +14,7 @@ import { QA_ROUTES } from "../lib/qa-routes";
 
 import { useTabletAwake } from "../lib/awake";
 import { useBoard, useBoardLoop } from "../lib/board";
-import { useKitchen } from "../lib/data";
+import { chooseKitchenById, useKitchen } from "../lib/data";
 import { useOrientationLock } from "../lib/layout";
 import { WithOfflineBanner } from "../lib/offline";
 
@@ -39,7 +39,7 @@ export default function RootLayout() {
   const fontsReady = useBrandFonts();
   // R60: QA test links (qa and local builds only; in production this does nothing)
   const router = useRouter();
-  useQaLink({ routes: QA_ROUTES, navigate: (r) => void setTimeout(() => router.replace(r as never), 600) });
+  useQaLink({ routes: QA_ROUTES, chooseKitchen: chooseKitchenById, navigate: (r) => void setTimeout(() => router.replace(r as never), 600) });
   const status = useSession((s) => s.status);
   // A kitchen tablet stays on while signed in: new orders must never wait for the screen (R28: lib/awake.ts).
   useTabletAwake(status === "signed-in");

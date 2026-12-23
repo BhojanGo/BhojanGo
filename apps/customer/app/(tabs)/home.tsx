@@ -166,7 +166,7 @@ export default function Home() {
       {bagCount > 0 ? (
         <Pressable testID="bag-pill" accessibilityRole="button" accessibilityLabel={t("common.bag_count", { count: bagCount })} onPress={() => router.push("/bag")} style={[styles.bagPill, { bottom: above }]}>
           <Icon name="cart" size={18} stroke={color.white} />
-          <Text style={[type.label, { color: color.white }]}>{t("common.bag_count", { count: bagCount })}</Text>
+          <Text maxFontSizeMultiplier={1.5} style={[type.label, { color: color.white }]}>{t("common.bag_count", { count: bagCount })}</Text>
         </Pressable>
       ) : null}
     </Screen>
@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[5], paddingTop: space[5], paddingBottom: space[3], flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: space[3],
   },
   bagPill: {
-    position: "absolute", right: space[5], height: BAG_PILL, paddingHorizontal: space[5], borderRadius: radius.pill,
+    position: "absolute", right: space[5], height: BAG_PILL, paddingHorizontal: space[5], borderRadius: radius.pill, // fixed-ok: the clearance above it is computed from BAG_PILL; its one label is capped at 1.5x
     backgroundColor: color.peacock, flexDirection: "row", alignItems: "center", gap: space[2],
   },
 });

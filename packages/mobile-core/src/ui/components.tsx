@@ -448,7 +448,7 @@ const styles = StyleSheet.create({
   },
   grabber: { alignSelf: "center", width: 40, height: 4, borderRadius: space[1], backgroundColor: color.lineStrong },
   tabBar: {
-    flexDirection: "row", alignItems: "center", gap: space[1], height: TAB_BAR_HEIGHT, paddingHorizontal: space[2],
+    flexDirection: "row", alignItems: "center", gap: space[1], height: TAB_BAR_HEIGHT, paddingHorizontal: space[2], // fixed-ok: tabBarClearance() is computed from it; the labels are capped
     borderRadius: radius.pill, backgroundColor: color.kohl, alignSelf: "center", ...elevation.bar,
   },
   tab: { minHeight: 48, minWidth: 52, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: space[2] },

@@ -14,6 +14,8 @@ export interface QaLinkOptions {
   navigate: (route: string) => void;
   /** The customer app fills its bag from a menu; the others pass nothing. */
   fillBag?: (restaurantId: string, itemIds: string[]) => Promise<void>;
+  /** The partner app: the kitchen a link names (R61). */
+  chooseKitchen?: (restaurantId: string) => Promise<void>;
 }
 
 export function useQaLink(opts: QaLinkOptions): void {
@@ -33,6 +35,7 @@ export function useQaLink(opts: QaLinkOptions): void {
           await useSession.getState().adopt(t, c);
         },
         fillBag: opts.fillBag ?? (async () => undefined),
+        chooseKitchen: opts.chooseKitchen,
         setOffline: forceOffline,
         navigate: opts.navigate,
       }).catch(() => undefined);

@@ -136,18 +136,29 @@ class Run:
         self.wait_settled(wait + 4, since=before, least=0.8) if self.fast() else time.sleep(wait)
 
     def show(self, rid: str, tries: int = 6) -> bool:
-        """Scroll until the node is fully inside the app window (a half-visible field is tapped at the wrong place)."""
+        """Scroll until the node is fully inside the app window (a half-visible field is tapped at the wrong place).
+        R61: a fixed band at the top (the partner sign-in's brand band at 2.0) covers a field scrolled past it: the visible top is
+        below that band, and a field above it is brought back with a swipe the other way (the walk only ever swiped one way)."""
         for _ in range(tries):
             root = self.dump()
             n = m.find(root, rid=rid)
             views = [lc.bounds(c) for c in root.iter("node") if c.get("resource-id") == "android:id/content" and lc.bounds(c)]
             vb = max((b[3] for b in views), default=self.H)
             vt = min((b[1] for b in views), default=0)
+            items, _parents = lc.flatten(root)
+            bands = [i.b[3] for i in items if lc.is_sticky(i) and i.el.get("package") == self.pkg and i.b[1] < vt + (vb - vt) * .3
+                     and i.b[3] < vt + (vb - vt) * .5]
+            vt = max([vt, *[b_ + int(self.dpi / 160 * 40) for b_ in bands]])  # the band's own padding below its words
+            down = False
             if n is not None:
                 b = lc.bounds(n)
                 if b and b[1] >= vt and b[3] <= vb - 20 and b[3] > b[1]:
                     return True
-            m.sh(self.S, f"input swipe {self.W // 2} {int(self.H * .75)} {self.W // 2} {int(self.H * .45)} 250")
+                down = bool(b) and b[1] < vt  # above the visible part: bring it down
+            if down:
+                m.sh(self.S, f"input swipe {self.W // 2} {int(self.H * .45)} {self.W // 2} {int(self.H * .7)} 250")
+            else:
+                m.sh(self.S, f"input swipe {self.W // 2} {int(self.H * .75)} {self.W // 2} {int(self.H * .45)} 250")
             time.sleep(.5 if self.fast() else .8)
         return False
 
@@ -173,10 +184,19 @@ class Run:
                 best = (best[0], best[1], best[2], min(best[3], min(tops)))
         return best
 
-    def swipe_cmd(self, up: bool, box, frac=.6) -> str:
+    def swipe_cmd(self, up: bool, box, frac=.6, root=None) -> str:
         x, h = (box[0] + box[2]) // 2, box[3] - box[1]
         # R61: from the middle of the scroller's lower half (a bar the dump did not call sticky, at large text, took the swipes that started at .8)
-        y0, y1 = (box[1] + int(h * .7), box[1] + max(int(h * .05), int(h * (.7 - frac)))) if up else (box[1] + int(h * .2), box[1] + int(h * (.2 + frac)))
+        start = .7
+        if up and root is not None:
+            # R61: never start on a text field: a swipe that began on one (the address form at 2.0) did not scroll at all
+            fields = [lc.bounds(n) for n in root.iter("node") if n.get("class") == "android.widget.EditText" and lc.bounds(n)]
+            for f in (.7, .62, .78, .55, .48, .85):
+                y = box[1] + int(h * f)
+                if not any(b[0] <= x <= b[2] and b[1] <= y <= b[3] for b in fields):
+                    start = f
+                    break
+        y0, y1 = (box[1] + int(h * start), box[1] + max(int(h * .05), int(h * (start - frac)))) if up else (box[1] + int(h * .2), box[1] + int(h * (.2 + frac)))
         return f"input swipe {x} {y0} {x} {y1} 300"
 
     def swipe_in(self, up: bool, box=None, frac=.6) -> None:
@@ -451,19 +471,26 @@ class Run:
         mark("checks")
         if scrollable:  # the end of the scroller: nothing may be left under a bar
             end_root = root
-            for _ in range(5):  # long swipes inside the scroller (never on the keyboard), then look: no movement means the end was reached
+            reached = False
+            for _ in range(15):  # long swipes inside the scroller (never on the keyboard), then look: no movement means the end was reached
                 box = self.scroller_box(end_root)
                 if not box:
+                    reached = True
                     break
-                m.sh(self.S, "; ".join([self.swipe_cmd(True, box, .8)] * 3))  # R61 speed: the three swipes in one adb call
+                m.sh(self.S, "; ".join([self.swipe_cmd(True, box, .8, end_root)] * 3))  # R61 speed: the three swipes in one adb call
                 time.sleep(.5)
                 nxt = self.dump()
                 moved = self.scrolled(end_root, nxt)
                 end_root = nxt
                 if not moved:
+                    reached = True
                     break
             (d / f"{name}.end.xml").write_text(ET.tostring(end_root, encoding="unicode"), encoding="utf-8")
-            end = lc.check(end_root, self.W, self.H, self.dpi, mode="end", regions=self.regions())
+            # R61: a long menu at large text needs more than 5 rounds; judging the middle of the list as its end reported every row
+            # under the navigation bar. Only the real end is judged; a scroller that never stops is a capture finding of its own.
+            end = lc.check(end_root, self.W, self.H, self.dpi, mode="end", regions=self.regions()) if reached else []
+            if not reached:
+                valid.append({"rule": "no-scroll-end", "node": screen, "bounds": None, "detail": "still scrolling after 15 rounds of swipes"})
             layout += [dict(f, where="end of scroll") for f in end if not any(g["rule"] == f["rule"] and g["node"] == f["node"] for g in layout)]
             if layout:
                 m.screencap(self.S, d / f"{name}.end.png")

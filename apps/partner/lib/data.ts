@@ -59,6 +59,14 @@ export const useKitchen = create<KitchenStore>()((set) => ({
   },
 }));
 
+/** R61 (QA test links only): run the kitchen a link names. Remembered first, so the session's own load picks it; the list
+ * already loaded (the same account) switches at once. */
+export async function chooseKitchenById(id: string): Promise<void> {
+  await SecureStore.setItemAsync(CHOSEN, id).catch(() => undefined);
+  const k = useKitchen.getState().kitchens?.find((x) => x.id === id);
+  if (k) useKitchen.setState({ kitchen: k });
+}
+
 // R61: the kitchens belong to the signed-in account. When it changes (another sign-in, a QA test link's session, signing out)
 // the list is dropped and the new account's loaded: before, the tablet kept the previous account's kitchen and the
 // application screen asked for a kitchen that isn't this account's ("This didn't load"), or showed nothing.

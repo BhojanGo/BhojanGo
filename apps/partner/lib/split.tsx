@@ -30,7 +30,8 @@ export function Split({ children }: { children: ReactNode }) {
         <Screen testID="split-band" edges={["top"]} style={s.band}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
             <Mark size={32} />
-            <Text style={[type.label, { color: color.white, flex: 1 }]}>{t("partner.brand")}</Text>
+            {/* R61: the brand in the fixed band is a wordmark: capped at 1.3x, or at 2.0 on a small phone the band took a third of the screen */}
+            <Text maxFontSizeMultiplier={1.3} style={[type.label, { color: color.white, flex: 1 }]}>{t("partner.brand")}</Text>
             <LanguagePill />
           </View>
           {showHero ? <Text style={[type.h2, s.hero]}>{t("partner.split.hero")}</Text> : null}
@@ -45,15 +46,21 @@ export function Split({ children }: { children: ReactNode }) {
   const compact = width < 1000 || height < 600;
   return (
     <Screen style={s.screen} edges={["left", "right", "bottom"]}>
+      {/* R61: the brand row stays at the panel's top; the hero is centred in the room left and folds away while the keyboard is
+          up (centred as one block, the panel spilled over both edges when the keyboard shrank it: the brand row went under the banner) */}
       <View style={[s.brand, compact && s.brandCompact]}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
           <Mark size={compact ? 36 : 44} />
-          <Text style={[compact ? type.label : type.h3, { color: color.white, flex: 1 }]}>{t("partner.brand")}</Text>
+          <Text maxFontSizeMultiplier={1.3} style={[compact ? type.label : type.h3, { color: color.white, flex: 1 }]}>{t("partner.brand")}</Text>
           <LanguagePill />
         </View>
-        <Text style={[compact ? type.h1 : type.display, s.hero]}>{t("partner.split.hero")}</Text>
-        {compact ? null : (
-          <Text style={[type.body, { color: color.onPeacock }]}>{t("partner.split.sub")}</Text>
+        {kb > 0 ? null : (
+          <View style={{ flex: 1, justifyContent: "center", gap: compact ? space[4] : space[8] }}>
+            <Text style={[compact ? type.h1 : type.display, s.hero]}>{t("partner.split.hero")}</Text>
+            {compact ? null : (
+              <Text style={[type.body, { color: color.onPeacock }]}>{t("partner.split.sub")}</Text>
+            )}
+          </View>
         )}
       </View>
       <ScrollView ref={scroller} onLayout={toEnd} style={{ flex: 1 }} contentContainerStyle={[s.form, compact && { paddingHorizontal: space[8], paddingVertical: space[6] }, { paddingBottom: space[6] + pad }]}
@@ -66,7 +73,7 @@ export function Split({ children }: { children: ReactNode }) {
 
 const s = StyleSheet.create({
   screen: { flex: 1, flexDirection: "row", backgroundColor: color.white },
-  brand: { width: "42%", backgroundColor: color.peacock, padding: space[12], gap: space[8], justifyContent: "center" },
+  brand: { width: "42%", backgroundColor: color.peacock, padding: space[12], gap: space[8], overflow: "hidden" },
   band: { backgroundColor: color.peacock, paddingHorizontal: space[5], paddingBottom: space[5], paddingTop: space[4], gap: space[3] },
   hero: { color: color.white },
   brandCompact: { width: "36%", padding: space[6], gap: space[4] },
