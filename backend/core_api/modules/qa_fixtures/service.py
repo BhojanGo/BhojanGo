@@ -165,7 +165,7 @@ class Builder:
                    or_(User.email.is_(None), User.email.not_like(f"{EMAIL_PREFIX}%")))
             .order_by(Restaurant.slug))).scalars().all()
         if len(rows) < 2:
-            raise FixtureError(f"needs two seeded demo kitchens in {self.m['country']} (run the QA seed)")
+            raise FixtureError(f"needs two seeded demo restaurants in {self.m['country']} (run the QA seed)")
         return list(rows)
 
     async def closed_kitchen(self) -> Restaurant:
@@ -175,7 +175,7 @@ class Builder:
         rows = await self.kitchens()
         k = next((x for x in rows if str(x.id) == held), None) or next((x for x in reversed(rows) if x.is_open), None)
         if k is None or k.id == (await self.kitchen()).id:
-            raise FixtureError(f"needs two open seeded demo kitchens in {self.m['country']}")
+            raise FixtureError(f"needs two open seeded demo restaurants in {self.m['country']}")
         await r.set(CLOSED_KITCHEN, str(k.id), ex=int(EXPIRY.total_seconds()))
         return k
 
@@ -184,7 +184,7 @@ class Builder:
         held = await (await get_redis()).get(CLOSED_KITCHEN)
         k = next((x for x in await self.kitchens() if x.is_open and str(x.id) != held), None)
         if k is None:
-            raise FixtureError(f"no open seeded demo kitchen in {self.m['country']}")
+            raise FixtureError(f"no open seeded demo restaurant in {self.m['country']}")
         return k
 
     async def items(self, kitchen: Restaurant, n: int = 2) -> list[MenuItem]:
@@ -192,7 +192,7 @@ class Builder:
             select(MenuItem).where(MenuItem.restaurant_id == kitchen.id, MenuItem.is_available.is_(True))
             .order_by(MenuItem.sort_order, MenuItem.name).limit(n))).scalars().all()
         if not rows:
-            raise FixtureError(f"demo kitchen {kitchen.slug} has no available dishes")
+            raise FixtureError(f"demo restaurant {kitchen.slug} has no available dishes")
         return list(rows)
 
     # ── orders ────────────────────────────────────────────────────────────
@@ -292,7 +292,7 @@ class Builder:
 async def _seed_owner(b: Builder, kitchen: Restaurant) -> User:
     owner = await b.db.get(User, kitchen.owner_id)
     if owner is None or not owner.phone or not owner.phone.startswith(b.m["seed"][0]):
-        raise FixtureError("the demo kitchen's owner is not a seed account")
+        raise FixtureError("the demo restaurant's owner is not a seed account")
     return owner
 
 
