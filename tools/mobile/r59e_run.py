@@ -242,7 +242,12 @@ class Run:
         for p in ("ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS"):
             m.sh(S, f"pm grant {self.pkg} android.permission.{p}")
         m.sh(S, f"am start -n {self.pkg}/.MainActivity")
-        return m.wait_for(S, rid="^(sign-in-screen|phone|sign-in-title|way-phone)$", seconds=240) is not None
+        ok = m.wait_for(S, rid="^(sign-in-screen|phone|sign-in-title|way-phone)$", seconds=240) is not None
+        if not ok:  # R61: what was on the phone instead (a picture and the resumed activity), so a lost pass can be explained
+            a = self.a
+            m.screencap(S, self.out_dir() / f"{a.app}_launch-failed_{a.device}_f{a.font}_{a.market}_{a.lang}.png")
+            say("sign-in screen never showed; resumed:", m.sh(S, "dumpsys activity activities | grep -m1 -E 'mResumedActivity|topResumedActivity'").strip()[:160])
+        return ok
 
     def take_phone(self, persona: str) -> str | None:
         """One QA login is one session (a second sign-in of the same phone ends the first), so devices running at the same time
