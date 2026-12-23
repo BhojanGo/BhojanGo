@@ -7,6 +7,8 @@
 # (.github/workflows/screen-pipeline.yml), so a change to any of them takes the full build instead.
 set -eu
 APP="${1:?usage: apk-js.sh <customer|rider|partner>}"
+T0=$(date +%s)
+phase() { echo "apk-js $APP: $1 at $(( $(date +%s) - T0 )) s"; }
 mkdir -p /work /out
 tar -C /src --exclude=node_modules --exclude='apps/*/android' --exclude='apps/*/ios' --exclude=.git \
   --exclude=backend --exclude='apps/*/.next' -cf - . | tar -C /work -xf -
@@ -14,11 +16,13 @@ cd /work
 corepack enable >/dev/null 2>&1 || npm install -g pnpm@9 >/dev/null
 pnpm install --frozen-lockfile --store-dir /pnpm-store >/dev/null
 sh tools/mobile/env-profile.sh qa
+phase "packages installed"
 cd "apps/$APP"
 ENTRY=$(node -e "require('expo/scripts/resolveAppEntry')" "$PWD" android absolute | tail -1)
 echo "entry: $ENTRY"
 CI=1 NODE_ENV=production npx expo export:embed --platform android --dev false --reset-cache --entry-file "$ENTRY" \
   --bundle-output /tmp/index.android.bundle --assets-dest /tmp/res
+phase "bundled"
 # Hermes: the compiler of the react-native this lockfile pins (hermes-compiler package on new versions, sdks/hermesc on old)
 HC=$(node -e "
 const path=require('path'),fs=require('fs');const rn=path.dirname(require.resolve('react-native/package.json'));
@@ -28,3 +32,4 @@ c.push(path.join(rn,'sdks','hermesc','linux64-bin','hermesc'));console.log(c.fin
 echo "hermesc: $HC"
 "$HC" -emit-binary -max-diagnostic-width=80 -O -out /out/index.android.bundle /tmp/index.android.bundle
 ls -l /out/index.android.bundle
+phase "Hermes bytecode written"
