@@ -342,3 +342,10 @@ class FieldActionTest(unittest.TestCase):
         a = node((100, 500, 700, 650), "Accept", clickable=True)
         b = node((400, 520, 1000, 670), "Decline", clickable=True)
         self.assertIn("overlap", [f["rule"] for f in lc.check(tree(a, b), W, H, DPI, mode="static")])
+
+
+class MapCreditTest(unittest.TestCase):
+    def test_the_map_credit_under_a_sheet_does_not_cover_the_sheet_rows(self):
+        scroller = node((0, 100, W, H), scrollable=True, kids=node((100, 1000, W - 100, 1060), "Waiting for delivery partner"))
+        credit = node((0, 900, W, 1100), "\u00a9 OpenStreetMap contributors \u00b7 OpenMapTiles")
+        self.assertEqual([f for f in lc.check(tree(scroller, credit), W, H, DPI, mode="end") if f["rule"] in ("covered", "hidden")], [])

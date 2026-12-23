@@ -126,7 +126,12 @@ def system_regions_from_dumpsys(window_dump: str, ime_dump: str, width: int, hei
     return out
 
 
+MAP_CREDIT = re.compile(r"^\u00a9|OpenStreetMap|OpenMapTiles")
+
+
 def is_sticky(it: Item) -> bool:
+    if MAP_CREDIT.search(it.el.get("text") or ""):
+        return False  # the map library's credit line sits in the map layer under a sheet: it covers nothing
     if it.in_scroller or it.el.get("package") in SYSTEM_PKGS or IME_RE.search(it.el.get("package", "")):
         return False
     return it.text or it.tappable or bool(it.el.get("content-desc")) or bool(BAR_IDS.search(it.rid))
