@@ -200,7 +200,7 @@ class Builder:
                                      .where(City.name == demo.city, Country.code == self.m["country"]).limit(1))).first()
         if row is None:
             raise FixtureError(f"no city row for the demo restaurant in {self.m['country']}")
-        return await open_kitchen(self.db, owner.id, "QA Fixture Kitchen", row[0], row[1], row[2])
+        return await open_kitchen(self.db, owner.id, "QA Fixture Restaurant", row[0], row[1], row[2])
 
     async def items(self, kitchen: Restaurant, n: int = 2) -> list[MenuItem]:
         rows = (await self.db.execute(
