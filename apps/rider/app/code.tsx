@@ -1,5 +1,5 @@
 // The 6-digit code. Only rider accounts get in: anyone else is signed out again.
-import { Text, codeSendErrorText, errorMessage, formatPhone, SafeAreaView, TextLink, touch, type, useI18n, useSession, useScrollToAnchorOnKeyboard } from "@bhojango/mobile-core";
+import { Text, codeSendErrorText, errorMessage, formatPhoneUnbroken, SafeAreaView, TextLink, touch, type, useI18n, useSession, useScrollToAnchorOnKeyboard } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -61,7 +61,7 @@ export default function Code() {
       <ScrollView ref={scrollRef} onLayout={onScrollLayout} style={{ flex: 1 }} contentContainerStyle={[styles.body, compact && { gap: space[2] }]} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={ui.h1}>{t("rider.code.title")}</Text>
         <View style={styles.sent}>
-          <Text style={[ui.body, { color: night.muted }]}>{t("rider.code.sent_to")} <Text style={[textFont("700"), { color: night.text }]}>{formatPhone(phone)}</Text> ·</Text>
+          <Text style={[ui.body, { color: night.muted }]}>{t("rider.code.sent_to")} <Text style={[textFont("700"), { color: night.text }]}>{formatPhoneUnbroken(phone)}</Text> ·</Text>
           <TextLink title={t("rider.code.edit")} tone={night.link} onPress={() => router.back()} />
         </View>
         <Pressable accessibilityLabel={t("rider.code.label")} onPress={() => input.current?.focus()} onLayout={onAnchorLayout} style={[styles.boxes, compact && { marginTop: 0 }]}>

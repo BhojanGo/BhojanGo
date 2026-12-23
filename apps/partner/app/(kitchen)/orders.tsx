@@ -485,7 +485,7 @@ const s = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: space[1] },
   board: { flex: 1, flexDirection: "row", padding: space[6], gap: space[4] },
   col: { flex: 1, minWidth: 0, gap: space[3] },
-  colHead: { height: 28, flexDirection: "row", alignItems: "center", gap: space[2] },
+  colHead: { minHeight: 28, flexDirection: "row", alignItems: "center", gap: space[2] },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space[3] },
   // R58: the card's title, then its status/time on the next line. Side by side, Tamil "ready at 5:28 pm" squeezed the title
   // ("#5AD4F8 · Srini R.") to a letter or two per line; stacked, the title has the whole card width in every language.

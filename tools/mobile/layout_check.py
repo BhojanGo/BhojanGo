@@ -126,7 +126,12 @@ def system_regions_from_dumpsys(window_dump: str, ime_dump: str, width: int, hei
     return out
 
 
+MAP_CREDIT = re.compile(r"^\u00a9|OpenStreetMap|OpenMapTiles")
+
+
 def is_sticky(it: Item) -> bool:
+    if MAP_CREDIT.search(it.el.get("text") or ""):
+        return False  # the map library's credit line sits in the map layer under a sheet: it covers nothing
     if it.in_scroller or it.el.get("package") in SYSTEM_PKGS or IME_RE.search(it.el.get("package", "")):
         return False
     return it.text or it.tappable or bool(it.el.get("content-desc")) or bool(BAR_IDS.search(it.rid))
@@ -269,6 +274,8 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
                 continue  # one sits inside the other (a heart on a card's photo): nested by design
             ov = inter(a.b, b.b)
             small = min(area(a.b), area(b.b))
+            if small and ov / small >= 0.85 and max(area(a.b), area(b.b)) >= 3 * small:
+                continue  # R60: a small control inside a much bigger box, its touch area a few pixels over the edge (Show in the password field)
             if small and ov / small > OVERLAP_MIN and ov > 16:
                 # a sticky over scrolling content is "covered"/"hidden", not "overlap"
                 if (a.in_scroller != b.in_scroller):
@@ -287,6 +294,8 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
             if max(area(a.b), area(b.b)) > 0.4 * width * height:
                 continue  # a map or a photo under the controls that float over it
             ov, small = inter(a.b, b.b), min(area(a.b), area(b.b))
+            if small and ov / small >= 0.85 and max(area(a.b), area(b.b)) >= 2 * small:
+                continue  # R60: a button that lives inside a field (Show in the password field), at large text as tall as the field itself
             if small and ov / small > 0.3 and ov > 16 and a.in_scroller == b.in_scroller:
                 add("overlap", a, f"with {label(b.el)}", dedupe=a.el.get("bounds") + b.el.get("bounds"))
     return found

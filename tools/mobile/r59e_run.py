@@ -20,6 +20,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -61,6 +62,12 @@ class Run:
         self.W, self.H = m.screen_size(self.S)
         self.dpi = m.density(self.S)
         self.summary: dict = {"captured": {}, "missing": {}, "findings": {}}
+
+    def dev_market(self) -> str:
+        """The market the PHONE is set to: the leg's own, or (R60_OPPOSITE) the other one, to prove the app follows the account."""
+        if os.environ.get("R60_OPPOSITE") == "1":
+            return "us" if self.a.market == "in" else "in"
+        return self.a.market
 
     # ── low level ──
     def dump(self) -> ET.Element:
@@ -145,7 +152,7 @@ class Run:
         m.sh(S, f"am force-stop {self.pkg}")
         # R59G: the phone's region follows the market (an Indian phone is en-IN, a US one en-US): the partner app has no GPS, so its
         # signed-out sign-in market comes from this (SIM, then device locale)
-        m.sh(S, f"cmd locale set-app-locales {self.pkg} --locales {'en-IN' if self.a.market == 'in' else 'en-US'}")
+        m.sh(S, f"cmd locale set-app-locales {self.pkg} --locales {'en-IN' if self.dev_market() == 'in' else 'en-US'}")
         for p in ("ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS"):
             m.sh(S, f"pm grant {self.pkg} android.permission.{p}")
         m.sh(S, f"am start -n {self.pkg}/.MainActivity")
@@ -155,7 +162,9 @@ class Run:
         """One QA login is one session (a second sign-in of the same phone ends the first), so devices running at the same time
         take different seed phones; a phone in use by another run is locked until its font pass is done."""
         import os
-        phones = self.cfg["personas"][persona].get(self.a.market) or []
+        phones = (self.cfg["personas"].get(persona) or {}).get(self.a.market) or []
+        if persona == "links":  # the phone is only typed to reach the code screen: any seed phone of the market will do
+            phones = next((v[self.a.market] for v in self.cfg["personas"].values() if v.get(self.a.market)), []) or [("9000000301" if self.a.market == "in" else "2085550301")]
         if os.environ.get("R60_PHONE_INDEX"):  # R60: a CI leg owns one seed phone (the matrix gives each leg of an app and market its own)
             i = int(os.environ["R60_PHONE_INDEX"])
             return phones[i % len(phones)] if phones else None
@@ -235,10 +244,10 @@ class Run:
         return lc.system_regions_from_dumpsys(win, ime, self.W, self.H)
 
     def set_geo(self) -> None:
-        lat, lng = GEO[self.a.market]
+        lat, lng = GEO[self.dev_market()]
         m.adb(self.S, "emu", "geo", "fix", str(lng), str(lat))  # the emulator takes longitude first
         # the phone's time zone follows the market (the app no longer reads it, R59G; the clock and dates do)
-        m.sh(self.S, "cmd alarm set-timezone " + ("Asia/Kolkata" if self.a.market == "in" else "America/Boise"))
+        m.sh(self.S, "cmd alarm set-timezone " + ("Asia/Kolkata" if self.dev_market() == "in" else "America/Boise"))
         for prov in ("gps", "network"):  # R59G: `geo fix` alone left every provider's last location empty (the app got no fix); a test provider always has one
             for c in (f"add-test-provider {prov}", f"set-test-provider-enabled {prov} true", f"set-test-provider-location {prov} --location {lat},{lng} --accuracy 20"):
                 m.sh(self.S, f"cmd location providers {c}")
@@ -431,41 +440,95 @@ class Run:
             time.sleep(st.get("sleep", 1))
         return True
 
-    def reach_screen(self, s: dict) -> bool:
-        """R60: with R60_LINKS=1 a screen that has a fixture and a link_screen opens by the QA test link (the app's qa/open route,
-        QA builds only) with a fresh fixture's tokens; otherwise, or when the fixture cannot be made, by its reach steps."""
-        if os.environ.get("R60_LINKS") == "1" and s.get("link_screen") and s.get("fixture") and os.environ.get("QA_FIXTURE_KEY"):
-            try:
-                import qa_fixtures as qf  # noqa: E402
-                fx = qf.create(self.a.market, s["fixture"], os.environ.get("R60_FIXTURE_LOG"))
-                ids = fx.get("ids") or {}
-                q = {"screen": s["id"], "token": fx.get("access_token", ""), "refresh": fx.get("refresh_token", ""),
-                     "net": "offline" if any("net" in st for st in s["reach"]) else "online", "country": self.a.market.upper()}
-                if "{id}" in s["link_screen"]:
-                    q["id"] = ids.get("order_id") if "order" in s["link_screen"] else ids.get("restaurant_id")
-                if ids.get("menu_item_ids") and ids.get("restaurant_id") and s["fixture"] in ("cart-with-items", "checkout"):
-                    q["restaurant"], q["items"] = ids["restaurant_id"], ",".join(ids["menu_item_ids"][:2])
-                q = {k: v for k, v in q.items() if v}
-                from urllib.parse import urlencode
-                m.sh(self.S, f"am start -a android.intent.action.VIEW -d '{self.cfg['scheme']}://qa/open?{urlencode(q)}' {self.pkg}")
+    LINKS = lambda self: os.environ.get("R60_LINKS") == "1" and bool(os.environ.get("QA_FIXTURE_KEY"))  # noqa: E731
+    # A customer fixture with no address leaves the app without a market and a delivery point (no kitchens, the IP-based country: the
+    # CI runner is American). cart-with-items has a saved address in the market, so it is the signed-in customer of every link screen.
+    FIXTURE_FOR = {"customer-signed-in": "cart-with-items"}
+    BASE = {"customer": ("cart-with-items", "home"), "partner": ("partner-signed-in", "orders"), "rider": ("rider-signed-in", "drive")}
+
+    def on_screen(self, rx: str) -> bool:
+        pat = re.compile(rx, re.I)
+        return any(pat.search(s) for n in self.dump().iter("node") for s in (n.get("resource-id", "").split("/")[-1], n.get("text") or "", n.get("content-desc") or "") if s)
+
+    def open_link(self, fixture: str, screen: str, offline: bool = False, kind: str = "", expect: list | None = None) -> dict:
+        """Make the fixture (deleted by the workflow's cleanup step: every id goes to R60_FIXTURE_LOG) and open its test link."""
+        import qa_fixtures as qf  # noqa: E402
+        from urllib.parse import urlencode
+        fx = qf.create(self.a.market, fixture, os.environ.get("R60_FIXTURE_LOG"))
+        m.sh(self.S, f"am force-stop {self.pkg}")  # a cold start with the link: nothing of the earlier fixture's session is left in memory
+        time.sleep(1.5)
+        ids = fx.get("ids") or {}
+        q = {"screen": screen, "token": fx.get("access_token", ""), "refresh": fx.get("refresh_token", ""),
+             "net": "offline" if offline else "online", "country": self.a.market.upper()}
+        sc = next((x for x in self.cfg["screens"] if x["id"] == screen), {})
+        if "{id}" in (sc.get("link_screen") or ""):
+            q["id"] = ids.get("order_id") if "order" in sc["link_screen"] else ids.get("restaurant_id")
+        if ids.get("menu_item_ids") and ids.get("restaurant_id") and kind == "cart":
+            q["restaurant"], q["items"] = ids["restaurant_id"], ",".join(ids["menu_item_ids"].split(",")[:2]) if isinstance(ids["menu_item_ids"], str) else ",".join(ids["menu_item_ids"][:2])
+        q = {k: v for k, v in q.items() if v}
+        url = f"{self.cfg['scheme']}://qa/open?{urlencode(q)}"
+        m.sh(self.S, f"am start -a android.intent.action.VIEW -d '{url}' {self.pkg}")
+        time.sleep(6)
+        for attempt in range(3):  # a cold start can be slow: wait until a screen this one expects shows, then open the link once more
+            if not expect or any(self.on_screen(rx) for rx in expect):
+                break
+            time.sleep(5)
+            if attempt == 1:
+                m.sh(self.S, f"am start -a android.intent.action.VIEW -d '{url}' {self.pkg}")
                 time.sleep(6)
-                return True
+        if self.a.app == "partner" and m.find(self.dump(), rid="^kitchens-screen$") is not None:
+            # the seed owner has several kitchens: the app asks which one this tablet is for. Pick the fixture's own, then open the link again.
+            rid = ids.get("restaurant_id")
+            self.show(f"^kitchen-{rid}$" if rid else "^kitchen-[0-9a-f-]{8,}$", tries=8)
+            if not m.tap(self.S, rid=f"^kitchen-{rid}$" if rid else "^kitchen-[0-9a-f-]{8,}$", nth=0, wait=6):
+                m.tap(self.S, rid="^kitchen-[0-9a-f-]{8,}$", nth=0, wait=6)
+            m.wait_for(self.S, rid="^rail-orders$", seconds=60)
+            time.sleep(3)
+            m.sh(self.S, f"am start -a android.intent.action.VIEW -d '{url}' {self.pkg}")
+            time.sleep(5)
+        return ids
+
+    def reach_screen(self, s: dict) -> bool:
+        """R60: with R60_LINKS=1 a screen opens by the QA test link (the app's qa/open route, QA builds only) with a fresh fixture's
+        session, then the taps its reach steps make after the link (open the name editor, type a search); a screen with no fixture
+        of its own first signs in by the app's base fixture, then runs its reach steps. Otherwise by its reach steps."""
+        self.why = None
+        if self.LINKS():
+            try:
+                reach = s["reach"]
+                if s.get("link_screen") and s.get("fixture"):
+                    fixture = self.FIXTURE_FOR.get(s["fixture"], s["fixture"])
+                    self.open_link(fixture, s["id"], offline=any("net" in st for st in reach),
+                                   kind="cart" if s["fixture"] in ("cart-with-items", "checkout") else "",
+                                   expect=None if any("net" in st for st in reach) else s.get("expect"))
+                    # the taps after the link, only when the reach's own first step is the link to this very screen (the bag's reach goes home first)
+                    same = bool(reach) and "link" in reach[0] and "/" + reach[0]["link"].strip("/") == s["link_screen"]
+                    post = s.get("after_link") or ([st for st in reach[1:] if "open_kitchen" not in st and "link" not in st] if same else [])
+                    return self.steps(post) if post else True
+                if not s.get("pre_login"):
+                    fixture, screen = self.BASE[self.a.app]
+                    self.open_link(fixture, screen)
+            except urllib.error.HTTPError as e:
+                if e.code == 409:  # the fixture server cannot make this state now (no open demo kitchen at this hour in that market): not an app finding
+                    self.why = f"optional, fixture unavailable now (HTTP 409: the QA data needs an open demo kitchen in the {self.a.market.upper()} market)"
+                    return False
+                say("test link failed, using the reach steps: HTTP", e.code)
             except Exception as e:  # noqa: BLE001
-                say("test link failed, using the reach steps:", type(e).__name__)
+                say("test link failed, using the reach steps:", type(e).__name__, str(e)[:80])
         return self.steps(s["reach"])
 
     def font_pass(self) -> None:
         a = self.a
         m.sh(self.S, f"settings put system font_scale {a.font}")
-        lat, lng = GEO[a.market]
+        lat, lng = GEO[self.dev_market()]
         m.adb(self.S, "emu", "geo", "fix", str(lng), str(lat))
         time.sleep(2)
         screens = [s for s in self.cfg["screens"] if s["id"] in self._wanted_ids()]
         default = "main" if "main" in self.cfg["personas"] else next(iter(self.cfg["personas"]))
-        persona_of = lambda s: s.get("persona", default)  # noqa: E731
+        persona_of = lambda s: "links" if self.LINKS() else s.get("persona", default)  # noqa: E731  (links: every session comes from a fixture, one pass)
         for persona in dict.fromkeys(persona_of(s) for s in screens):
             mine = [s for s in screens if persona_of(s) == persona]
-            if not self.cfg["personas"][persona].get(a.market):
+            if persona != "links" and not self.cfg["personas"][persona].get(a.market):
                 for s in mine:
                     self.summary["missing"][s["id"]] = f"no seeded '{persona}' account in the {a.market.upper()} market"
                 continue
@@ -528,7 +591,7 @@ class Run:
                     if self.reach_screen(s):
                         self.snap(s["id"], s.get("allow_ellipsis", ()), top=not s.get("keep_scroll"))
                     else:
-                        self.summary["missing"][s["id"]] = ("optional, not on this account: " if s.get("optional") else "unreachable: ") + (self.why or json.dumps(s["reach"])[:100])
+                        self.summary["missing"][s["id"]] = (self.why if (self.why or "").startswith("optional") else ("optional, not on this account: " if s.get("optional") else "unreachable: ") + (self.why or json.dumps(s["reach"])[:100]))
                 except Exception as e:  # noqa: BLE001  one screen failing must not end the pass
                     self.summary["missing"][s["id"]] = f"error: {type(e).__name__}: {str(e)[:80]}"
                     say("error on", s["id"], e)

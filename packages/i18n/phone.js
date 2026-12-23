@@ -42,6 +42,11 @@ function formatPhone(e164) {
   return p.formatInternational();
 }
 
+/** formatPhone with no breaking spaces: at a large text size the number wraps as one unit, never inside ("+1 (208)" / "555-0302"). */
+function formatPhoneUnbroken(e164) {
+  return formatPhone(e164).replace(/ /g, "\u00a0");
+}
+
 /** The country's calling code: "+1", "+91". */
 function callingCode(country) {
   const c = upper(country);
@@ -105,4 +110,5 @@ function reformatPhone(value, country) {
   return !raw || raw === "+" ? raw : formatAsYouType(raw, country);
 }
 
-module.exports = { parsePhone, toE164, isValidPhone, formatPhone, callingCode, phonePlaceholder, phoneExample, formatAsYouType, typePhone, reformatPhone, EXAMPLES };
+module.exports = {
+  formatPhoneUnbroken, parsePhone, toE164, isValidPhone, formatPhone, callingCode, phonePlaceholder, phoneExample, formatAsYouType, typePhone, reformatPhone, EXAMPLES };

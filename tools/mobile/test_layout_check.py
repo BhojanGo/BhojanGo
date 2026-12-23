@@ -53,6 +53,16 @@ class Layout(unittest.TestCase):
         below = node((0, 100, W, H), scrollable=True, kids=node((0, 1700, W, 1900), "Step six"))
         self.assertEqual(lc.check(tree(below, bar), W, H, DPI, mode="top"), [])  # below the fold at the top of the scroller
 
+    def test_show_button_a_few_pixels_over_the_password_field_edge_is_not_an_overlap(self):
+        field = node((53, 1334, 1028, 1481), "Password", clickable=True)
+        show = node((900, 1370, 1030, 1490), "Show", clickable=True)  # its touch box runs 9 px under the field's border
+        self.assertNotIn("overlap", rules(lc.check(tree(field, show), W, H, DPI, mode="static")))
+
+    def test_two_labels_of_similar_size_that_share_a_corner_still_overlap(self):
+        a = node((100, 500, 600, 600), "Delivery fee")
+        b = node((400, 540, 900, 640), "Tip")
+        self.assertIn("overlap", rules(lc.check(tree(a, b), W, H, DPI, mode="static")))
+
     def test_tab_bar_covers_the_last_card(self):
         scroller = node((0, 0, W, H), scrollable=True, kids=node((40, 1700, W - 40, 1900), "Last kitchen", clickable=True))
         bar = node((0, 1750, W, H), rid="tab-bar", clickable=False, kids=node((0, 1750, 360, H), "Home", clickable=True))
@@ -269,3 +279,73 @@ class SignInMarketTest(unittest.TestCase):
         self.assertNotIn("wrong-market", [f["rule"] for f in cc.validity(self._form("IN +91"), {"id": "signin-form"}, "in", "en", signed_in=False)])
         self.assertNotIn("wrong-market", [f["rule"] for f in cc.validity(self._form("US +1"), {"id": "signin-form"}, "us", "en", signed_in=False)])
         self.assertIn("wrong-market", [f["rule"] for f in cc.validity(self._form("IN +91"), {"id": "signin-form"}, "us", "en", signed_in=False)])
+
+
+class OtherMarketTest(unittest.TestCase):
+    """R60: a leg fails when a screen shows the other market's country name, currency or payment methods."""
+
+    @staticmethod
+    def _screen(*texts: str):
+        return ET.fromstring("<hierarchy>" + "".join(f'<node resource-id="" text="{t}" content-desc="" bounds="[0,0,10,10]"/>' for t in texts) + "</hierarchy>")
+
+    def rules(self, market, *texts, sid="account-payments"):
+        import capture_check as cc
+        return [f["rule"] for f in cc.validity(self._screen(*texts), {"id": sid}, market, "en", signed_in=True)]
+
+    def test_india_leg_showing_the_us_is_flagged(self):
+        for t in ("Ways to pay in United States", "Language \u00b7 United States", "Apple Pay", "Total $12.50", "ZIP code"):
+            self.assertIn("wrong-market", self.rules("in", t), t)
+
+    def test_us_leg_showing_india_is_flagged(self):
+        for t in ("Ways to pay in India", "Total \u20b9250", "UPI", "Paytm", "Rs. 250"):
+            self.assertIn("wrong-market", self.rules("us", t), t)
+
+    def test_own_market_passes(self):
+        self.assertNotIn("wrong-market", self.rules("in", "Ways to pay in India", "UPI", "Total \u20b9250"))
+        self.assertNotIn("wrong-market", self.rules("us", "Ways to pay in United States", "Card", "Apple Pay", "Total $12.50"))
+
+    def test_market_lists_are_exempt(self):
+        self.assertNotIn("wrong-market", self.rules("in", "United States", sid="where"))
+
+    def test_map_credit_is_not_a_clipped_glyph(self):
+        import capture_check as cc
+        self.assertTrue(cc.MAP_CREDIT.search("\u00a9 OpenStreetMap contributors \u00b7 OpenMapTiles"))
+
+
+class OppositeLegsTest(unittest.TestCase):
+    def test_opposite_legs_are_customer_only_and_one_per_market(self):
+        import r60_matrix as rm
+        legs = rm.legs(["customer", "rider"], ["pixel7"], ["1.0"], ["us", "in"], "en", 1, opposite=True)
+        opp = [l for l in legs if l["opposite"] == "1"]
+        self.assertEqual(sorted((l["app"], l["market"]) for l in opp), [("customer", "in"), ("customer", "us")])
+        self.assertTrue(all(l["device"] == "pixel7opp" and l["screens"] != "-" for l in opp))
+        self.assertEqual(len({l["name"] for l in legs}), len(legs))  # names are the artifact names: no two the same
+        self.assertTrue(all(l["opposite"] == "0" for l in legs if l not in opp))
+
+
+class NativeLanguageNameTest(unittest.TestCase):
+    def test_a_language_list_naming_hindi_in_hindi_is_not_a_language_leak(self):
+        import capture_check as cc
+        root = ET.fromstring('<hierarchy><node resource-id="" text="\u0939\u093f\u0928\u094d\u0926\u0940" content-desc="" bounds="[0,0,10,10]"/></hierarchy>')
+        self.assertNotIn("wrong-language", [f["rule"] for f in cc.validity(root, {"id": "account"}, "in", "en", signed_in=True)])
+        root = ET.fromstring('<hierarchy><node resource-id="" text="\u0928\u092e\u0938\u094d\u0924\u0947 QA" content-desc="" bounds="[0,0,10,10]"/></hierarchy>')
+        self.assertIn("wrong-language", [f["rule"] for f in cc.validity(root, {"id": "account"}, "in", "en", signed_in=True)])
+
+
+class FieldActionTest(unittest.TestCase):
+    def test_show_button_as_tall_as_the_field_at_large_text_is_inside_it(self):
+        field = node((53, 1334, 1028, 1481), "Password", clickable=True)
+        show = node((820, 1334, 1028, 1481), "Show", clickable=True)
+        self.assertNotIn("overlap", [f["rule"] for f in lc.check(tree(field, show), W, H, DPI, mode="static")])
+
+    def test_two_buttons_sliding_over_each_other_still_overlap(self):
+        a = node((100, 500, 700, 650), "Accept", clickable=True)
+        b = node((400, 520, 1000, 670), "Decline", clickable=True)
+        self.assertIn("overlap", [f["rule"] for f in lc.check(tree(a, b), W, H, DPI, mode="static")])
+
+
+class MapCreditTest(unittest.TestCase):
+    def test_the_map_credit_under_a_sheet_does_not_cover_the_sheet_rows(self):
+        scroller = node((0, 100, W, H), scrollable=True, kids=node((100, 1000, W - 100, 1060), "Waiting for delivery partner"))
+        credit = node((0, 900, W, 1100), "\u00a9 OpenStreetMap contributors \u00b7 OpenMapTiles")
+        self.assertEqual([f for f in lc.check(tree(scroller, credit), W, H, DPI, mode="end") if f["rule"] in ("covered", "hidden")], [])

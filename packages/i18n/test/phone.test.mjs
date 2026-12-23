@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { callingCode, formatAsYouType, formatPhone, isValidPhone, parsePhone, phoneExample, phonePlaceholder, reformatPhone, toE164, typePhone } from "../phone.js";
+import { callingCode, formatAsYouType, formatPhone, formatPhoneUnbroken, isValidPhone, parsePhone, phoneExample, phonePlaceholder, reformatPhone, toE164, typePhone } from "../phone.js";
 
 test("valid US and India numbers, typed the country's way, become E.164", () => {
   assert.equal(toE164("(208) 555-0123", "US"), "+12085550123");
@@ -85,4 +85,11 @@ test("R39: a + number keeps its own country's grouping; pasted text is cleaned; 
   assert.equal(typePhone("", "+", "IN"), "+");
   assert.equal(typePhone("", "tel: 208-555-0123", "US"), "(208) 555-0123");
   assert.equal(typePhone("", "1234567890123456789", "US").replace(/\D/g, "").length, 15);
+});
+
+test("formatPhoneUnbroken: the same number with no breaking space, so a large text size wraps it as one unit", () => {
+  assert.equal(formatPhoneUnbroken("+919000000302"), "+91\u00a090000\u00a000302");
+  assert.equal(formatPhoneUnbroken("+12085550302"), "+1\u00a0(208)\u00a0555-0302");
+  assert.equal(formatPhoneUnbroken("+919000000302").replace(/\u00a0/g, " "), "+91 90000 00302");
+  assert.equal(formatPhoneUnbroken(null), "");
 });

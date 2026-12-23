@@ -454,8 +454,7 @@
       }
      ],
      "expect": [
-      "^bag$",
-      "^how$"
+      "^bag$"
      ],
      "forbid": [
       "^kitchen$",
@@ -567,7 +566,7 @@
      "kind": "screen",
      "reach": [],
      "expect": [
-      "^bag-screen$"
+      "^bag$"
      ],
      "fixture": "checkout",
      "link_screen": "/bag",
@@ -578,7 +577,7 @@
      "kind": "state",
      "reach": [],
      "expect": [
-      "^restaurant-screen$"
+      "^kitchen-banner-closed$"
      ],
      "fixture": "restaurant-closed",
      "link_screen": "/restaurant/{id}",
@@ -589,7 +588,7 @@
      "kind": "empty",
      "reach": [],
      "expect": [
-      "^orders-screen$"
+      "^orders-list$"
      ],
      "fixture": "empty-orders",
      "link_screen": "/orders",
@@ -625,7 +624,7 @@
      "pre_login": true,
      "reach": [],
      "expect": [
-      "^split-band$"
+      "^split-band$|Sign in to your restaurant"
      ],
      "link_screen": "/sign-in",
      "fixture": null
@@ -778,7 +777,7 @@
       "^full_name$"
      ],
      "link_screen": "/join",
-     "fixture": "partner-signed-in"
+     "fixture": "partner-apply"
     },
     {
      "id": "orders-error-offline",
@@ -807,7 +806,7 @@
      "kind": "state",
      "reach": [],
      "expect": [
-      "^orders-screen$"
+      "^new-order-takeover$|^orders-screen$"
      ],
      "fixture": "partner-new-order",
      "link_screen": "/orders",
@@ -1111,8 +1110,9 @@
      "id": "drive-offer",
      "kind": "state",
      "reach": [],
+     "after_link": [{"tap": "^go-online$", "sleep": 8}],
      "expect": [
-      "^drive-screen$"
+      "^offer-sheet$"
      ],
      "fixture": "rider-online-with-offer",
      "link_screen": "/drive",

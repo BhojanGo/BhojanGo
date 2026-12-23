@@ -76,15 +76,16 @@ export function capForSize(size: number | undefined, width: number = currentWidt
 }
 
 /**
- * The lineHeight to hand React Native on Android so the line box grows with the CAPPED font size.
- * Android multiplies a style's lineHeight by the full text-size setting (2.0 at "Largest"), but maxFontSizeMultiplier
- * only caps the glyphs: a heading capped at 1.3x got a 2.0x line box (wasted room) and, when a column was squeezed
- * above the keyboard, a box shorter than its own glyphs (descenders cut: "6-digit" read "6-diait", R59F).
- * Handing RN lineHeight * min(setting, cap) / setting makes the box lineHeight * min(setting, cap).
+ * Whether a Text on Android must drop its fixed lineHeight: the text-size setting is above the role's cap.
+ * maxFontSizeMultiplier caps the glyphs only. The fixed line box still grows with the whole setting through Android's
+ * non-linear font scaling (a 29sp line at "Largest" became 32dp under a 31dp glyph, so "Late night, QA." lost the tail of
+ * its g and y, R60), and dividing by the setting to shrink it (R59F) shrinks it below the glyph. With no fixed lineHeight
+ * the line box is the font's own, which always fits the capped glyphs. R60 pipeline: 1.3 clipped too (headings, Indic names), so from 1.3 every role drops it.
  */
-export function scaledLineHeight(lineHeight: number, fontScale: number, cap: number | undefined): number {
-  if (!(fontScale > 1) || cap == null || cap >= fontScale) return lineHeight;
-  return Math.round(((lineHeight * cap) / fontScale) * 100) / 100;
+export function dropsLineHeight(fontScale: number, cap: number | undefined, lineRatio = 1.45): boolean {
+  if (!(fontScale > 1)) return false;
+  // above the cap; at 1.3 and up for every role (an Indic script's tall marks need more than a 1.6 line); from 1.0 up for tight headings
+  return (cap != null && fontScale > cap) || fontScale >= 1.3 || lineRatio <= 1.3;
 }
 
 /** The size of a role on a screen of this width (dp): body roles never change; headings step down below 360 and up from 600. */

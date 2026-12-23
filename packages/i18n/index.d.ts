@@ -59,6 +59,7 @@ export declare function pluralSelector(language: string): (count: number) => str
  * "+919876543210" -> "+91 98765 43210"; rules per country in phone.js. Unknown or invalid input as is. */
 /** R38: how a stored number is shown: "+1 (208) 555-0123", "+91 98765 43210" (libphonenumber-js). */
 export function formatPhone(e164: string | null | undefined): string;
+export function formatPhoneUnbroken(e164: string | null | undefined): string;
 export interface ParsedPhone { e164: string; valid: boolean; country: string | null }
 /** What was typed in ``country`` (a "+" number keeps its own country); null when it can't be read. */
 export function parsePhone(input: string | null | undefined, country?: string | null): ParsedPhone | null;
