@@ -165,6 +165,7 @@ export function createSessionCore(o: SessionCoreOptions) {
   // Every adopt and sign-out starts a new generation: work of an older one (a refresh, a sign-out, a start-up check that
   // answers late) never writes over a newer session.
   let generation = 0;
+  let ending = -1; // the generation a sign-out is ending
   let shown: Deployment = signedOut;
   const listeners = new Set<(d: Deployment) => void>();
   const current = (): Deployment => by(sessionCode) ?? signedOut;
@@ -244,7 +245,7 @@ export function createSessionCore(o: SessionCoreOptions) {
     const tokens = (await res.json()) as Tokens;
     const kept = await serial(async () => {
       if (g !== generation) return false;
-      await saveSession(tokens, d.code);
+      if (g !== ending) await saveSession(tokens, d.code);
       return true;
     });
     if (!kept || g !== generation) return useSession.getState().accessToken;
@@ -355,25 +356,29 @@ export function createSessionCore(o: SessionCoreOptions) {
     },
 
     // One refresh at a time: a refresh token works once, and using it twice ends the session. R27: never longer than
-    // REFRESH_TIMEOUT_MS (refresh.ts); a timeout is an error, not a sign-out. A request that carried an older token than
-    // the session's (a refresh or a new session since) just takes the current one.
+    // REFRESH_TIMEOUT_MS (refresh.ts); a timeout is an error, not a sign-out. A request that carried no token or another
+    // token than the session's (sent before this session or before a refresh) is not retried: its address may be the other
+    // server's, and the current token must never go there. It just fails (onSignedOut ignores it); the screen loads again.
     refresh: (sent): Promise<string | null> => {
       const now = get().accessToken;
-      if (now && sent !== undefined && sent !== now) return Promise.resolve(now);
+      if (sent !== undefined && sent !== now) return Promise.resolve(null);
       return refreshOnce();
     },
 
     loadUser: async () => {
-      set({ user: unwrap(await api.core.GET("/api/v1/users/me")) });
+      const g = generation;
+      const user = unwrap(await api.core.GET("/api/v1/users/me"));
+      if (g === generation) set({ user }); // an older session's late answer never names the account of a newer one
     },
 
     signOut: async () => {
       const g = ++generation;
-      const token = get().accessToken;
+      ending = g; // a refresh from here on (a sign-out step's) keeps its tokens in memory only: they are never stored again
       const d = by(sessionCode);
-      if (token) {
+      if (get().accessToken) {
         for (const step of signOutSteps) await step().catch(quiet);
-        await api.core.POST("/api/v1/auth/logout", { ...(d ? { baseUrl: d.api } : {}), headers: { Authorization: `Bearer ${token}` } }).catch(quiet);
+        // The token as it is now (a step may have refreshed it), added by the client: the server revokes this session.
+        await api.core.POST("/api/v1/auth/logout", d ? { baseUrl: d.api } : {}).catch(quiet);
       }
       if (g !== generation) return; // a new session was stored meanwhile: it stays
       await serial(async () => (g === generation ? clearSession() : undefined));

@@ -226,13 +226,17 @@ export async function asResponse(got: Response): Promise<Response> {
 }
 
 export function createApi(config: ApiConfig): Api {
-  let refreshing: Promise<string | null> | null = null;
+  // One refresh per token the refused requests carried (R61: a 401 of a request with no token or an older one must not
+  // decide for the requests that carried the current one).
+  const refreshing = new Map<string, Promise<string | null>>();
   // R27: an unread copy of each request that may need a retry after a 401. Sending a request reads
   // its body, and a request whose body was read can't be copied any more; rebuilding the retry from
   // the sent request threw ("already used"), so every POST after the 15-minute access token expired
   // failed once as "Can't reach BhojanGo" (the bag couldn't price or pay). Kept per request, freed
   // with it.
   const unsent = new WeakMap<Request, Request>();
+  // R61: requests whose token was read with their address (a function address: see `where`).
+  const tokenRead = new WeakSet<Request>();
   // R28: every request carries an X-Request-ID; a failure is reported with it (onFailure).
   const started = new WeakMap<Request, number>();
   const report = (request: Request, more: { status?: number; error?: string }) => {
@@ -288,6 +292,7 @@ export function createApi(config: ApiConfig): Api {
         if (request.method !== "GET" && request.method !== "HEAD") request.headers.set("X-Session", config.session);
         return request;
       }
+      if (tokenRead.has(request)) return request; // the address step already read the token, at the same moment as the address
       const token = config.getAccessToken();
       if (token && !request.headers.has("Authorization")) request.headers.set("Authorization", `Bearer ${token}`);
       return request;
@@ -300,14 +305,17 @@ export function createApi(config: ApiConfig): Api {
       // longer than refreshWaitMs: a refresh that hangs fails this request instead of freezing
       // it and every request after it (R27, the kitchen board's silent stall).
       const sent = request.headers.get("Authorization")?.replace(/^Bearer /, "") || null;
-      if (!refreshing) {
-        const shared: Promise<string | null> = within(Promise.resolve().then(() => config.refreshAccessToken!(sent)),
+      const key = sent ?? "";
+      let shared = refreshing.get(key);
+      if (!shared) {
+        const run: Promise<string | null> = within(Promise.resolve().then(() => config.refreshAccessToken!(sent)),
           config.refreshWaitMs ?? REFRESH_WAIT_MS).finally(() => {
-          if (refreshing === shared) refreshing = null;
+          if (refreshing.get(key) === run) refreshing.delete(key);
         });
-        refreshing = shared;
+        refreshing.set(key, run);
+        shared = run;
       }
-      const token = await refreshing;
+      const token = await shared;
       if (!token) {
         config.onSignedOut?.(sent);
         return undefined;
@@ -335,8 +343,18 @@ export function createApi(config: ApiConfig): Api {
   // An address given as a function is put in at each request (the first middleware), so everything after
   // it, including the retries, already has the current one.
   const base = (u: BaseUrl, placeholder: string) => (typeof u === "string" ? u : placeholder);
+  // R61: the address and the token are read at the same moment (before anything is awaited): a request started just before
+  // a new session of the other server was stored kept the old address but picked up the new token in the auth step after it.
   const where = (u: BaseUrl, placeholder: string): Middleware => ({
-    onRequest: async ({ request }) => (typeof u === "string" ? request : rebaseTo(request, placeholder, u())),
+    onRequest: async ({ request }) => {
+      if (typeof u === "string") return request;
+      const target = u();
+      const token = config.session || request.headers.has("Authorization") ? undefined : config.getAccessToken();
+      if (token) request.headers.set("Authorization", `Bearer ${token}`);
+      const rebased = await rebaseTo(request, placeholder, target);
+      if (!config.session) tokenRead.add(rebased); // signed out at that moment stays signed out (the auth step adds nothing)
+      return rebased;
+    },
   });
   const core = createClient<CorePaths>({ baseUrl: base(config.coreUrl, PLACEHOLDER.core), ...custom });
   const realtime = createClient<RealtimePaths>({ baseUrl: base(config.realtimeUrl, PLACEHOLDER.realtime), ...custom });

@@ -25,11 +25,12 @@ interface Server {
   seen: string[];
   down: boolean;
   gate?: Promise<void>; // holds signed-out answers back (a late 401)
+  loggedOut: string[]; // access tokens a logout revoked
 }
 
 function world() {
   const servers: Record<string, Server> = {};
-  for (const d of LIST) servers[d.code] = { code: d.code, access: new Set(), refresh: new Map(), authed: 0, seen: [], down: false };
+  for (const d of LIST) servers[d.code] = { code: d.code, access: new Set(), refresh: new Map(), authed: 0, seen: [], down: false, loggedOut: [] };
   let n = 0;
   const issue = (code: string, claim = true) => {
     n += 1;
@@ -62,7 +63,11 @@ function world() {
       return json(200, { sent: true });
     }
     if (path === "/api/v1/auth/phone") return json(200, issue(d.code));
-    if (path === "/api/v1/auth/logout") return json(204, {});
+    if (path === "/api/v1/auth/logout") {
+      if (!token || !s.access.has(token)) return json(401, { detail: "Not signed in" });
+      s.loggedOut.push(token);
+      return new Response(null, { status: 204 });
+    }
     if (!token || !s.access.has(token)) {
       if (!token && s.gate) await s.gate;
       return json(401, { detail: "Not signed in" });
@@ -148,6 +153,7 @@ test("a late 401 of a signed-out request never ends the session stored meanwhile
   open();
   await signedOutRequest;
   await new Promise((r) => setTimeout(r, 10));
+  assert.equal(w.servers.US!.authed, 0, "the late 401 is not retried with the new session's token at the other server");
   assert.equal(c.useSession.getState().status, "signed-in");
   assert.ok(c.useSession.getState().accessToken);
   assert.equal(w.store.get(SESSION_KEYS.market), "IN");
@@ -294,4 +300,30 @@ test("restoreMarket asks the old stored country's server first", async () => {
   });
   assert.deepEqual(r, { code: "IN", how: "probe" });
   assert.deepEqual(asked, [`${IN.api}/api/v1/users/me`]);
+});
+
+test("sign-out with an expired access token: a sign-out step's refresh is used for the logout, and nothing is stored again", async () => {
+  const w = world();
+  const c = w.core();
+  await c.useSession.getState().initialize();
+  await c.useSession.getState().adopt(w.issue("IN"), "IN");
+  w.servers.IN!.access.clear(); // expired
+  c.beforeSignOut(async () => void (await c.api.core.DELETE("/api/v1/me/push-token" as never))); // refreshes on its 401
+  await c.useSession.getState().signOut();
+  assert.ok(w.servers.IN!.seen.includes("POST /api/v1/auth/refresh"));
+  assert.equal(w.servers.IN!.loggedOut.length, 1, "the logout carried the refreshed token: the server ended the session");
+  assert.equal(c.useSession.getState().status, "signed-out");
+  for (const k of Object.values(SESSION_KEYS)) assert.equal(w.store.get(k), undefined, `${k} not stored again`);
+});
+
+test("a request that carried another session's token is not retried with the current one", async () => {
+  const w = world();
+  const c = w.core();
+  await c.useSession.getState().initialize();
+  await c.useSession.getState().adopt(w.issue("IN"), "IN");
+  const now = c.useSession.getState().accessToken;
+  assert.equal(await c.useSession.getState().refresh("an-older-token"), null);
+  assert.equal(await c.useSession.getState().refresh(null), null);
+  assert.equal(c.useSession.getState().accessToken, now);
+  assert.equal(c.useSession.getState().status, "signed-in");
 });
