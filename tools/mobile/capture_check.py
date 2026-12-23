@@ -23,6 +23,7 @@ INDIC = re.compile("[\u0900-\u0dff]")
 SIGNED_OUT = re.compile(r"^(sign-in-screen|phone|way-phone|split-band|sign-in-title)$")
 UNAVAILABLE = re.compile(r"aren.t available right now|isn.t available (right now|in your area)|not available in your area|no restaurants (are )?(open|available)", re.I)
 MAP_CREDIT = re.compile(r"^\u00a9|OpenStreetMap|OpenMapTiles")
+NATIVE_NAMES = {"\u0c24\u0c46\u0c32\u0c41\u0c17\u0c41", "\u0939\u093f\u0928\u094d\u0926\u0940", "\u0ba4\u0bae\u0bbf\u0bb4\u0bcd", "\u092e\u0930\u093e\u0920\u0940", "\u0c95\u0ca8\u0ccd\u0ca8\u0ca1", "\u09ac\u09be\u0982\u09b2\u09be"}  # a language's own name, as every language list shows it
 LANGUAGE_UI = re.compile(r"^language-")
 _B = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
 
@@ -88,7 +89,7 @@ def validity(root: ET.Element, screen: dict, market: str, lang: str, signed_in: 
         if texts and not any(rx.search(t) for _rid, t in texts):
             add("wrong-language", f"the capture is named _{lang} but shows no {lang} text")
     elif "language" not in screen["id"]:
-        leak = [t for rid, t in texts if INDIC.search(t) and not LANGUAGE_UI.match(rid) and not rid.startswith("language")]
+        leak = [t for rid, t in texts if INDIC.search(t) and not LANGUAGE_UI.match(rid) and not rid.startswith("language") and t.strip() not in NATIVE_NAMES]
         if leak:
             add("wrong-language", f"the capture is named _{lang} but shows Indic script: {leak[0][:40]!r}")
     return found

@@ -289,6 +289,8 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
             if max(area(a.b), area(b.b)) > 0.4 * width * height:
                 continue  # a map or a photo under the controls that float over it
             ov, small = inter(a.b, b.b), min(area(a.b), area(b.b))
+            if small and ov / small >= 0.85 and max(area(a.b), area(b.b)) >= 2 * small:
+                continue  # R60: a button that lives inside a field (Show in the password field), at large text as tall as the field itself
             if small and ov / small > 0.3 and ov > 16 and a.in_scroller == b.in_scroller:
                 add("overlap", a, f"with {label(b.el)}", dedupe=a.el.get("bounds") + b.el.get("bounds"))
     return found

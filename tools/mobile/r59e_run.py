@@ -450,6 +450,8 @@ class Run:
         import qa_fixtures as qf  # noqa: E402
         from urllib.parse import urlencode
         fx = qf.create(self.a.market, fixture, os.environ.get("R60_FIXTURE_LOG"))
+        m.sh(self.S, f"am force-stop {self.pkg}")  # a cold start with the link: nothing of the earlier fixture's session is left in memory
+        time.sleep(1.5)
         ids = fx.get("ids") or {}
         q = {"screen": screen, "token": fx.get("access_token", ""), "refresh": fx.get("refresh_token", ""),
              "net": "offline" if offline else "online", "country": self.a.market.upper()}
@@ -485,7 +487,9 @@ class Run:
                     fixture = self.FIXTURE_FOR.get(s["fixture"], s["fixture"])
                     self.open_link(fixture, s["id"], offline=any("net" in st for st in reach),
                                    kind="cart" if s["fixture"] in ("cart-with-items", "checkout") else "")
-                    post = [st for st in reach[1:] if "open_kitchen" not in st and "link" not in st] if reach and "link" in reach[0] else []
+                    # the taps after the link, only when the reach's own first step is the link to this very screen (the bag's reach goes home first)
+                    same = bool(reach) and "link" in reach[0] and "/" + reach[0]["link"].strip("/") == s["link_screen"]
+                    post = s.get("after_link") or ([st for st in reach[1:] if "open_kitchen" not in st and "link" not in st] if same else [])
                     return self.steps(post) if post else True
                 if not s.get("pre_login"):
                     fixture, screen = self.BASE[self.a.app]

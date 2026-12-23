@@ -23,6 +23,7 @@ import { create } from "zustand";
 
 import { convertDistance, deviceLocale, formatDate, formatMoney, formatNumber, formatTime, localeForCurrency,
   partnerCountry, partnerLanguage, resolveCountry, wholeForCustomers, type CountrySource, type MarketCountry } from "./locale";
+import { useReach } from "./reach";
 import { api, onDeploymentChange, useSession } from "./session";
 import { loadScriptFonts } from "./ui/fonts";
 import { scriptFor, setTypeScript, type Script } from "./ui/type";
@@ -92,8 +93,10 @@ export const useLocaleStore = create<LocaleState>()((set, get) => ({
 
   loadHint: async () => {
     if (get().rule === "partner") return; // partners: the account's country or the phone's, never the IP's
+    const asked = useSession.getState().deployment;
     try {
       const h = unwrap(await api.core.GET("/api/v1/markets/hint"));
+      if (useSession.getState().deployment !== asked) return; // R60: an answer from the country's server we have since left
       set({ ipCountry: h.country ?? null });
     } catch {
       // a hint only: without it the phone's region (or the first live country) decides
@@ -101,8 +104,12 @@ export const useLocaleStore = create<LocaleState>()((set, get) => ({
   },
 
   loadDirectory: async () => {
+    const asked = useSession.getState().deployment;
     try {
       const d = unwrap(await api.core.GET("/api/v1/markets/directory"));
+      // R60: a late answer from the server we have since left (the start-up request to the default country's server) must not replace
+      // the new country's directory: the account's country would be missing and the first listed country shown instead.
+      if (useSession.getState().deployment !== asked) return;
       set({ countries: d.countries, directoryError: false, directoryFailure: null });
       if (!get().ipCountry) void get().loadHint(); // the hint failed with it when offline at start
     } catch (e) {
@@ -117,6 +124,18 @@ export const useLocaleStore = create<LocaleState>()((set, get) => ({
 
   setAddressCountry: (code) => set({ addressCountry: code }),
 }));
+
+// Back online after a start (or a deployment change) with no connection: the directory and hint failed then, and nothing else asks again.
+// Without them there is no country (the language page, payments and currency fell back to the first country Markets lists).
+let wasOffline = useReach.getState().offline;
+useReach.subscribe((r) => {
+  const back = wasOffline && !r.offline;
+  wasOffline = r.offline;
+  if (!back) return;
+  const s = useLocaleStore.getState();
+  if (!s.countries.length || s.directoryError) void s.loadDirectory();
+  if (!s.ipCountry) void s.loadHint();
+});
 
 // Another country's server: its own directory and hint (spec 03 section 4).
 onDeploymentChange(() => {

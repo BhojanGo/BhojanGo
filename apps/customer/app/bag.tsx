@@ -363,7 +363,7 @@ export default function Bag() {
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space[2] }}>
               <Text style={[type.small, { color: color.muted }]}>{t("checkout.deliver_to")}</Text>
               <Pressable testID="change-address" accessibilityRole="button" accessibilityLabel={`${t("checkout.change")} · ${t("checkout.deliver_to")}`}
-                hitSlop={12} onPress={() => router.push("/where")}>
+                style={{ minHeight: 48, minWidth: 48, paddingHorizontal: space[2], alignItems: "center", justifyContent: "center" }} onPress={() => router.push("/where")}>
                 <Text style={[type.label, { color: color.peacock }]}>{t("checkout.change")}</Text>
               </Pressable>
             </View>

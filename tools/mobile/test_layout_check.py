@@ -321,3 +321,24 @@ class OppositeLegsTest(unittest.TestCase):
         self.assertTrue(all(l["device"] == "pixel7opp" and l["screens"] != "-" for l in opp))
         self.assertEqual(len({l["name"] for l in legs}), len(legs))  # names are the artifact names: no two the same
         self.assertTrue(all(l["opposite"] == "0" for l in legs if l not in opp))
+
+
+class NativeLanguageNameTest(unittest.TestCase):
+    def test_a_language_list_naming_hindi_in_hindi_is_not_a_language_leak(self):
+        import capture_check as cc
+        root = ET.fromstring('<hierarchy><node resource-id="" text="\u0939\u093f\u0928\u094d\u0926\u0940" content-desc="" bounds="[0,0,10,10]"/></hierarchy>')
+        self.assertNotIn("wrong-language", [f["rule"] for f in cc.validity(root, {"id": "account"}, "in", "en", signed_in=True)])
+        root = ET.fromstring('<hierarchy><node resource-id="" text="\u0928\u092e\u0938\u094d\u0924\u0947 QA" content-desc="" bounds="[0,0,10,10]"/></hierarchy>')
+        self.assertIn("wrong-language", [f["rule"] for f in cc.validity(root, {"id": "account"}, "in", "en", signed_in=True)])
+
+
+class FieldActionTest(unittest.TestCase):
+    def test_show_button_as_tall_as_the_field_at_large_text_is_inside_it(self):
+        field = node((53, 1334, 1028, 1481), "Password", clickable=True)
+        show = node((820, 1334, 1028, 1481), "Show", clickable=True)
+        self.assertNotIn("overlap", [f["rule"] for f in lc.check(tree(field, show), W, H, DPI, mode="static")])
+
+    def test_two_buttons_sliding_over_each_other_still_overlap(self):
+        a = node((100, 500, 700, 650), "Accept", clickable=True)
+        b = node((400, 520, 1000, 670), "Decline", clickable=True)
+        self.assertIn("overlap", [f["rule"] for f in lc.check(tree(a, b), W, H, DPI, mode="static")])
