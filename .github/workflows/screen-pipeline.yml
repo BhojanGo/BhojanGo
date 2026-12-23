@@ -155,6 +155,20 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # QA fixtures (agent A's seed endpoint): the key comes from SSM through the repo's OIDC role, masked, never printed.
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: inputs.use_fixtures == '1'
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-west-2
+          role-session-name: gh-screens-${{ github.run_id }}
+      - name: Fixture key (masked) and the test-link switch
+        if: inputs.use_fixtures == '1'
+        run: |
+          KEY=$(aws ssm get-parameter --name /bhojango/qa/secret/qa_fixture_key --with-decryption --query Parameter.Value --output text)
+          echo "::add-mask::$KEY"
+          { echo "QA_FIXTURE_KEY=$KEY"; echo "R60_LINKS=1"; echo "R60_FIXTURE_LOG=$RUNNER_TEMP/fixtures.log"; } >> "$GITHUB_ENV"
+
       - name: Emulator, walk the screens (tools/mobile/r60_leg.sh)
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -167,6 +181,10 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
           disable-animations: true
           script: bash tools/mobile/r60_leg.sh ${{ matrix.app }} ${{ matrix.device }} ${{ matrix.market }} ${{ matrix.lang }} ${{ matrix.fonts }} ${{ matrix.w }} ${{ matrix.h }} ${{ matrix.dpi }} .apk/${{ matrix.app }}-release.apk leg-out
+
+      - name: Delete this leg's fixtures
+        if: always() && inputs.use_fixtures == '1'
+        run: python3 tools/mobile/qa_fixtures.py cleanup "$RUNNER_TEMP/fixtures.log"
 
       - name: Sheets of this leg
         if: always()
