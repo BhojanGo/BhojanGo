@@ -97,6 +97,8 @@ FIXTURES: dict[str, Fixture] = {
     "rider-online-with-offer": Fixture("rider", "drive-offer", "offer"),
     "rider-on-delivery": Fixture("rider", "drive-on-delivery", "delivery"),
     "partner-apply": Fixture("partner", "apply", "applicant_partner"),
+    # R61: a partner mid-application (a kitchen pending approval of their own): the application screen's state
+    "partner-applying": Fixture("partner", "apply", "applying_partner"),
     "partner-signed-in": Fixture("partner", "orders", "partner"),
     "partner-new-order": Fixture("partner", "orders-new", "partner_order"),
     "partner-menu": Fixture("partner", "menu", "partner"),
@@ -186,6 +188,19 @@ class Builder:
         if k is None:
             raise FixtureError(f"no open seeded demo restaurant in {self.m['country']}")
         return k
+
+    async def applying_kitchen(self, owner: User) -> Restaurant:
+        """R61: a kitchen of this fixture account, pending approval, in the demo kitchen's city (removed with the account)."""
+        from core_api.modules.catalog.service.applications import open_kitchen
+        from core_api.modules.markets.models import City, Country, Region
+
+        demo = await self.kitchen()
+        row = (await self.db.execute(select(City, Region, Country).join(Region, Region.id == City.region_id)
+                                     .join(Country, Country.id == City.country_id)
+                                     .where(City.name == demo.city, Country.code == self.m["country"]).limit(1))).first()
+        if row is None:
+            raise FixtureError(f"no city row for the demo restaurant in {self.m['country']}")
+        return await open_kitchen(self.db, owner.id, "QA Fixture Restaurant", row[0], row[1], row[2])
 
     async def items(self, kitchen: Restaurant, n: int = 2) -> list[MenuItem]:
         rows = (await self.db.execute(
@@ -352,6 +367,10 @@ async def create(db: AsyncSession, name: str, market: str) -> dict:
         b.params["id"] = str(o.id)
     elif f.kind == "applicant_partner":
         signed_in = await b.person("customer", "Applicant")  # a fresh customer account: may open Apply
+    elif f.kind == "applying_partner":
+        signed_in = await b.person("restaurant_owner", "Applicant")
+        k = await b.applying_kitchen(signed_in)
+        b.ids["restaurant_id"] = str(k.id)
     elif f.kind in ("partner", "partner_order"):
         k = await b.kitchen()
         signed_in = await _seed_owner(b, k)
@@ -421,6 +440,8 @@ async def _remove_people(db: AsyncSession, user_ids: list[uuid.UUID]) -> dict[st
             await db.execute(text(f"DELETE FROM {table} WHERE order_id = ANY(:ids)"), {"ids": order_ids})  # noqa: S608 - fixed names
         await db.execute(sa_delete(Order).where(Order.id.in_(order_ids)))
     await db.execute(text("DELETE FROM payout_accounts WHERE payee_id = ANY(:ids)"), {"ids": ids})
+    # R61: kitchens a fixture account applied with (never a seeded one: owned by a fixture account); their rows cascade
+    await db.execute(sa_delete(Restaurant).where(Restaurant.owner_id.in_(ids)))
     await db.execute(text("DELETE FROM legal_acceptances WHERE user_id = ANY(:ids)"), {"ids": ids})
     await db.execute(sa_delete(User).where(User.id.in_(ids)))
     for uid in ids:

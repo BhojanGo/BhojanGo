@@ -8,7 +8,7 @@
   "scripts": {
     "lint": "eslint src eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"test/*.test.ts\""
+    "test": "node --import ./test/support/ts-resolve.mjs --test \"test/*.test.ts\""
   },
   "dependencies": {
     "zustand": "^4.5.2",

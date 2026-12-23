@@ -21,7 +21,7 @@ export { aboveTabBar, sceneEndSpace, TAB_BAR_BREATHING, TAB_BAR_GAP, TAB_BAR_HEI
   tabBarZone } from "./tabbar";
 
 // P17: generated API client, session and bag.
-export { activeCountry, AdminAccountError, api, beforeSignOut, deployments, emailAuth, liveSocket, onDeploymentChange, urls, useSession, wsHeaders, wsUrl } from "./session";
+export { activeCountry, AdminAccountError, api, beforeSignOut, deployments, emailAuth, liveSocket, onDeploymentChange, sessionDeployment, urls, useSession, wsHeaders, wsUrl } from "./session";
 export { setSignInPositionProvider, setSignInSimProvider, useSignInCountry, type SignInCountry } from "./signin-country";
 export { chooseDeployment, deploymentsFor, marketsKey, withCountryRetry, wrongCountryTarget, type Deployment } from "./deployment";
 // R19: push notifications (Expo push tokens registered with core_api after sign-in, removed on sign-out).

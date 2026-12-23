@@ -24,7 +24,13 @@ PHONE_ONLY = {"customer", "rider"}
 LANGS = {"te": "in", "hi": "in", "ta": "in", "es": "us"}
 
 
-OPPOSITE_SCREENS = "home,account,account-payments,account-language,account-address,bag,checkout,tracking-placed,out-of-area,where"
+# R60/R61: the screens of an opposite-device leg (a phone set to the other market): where the market shows (currency, payment
+# methods, country, city) and every kind of session (signed in, applicant). capture_check.OWN_MARKET lists what they must show.
+OPPOSITE_SCREENS = {
+    "customer": "home,account,account-payments,account-language,account-address,bag,checkout,tracking-placed,out-of-area,where",
+    "rider": "drive,earnings,payouts,account,documents,onboarding-account",
+    "partner": "orders,menu,payouts,account,help,apply",
+}
 
 
 def legs(apps, devices, fonts, markets, langs, per_job=1, opposite=False, thin=False):
@@ -44,9 +50,9 @@ def legs(apps, devices, fonts, markets, langs, per_job=1, opposite=False, thin=F
                 for g in groups:
                     out.append(dict(app=app, device=dev, market=market, lang="en", fonts=",".join(g), **{k: DEVICES[dev][k] for k in ("w", "h", "dpi", "profile")}))
     if opposite:  # R60: the market follows the account, not the phone: an emulator set to the OTHER market's locale, time zone and GPS
-        for app in (a for a in apps if a == "customer"):
+        for app in (a for a in apps if a in OPPOSITE_SCREENS):
             for market in markets:
-                out.append(dict(app=app, device="pixel7opp", market=market, lang="en", fonts="1.0", opposite="1", screens=OPPOSITE_SCREENS,
+                out.append(dict(app=app, device="pixel7opp", market=market, lang="en", fonts="1.0", opposite="1", screens=OPPOSITE_SCREENS[app],
                                 **{k: DEVICES["pixel7"][k] for k in ("w", "h", "dpi", "profile")}))
     if langs == "all":
         for app in apps:
@@ -70,7 +76,7 @@ def main() -> None:
     p.add_argument("--langs", default="en", choices=["en", "all"])
     p.add_argument("--per-job", type=int, default=1)
     p.add_argument("--thin", action="store_true", help="Pixel 7 in full; other devices: smallest and largest text size, one market each")
-    p.add_argument("--opposite", action="store_true", help="add the phone-set-to-the-other-market legs (customer, Pixel 7-sized)")
+    p.add_argument("--opposite", action="store_true", help="add the phone-set-to-the-other-market legs (each app, Pixel 7-sized)")
     a = p.parse_args()
     split = lambda s: [x.strip() for x in s.split(",") if x.strip()]  # noqa: E731
     print(json.dumps(legs(split(a.apps), split(a.devices), split(a.fonts), split(a.markets), a.langs, a.per_job, a.opposite, a.thin)))

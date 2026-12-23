@@ -74,6 +74,19 @@ async def test_hyderabad_quote_from_the_database(client: AsyncClient) -> None:
     assert q.zone == "Jubilee Hills" and q.city == "Hyderabad" and 3 < q.distance < 6
 
 
+async def test_quote_with_another_accounts_address_asks_to_choose(client: AsyncClient) -> None:
+    """R61: an address id that is not this account's (an app still holding the previous session's pick) is CHOOSE_ADDRESS,
+    never "We couldn't find that address on the map"."""
+    other_h, _ = await login(client, "customer2.hyd@example.com")
+    theirs = (await client.get("/api/v1/me/addresses", headers=other_h)).json()[0]["id"]
+    h, _ = await login(client, "customer1.hyd@example.com")
+    rid, cart = await spice_route_cart(client)
+    r = await client.post("/api/v1/pricing/quote", headers=h, json={
+        "restaurant_id": rid, "items": cart, "deliver_to": {"address_id": theirs}, "tip": "0"})
+    assert r.status_code == 422, r.text
+    assert r.json()["detail"]["code"] == "CHOOSE_ADDRESS", r.text
+
+
 async def test_quote_order_snapshot_and_single_use(client: AsyncClient) -> None:
     h, user = await login(client, "customer2.hyd@example.com")
     addresses = (await client.get("/api/v1/me/addresses", headers=h)).json()

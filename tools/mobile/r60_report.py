@@ -47,6 +47,10 @@ def main() -> None:
                 res = "OK"
             per_app.setdefault(app, set()).add(sid)
             lines.append(f"| {app} | {dev} | {font[1:]} | {market} | {lang} | {sid} | {res} |")
+        for sid, f in sorted(s.get("findings", {}).items()):  # R61: leg-wide findings (the own-market check of an opposite-device leg)
+            if sid not in s.get("captured", {}):
+                bad += 1
+                lines.append(f"| {app} | {dev} | {font[1:]} | {market} | {lang} | (leg) {sid.lstrip('_')} | FINDINGS: {short(f)} |")
         for sid, why in sorted(s.get("missing", {}).items()):
             if why.startswith("optional, fixture unavailable"):  # not an app finding, but never silent
                 lines.append(f"| {app} | {dev} | {font[1:]} | {market} | {lang} | {sid} | NOT RUN: {why[10:110]} |")

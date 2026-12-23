@@ -1,6 +1,6 @@
 // Where the food goes: the customer's saved address, or where the phone is.
 // Located against the markets API to know the city, zone and whether we deliver.
-import { api, hourIn, loadFailure, unwrap, type CoreSchemas } from "@bhojango/mobile-core";
+import { api, hourIn, loadFailure, unwrap, useSession, type CoreSchemas } from "@bhojango/mobile-core";
 import * as Location from "expo-location";
 import { create } from "zustand";
 
@@ -78,14 +78,18 @@ export const useWhere = create<WhereState>()((set, get) => ({
 
   locate: async () => {
     if (get().status === "locating") return;
+    const asked = whose;
     set({ status: "locating", apiFailure: null });
     try {
       // A saved address first (the one with a map pin), else the phone's location.
       const saved = unwrap(await api.core.GET("/api/v1/me/addresses")) as CoreSchemas["AddressResponse"][];
       const withPin = saved.find((a) => a.lat != null && a.lng != null);
       const point = withPin ? fromAddress(withPin) : await here();
-      set({ point, market: await market(point.lat, point.lng), status: "ready" });
+      const found = await market(point.lat, point.lng);
+      if (asked !== whose) return; // the account changed meanwhile: its own locate runs
+      set({ point, market: found, status: "ready" });
     } catch (e) {
+      if (asked !== whose) return;
       // fetch fails with a TypeError when nothing answers; the API's own errors and timeouts have a kind.
       set({ status: "failed", apiFailure: e instanceof TypeError || loadFailure(e) !== "offline" ? e : null });
     }
@@ -114,6 +118,22 @@ export const useWhere = create<WhereState>()((set, get) => ({
     return all.filter((a) => a.lat != null && a.lng != null).map(fromAddress);
   },
 }));
+
+// R61: a saved address belongs to the account that saved it. When the signed-in account changes (another sign-in, a QA test
+// link's session, signing out) a point that is a saved address is dropped and the new account's own is found: before, the app
+// kept the previous session's address and the quote refused it ("We couldn't find that address on the map").
+let whose: string | null = null;
+useSession.subscribe((s) => {
+  const id = s.status === "signed-in" ? (s.user?.id ?? null) : null;
+  if (id === whose || (id === null && s.status === "loading")) return;
+  const before = whose;
+  whose = id;
+  const w = useWhere.getState();
+  if (before !== null || w.point?.addressId) {
+    useWhere.setState({ point: null, market: null, status: "idle", apiFailure: null });
+    if (id) void useWhere.getState().locate();
+  }
+});
 
 /**
  * The part of the day at the delivery address, for the greeting: in its city's time

@@ -54,6 +54,10 @@ def light_audit(root: ET.Element, pkg: str) -> list[dict]:
     return found
 
 
+def scr_pre_login(cfg: dict, screen: str) -> bool:
+    return bool(next((x for x in cfg["screens"] if x["id"] == screen), {}).get("pre_login"))
+
+
 class Run:
     def __init__(self, a):
         self.a, self.S = a, a.s
@@ -338,6 +342,8 @@ class Run:
                 break
             time.sleep(1.5)
         (d / f"{name}.xml").write_text(ET.tostring(root, encoding="unicode"), encoding="utf-8")
+        if not scr_pre_login(self.cfg, screen):  # R61: the signed-in screens' words, for the leg's own-market check
+            self.summary.setdefault("_texts", []).extend(t for _n, _r, text, desc in cc._strings(root) for t in (text, desc) if t)
         mark("shot")
         regions = self.regions()
         mark("regions")
@@ -635,6 +641,14 @@ class Run:
         d = Path(a.root) / a.app / a.device / f"f{a.font}" / a.phase
         d.mkdir(parents=True, exist_ok=True)
         (d / f"summary_{a.market}_{a.lang}.json").write_text(json.dumps(self.summary, ensure_ascii=False, indent=1), encoding="utf-8")
+        texts = self.summary.pop("_texts", [])
+        if os.environ.get("R60_OPPOSITE") == "1" and self.summary["captured"]:
+            # R61: a phone set to the other market must still show the account's own market (currency, payment, country, city)
+            lost = cc.own_market_missing(a.app, a.market, texts)
+            if lost:
+                self.summary["findings"]["_own-market"] = {"capture": [{"rule": "own-market-missing", "node": ", ".join(lost), "bounds": None,
+                    "detail": f"no screen of this {a.market.upper()} leg on a phone set to the other market showed: {', '.join(lost)}"}]}
+                say("own market missing:", ", ".join(lost))
         bad = {k for k, v in self.summary["findings"].items()}
         hard = {s for s, v in missing.items() if not v.startswith("optional")}
         say(f"DONE {a.app} {a.device} f{a.font} {a.market} {a.phase}: captured {len(self.summary['captured'])}/{len(want)}, "

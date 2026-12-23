@@ -356,6 +356,16 @@ class OtherMarketTest(unittest.TestCase):
         self.assertNotIn("wrong-market", self.rules("in", "Ways to pay in India", "UPI", "Total \u20b9250"))
         self.assertNotIn("wrong-market", self.rules("us", "Ways to pay in United States", "Card", "Apple Pay", "Total $12.50"))
 
+    def test_opposite_leg_must_show_its_own_market(self):
+        """R61: an India account on a US-set phone shows rupees, UPI, India and Hyderabad somewhere; a US one dollars, cards, Boise."""
+        import capture_check as cc
+        self.assertEqual(cc.own_market_missing("customer", "in", ["Total \u20b9250", "UPI", "Language \u00b7 India", "Hyderabad"]), [])
+        self.assertEqual(cc.own_market_missing("customer", "in", ["Sign in", "US +1"]), ["rupee", "UPI", "India", "Hyderabad"])
+        self.assertEqual(cc.own_market_missing("customer", "us", ["Total $12.50", "Add a card", "Boise, ID"]), [])
+        self.assertEqual(cc.own_market_missing("customer", "us", ["Total $12.50", "Apple Pay"]), ["Boise"])
+        self.assertEqual(cc.own_market_missing("partner", "in", ["\u20b9 1,200 paid", "Hyderabad"]), [])
+        self.assertEqual(cc.own_market_missing("rider", "us", ["Earned $40", "United States"]), [])
+
     def test_market_lists_are_exempt(self):
         self.assertNotIn("wrong-market", self.rules("in", "United States", sid="where"))
 
@@ -365,11 +375,14 @@ class OtherMarketTest(unittest.TestCase):
 
 
 class OppositeLegsTest(unittest.TestCase):
-    def test_opposite_legs_are_customer_only_and_one_per_market(self):
+    def test_opposite_legs_one_per_app_and_market(self):
+        """R61: every app gets the phone-set-to-the-other-market legs, with its own screens."""
         import r60_matrix as rm
-        legs = rm.legs(["customer", "rider"], ["pixel7"], ["1.0"], ["us", "in"], "en", 1, opposite=True)
+        legs = rm.legs(["customer", "rider", "partner"], ["pixel7"], ["1.0"], ["us", "in"], "en", 1, opposite=True)
         opp = [l for l in legs if l["opposite"] == "1"]
-        self.assertEqual(sorted((l["app"], l["market"]) for l in opp), [("customer", "in"), ("customer", "us")])
+        self.assertEqual(sorted((l["app"], l["market"]) for l in opp),
+                         [(a, m) for a in ("customer", "partner", "rider") for m in ("in", "us")])
+        self.assertTrue(all(l["screens"] == rm.OPPOSITE_SCREENS[l["app"]] for l in opp))
         self.assertTrue(all(l["device"] == "pixel7opp" and l["screens"] != "-" for l in opp))
         self.assertEqual(len({l["name"] for l in legs}), len(legs))  # names are the artifact names: no two the same
         self.assertTrue(all(l["opposite"] == "0" for l in legs if l not in opp))
