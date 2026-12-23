@@ -269,3 +269,34 @@ class SignInMarketTest(unittest.TestCase):
         self.assertNotIn("wrong-market", [f["rule"] for f in cc.validity(self._form("IN +91"), {"id": "signin-form"}, "in", "en", signed_in=False)])
         self.assertNotIn("wrong-market", [f["rule"] for f in cc.validity(self._form("US +1"), {"id": "signin-form"}, "us", "en", signed_in=False)])
         self.assertIn("wrong-market", [f["rule"] for f in cc.validity(self._form("IN +91"), {"id": "signin-form"}, "us", "en", signed_in=False)])
+
+
+class OtherMarketTest(unittest.TestCase):
+    """R60: a leg fails when a screen shows the other market's country name, currency or payment methods."""
+
+    @staticmethod
+    def _screen(*texts: str):
+        return ET.fromstring("<hierarchy>" + "".join(f'<node resource-id="" text="{t}" content-desc="" bounds="[0,0,10,10]"/>' for t in texts) + "</hierarchy>")
+
+    def rules(self, market, *texts, sid="account-payments"):
+        import capture_check as cc
+        return [f["rule"] for f in cc.validity(self._screen(*texts), {"id": sid}, market, "en", signed_in=True)]
+
+    def test_india_leg_showing_the_us_is_flagged(self):
+        for t in ("Ways to pay in United States", "Language \u00b7 United States", "Apple Pay", "Total $12.50", "ZIP code"):
+            self.assertIn("wrong-market", self.rules("in", t), t)
+
+    def test_us_leg_showing_india_is_flagged(self):
+        for t in ("Ways to pay in India", "Total \u20b9250", "UPI", "Paytm", "Rs. 250"):
+            self.assertIn("wrong-market", self.rules("us", t), t)
+
+    def test_own_market_passes(self):
+        self.assertNotIn("wrong-market", self.rules("in", "Ways to pay in India", "UPI", "Total \u20b9250"))
+        self.assertNotIn("wrong-market", self.rules("us", "Ways to pay in United States", "Card", "Apple Pay", "Total $12.50"))
+
+    def test_market_lists_are_exempt(self):
+        self.assertNotIn("wrong-market", self.rules("in", "United States", sid="where"))
+
+    def test_map_credit_is_not_a_clipped_glyph(self):
+        import capture_check as cc
+        self.assertTrue(cc.MAP_CREDIT.search("\u00a9 OpenStreetMap contributors \u00b7 OpenMapTiles"))

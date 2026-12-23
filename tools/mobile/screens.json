@@ -567,7 +567,7 @@
      "kind": "screen",
      "reach": [],
      "expect": [
-      "^bag-screen$"
+      "^bag$"
      ],
      "fixture": "checkout",
      "link_screen": "/bag",
@@ -578,7 +578,7 @@
      "kind": "state",
      "reach": [],
      "expect": [
-      "^restaurant-screen$"
+      "^kitchen-banner-closed$"
      ],
      "fixture": "restaurant-closed",
      "link_screen": "/restaurant/{id}",
@@ -589,7 +589,7 @@
      "kind": "empty",
      "reach": [],
      "expect": [
-      "^orders-screen$"
+      "^orders-list$"
      ],
      "fixture": "empty-orders",
      "link_screen": "/orders",

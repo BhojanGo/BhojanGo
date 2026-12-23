@@ -1,5 +1,5 @@
 // CustomerOTP.html: six boxes, filled from the SMS where the phone allows.
-import { Text, Button, codeSendErrorText, color, errorMessage, formatPhone, radius, SafeAreaView, space, textFont, TextLink, Txt, type, useI18n, useSession, touch, useScrollToAnchorOnKeyboard } from "@bhojango/mobile-core";
+import { Text, Button, codeSendErrorText, color, errorMessage, formatPhoneUnbroken, radius, SafeAreaView, space, textFont, TextLink, Txt, type, useI18n, useSession, touch, useScrollToAnchorOnKeyboard } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -49,7 +49,7 @@ export default function Code() {
       <ScrollView ref={scrollRef} onLayout={onScrollLayout} style={{ flex: 1 }} contentContainerStyle={[styles.body, compact && { gap: space[2] }]} keyboardShouldPersistTaps="handled">
         <Txt variant="h1" accessibilityRole="header">{t("signin.code_heading")}</Txt>
         <View style={styles.sent}>
-          <Txt style={{ color: color.muted }}>{t("signin.sent_to")} <Text style={textFont("700")}>{formatPhone(phone)}</Text> ·</Txt>
+          <Txt style={{ color: color.muted }}>{t("signin.sent_to")} <Text style={textFont("700")}>{formatPhoneUnbroken(phone)}</Text> ·</Txt>
           <TextLink title={t("common.edit")} tone={color.peacock} onPress={() => router.back()} />
         </View>
         <Pressable accessibilityLabel={t("signin.code_label")} onPress={() => input.current?.focus()} onLayout={onAnchorLayout} style={[styles.boxes, compact && { marginTop: 0 }]}>

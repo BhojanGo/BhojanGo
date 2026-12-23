@@ -1,5 +1,5 @@
 // The 6-digit code. Only partner accounts get in.
-import { Text, errorMessage, formatPhone, num, space, TextLink, type, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, errorMessage, formatPhoneUnbroken, num, space, TextLink, type, useI18n, useSession } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
@@ -52,7 +52,7 @@ export default function Code() {
     <Split>
       <Text accessibilityRole="header" style={t.big}>{tr("partner.code.title")}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space[2] }}>
-        <Text style={t.muted}>{tr("partner.code.sent_to")} <Text style={textFont("700")}>{formatPhone(phone)}</Text> ·</Text>
+        <Text style={t.muted}>{tr("partner.code.sent_to")} <Text style={textFont("700")}>{formatPhoneUnbroken(phone)}</Text> ·</Text>
         <TextLink title={tr("partner.code.edit")} tone={color.peacock} onPress={() => router.back()} />
       </View>
       <Pressable accessibilityLabel={tr("partner.code.label")} onPress={() => input.current?.focus()} style={{ flexDirection: "row", gap: narrow ? space[2] : space[3] }}>

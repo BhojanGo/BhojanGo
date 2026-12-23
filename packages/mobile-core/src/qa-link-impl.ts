@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { Linking } from "react-native";
 
+import { useLocaleStore } from "./i18n";
 import { forceOffline } from "./reach";
 import { runQaLink } from "./qa-link-core";
 import { forceCountry, useSession } from "./session";
@@ -24,7 +25,9 @@ export function useQaLink(opts: QaLinkOptions): void {
       if (!url) return;
       void runQaLink(url, process.env.EXPO_PUBLIC_APP_ENV, {
         routes: opts.routes,
-        setCountry: forceCountry,
+        // R60: the link's country is also the app's market (a fixture customer has no saved address, and the CI runner's IP is American:
+        // without this an India leg showed United States, Card and Apple Pay)
+        setCountry: (c) => { forceCountry(c); useLocaleStore.getState().setAddressCountry(c); },
         adopt: (t) => useSession.getState().adopt(t),
         fillBag: opts.fillBag ?? (async () => undefined),
         setOffline: forceOffline,

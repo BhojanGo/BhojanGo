@@ -7,7 +7,7 @@ import { describe, it, test } from "node:test";
 import { RuleTester } from "eslint";
 
 import {
-  BODY_FONT_SCALE, capForSize, scaledLineHeight, CONTROL_FONT_SCALE, DENSE_FONT_SCALE, face, HEADING_FONT_SCALE, KITCHEN_FLOOR, kitchenStyleFor, kitchenStyles, familyFor, field, MIN_READABLE, num, scriptFor, setTypeScript, setTypeWidth, sizeAt, textStyles, type,
+  BODY_FONT_SCALE, capForSize, dropsLineHeight, CONTROL_FONT_SCALE, DENSE_FONT_SCALE, face, HEADING_FONT_SCALE, KITCHEN_FLOOR, kitchenStyleFor, kitchenStyles, familyFor, field, MIN_READABLE, num, scriptFor, setTypeScript, setTypeWidth, sizeAt, textStyles, type,
   TYPE_RANGES, TYPE_ROLES, TYPE_SCALE, typeScript, typeStyleFor, typeWidth,
 } from "../src/ui/type.ts";
 
@@ -213,11 +213,10 @@ test("the plugin turns no-native-text on", () => {
   assert.equal(plugin.recommended.rules["bhojango-native/no-native-text"], "error");
 });
 
-test("scaledLineHeight: the line box grows with the capped size, not the whole text-size setting (Android)", () => {
-  // a 24sp heading (lineHeight 29), setting 2.0, cap 1.3: RN multiplies by 2.0, so hand it 29 * 1.3 / 2.0
-  assert.equal(scaledLineHeight(29, 2, 1.3) * 2, 29 * 1.3);
-  assert.equal(scaledLineHeight(29, 1.15, 1.3), 29);          // under the cap: untouched
-  assert.equal(scaledLineHeight(29, 1, 1.3), 29);             // default setting
-  assert.equal(scaledLineHeight(29, 0.85, 1.3), 29);          // smaller setting
-  assert.equal(scaledLineHeight(29, 2, undefined), 29);       // no cap known
+test("dropsLineHeight: above a role's cap the fixed line box is dropped (Android), under it it is kept", () => {
+  assert.equal(dropsLineHeight(2, 1.3), true);   // a heading at "Largest": the font's own line box fits the capped glyphs
+  assert.equal(dropsLineHeight(1.3, 1.3), false);
+  assert.equal(dropsLineHeight(1, 1.3), false);
+  assert.equal(dropsLineHeight(2, 2), false);    // body at 2.0: its own cap
+  assert.equal(dropsLineHeight(2, undefined), false);
 });

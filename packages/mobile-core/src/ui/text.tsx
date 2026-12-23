@@ -7,13 +7,13 @@
 import React from "react";
 import { PixelRatio, Platform, StyleSheet, Text as RNText, type TextProps } from "react-native";
 
-import { capForSize, scaledLineHeight } from "./type";
+import { capForSize, dropsLineHeight } from "./type";
 
 export function Text({ style, maxFontSizeMultiplier, ...rest }: TextProps) {
   const size = StyleSheet.flatten(style)?.fontSize;
   const cap = maxFontSizeMultiplier ?? (size == null ? undefined : capForSize(size));
   const flat = StyleSheet.flatten(style);
-  // Android scales lineHeight by the whole text-size setting, not the capped one (scaledLineHeight, type.ts).
-  const lineHeight = Platform.OS === "android" && flat?.lineHeight != null && size != null ? scaledLineHeight(flat.lineHeight, PixelRatio.getFontScale(), cap) : undefined;
-  return <RNText style={lineHeight == null ? style : [style, { lineHeight }]} maxFontSizeMultiplier={cap} {...rest} />;
+  // Android: above the role's cap the fixed line box outgrows the capped glyphs unevenly (type.ts, dropsLineHeight): use the font's own.
+  const drop = Platform.OS === "android" && flat?.lineHeight != null && size != null && dropsLineHeight(PixelRatio.getFontScale(), cap);
+  return <RNText style={drop ? [style, { lineHeight: undefined }] : style} maxFontSizeMultiplier={cap} {...rest} />;
 }

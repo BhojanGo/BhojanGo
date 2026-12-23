@@ -12,11 +12,12 @@ import { CONTROL_FONT_SCALE, Text,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, PixelRatio, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { HeartIcon } from "../../components/Heart";
 import { ActiveOrderBar, CuisineRow, OfferRow, OrderAgain } from "../../components/HomeSections";
 import { KitchenCard } from "../../components/KitchenCard";
+import { cityLabel } from "../../lib/cityLabel";
 import { kitchenPhoto } from "../../lib/plate";
 import { activeOrder, cuisineTiles, greetingZone, ofCuisine } from "../../lib/contract";
 import { Icon } from "../../lib/icons";
@@ -65,7 +66,7 @@ export default function Home() {
   const { above } = useTabBarOffsets();
   // A live city (GET /markets/locate: the drop point is inside an open zone): "<City>, <ST>".
   const st = market?.region_short_code || market?.country_code;
-  const city = market?.serviceable && market.city_name && st ? t("location.place", { city: market.city_name, country: st }) : null;
+  const city = market?.serviceable ? cityLabel(market.city_name, st, PixelRatio.getFontScale(), (c, s) => t("location.place", { city: c, country: s })) : null;
   const locating = status !== "ready" && status !== "failed";
   const changeCity = () => router.push("/where");
 

@@ -22,6 +22,7 @@ SCRIPTS = {"te": "\u0c00-\u0c7f", "hi": "\u0900-\u097f", "mr": "\u0900-\u097f", 
 INDIC = re.compile("[\u0900-\u0dff]")
 SIGNED_OUT = re.compile(r"^(sign-in-screen|phone|way-phone|split-band|sign-in-title)$")
 UNAVAILABLE = re.compile(r"aren.t available right now|isn.t available (right now|in your area)|not available in your area|no restaurants (are )?(open|available)", re.I)
+MAP_CREDIT = re.compile(r"^\u00a9|OpenStreetMap|OpenMapTiles")
 LANGUAGE_UI = re.compile(r"^language-")
 _B = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
 
@@ -29,6 +30,29 @@ _B = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
 def _strings(root: ET.Element):
     for n in root.iter("node"):
         yield n, n.get("resource-id", "").split("/")[-1], (n.get("text") or "").strip(), (n.get("content-desc") or "").strip()
+
+
+# R60: what only the other market shows. A US capture never shows India's country name, rupee or UPI; an India one never the
+# United States, dollars or Apple Pay. (Screens that list markets by design are exempt.)
+OTHER_MARKET = {
+    "us": re.compile(r"\bIndia\b|\u20b9|\bINR\b|\bRs\.?\s?\d|\bUPI\b|\bPaytm\b|\bPhonePe\b|\bRuPay\b|\bNet ?banking\b", re.I),
+    "in": re.compile(r"\bUnited States\b|\bUSA\b|\bU\.S\.|(?<![\w])\$\s?\d|\bUSD\b|\bApple Pay\b|\bZIP\b", re.I),
+}
+MARKET_LISTS = {"where", "out-of-area"}
+
+
+def market_leaks(root: ET.Element, screen: dict, market: str) -> list[dict]:
+    """"wrong-market": a screen of the {market} leg showing the other market's country name, currency or payment methods."""
+    if screen["id"] in MARKET_LISTS or screen.get("pre_login") or market not in OTHER_MARKET:
+        return []
+    rx, out, seen = OTHER_MARKET[market], [], set()
+    for _n, _rid, text, desc in _strings(root):
+        for t in (text, desc):
+            m = rx.search(t) if t else None
+            if m and t not in seen:
+                seen.add(t)
+                out.append({"rule": "wrong-market", "node": t[:60], "bounds": None, "detail": f"the {market.upper()} leg shows {m.group(0)!r}: the other market's country, currency or payment method"})
+    return out
 
 
 def validity(root: ET.Element, screen: dict, market: str, lang: str, signed_in: bool) -> list[dict]:
@@ -53,6 +77,7 @@ def validity(root: ET.Element, screen: dict, market: str, lang: str, signed_in: 
         rx = r"\+91" if market == "in" else r"\+1\b"
         if not has(rx):
             add("wrong-market", f"the {market.upper()} sign-in form does not show the market's phone code (/{rx}/): GPS, SIM, locale did not decide it")
+    found += market_leaks(root, screen, market)
     if signed_in and any(SIGNED_OUT.match(rid) for _n, rid, _t, _d in nodes):
         add("wrong-screen", "the sign-in screen, not a signed-in one (session ended)")
     if signed_in and screen["id"] not in ("out-of-area", "where", "home-error-offline") and any(UNAVAILABLE.search(t) for _n, _r, t, d in nodes for t in (t, d) if t):
@@ -97,6 +122,8 @@ def glyph_clip(png_path, root: ET.Element, *, pkg: str | None = None, min_ink: i
         m = _B.match(n.get("bounds", ""))
         if not text or not m or (pkg and n.get("package") != pkg):
             continue
+        if MAP_CREDIT.search(text):
+            continue  # the map's own credit line is drawn by the map library, small, over tiles: not the app's text
         x0, y0, x1, y1 = map(int, m.groups())
         x0, x1, y0, y1 = max(0, x0), min(W, x1), max(0, y0), min(H, y1)
         if x1 - x0 < 16 or y1 - y0 < 14 or (x1 - x0) * (y1 - y0) > W * H * 0.25 or n.get("class") == "android.widget.EditText":

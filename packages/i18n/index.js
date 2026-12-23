@@ -312,11 +312,11 @@ function billLineLabel(t, line) {
   return inc ? t("bill.line_tax_included", { tax: out }) : out;
 }
 
-const { formatPhone, parsePhone, toE164, isValidPhone, callingCode, phonePlaceholder, phoneExample, formatAsYouType, typePhone, reformatPhone } = require("./phone.js");
+const { formatPhone, formatPhoneUnbroken, parsePhone, toE164, isValidPhone, callingCode, phonePlaceholder, phoneExample, formatAsYouType, typePhone, reformatPhone } = require("./phone.js");
 const { opensWhen, opensLabel, wallClock, localizePeriod } = require("./hours.js");
 
 module.exports = {
-  formatPhone, parsePhone, toE164, isValidPhone, callingCode, phonePlaceholder, phoneExample, formatAsYouType, typePhone, reformatPhone, opensWhen, opensLabel, wallClock, localizePeriod,
+  formatPhone, formatPhoneUnbroken, parsePhone, toE164, isValidPhone, callingCode, phonePlaceholder, phoneExample, formatAsYouType, typePhone, reformatPhone, opensWhen, opensLabel, wallClock, localizePeriod,
   LANGUAGES, DEFAULT_LANGUAGE, languageOf, languagesFor, languageList, pickLanguage, chooseLanguage, detectCountry,
   resolveLocation, formatLocale, dateLocale, createTranslator, marketVariants, MARKET_VARIANTS, apiErrorText, pluralSelector, cuisineKey, cuisineName, countryName, billLineLabel,
 };
