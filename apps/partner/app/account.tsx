@@ -2,7 +2,7 @@
 // on the website, and deleting the account (the kitchen closes and leaves BhojanGo;
 // the server waits while a payout is still owed or orders are on their way).
 // Reached from Help and settings, and from the application screen.
-import { Text, DeleteAccount, LegalLinks, SafeAreaView, space, type, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, DeleteAccount, LegalLinks, Screen, space, type, useI18n, useSession } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
@@ -13,7 +13,7 @@ export default function Account() {
   const { t: tr } = useI18n();
   const user = useSession((s) => s.user);
   return (
-    <SafeAreaView testID="account-screen" edges={["left", "right", "top"]} style={{ flex: 1, backgroundColor: color.porcelain }}>
+    <Screen testID="account-screen" style={{ flex: 1, backgroundColor: color.porcelain }}>
       <View style={s.header}>
         <Pressable testID="account-back" accessibilityRole="button" accessibilityLabel={tr("common.back")} onPress={() => router.back()} style={s.back}>
           <Icon name="back" />
@@ -31,7 +31,7 @@ export default function Account() {
             onDeleted={() => { useKitchen.setState({ kitchens: null, kitchen: null }); router.replace("/sign-in"); }} />
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 

@@ -28,7 +28,7 @@ export default function Tracking() {
   const [boxHeight, setBoxHeight] = useState(0);
   const screen = boxHeight || windowHeight;
   // Under the test banner this top inset is 0 (the banner has the status bar); in production it is the status bar.
-  const { top: safeTop } = useSafeAreaInsets();
+  const { top: safeTop, bottom: safeBottom } = useSafeAreaInsets();
   const floatTop = safeTop + space[3];
   const [order, setOrder] = useState<Order | null>(null);
   /** What the order's load threw: 403/404 is "not found"; anything else (offline, our servers) gets Retry. */
@@ -171,7 +171,7 @@ export default function Tracking() {
     // R55: a cancelled order: "Cancelled", why, and what happens to the money. No progress bar, no live map.
     return (
       <View testID="tracking" style={[styles.screen, { backgroundColor: color.white }]}>
-        <ScrollView contentContainerStyle={{ padding: space[5], paddingTop: floatTop + 64, gap: space[4] }}>
+        <ScrollView contentContainerStyle={{ padding: space[5], paddingTop: floatTop + 64, paddingBottom: space[5] + safeBottom, gap: space[4] }}>
           <View testID="cancelled-card" style={{ gap: space[2] }}>
             <Text testID="eta" style={[type.display, { color: color.kohl }]}>{t("track.cancelled")}</Text>
             <Text style={[type.label, { color: color.muted }]}>{kitchen}</Text>
@@ -210,7 +210,7 @@ export default function Tracking() {
           <Text style={type.label}>{t("track.help")}</Text>
         </Pressable>
       ) : null}
-      <ScrollView style={styles.sheet} contentContainerStyle={{ padding: space[6], paddingHorizontal: space[5], gap: space[5] }} accessibilityLabel={t("track.status")}>
+      <ScrollView style={styles.sheet} contentContainerStyle={{ padding: space[6], paddingHorizontal: space[5], paddingBottom: space[6] + safeBottom, gap: space[5] }} accessibilityLabel={t("track.status")}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: space[3] }}>
           <View style={{ flex: 1 }}>
             <Text testID="track-headline" style={[type.label, { color: color.muted }]}>{headline}</Text>

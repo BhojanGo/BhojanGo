@@ -1,6 +1,6 @@
 // RiderEarnings.html: the week so far, by day, the hourly floor, today's
 // deliveries and the next payout. Money and dates by the country (Markets).
-import { Text, DENSE_FONT_SCALE, fontScale, inZone, LoadError, num, SafeAreaView, touch, type, useI18n } from "@bhojango/mobile-core";
+import { Text, DENSE_FONT_SCALE, fontScale, inZone, LoadError, num, Screen, touch, type, useI18n } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -32,10 +32,10 @@ export default function Earnings() {
 
   if (!w) {
     return (
-      <SafeAreaView style={[ui.screen, styles.center]}>
+      <Screen style={[ui.screen, styles.center]}>
         {failure ? <LoadError error={failure} onRetry={reload} tone="dark" fill style={{ alignSelf: "stretch" }} />
           : <ActivityIndicator testID="earnings-loading" color={night.kesar} />}
-      </SafeAreaView>
+      </Screen>
     );
   }
   const cur = w.currency;
@@ -51,7 +51,7 @@ export default function Earnings() {
   const hours = Number(s.active_hours);
 
   return (
-    <SafeAreaView testID="earnings-screen" style={ui.screen} edges={["top"]}>
+    <Screen tab testID="earnings-screen" style={ui.screen}>
       {/* The scroll ends above the payout card (R8: the card sat over "Today" when it floated over the list). */}
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: space[6] }}>
         <View style={styles.head}>
@@ -166,7 +166,7 @@ export default function Earnings() {
           <Text style={[ui.muted, { textAlign: "center" }]}>{t("rider.earnings.no_cashout")}</Text>
         </View>
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   mid: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: night.line },
   midStacked: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: night.line, paddingVertical: space[3] },
   chart: { padding: space[5], borderRadius: radius.card, backgroundColor: night.surface },
-  bars: { height: 132, flexDirection: "row", gap: space[2], alignItems: "flex-end" },
+  bars: { height: 132, flexDirection: "row", gap: space[2], alignItems: "flex-end" }, // fixed-ok: a chart bar, no text
   barCol: { flex: 1, alignItems: "center", gap: space[2] },
   dayLabel: { flex: 1, textAlign: "center", color: night.muted },
   floor: { padding: space[4], borderRadius: radius.card, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg, flexDirection: "row", gap: space[3], alignItems: "center" },

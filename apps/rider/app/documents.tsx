@@ -1,5 +1,5 @@
 // The onboarding checklist, from Account (after approval it shows everything done).
-import { LoadError, SafeAreaView, useI18n } from "@bhojango/mobile-core";
+import { LoadError, Screen, useI18n } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { ActivityIndicator } from "react-native";
@@ -14,10 +14,10 @@ export default function Documents() {
   useFocusEffect(useCallback(() => void reload(), [reload]));
   if (!data) {
     return (
-      <SafeAreaView style={[ui.screen, { alignItems: "center", justifyContent: "center" }]}>
+      <Screen style={[ui.screen, { alignItems: "center", justifyContent: "center" }]}>
         {failure ? <LoadError error={failure} onRetry={reload} tone="dark" fill style={{ alignSelf: "stretch" }} />
           : <ActivityIndicator accessibilityLabel={t("common.loading")} color={night.kesar} />}
-      </SafeAreaView>
+      </Screen>
     );
   }
   // R26: the Back button sat under the checklist (pulled up by -40) and could be neither seen nor tapped.

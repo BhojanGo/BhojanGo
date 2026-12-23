@@ -289,7 +289,7 @@ const s = StyleSheet.create({
   link: { minHeight: touch.min, justifyContent: "center" },
   show: { minHeight: touch.min, minWidth: touch.min, justifyContent: "center", alignItems: "center", paddingHorizontal: space[2] },
   code: {
-    height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.fieldBorder, paddingHorizontal: space[4],
+    minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.fieldBorder, paddingHorizontal: space[4],
     letterSpacing: 8, color: color.kohl, backgroundColor: color.white,
   },
 });

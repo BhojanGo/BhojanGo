@@ -74,6 +74,7 @@ export { reachFetch, unreachable, useReach, watchReach } from "./reach";
 export type { Tone } from "./ui/locale";
 // R8: the screens' SafeAreaView (follows the test banner's insets; the native one padded the status bar twice).
 export { SafeAreaView, type SafeAreaEdge } from "./ui/safe-area";
+export { Screen, type ScreenProps } from "./ui/screen";
 // R10: payout set-up (Stripe Connect Express and the rest): the Payouts screens' words and button.
 export { payoutCopy, providerName, repayDay, STATEMENT_NOTES, STATEMENT_STATUSES, weekLabel, weekStatus, type WeekStatus } from "./payouts";
 export type { PayoutAccount, PayoutCopy, PayoutSetup, PayoutState } from "./payouts";

@@ -3,7 +3,7 @@
 // The minimum age and the vehicles are the city's country's rules (Markets, via
 // GET /delivery/sign-up): this screen checks them to help, POST /riders/apply
 // enforces them. A number that already orders food on BhojanGo can't also deliver.
-import { Text, api, ApiError, field, LoadError, SafeAreaView, type, unwrap, useFirstLoad, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, api, ApiError, field, LoadError, Screen, type, unwrap, useFirstLoad, useI18n, useSession } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -86,7 +86,7 @@ export default function Join() {
     year: { label: t("rider.join.dob_year"), max: 4, flex: 1.5 },
   };
   return (
-    <SafeAreaView testID="join-screen" style={ui.screen}>
+    <Screen testID="join-screen" style={ui.screen}>
       <ScrollView contentContainerStyle={{ padding: space[5], gap: space[4] }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}><RiderMark /><Text style={ui.bold}>{t("rider.brand")}</Text></View>
         <Text accessibilityRole="header" style={[ui.h1, { marginTop: space[6] }]}>{t("rider.join.title")}</Text>
@@ -151,12 +151,12 @@ export default function Join() {
           <Text style={[ui.muted, { textAlign: "center" }]}>{t("rider.join.another_number")}</Text>
         </Pressable>
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  input: { height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, paddingHorizontal: space[4],
+  input: { minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, paddingHorizontal: space[4],
     color: night.text, backgroundColor: night.surface },
   city: { padding: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, backgroundColor: night.surface },
   chip: { minHeight: 48, paddingHorizontal: space[5], justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5,

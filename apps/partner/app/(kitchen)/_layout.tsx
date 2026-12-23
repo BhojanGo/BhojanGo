@@ -1,6 +1,6 @@
 // The kitchen shell (PartnerOrders.html): the dark rail on the left, the screen on the right.
 // On a phone (portrait, lib/layout.ts) the rail becomes a tab bar along the bottom.
-import { Text, DENSE_FONT_SCALE, radius, SafeAreaView, space, touch, type, useI18n, useKeyboardOpen, useSession } from "@bhojango/mobile-core";
+import { Text, DENSE_FONT_SCALE, radius, Screen, space, touch, type, useI18n, useKeyboardOpen, useSession } from "@bhojango/mobile-core";
 import { Redirect, router, Slot, usePathname, type Href } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -35,13 +35,13 @@ export default function KitchenLayout() {
   if (kitchen.status !== "active") {
     return (
       <View style={[s.screen, { flexDirection: "column" }]}>
-        <SafeAreaView edges={["left", "top", "right"]} style={s.applying}>
+        <Screen tab style={s.applying}>
           <Pressable testID="menu-back-to-application" accessibilityRole="button" accessibilityLabel={t("partner.apply.back_to_application")}
             onPress={() => router.replace("/apply")} style={s.back}>
             <Text style={[type.label, { color: tone.white }]}>‹ {t("partner.apply.back_to_application")}</Text>
           </Pressable>
           <Text style={[type.caption, { color: tone.railText, flexShrink: 1 }]}>{t("partner.apply.menu_before_live")}</Text>
-        </SafeAreaView>
+        </Screen>
         <View style={{ flex: 1 }}>
           <Slot />
         </View>
@@ -75,9 +75,9 @@ export default function KitchenLayout() {
           <Slot />
         </View>
         {typing ? null : (
-          <SafeAreaView edges={["left", "right", "bottom"]} style={[s.bar, hide]}>
+          <Screen edges={["left", "right", "bottom"]} style={[s.bar, hide]}>
             {[...RAIL, help].map((r) => item(r))}
-          </SafeAreaView>
+          </Screen>
         )}
         {takeover}
       </View>
@@ -86,12 +86,12 @@ export default function KitchenLayout() {
 
   return (
     <View style={s.screen}>
-      <SafeAreaView edges={["left", "top", "bottom"]} style={[s.rail, hide]}>
+      <Screen edges={["left", "top", "bottom"]} style={[s.rail, hide]}>
         <View style={{ marginBottom: space[3] }}><Mark size={40} /></View>
         {RAIL.map((r) => item(r))}
         <View style={{ flex: 1 }} />
         {item(help)}
-      </SafeAreaView>
+      </Screen>
       <View style={[{ flex: 1 }, hide]}>
         <Slot />
       </View>
@@ -105,7 +105,7 @@ const s = StyleSheet.create({
   rail: { width: 88, backgroundColor: tone.rail, alignItems: "center", paddingVertical: space[5], gap: space[2] },
   item: { width: 72, height: 64, borderRadius: radius.card, alignItems: "center", justifyContent: "center", gap: space[1] },
   bar: { flexDirection: "row", backgroundColor: tone.rail, paddingHorizontal: space[2], paddingTop: space[2], paddingBottom: space[2], gap: space[1] },
-  tab: { flex: 1, width: undefined, height: 56 },
+  tab: { flex: 1, width: undefined, minHeight: 56 },
   applying: { flexDirection: "row", alignItems: "center", gap: space[4], backgroundColor: tone.rail, paddingHorizontal: space[4], paddingVertical: space[2] },
   back: { minHeight: touch.min, justifyContent: "center", paddingRight: space[2] },
   dot: { position: "absolute", top: 8, right: 14, width: 10, height: 10, borderRadius: space[1], backgroundColor: tone.chili },

@@ -6,9 +6,9 @@
 // R24: below zero, this week's own result and the balance still owed from earlier weeks are
 // separate lines (belowZeroLines, shared with admin); "never from your bank" is said once.
 // R25: an invoice refused because our legal name isn't set yet says it isn't ready (not "try again").
-import { Text, api, ApiError, belowZeroLines, LoadError, num, payoutCopy, type PayoutCopy, type PayoutSetup, providerName, repayDay, SafeAreaView, space, STATEMENT_NOTES, textFont, type, unwrap, useI18n, weekLabel } from "@bhojango/mobile-core";
+import { Text, api, ApiError, belowZeroLines, LoadError, num, payoutCopy, type PayoutCopy, type PayoutSetup, providerName, repayDay, Screen, space, STATEMENT_NOTES, textFont, touch, type, unwrap, useI18n, weekLabel } from "@bhojango/mobile-core";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, Linking, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, AppState, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { useFormat, useKitchen, useLoad } from "../../lib/data";
 import { useLayout } from "../../lib/layout";
@@ -124,8 +124,8 @@ export default function Payouts() {
   const setup = data.data?.setup;
   const copy = setup ? payoutCopy(tr, setup) : null;
   return (
-    <SafeAreaView testID="payouts-screen" edges={["top", "right"]} style={{ flex: 1 }}>
-      <View style={[s.header, narrow && { height: 64, paddingHorizontal: space[4] }]}><Text accessibilityRole="header" style={t.h1}>{tr("partner.payouts.title")}</Text></View>
+    <Screen testID="payouts-screen" edges={["top", "right", "bottom"]} style={{ flex: 1 }}>
+      <View style={[s.header, narrow && { minHeight: 64, paddingHorizontal: space[4] }]}><Text accessibilityRole="header" style={t.h1}>{tr("partner.payouts.title")}</Text></View>
       {/* R9: until the account and statements load, a spinner (or the error and Retry), never "Set up payouts" for an account we haven't read. */}
       {!data.data || !copy || !setup ? (
         <View style={{ flex: 1, padding: space[6], justifyContent: "center" }}>
@@ -193,10 +193,12 @@ export default function Payouts() {
                 ) : null}
                 {st.lines?.length ? (
                   <View style={{ marginTop: space[1], gap: space[1] }}>
-                    <Text testID={`statement-orders-${st.id}`} accessibilityRole="button" onPress={() => setOpen(open === st.id ? null : st.id)}
-                      style={[t.body, { color: color.peacockDeep, ...textFont("600") }]}>
-                      {tr(open === st.id ? "partner.payouts.hide_orders" : "partner.payouts.show_orders")}
-                    </Text>
+                    <Pressable testID={`statement-orders-${st.id}`} accessibilityRole="button" onPress={() => setOpen(open === st.id ? null : st.id)}
+                      style={{ minHeight: touch.min, justifyContent: "center", alignSelf: "flex-start" }}>
+                      <Text style={[t.body, { color: color.peacockDeep, ...textFont("600") }]}>
+                        {tr(open === st.id ? "partner.payouts.hide_orders" : "partner.payouts.show_orders")}
+                      </Text>
+                    </Pressable>
                     {open === st.id ? st.lines.map((l) => (
                       <Text key={l.order_id} testID={`statement-line-${l.order_id}`} style={[t.muted, num]}>
                         {tr(Number(l.commission) === 0 ? "partner.payouts.order_line_no_commission" : "partner.payouts.order_line", {
@@ -227,7 +229,7 @@ export default function Payouts() {
         </View>
       </ScrollView>
       )}
-    </SafeAreaView>
+    </Screen>
   );
 }
 
@@ -255,7 +257,7 @@ const s = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", gap: space[2] },
   total: { borderTopWidth: 1, borderTopColor: color.line, paddingTop: space[1], marginTop: space[1] },
   badge: { borderRadius: radius.pill, paddingHorizontal: space[3], paddingVertical: space[1] },
-  header: { height: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, justifyContent: "center" },
+  header: { minHeight: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, justifyContent: "center" },
   panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[3] },
   row: { flexDirection: "row", alignItems: "center", gap: space[3], paddingVertical: space[3], borderBottomWidth: 1, borderBottomColor: color.divider },
   carry: { flexDirection: "row", alignItems: "center", gap: space[2], marginTop: space[1], paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.chip,

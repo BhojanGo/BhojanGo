@@ -1,7 +1,7 @@
 // Saved addresses (WebProfile): the default first, delivery notes, make
 // default, edit, delete, add. Making one the default also makes it where the
 // app shows food for (and so the country, its languages and prices).
-import { Text, Button, color, SafeAreaView, space, type, useI18n } from "@bhojango/mobile-core";
+import { Text, Button, color, Screen, space, type, useI18n } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
@@ -42,7 +42,7 @@ export default function Addresses() {
 
   const items = Array.isArray(list) ? [...list].sort((a, b) => Number(!!b.is_default) - Number(!!a.is_default)) : [];
   return (
-    <SafeAreaView style={ui.screen} edges={["top", "left", "right"]}>
+    <Screen style={ui.screen}>
       <ScreenBar title={t("account.addresses.title")} testID="addresses-title" />
       <ScrollView contentContainerStyle={ui.scroll}>
         <Status loading={list === null} error={list === "error" ? t("account.addresses.unavailable") : null} onRetry={load} />
@@ -72,6 +72,6 @@ export default function Addresses() {
           <Button testID="add-address" title={`+ ${t("account.addresses.add")}`} variant="secondary" block onPress={() => router.push("/account/address")} />
         ) : null}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

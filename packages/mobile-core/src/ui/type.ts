@@ -39,15 +39,15 @@ export const FLUID = Object.freeze({ minWidth: 360, maxWidth: 600 });
  * body roles have min = base = max (one fixed size).
  */
 export const TYPE_SCALE: Readonly<Record<TypeRole, Spec>> = {
-  display: { min: 24, base: 24, max: 28, weight: "700", lineHeight: 1.2, tracking: -0.3, cap: 1.3 },
-  h1: { min: 24, base: 24, max: 28, weight: "700", lineHeight: 1.2, tracking: -0.3, cap: 1.3 },
-  h2: { min: 18, base: 18, max: 20, weight: "600", lineHeight: 1.25, tracking: 0, cap: 1.3 },
-  h3: { min: 16, base: 16, max: 18, weight: "600", lineHeight: 1.3, tracking: 0, cap: 1.3 },
-  bodyLg: { min: 15, base: 15, max: 16, weight: "400", lineHeight: 1.45, tracking: 0, cap: 2 },
-  body: { min: 15, base: 15, max: 16, weight: "400", lineHeight: 1.45, tracking: 0, cap: 2 },
-  label: { min: 14, base: 14, max: 15, weight: "600", lineHeight: 1.4, tracking: 0, cap: 2 },
-  small: { min: 14, base: 14, max: 15, weight: "400", lineHeight: 1.4, tracking: 0, cap: 2 },
-  caption: { min: 12, base: 12, max: 13, weight: "700", lineHeight: 1.3, tracking: 0.6, cap: 1.5, upper: true },
+  display: { min: 24, base: 24, max: 28, weight: "700", lineHeight: 1.3, tracking: -0.3, cap: 1.3 },
+  h1: { min: 24, base: 24, max: 28, weight: "700", lineHeight: 1.3, tracking: -0.3, cap: 1.3 },
+  h2: { min: 18, base: 18, max: 20, weight: "600", lineHeight: 1.3, tracking: 0, cap: 1.3 },
+  h3: { min: 16, base: 16, max: 18, weight: "600", lineHeight: 1.35, tracking: 0, cap: 1.3 },
+  bodyLg: { min: 15, base: 15, max: 16, weight: "400", lineHeight: 1.5, tracking: 0, cap: 2 },
+  body: { min: 15, base: 15, max: 16, weight: "400", lineHeight: 1.5, tracking: 0, cap: 2 },
+  label: { min: 14, base: 14, max: 15, weight: "600", lineHeight: 1.45, tracking: 0, cap: 2 },
+  small: { min: 14, base: 14, max: 15, weight: "400", lineHeight: 1.45, tracking: 0, cap: 2 },
+  caption: { min: 12, base: 12, max: 13, weight: "700", lineHeight: 1.4, tracking: 0.6, cap: 1.5, upper: true },
 };
 
 export const TYPE_ROLES = Object.keys(TYPE_SCALE) as TypeRole[];
@@ -75,17 +75,30 @@ export function capForSize(size: number | undefined, width: number = currentWidt
   return size >= 18 ? HEADING_FONT_SCALE : BODY_FONT_SCALE; // kitchen floors and other large figures
 }
 
+/** Smallest line height / font size for text in an Indian script (tall matras above and below the line). */
+export const INDIC_MIN_RATIO = 1.55;
+/** Smallest line height / font size for any sized text with no line height of its own. */
+export const DEFAULT_LINE_RATIO = 1.4;
+
+/** The line-height ratio of a role in a script: the role's own for Latin, 0.2 more (at least INDIC_MIN_RATIO) for Indian scripts. */
+export function lineRatioFor(role: TypeRole, script: Script = "latin"): number {
+  const r = TYPE_SCALE[role].lineHeight;
+  return script === "latin" ? r : Math.max(r + 0.2, INDIC_MIN_RATIO);
+}
+
 /**
- * Whether a Text on Android must drop its fixed lineHeight: the text-size setting is above the role's cap.
- * maxFontSizeMultiplier caps the glyphs only. The fixed line box still grows with the whole setting through Android's
- * non-linear font scaling (a 29sp line at "Largest" became 32dp under a 31dp glyph, so "Late night, QA." lost the tail of
- * its g and y, R60), and dividing by the setting to shrink it (R59F) shrinks it below the glyph. With no fixed lineHeight
- * the line box is the font's own, which always fits the capped glyphs. R60 pipeline: 1.3 clipped too (headings, Indic names), so from 1.3 every role drops it.
+ * R61: the size and line height a Text really gets. The Text component turns RN's own font scaling off and does the sum
+ * itself, so the line box is always `ratio x the scaled font size` and can never be shorter than its glyphs (RN scales a fixed
+ * lineHeight by the whole text-size setting while maxFontSizeMultiplier caps only the glyphs: capped headings, Indic names and
+ * code digits lost their descenders). scale = the phone's text-size setting, capped at the role's cap.
+ * @param ratio the line height / font size the style asked for (undefined: DEFAULT_LINE_RATIO, or INDIC_MIN_RATIO in an Indian script)
  */
-export function dropsLineHeight(fontScale: number, cap: number | undefined, lineRatio = 1.45): boolean {
-  if (!(fontScale > 1)) return false;
-  // above the cap; at 1.3 and up for every role (an Indic script's tall marks need more than a 1.6 line); from 1.0 up for tight headings
-  return (cap != null && fontScale > cap) || fontScale >= 1.3 || lineRatio <= 1.3;
+export function scaledText(size: number, ratio: number | undefined, fontScale: number, cap: number | undefined, script: Script = "latin"): { fontSize: number; lineHeight: number } {
+  const scale = Math.max(1, Math.min(Number.isFinite(fontScale) ? fontScale : 1, cap ?? BODY_FONT_SCALE));
+  const fontSize = size * scale;
+  const floor = script === "latin" ? DEFAULT_LINE_RATIO : INDIC_MIN_RATIO;
+  const r = Math.max(ratio ?? floor, floor);
+  return { fontSize, lineHeight: Math.ceil(fontSize * r) };
 }
 
 /** The size of a role on a screen of this width (dp): body roles never change; headings step down below 360 and up from 600. */
@@ -125,7 +138,7 @@ export function typeStyleFor(role: TypeRole, script: Script = "latin", width: nu
   const latin = script === "latin";
   const size = sizeAt(role, width);
   // Indian scripts have tall ascenders and descenders (matras): give them more leading and no negative tracking.
-  const lh = latin ? s.lineHeight : s.lineHeight + 0.2;
+  const lh = lineRatioFor(role, script);
   return {
     fontFamily: familyFor(script, s.weight),
     fontSize: size,
@@ -283,7 +296,7 @@ export const KITCHEN_FLOOR = Object.freeze({ text: 18, big: 24, huge: 40 });
 export function kitchenStyleFor(role: TypeRole, floor: number, script: Script = "latin", width: number = FLUID.minWidth): TextStyle {
   const s = typeStyleFor(role, script, width);
   const size = Math.max(floor, s.fontSize as number);
-  const lh = (TYPE_SCALE[role].lineHeight + (script === "latin" ? 0 : 0.2));
+  const lh = lineRatioFor(role, script);
   return { ...s, fontSize: size, lineHeight: Math.round(size * lh) };
 }
 

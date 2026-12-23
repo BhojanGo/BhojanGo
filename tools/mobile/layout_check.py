@@ -96,7 +96,10 @@ def _ancestors(el, parents):
             yield el
 
 
-def system_regions_from_dumpsys(window_dump: str, ime_dump: str, width: int, height: int):
+NAV_MAX_DP = 64  # the tallest system navigation bar there is (a tablet's taskbar); a taller frame is dumpsys reporting the physical display, not the resized one
+
+
+def system_regions_from_dumpsys(window_dump: str, ime_dump: str, width: int, height: int, dpi: int | None = None):
     """[(name, bounds)] of the system navigation bar and the open soft keyboard. uiautomator's dump holds only the app's own window,
     so the harness reads them from `dumpsys window` and `dumpsys input_method` and passes them to check(regions=...).
     Android 11+: the visible InsetsSource frames (type=navigationBars, type=ime; the keyboard's own touchable region is taller than
@@ -107,6 +110,8 @@ def system_regions_from_dumpsys(window_dump: str, ime_dump: str, width: int, hei
     if nav:
         l, t, r, b = map(int, nav.groups())
         if r - l >= width * 0.5 and b - t > 0:
+            if dpi:  # R61: after `wm size`/`wm density` (Pixel 8 Pro, tablets) dumpsys can report a frame in the old display's pixels: clamp it
+                t = max(t, b - round(NAV_MAX_DP * dpi / 160))
             out.append(("navigation bar", (l, t, r, b)))
     else:
         m = re.search(r"Window\{[0-9a-f]+ u0 NavigationBar\d*\}:\s*\n\s*Frames:[^\n]*\n\s*mFrame=\[(\d+),(\d+)\]\[(\d+),(\d+)\]", window_dump)
@@ -176,6 +181,8 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
                 continue
             if s.in_scroller or not (t.in_scroller or BAR_IDS.search(s.rid)):
                 continue  # two things on the same layer are an "overlap", not a "cover"
+            if not s.text and all(abs(x - y) <= 2 for x, y in zip(s.b, t.b)):
+                continue  # R61: a wrapper with exactly the text's own box and no text of its own (the offline bar's live-region view) is the text's frame, not a cover
             c = inter(t.b, s.b)
             if c > covered:
                 covered, by = c, s

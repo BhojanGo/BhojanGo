@@ -52,6 +52,7 @@ export default function Item() {
 
   return (
     <View style={{ flex: 1, backgroundColor: pic ? color.plate : color.porcelain }}>
+      {/* fixed-ok: the dish photo */}
       {pic ? <Photo uri={pic} label={item.name} style={{ height: 284 }} testID="item-photo" onFail={() => setFailedPhoto(item.image_url)} /> : null}
       <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}>
         <Icon name="back" />

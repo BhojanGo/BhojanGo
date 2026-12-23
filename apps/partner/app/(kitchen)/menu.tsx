@@ -4,7 +4,7 @@
 // will (lib/dish.tsx), then save it as the item's image_url. On a phone (portrait,
 // lib/layout.ts) it is one column: the search under the title, each dish on two
 // lines (name, then price and stock), then the store hours and offers.
-import { Text, api, ApiError, field, LoadError, loadErrorText, num, SafeAreaView, space, touch, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, field, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -304,7 +304,7 @@ export default function MenuScreen() {
     </>
   );
   return (
-    <SafeAreaView testID="menu-screen" edges={["top", "right"]} style={{ flex: 1 }}>
+    <Screen testID="menu-screen" edges={["top", "right", "bottom"]} style={{ flex: 1 }}>
       <View style={[s.header, narrow && s.headerNarrow]}>
         <Text accessibilityRole="header" style={[t.h1, { flex: narrow ? undefined : 1 }]}>{tr("partner.menu.title")}</Text>
         <View style={[s.search, stacked && { width: 220 }, narrow && { width: "100%" }]}>
@@ -354,7 +354,7 @@ export default function MenuScreen() {
         <DishPhoto key={`photo-${editing.id}`} item={editing} currency={cur} kitchenId={id} vegMarks={Boolean(menu.data?.veg_marks)} onClose={() => setEditing(null)}
           onSaved={async () => { setEditing(null); setDish(null); await menu.reload(); }} />
       ) : null}
-    </SafeAreaView>
+    </Screen>
   );
 }
 
@@ -542,7 +542,7 @@ function CreateOffer({ visible, currency, onClose, onCreate }: { visible: boolea
 }
 
 const s = StyleSheet.create({
-  header: { height: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, flexDirection: "row", alignItems: "center", gap: space[4] },
+  header: { minHeight: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, flexDirection: "row", alignItems: "center", gap: space[4] },
   headerNarrow: { height: undefined, flexDirection: "column", alignItems: "stretch", paddingHorizontal: space[4], paddingVertical: space[3], gap: space[3] },
   search: { width: 320, minHeight: 48, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, flexDirection: "row", alignItems: "center", gap: space[2], paddingHorizontal: space[4] },
   body: { flex: 1, flexDirection: "row", padding: space[6], gap: space[4] },
@@ -575,5 +575,5 @@ const s = StyleSheet.create({
   photoFrame: { width: "100%", aspectRatio: 14 / 13, maxHeight: 280, borderRadius: radius.card, overflow: "hidden", backgroundColor: color.porcelain,
     borderWidth: 1.5, borderStyle: "dashed", borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
   previewCard: { borderRadius: radius.card, borderWidth: 1, borderColor: color.line, paddingHorizontal: space[5], paddingBottom: space[2], backgroundColor: color.white },
-  input: { height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
+  input: { minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
 });

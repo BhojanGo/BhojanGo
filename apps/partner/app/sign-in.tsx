@@ -95,5 +95,5 @@ export default function SignIn() {
 }
 
 const s = StyleSheet.create({
-  number: { flex: 1, height: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
+  number: { flex: 1, minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
 });

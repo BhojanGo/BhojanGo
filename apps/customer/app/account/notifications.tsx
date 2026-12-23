@@ -1,6 +1,6 @@
 // Notifications (WebProfile): order updates, receipts and account, offers, each
 // by push, SMS and email. A switch saves at once (and goes back if it fails).
-import { Text, color, SafeAreaView, type, useI18n, touch } from "@bhojango/mobile-core";
+import { Text, color, Screen, type, useI18n, touch } from "@bhojango/mobile-core";
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, Switch, View } from "react-native";
 
@@ -31,7 +31,7 @@ export default function Notifications() {
   }
 
   return (
-    <SafeAreaView style={ui.screen} edges={["top", "left", "right"]}>
+    <Screen style={ui.screen}>
       <ScreenBar title={t("account.notifications.title")} testID="notifications-title" />
       <ScrollView contentContainerStyle={ui.scroll}>
         <Status loading={prefs === null} error={prefs === "error" ? t("account.notifications.unavailable") : null} onRetry={() => { setPrefs(null); load(); }} />
@@ -54,6 +54,6 @@ export default function Notifications() {
           : null}
         {problem ? <Text accessibilityRole="alert" style={ui.error}>{problem}</Text> : null}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

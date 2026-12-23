@@ -4,15 +4,18 @@
 // goes with it is board.ts's. Like the test-site banner (mobile-core WithTestBanner) it takes the
 // status bar's inset, and the screens under it get a top inset of 0.
 import { Text, color, space, type, useI18n } from "@bhojango/mobile-core";
+import { usePathname } from "expo-router";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useBoard } from "./board";
+import { NO_BANNER_ROUTES } from "./offline-routes";
 
 export function WithOfflineBanner({ children, watching }: { children: ReactNode; watching: boolean }) {
   const insets = useSafeAreaInsets();
-  const offline = useBoard((s) => s.offline) && watching;
+  const path = usePathname();
+  const offline = useBoard((s) => s.offline) && watching && !NO_BANNER_ROUTES.test(path);
   const { t } = useI18n();
   if (!offline) return <>{children}</>;
   return (

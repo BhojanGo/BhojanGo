@@ -6,7 +6,7 @@
 // The screen polls the order and the rider's live state, shows whatever step the
 // server is at, reloads after a refused action instead of insisting, and says so
 // plainly when the order is no longer this rider's.
-import { Text, api, ApiError, field, LoadError, num, QuickChat, SafeAreaView, touch, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, field, LoadError, num, QuickChat, Screen, touch, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -78,21 +78,21 @@ export default function Delivery() {
 
   if (gone) {
     return (
-      <SafeAreaView testID="delivery-gone" style={[ui.screen, { padding: space[5], gap: space[4], justifyContent: "center" }]}>
+      <Screen testID="delivery-gone" style={[ui.screen, { padding: space[5], gap: space[4], justifyContent: "center" }]}>
         <Text style={ui.h1}>{t("rider.delivery.gone_title")}</Text>
         <Text style={ui.muted}>{t("rider.delivery.gone_sub")}</Text>
         <Pressable testID="back-to-driving" accessibilityRole="button" onPress={backToDriving} style={ui.cta}>
           <Text style={ui.ctaText}>{t("rider.delivery.back_to_driving")}</Text>
         </Pressable>
-      </SafeAreaView>
+      </Screen>
     );
   }
   if (!order) {
     return (
-      <SafeAreaView style={[ui.screen, styles.center]}>
+      <Screen style={[ui.screen, styles.center]}>
         {failure ? <LoadError error={failure} onRetry={reload} tone="dark" fill style={{ alignSelf: "stretch" }} />
           : <ActivityIndicator testID="delivery-loading" color={night.kesar} />}
-      </SafeAreaView>
+      </Screen>
     );
   }
   const o = order;
@@ -112,14 +112,14 @@ export default function Delivery() {
   if (order.status === "delivered" || order.status === "cancelled") {
     const delivered = order.status === "delivered";
     return (
-      <SafeAreaView testID={delivered ? "delivery-delivered" : "delivery-cancelled"}
+      <Screen testID={delivered ? "delivery-delivered" : "delivery-cancelled"}
         style={[ui.screen, { padding: space[5], gap: space[4], justifyContent: "center" }]}>
         <Text style={ui.h1}>{delivered ? t("rider.delivery.delivered") : t("rider.delivery.cancelled_title")}</Text>
         {delivered ? <TripPaid orderId={order.id} currency={order.currency} /> : <Text style={ui.muted}>{t("rider.delivery.cancelled_sub")}</Text>}
         <Pressable testID="back-to-driving" accessibilityRole="button" onPress={backToDriving} style={ui.cta}>
           <Text style={ui.ctaText}>{others.length ? t("rider.delivery.next_drop") : t("rider.delivery.back_to_driving")}</Text>
         </Pressable>
-      </SafeAreaView>
+      </Screen>
     );
   }
 
@@ -202,14 +202,14 @@ export default function Delivery() {
     <View testID="delivery-screen" style={ui.screen}>
       <RouteMap rider={rider} pickup={picked ? null : pickup} dropoff={drop} height={picked ? 260 : 320} visible={picked ? 200 : 260} done={picked}
         label={t("rider.map.label")} />
-      <SafeAreaView edges={["top"]} style={styles.top}>
+      <Screen edges={["top"]} style={styles.top}>
         <View testID={picked ? "step-dropoff" : "step-pickup"} style={ui.pill}>
           <Text style={ui.pillText}>{[position, picked ? t("rider.delivery.step_drop") : t("rider.delivery.step_pickup")].filter(Boolean).join(" · ")}</Text>
         </View>
         <Pressable testID="sos-open" accessibilityRole="button" accessibilityLabel={t("rider.delivery.sos_label")} onPress={() => router.push("/sos")} style={styles.sos}>
           <Text style={[type.label, { color: night.sosText }]}>{t("rider.delivery.sos")}</Text>
         </Pressable>
-      </SafeAreaView>
+      </Screen>
 
       <View style={[ui.sheet, { top: picked ? 200 : 260 }]}>
         <ScrollView contentContainerStyle={styles.sheetBody} keyboardShouldPersistTaps="handled">
@@ -349,11 +349,11 @@ const styles = StyleSheet.create({
   seg: { marginTop: space[3], flexDirection: "row", padding: space[1], borderRadius: radius.pill, backgroundColor: night.map },
   segBtn: { flex: 1, minHeight: touch.min, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   shot: {
-    marginTop: space[3], height: 112, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: night.dashed,
+    marginTop: space[3], minHeight: 112, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: night.dashed,
     backgroundColor: night.map, alignItems: "center", justifyContent: "center", gap: space[2], overflow: "hidden",
   },
   pin: {
-    height: 64, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, backgroundColor: night.map, color: night.text,
+    minHeight: 64, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, backgroundColor: night.map, color: night.text,
     letterSpacing: 12, textAlign: "center",
   },
   itemRow: { flexDirection: "row", paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: night.raised },

@@ -1,6 +1,6 @@
 // The sign-in frame: a Peacock panel on the left, the form on the right; on a
 // phone (portrait) the panel is a band across the top and the form below it.
-import { Text, LanguagePill, SafeAreaView, space, type, useI18n, useScrollToEndOnKeyboard } from "@bhojango/mobile-core";
+import { Text, LanguagePill, Screen, space, type, useI18n, useScrollToEndOnKeyboard } from "@bhojango/mobile-core";
 import React, { type ReactNode } from "react";
 import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
@@ -26,25 +26,25 @@ export function Split({ children }: { children: ReactNode }) {
   // R27: a tablet upright gets the band too (a side panel would squeeze the form).
   if (narrow || portrait) {
     return (
-      <SafeAreaView style={[s.screen, { flexDirection: "column" }]} edges={["left", "right", "bottom"]}>
-        <SafeAreaView testID="split-band" edges={["top"]} style={s.band}>
+      <Screen style={[s.screen, { flexDirection: "column" }]} edges={["left", "right", "bottom"]}>
+        <Screen testID="split-band" edges={["top"]} style={s.band}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
             <Mark size={32} />
             <Text style={[type.label, { color: color.white, flex: 1 }]}>{t("partner.brand")}</Text>
             <LanguagePill />
           </View>
           {showHero ? <Text style={[type.h2, s.hero]}>{t("partner.split.hero")}</Text> : null}
-        </SafeAreaView>
+        </Screen>
         <ScrollView ref={scroller} onLayout={toEnd} style={{ flex: 1 }} contentContainerStyle={[s.form, { paddingHorizontal: space[5], paddingVertical: space[6], paddingBottom: space[6] + pad, justifyContent: "flex-start" }]}
           keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
-      </SafeAreaView>
+      </Screen>
     );
   }
   const compact = width < 1000 || height < 600;
   return (
-    <SafeAreaView style={s.screen} edges={["left", "right"]}>
+    <Screen style={s.screen} edges={["left", "right", "bottom"]}>
       <View style={[s.brand, compact && s.brandCompact]}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
           <Mark size={compact ? 36 : 44} />
@@ -60,7 +60,7 @@ export function Split({ children }: { children: ReactNode }) {
         keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 

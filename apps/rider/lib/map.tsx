@@ -14,10 +14,10 @@ import { Linking, TurboModuleRegistry, View } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 import { roadRoute } from "./roads";
-import { night, ui } from "./theme";
+import { night } from "./theme";
 
 
-import { Text, space } from "@bhojango/mobile-core";
+import { Text, space, type } from "@bhojango/mobile-core";
 type Pt = [number, number] | null | undefined; // [lat, lng]
 type MapLibre = typeof import("@maplibre/maplibre-react-native");
 
@@ -134,8 +134,9 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
       <Text
         testID="map-attribution"
         accessibilityRole="link"
+        maxFontSizeMultiplier={1.2} // a credit line: it never grows with the text-size setting (it sat across the controls at 2.0)
         onPress={() => void Linking.openURL(COPYRIGHT).catch(() => undefined)}
-        style={[ui.muted, {
+        style={[type.small, {
           position: "absolute", right: 16, bottom: covered + 8, maxWidth: "80%", textAlign: "right",
           color: night.muted, backgroundColor: `${night.map}CC`, paddingHorizontal: space[2], paddingVertical: space[1], borderRadius: space[1], overflow: "hidden",
         }]}

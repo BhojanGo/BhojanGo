@@ -1,7 +1,7 @@
 // Privacy and your data (WebProfile): download everything the account holds
 // (a JSON file through the share sheet), or delete the account after a clear
 // confirmation that says what goes and what stays.
-import { Text, Button, color, SafeAreaView, Sheet, space, type, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, Button, color, Screen, Sheet, space, type, useI18n, useSession } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
@@ -43,7 +43,7 @@ export default function Privacy() {
   }
 
   return (
-    <SafeAreaView style={ui.screen} edges={["top", "left", "right"]}>
+    <Screen style={ui.screen}>
       <ScreenBar title={t("account.privacy.title")} testID="privacy-title" />
       <ScrollView contentContainerStyle={ui.scroll}>
         <Section>
@@ -66,6 +66,6 @@ export default function Privacy() {
         }>
         <Text testID="delete-body" style={[type.body, { color: color.kohl }]}>{t("account.privacy.confirm_body")}</Text>
       </Sheet>
-    </SafeAreaView>
+    </Screen>
   );
 }

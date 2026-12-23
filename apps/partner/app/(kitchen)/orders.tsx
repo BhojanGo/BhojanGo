@@ -4,7 +4,7 @@
 // On a phone (portrait, lib/layout.ts) the three columns become tabs over one list,
 // and tapping an order opens its detail (the same card); Back returns to the list.
 // R27: a tablet held upright gets the same tabs, with the full cards in the list.
-import { Text, api, ApiError, fontScale, LanguagePill, LoadError, loadErrorText, num, SafeAreaView, space, touch, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, fontScale, LanguagePill, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
 import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
@@ -58,7 +58,7 @@ export default function Orders() {
     ? offlineGapNote(today.offline_from, today.offline_to, (at) => clock(at, today.time_zone)) : null;
 
   return (
-    <SafeAreaView testID="orders-screen" edges={["top", "right"]} style={{ flex: 1 }}>
+    <Screen testID="orders-screen" edges={["top", "right", "bottom"]} style={{ flex: 1 }}>
       <Header today={today} onBusy={busy} onPause={() => (today?.paused ? pause(null, false) : setPausing(true))} onPickup={pickupToggle} />
       <PushOffBar />
       {/* R27: customers couldn't order for a while because this tablet wasn't connected: say when (for an hour). */}
@@ -104,7 +104,7 @@ export default function Orders() {
           </View>
         </Pressable>
       </Modal>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
@@ -416,7 +416,7 @@ function PickupReadyCard({ order: o, act }: { order: Order; act: Act }) {
           <View style={{ flexDirection: "row", gap: space[2], alignItems: "center" }}>
             <TextInput testID="pickup-code-input" value={pin} onChangeText={(v) => { setPin(v.replace(/\D/g, "").slice(0, 4)); setWhy(null); }}
               keyboardType="number-pad" maxLength={4} accessibilityLabel={tr("partner.orders.enter_code")} placeholder="0000"
-              style={[type.h2, { flex: 1, height: 56, letterSpacing: 8, textAlign: "center", borderRadius: space[3], borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white }]} />
+              style={[type.h2, { flex: 1, minHeight: 56, letterSpacing: 8, textAlign: "center", borderRadius: space[3], borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white }]} />
             <Btn testID="pickup-hand-over" title={tr("partner.orders.hand_over")} kind="primary" height={KITCHEN_BUTTON} textStyle={k.label} busy={busy}
               onPress={() => { if (pin.length === 4) void handOver(); }} />
           </View>

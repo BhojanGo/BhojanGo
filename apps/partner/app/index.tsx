@@ -1,6 +1,6 @@
 // Where the tablet starts: sign in, pick the kitchen, then the board (or the
 // application while the kitchen isn't live yet).
-import { Text, color, LoadError, SafeAreaView, space, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, color, LoadError, Screen, space, useI18n, useSession } from "@bhojango/mobile-core";
 import { Redirect } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
@@ -24,7 +24,7 @@ export default function Index() {
   if (kitchens && kitchens.length > 1) return <Redirect href="/kitchens" />;
   // R9: the kitchens didn't load (offline, our servers): say so and Retry, never a raw error.
   if (failure && !none) {
-    return <SafeAreaView style={{ flex: 1, padding: space[6] }}><LoadError error={failure} onRetry={load} fill /></SafeAreaView>;
+    return <Screen style={{ flex: 1, padding: space[6] }}><LoadError error={failure} onRetry={load} fill /></Screen>;
   }
   return (
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space[3] }}>

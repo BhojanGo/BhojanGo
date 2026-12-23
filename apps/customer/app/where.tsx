@@ -6,7 +6,7 @@
 // "Coming soon · N people waiting". The choice decides the home's location line and
 // so the country: its currency, its kitchens and the languages on the pill.
 import { Text,
-  Button, cityRegionCode, color, filterCities, formatNumber, Input, LoadError, radius, SafeAreaView, space, type, useCountry, useI18n, type MarketCountry, countryName,
+  Button, cityRegionCode, color, filterCities, formatNumber, Input, LoadError, radius, Screen, space, type, useCountry, useI18n, type MarketCountry, countryName,
 } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
@@ -68,7 +68,7 @@ export default function Where() {
     ));
 
   return (
-    <SafeAreaView testID="where-screen" style={ui.screen} edges={["top", "left", "right", "bottom"]}>
+    <Screen testID="where-screen" style={ui.screen}>
       <ScreenBar title={t("cities.choose_title")} fallback="/home" testID="where-title" />
       <ScrollView contentContainerStyle={ui.scroll} keyboardShouldPersistTaps="handled">
         <Text style={ui.muted}>{t("cities.choose_note")}</Text>
@@ -118,7 +118,7 @@ export default function Where() {
           </View>
         ) : null}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 

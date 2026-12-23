@@ -2,7 +2,7 @@
 // The emergency number is the rider's country's (Markets settings
 // `emergency_number`, in GET /markets/directory); a country without one gets
 // "your local emergency number" and no call button rather than a guess.
-import { Text, api, ApiError, SafeAreaView, touch, type, unwrap, useCountry, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, Screen, touch, type, unwrap, useCountry, useI18n } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
@@ -34,7 +34,7 @@ export default function Sos() {
   }
 
   return (
-    <SafeAreaView testID="sos-screen" style={[ui.screen, { padding: space[5], gap: space[4] }]}>
+    <Screen testID="sos-screen" style={[ui.screen, { padding: space[5], gap: space[4] }]}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         <Text accessibilityRole="header" style={[ui.h1, { color: night.sosText, flex: 1 }]}>{t("rider.sos.title")}</Text>
         <Pressable testID="sos-close" accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={() => router.back()} style={styles.close}>
@@ -56,18 +56,18 @@ export default function Sos() {
           </Text>
         </View>
       ) : (
-        <Pressable testID="sos-alert" accessibilityRole="button" onPress={alertTeam} disabled={busy} style={[ui.outline, { height: 64, borderColor: night.sosBorder }]}>
+        <Pressable testID="sos-alert" accessibilityRole="button" onPress={alertTeam} disabled={busy} style={[ui.outline, { minHeight: 64, borderColor: night.sosBorder }]}>
           <Icon name="alert" stroke={night.sosText} />
           <Text style={[type.h3, { color: night.sosText }]}>{busy ? t("rider.sos.sending") : t("rider.sos.alert")}</Text>
         </Pressable>
       )}
       {msg ? <Text accessibilityRole="alert" style={[type.small, { color: night.sosText }]}>{msg}</Text> : null}
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   close: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },
-  call: { height: 72, borderRadius: radius.pill, backgroundColor: night.chili, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[3] },
+  call: { minHeight: 72, borderRadius: radius.pill, backgroundColor: night.chili, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[3] },
   sent: { flexDirection: "row", gap: space[3], padding: space[4], borderRadius: radius.card, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg, alignItems: "center" },
 });

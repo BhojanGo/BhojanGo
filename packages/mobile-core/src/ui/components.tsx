@@ -311,7 +311,7 @@ export function Input({ label, hint, error, shape = "field", dark: onDark, trail
         style={[
           field.body,
           styles.input,
-          shape === "pill" ? { borderRadius: radius.pill, height: 54, borderWidth: 0, ...elevation.float } : null,
+          shape === "pill" ? { borderRadius: radius.pill, minHeight: 54, borderWidth: 0, ...elevation.float } : null,
           error ? { borderColor: color.chili } : null,
           onDark ? { backgroundColor: dark.raised, borderColor: dark.fieldBorder, color: dark.text } : null,
           trailing ? { paddingRight: space[8] * 2 } : null,
@@ -426,7 +426,7 @@ const styles = StyleSheet.create({
     minHeight: touch.min, borderRadius: radius.chip, borderWidth: 1, borderColor: color.line, backgroundColor: color.white,
     paddingHorizontal: space[3], flexDirection: "row", alignItems: "center", gap: space[2],
   },
-  count: { minWidth: 20, height: 20, borderRadius: radius.pill, backgroundColor: color.kesar, alignItems: "center", justifyContent: "center", paddingHorizontal: space[1] },
+  count: { minWidth: 20, minHeight: 20, borderRadius: radius.pill, backgroundColor: color.kesar, alignItems: "center", justifyContent: "center", paddingHorizontal: space[1] },
   segmented: { flexDirection: "row", padding: space[1], borderRadius: radius.pill, backgroundColor: color.porcelain },
   segment: { flex: 1, minHeight: touch.min, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: color.white, borderRadius: radius.card, overflow: "hidden" },
@@ -451,6 +451,6 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: space[1], height: TAB_BAR_HEIGHT, paddingHorizontal: space[2],
     borderRadius: radius.pill, backgroundColor: color.kohl, alignSelf: "center", ...elevation.bar,
   },
-  tab: { height: 48, minWidth: 52, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: space[2] },
+  tab: { minHeight: 48, minWidth: 52, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: space[2] },
   tabOn: { backgroundColor: color.peacock, paddingHorizontal: space[5] },
 });

@@ -3,7 +3,7 @@
 // Accept, while the tablet rings (lib/board.ts: loud and looping, no mute). It replaced the R48 bar
 // ("New order waiting: tap here"), which a busy kitchen could miss. Several waiting: the oldest first,
 // and how many more are behind it. The screen underneath stays as it was (a half-edited dish keeps its edits).
-import { Text, ApiError, loadErrorText, SafeAreaView, space, useI18n } from "@bhojango/mobile-core";
+import { Text, ApiError, loadErrorText, Screen, space, useI18n } from "@bhojango/mobile-core";
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
 
 import { NEW, useBoard } from "./board";
@@ -37,7 +37,7 @@ export function NewOrderTakeover() {
 
   return (
     <View testID="new-order-takeover" style={StyleSheet.absoluteFill} accessibilityViewIsModal>
-      <SafeAreaView edges={["left", "top", "right", "bottom"]} style={s.screen}>
+      <Screen style={s.screen}>
         <View style={s.bar} accessibilityRole="alert" accessibilityLiveRegion="assertive">
           <Text style={[k.code, { color: color.white }]}>{tr("partner.orders.takeover_title")}</Text>
           {count > 1 ? (
@@ -48,7 +48,7 @@ export function NewOrderTakeover() {
           {/* keyed by the order: the next one starts with its own "ready in" */}
           <NewCard key={first.id} order={first} first defaultPrep={today?.prep_minutes ?? 20} act={act} big />
         </ScrollView>
-      </SafeAreaView>
+      </Screen>
     </View>
   );
 }

@@ -3,7 +3,7 @@
 // where the phone is ("Use my location", asked only when tapped); the country
 // is the pin's (Markets). Then the street, city, state, postal code, a name
 // (Home, Work) and delivery notes for the rider.
-import { Text, Button, color, Input, LoadError, radius, SafeAreaView, space, type, useI18n, touch, useStickyBar, useKeyboardOpen } from "@bhojango/mobile-core";
+import { Text, Button, color, Input, LoadError, radius, Screen, space, type, useI18n, touch, useStickyBar, useKeyboardOpen } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Switch, View } from "react-native";
@@ -171,13 +171,13 @@ export default function AddressScreen() {
   }, [id]);
 
   return (
-    <SafeAreaView style={ui.screen} edges={["top", "left", "right", "bottom"]}>
+    <Screen style={ui.screen}>
       <ScreenBar title={id ? t("account.addresses.edit_title") : t("account.addresses.new_title")} fallback="/account/addresses" testID="address-form-title" />
       {id && address === null && failure ? (
         <View style={{ padding: space[5] }}><LoadError error={failure} onRetry={load} /></View>
       ) : id && address === null ? <Text style={[ui.muted, { padding: space[5] }]}>{t("account.loading")}</Text> : (
         <AddressForm key={address === "missing" ? "new" : address?.id} address={address === "missing" ? null : address} />
       )}
-    </SafeAreaView>
+    </Screen>
   );
 }

@@ -1,6 +1,6 @@
 // CustomerCheckout.html: your bag, the tip, the fair bill (from a quote), pay.
 import { Text,
-  api, ApiError, apiErrorText, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, SafeAreaView, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch, useStickyBar,
+  api, ApiError, apiErrorText, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, Screen, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch, useStickyBar,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -205,12 +205,12 @@ export default function Bag() {
   if (lines.length === 0) {
     // Centred: the reason (or "empty"), the pause's note, then home.
     return (
-      <SafeAreaView style={[styles.screen, styles.empty]}>
+      <Screen style={[styles.screen, styles.empty]}>
         <Txt variant="h2" testID={blocked ? "bag-blocked" : undefined} style={{ textAlign: "center" }}>{blocked ?? t("checkout.empty_title")}</Txt>
         {notes.map((n) => <Txt key={n} testID="bag-pause-note" style={{ textAlign: "center", color: color.muted }}>{n}</Txt>)}
         <Button testID={blocked ? "bag-back-home" : "bag-find-food"} title={t(blocked ? "checkout.back_home" : "checkout.find_food")}
           style={{ alignSelf: "center" }} onPress={() => router.replace("/home")} />
-      </SafeAreaView>
+      </Screen>
     );
   }
 
@@ -318,7 +318,7 @@ export default function Bag() {
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <Screen style={styles.screen}>
       <View style={styles.top}>
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}>
           <Icon name="back" />
@@ -473,7 +473,7 @@ export default function Bag() {
         }>
         <Txt variant="small" style={{ color: color.muted }}>{t("checkout.test_body")}</Txt>
       </Sheet>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
@@ -492,5 +492,5 @@ const styles = StyleSheet.create({
   line: { flexDirection: "row", justifyContent: "space-between", gap: space[3] },
   footer: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[6], gap: space[2] },
   method: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: touch.min, paddingHorizontal: space[1] },
-  methodTag: { height: 28, paddingHorizontal: space[2], borderRadius: radius.chip, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.white, justifyContent: "center" },
+  methodTag: { minHeight: 28, paddingHorizontal: space[2], borderRadius: radius.chip, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.white, justifyContent: "center" },
 });

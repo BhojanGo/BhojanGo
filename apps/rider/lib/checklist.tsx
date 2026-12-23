@@ -1,7 +1,7 @@
 // RiderOnboarding.html: "Almost ready to ride", five steps, one action.
 // The API sends each step's key and status; the words are the app's (rider.checklist.*,
 // in the rider's language). A reviewer's note on a rejected document is shown as written.
-import { Text, SafeAreaView, type Translate, touch, type, useI18n, useStickyBar } from "@bhojango/mobile-core";
+import { Text, Screen, type Translate, touch, type, useI18n, useStickyBar } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import type React from "react";
 import { useRef, useState } from "react";
@@ -60,22 +60,20 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
   const sticky = useStickyBar();
   const next = nextStep(o);
   const current = next?.key;
-  // R59: the button is a sticky bar; the list leaves room for it (its height + 16 dp) so nothing sits under it, and the
-  // current step is scrolled into view above it when the list is longer than the screen.
-  const [barHeight, setBarHeight] = useState(touch.rider + space[5]);
+  // R61: the button bar is a row of the screen under the list (not laid over it), so the list can never run under it; when the
+  // list is longer than the space left, the current step is scrolled into view using its own measured height.
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [viewport, setViewport] = useState(0);
   const [listTop, setListTop] = useState(0);
-  const [currentY, setCurrentY] = useState<number | null>(null);
-  const settle = (view: number, y: number | null, top: number) => {
-    if (y == null || !view || !top) return;
-    const bottom = top + y + 80; // the current row's bottom edge (rows are at most ~80 dp tall at text 1.0)
-    if (bottom > view - barHeight - space[4]) scroll.current?.scrollTo({ y: Math.max(0, top + y - (view - barHeight) / 3), animated: false });
+  const [row, setRow] = useState<{ y: number; h: number } | null>(null);
+  const settle = (view: number, r: { y: number; h: number } | null, top: number) => {
+    if (r == null || !view || !top) return;
+    if (top + r.y + r.h > view - space[4]) scroll.current?.scrollTo({ y: Math.max(0, top + r.y - space[4]), animated: false });
   };
   return (
-    <SafeAreaView testID="checklist" style={ui.screen} edges={["top"]}>
-      <ScrollView ref={scroll} contentContainerStyle={[styles.body, { paddingBottom: barHeight + space[4] }]}
-        onLayout={(e) => { setViewport(e.nativeEvent.layout.height); settle(e.nativeEvent.layout.height, currentY, listTop); }}>
+    <Screen footer testID="checklist" style={ui.screen}>
+      <ScrollView ref={scroll} contentContainerStyle={[styles.body, { paddingBottom: space[4] }]}
+        onLayout={(e) => { setViewport(e.nativeEvent.layout.height); settle(e.nativeEvent.layout.height, row, listTop); }}>
         {onBack ? (
           <View style={styles.head}>
             <Pressable testID="back" accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={onBack} hitSlop={8} style={styles.back}>
@@ -101,7 +99,7 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
           <View style={styles.track}><View style={[styles.fill, { width: `${(o.done / o.total) * 100}%` }]} /></View>
           <Text style={ui.bold}>{t("rider.checklist.progress_short", { done: o.done, total: o.total })}</Text>
         </View>
-        <View style={styles.list} onLayout={(e) => { setListTop(e.nativeEvent.layout.y); settle(viewport, currentY, e.nativeEvent.layout.y); }}>
+        <View style={styles.list} onLayout={(e) => { setListTop(e.nativeEvent.layout.y); settle(viewport, row, e.nativeEvent.layout.y); }}>
           {o.steps.map((s, i) => {
             const done = s.status === "done";
             const now = s.key === current;
@@ -112,7 +110,7 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
             return (
               <Pressable key={s.key} testID={`step-${s.key}`} disabled={!tappable} onPress={() => open(s)} accessibilityRole={tappable ? "button" : undefined}
                 accessibilityLabel={`${title}, ${detail}`}
-                onLayout={now ? (e) => { setCurrentY(e.nativeEvent.layout.y); settle(viewport, e.nativeEvent.layout.y, listTop); } : undefined}
+                onLayout={now ? (e) => { const r = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height }; setRow(r); settle(viewport, r, listTop); } : undefined}
                 style={[done ? styles.itemDone : styles.item, i < o.steps.length - 1 && styles.itemLine, now && { backgroundColor: night.raised }]}>
                 {done ? (
                   <View style={[styles.dotDone, { backgroundColor: night.doneBg }]}><Icon name="check" size={12} stroke={night.link} width={3} /></View>
@@ -142,7 +140,7 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
           </Text>
         </View>
       </ScrollView>
-      <View onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)} style={[styles.bar, onBack ? { paddingBottom: sticky.padBottom(space[5]) } : null]}>
+      <View style={[styles.bar, onBack ? { paddingBottom: sticky.padBottom(space[5]) } : null]}>
         {next ? (
           <Pressable testID="checklist-next" accessibilityRole="button" onPress={() => open(next)} style={ui.cta}>
             <Text style={ui.ctaText}>
@@ -155,18 +153,18 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
           </Pressable>
         )}
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   body: { paddingHorizontal: space[5] },
-  // the sticky button bar: over the list's end, which carries bottom padding of the bar's height + 16
-  bar: { position: "absolute", left: 0, right: 0, bottom: 0, padding: space[5], paddingTop: space[3], backgroundColor: night.ground },
+  // the button bar: the last row of the screen, under the list
+  bar: { padding: space[5], paddingTop: space[3], backgroundColor: night.ground },
   // The same header row as Payouts: a 44 pt Back button, then the title.
   head: { flexDirection: "row", alignItems: "center", gap: space[1], marginLeft: -space[3], paddingTop: space[2] },
-  back: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },
-  top: { paddingTop: space[4], height: 60, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  back: { width: touch.min, minHeight: touch.min, alignItems: "center", justifyContent: "center" },
+  top: { paddingTop: space[4], minHeight: 60, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   help: { minHeight: touch.min, minWidth: touch.min, justifyContent: "center", alignItems: "center" },
   progressRow: { marginTop: space[4], flexDirection: "row", alignItems: "center", gap: space[3] },
   track: { flex: 1, height: 8, borderRadius: radius.pill, backgroundColor: night.raised },

@@ -1,7 +1,7 @@
 // Account: who you are, your language (the country's, from Markets), documents,
 // payouts, safety, legal (the country's Privacy policy and Terms on the website),
 // sign-out and deleting the account (R19: location sharing stops first).
-import { Text, DeleteAccount, formatPhone, LanguagePicker, LegalLinks, radius, SafeAreaView, type, useCountry, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, DeleteAccount, formatPhone, LanguagePicker, LegalLinks, radius, Screen, type, useCountry, useI18n, useSession } from "@bhojango/mobile-core";
 import { router, type Href } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
@@ -24,7 +24,7 @@ export default function Account() {
     { key: "safety", icon: "alert", title: t("rider.account.safety"), detail: t("rider.account.safety_detail"), href: "/sos" },
   ];
   return (
-    <SafeAreaView style={ui.screen} edges={["top"]}>
+    <Screen tab style={ui.screen}>
       <ScrollView testID="account-screen" contentContainerStyle={{ padding: space[5], gap: space[4], paddingBottom: space[8] }}>
         <Text testID="account-title" accessibilityRole="header" style={[type.h2, { color: night.text }]}>
           {t("rider.account.title")}
@@ -68,7 +68,7 @@ export default function Account() {
             onDeleted={() => router.replace("/sign-in")} />
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 

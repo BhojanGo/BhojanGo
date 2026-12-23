@@ -9,7 +9,7 @@ import { Text,
   liveCityNames,
   phoneExample,
   phonePlaceholder,
-  SafeAreaView,
+  Screen,
   space,
   toE164,
   Txt,
@@ -54,7 +54,7 @@ export default function OutOfArea() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: color.porcelain }}>
+    <Screen style={{ flex: 1, backgroundColor: color.porcelain }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], padding: space[5] }}>
         <Icon name="pin" size={20} stroke={color.peacock} />
         <Text style={type.label}>{place && point ? (point.label || t("app.home.current_location")) : ""}</Text>
@@ -81,6 +81,6 @@ export default function OutOfArea() {
           <Text style={[type.label, { color: color.peacock, textAlign: "center" }]}>{t("home.try_another")}</Text>
         </Pressable>
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

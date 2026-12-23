@@ -1,5 +1,5 @@
 // Upload a licence or insurance photo for review (from the onboarding checklist).
-import { Text, api, ApiError, SafeAreaView, touch, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, Screen, touch, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -48,7 +48,7 @@ export default function Document() {
   }
 
   return (
-    <SafeAreaView testID="document-screen" style={ui.screen} edges={["top", "right", "left"]}>
+    <Screen testID="document-screen" style={ui.screen}>
       {/* R59F: the content scrolls and the send button is a footer of its own (its bottom padding clears the system
           navigation bar), so at a large text size nothing runs under the navigation buttons */}
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: space[5], gap: space[4], flexGrow: 1 }} keyboardShouldPersistTaps="handled">
@@ -77,20 +77,20 @@ export default function Document() {
       {msg ? <Text accessibilityRole="alert" style={[type.small, { color: night.sosText }]}>{msg}</Text> : null}
       <Text style={ui.muted}>{t("rider.document.private")}</Text>
       </ScrollView>
-      <SafeAreaView edges={["bottom", "right", "left"]} style={{ paddingHorizontal: space[5], paddingTop: space[3], paddingBottom: space[5], backgroundColor: night.ground }}>
+      <Screen edges={["bottom", "right", "left"]} style={{ paddingHorizontal: space[5], paddingTop: space[3], paddingBottom: space[5], backgroundColor: night.ground }}>
       <Pressable accessibilityRole="button" disabled={!picked || busy} onPress={send} style={[ui.cta, { opacity: picked && !busy ? 1 : 0.5 }]}>
         {busy ? <ActivityIndicator color={night.onKesar} /> : null}
         <Text style={ui.ctaText}>{busy ? t("rider.document.sending") : t("rider.document.send")}</Text>
       </Pressable>
-      </SafeAreaView>
-    </SafeAreaView>
+      </Screen>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   close: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },
   preview: {
-    height: 220, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: night.dashed, backgroundColor: night.map,
+    minHeight: 220, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: night.dashed, backgroundColor: night.map,
     alignItems: "center", justifyContent: "center", gap: space[2], overflow: "hidden",
   },
 });

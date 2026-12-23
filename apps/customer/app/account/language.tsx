@@ -2,7 +2,7 @@
 // locales, each in its own script). There is no country selector: the country
 // follows the delivery address ("Change city" on the home screen). Prices and
 // dates keep the country's format whatever the language.
-import { Text, type Language, LanguagePicker, SafeAreaView, useCountry, useI18n, countryName } from "@bhojango/mobile-core";
+import { Text, type Language, LanguagePicker, Screen, useCountry, useI18n, countryName } from "@bhojango/mobile-core";
 import { ScrollView } from "react-native";
 
 import { updateMe } from "../../lib/account";
@@ -21,7 +21,7 @@ export default function LanguageScreen() {
   };
 
   return (
-    <SafeAreaView style={ui.screen} edges={["top", "left", "right"]}>
+    <Screen style={ui.screen}>
       <ScreenBar title={t("header.language")} testID="language-title" />
       <ScrollView contentContainerStyle={ui.scroll}>
         <Section title={country ? t("header.language_title", { country: countryName(t, country) }) : t("header.language")} testID="language-section">
@@ -29,6 +29,6 @@ export default function LanguageScreen() {
           <LanguagePicker onChange={remember} addressNote />
         </Section>
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
