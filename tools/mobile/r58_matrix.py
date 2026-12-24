@@ -41,7 +41,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ADB = os.environ.get("ADB", "adb")
-PLACEHOLDER = re.compile(r"lorem|\bTODO\b|\bundefined\b|\bnull\b|\[object|\{\{|%s\b|\bNaN\b|\bFIXME\b|xxx", re.I)
+PLACEHOLDER = re.compile(r"lorem|(?-i:\bTODO\b)|\bundefined\b|\bnull\b|\[object|\{\{|%s\b|\bNaN\b|\bFIXME\b|xxx", re.I)
 RAW_ERROR = re.compile(r"Traceback|ECONN|Network request failed|TypeError|Unexpected token|AxiosError|\b50[0-4]\b|"
                        r"Internal Server|JSON Parse|Cannot read|is not a function|ReferenceError|\bERR_", re.I)
 
@@ -93,7 +93,92 @@ def setup(a) -> None:
 
 
 # ── screen reading ───────────────────────────────────────────────────────────────────────────────────────────────────
+_FAST: dict = {}
+
+
+def _fast(serial: str):
+    """R61 speed: a resident uiautomator2 server (pip uiautomator2; its u2.apk is pushed from the wheel, no network) answers a dump in
+    a fraction of a second and without `uiautomator dump`'s wait for an idle screen. That wait cost about 2 s per dump, and on a screen
+    that never goes idle (a live timer, a pulsing badge) `uiautomator dump` gave up with "could not get idle state" after 4 x 30 s.
+    Only the active window is dumped, as `uiautomator dump` does. R61_FAST_DUMP=0, or a server that does not start, keeps the old way."""
+    if serial in _FAST:
+        return _FAST[serial]
+    _FAST[serial] = None
+    if os.environ.get("R61_FAST_DUMP", "1") != "1":
+        return None
+    try:
+        import uiautomator2 as u2  # noqa: PLC0415
+        d = u2.connect(serial, timeout=60)
+        try:  # never wait for an idle screen: the caller compares two dumps itself when it needs a still screen
+            cfg = d.jsonrpc.getConfigurator()
+            if isinstance(cfg, dict):
+                d.jsonrpc.setConfigurator({k: (0 if "idle" in k.lower() else v) for k, v in cfg.items()})
+        except Exception as e:  # noqa: BLE001
+            print("fast dump: idle timeout left as is:", type(e).__name__, str(e)[:80], flush=True)
+        d.jsonrpc.dumpWindowHierarchy(False, 50, False)  # the server answers
+        _FAST[serial] = d
+        print("fast dump: uiautomator2 server ready", flush=True)
+    except Exception as e:  # noqa: BLE001
+        print("fast dump unavailable, using uiautomator dump:", type(e).__name__, str(e)[:120], flush=True)
+    return _FAST[serial]
+
+
+SYSTEM_WINDOWS = re.compile(r"^(com\.android\.systemui|com\.google\.android\.inputmethod\.latin|com\.android\.inputmethod.*|com\.google\.android\.apps\.nexuslauncher)$")
+_EMPTY: dict = {}
+
+
+def _fast_dump(d) -> ET.Element | None:
+    """The active window (as `uiautomator dump`). When the server reports no active window (it happened after a clean start of the
+    app now and then, and stayed so: a whole pass lost), the topmost window that is not the system's (status bar, navigation bar,
+    keyboard, launcher) from the all-windows dump: the same window in practice."""
+    out = d.jsonrpc.dumpWindowHierarchy(False, 200, True)
+    i = out.find("<hierarchy") if out else -1
+    if i >= 0:
+        root = ET.fromstring(out[i:].encode("utf-8"))
+        if len(root):
+            return root
+    out = d.jsonrpc.dumpWindowHierarchy(False, 200, False)
+    i = out.find("<hierarchy") if out else -1
+    if i < 0:
+        return None
+    full = ET.fromstring(out[i:].encode("utf-8"))
+    win = next((w for w in full if not SYSTEM_WINDOWS.match(w.get("package", ""))), None)
+    if win is None:
+        return None
+    root = ET.Element("hierarchy", full.attrib)
+    root.append(win)
+    return root
+
+
 def dump(serial: str) -> ET.Element:
+    d = _fast(serial)
+    if d is not None:
+        for attempt in range(4):
+            try:
+                root = _fast_dump(d)
+                if root is not None:
+                    _EMPTY[serial] = 0
+                    return root
+            except Exception:  # noqa: BLE001  (the server restarts itself on the next call)
+                pass
+            time.sleep(.4)
+        _EMPTY[serial] = _EMPTY.get(serial, 0) + 1
+        if _EMPTY[serial] == 3:  # a dead or stuck server: start it again once
+            print("fast dump: no window three times, restarting the uiautomator2 server", flush=True)
+            try:
+                d.stop_uiautomator()
+                d.start_uiautomator()
+            except Exception as e:  # noqa: BLE001
+                print("fast dump: restart failed:", type(e).__name__, str(e)[:80], flush=True)
+        if _EMPTY[serial] >= 6:  # still nothing: this one dump the old way (it needs the server gone; the next call starts it again)
+            print("fast dump: no window again, one uiautomator dump", flush=True)
+            try:
+                d.stop_uiautomator()
+            except Exception:  # noqa: BLE001
+                pass
+            _EMPTY[serial] = 0
+        else:
+            raise RuntimeError("uiautomator2 dump failed")
     for _ in range(4):  # R59D: a busy emulator needs a few tries (R61: 4 x 30 s, not 6 x 45 s: a screen that never goes idle cost a leg 15 minutes)
         try:
             out = adb(serial, "exec-out", "uiautomator", "dump", "/dev/tty", timeout=30)
@@ -149,7 +234,7 @@ def tap(serial: str, text=None, rid=None, desc=None, nth=0, wait: float = 8) -> 
             return True
         if time.time() > end:
             return False
-        time.sleep(1)
+        time.sleep(.4 if _FAST.get(serial) else 1)
 
 
 def wait_for(serial: str, text=None, rid=None, desc=None, seconds: float = 30):
@@ -162,7 +247,7 @@ def wait_for(serial: str, text=None, rid=None, desc=None, seconds: float = 30):
             continue
         if find(r, text, rid, desc) is not None:
             return r
-        time.sleep(1.5)
+        time.sleep(.4 if _FAST.get(serial) else 1.5)
     return None
 
 

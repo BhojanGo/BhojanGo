@@ -16,7 +16,7 @@ import { BackgroundDisclosure } from "../../lib/disclosure";
 import { askForBackgroundLocation, askForLocation, hasBackgroundLocation, hasForegroundLocation, lastSentAt, prepareOfferAlerts, sendNow, setOfferNotice, setTrackingNotice, startTracking, stopTracking,
   trackingHere } from "../../lib/location";
 import { locationLost, mustGoOffline, SEND_EVERY_MS } from "../../lib/locationLogic";
-import { RouteMap } from "../../lib/map";
+import { MapCredit, RouteMap } from "../../lib/map";
 import { PushOffCard } from "../../lib/pushOff";
 import { resumeTarget } from "../../lib/resume";
 import { useFormat, useLive, useLiveRider, useOnboarding, useWeek, type Offer } from "../../lib/rider";
@@ -235,6 +235,9 @@ export default function Drive() {
   const online = status !== "offline";
   const today = w ? cash(w.today.total, w.currency) : "–";
   const statusText = online ? (city ? t("rider.drive.online_in", { city }) : t("rider.drive.online")) : t("rider.drive.offline");
+  // R61: under ~90 of map between the top pills and the sheet the credit line would sit on the pills (large text): it goes into the sheet
+  const sheetH = status === "offered" && now?.offer ? (now.offer.batch && now.offer.batch.length > 1 ? 540 : 470) : panelH;
+  const creditInPanel = !(status === "offered" && now?.offer) && screenH - sheetH - topH < 90; // the offer sheet has no room for it: there it stays on the map
   return (
     <View style={ui.screen} onLayout={(e) => setScreenH(Math.round(e.nativeEvent.layout.height))}>
       <BackgroundDisclosure visible={disclose && online && here === true}
@@ -242,7 +245,7 @@ export default function Drive() {
         onNoThanks={() => setDisclose(false)} />
       <RouteMap rider={fix} pickup={now?.offer?.pickup} dropoff={now?.offer?.dropoff} height={screenH}
         visible={screenH - (status === "offered" && now?.offer ? (now.offer.batch && now.offer.batch.length > 1 ? 540 : 470) : panelH) - 10}
-        center={cityCentre(w?.city)} label={t("rider.map.label")} />
+        center={cityCentre(w?.city)} label={t("rider.map.label")} credit={creditInPanel ? "panel" : "map"} />
       <Screen tab style={styles.top} onLayout={(e) => setTopH(Math.round(e.nativeEvent.layout.height + e.nativeEvent.layout.y))}>
         <View testID={online ? "status-online" : "status-offline"} style={ui.pill} accessibilityLabel={statusText}>
           <View style={[styles.dot, { backgroundColor: online ? night.online : night.muted }]} />
@@ -301,6 +304,7 @@ export default function Drive() {
               <Text style={ui.ctaText}>{busy ? t("rider.drive.going_online") : t("rider.drive.go_online")}</Text>
             </Pressable>
           )}
+          {creditInPanel ? <MapCredit /> : null}
           </ScrollView>
         </View>
       )}

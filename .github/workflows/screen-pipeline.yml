@@ -2,8 +2,11 @@ name: Screen pipeline (R60)
 
 # Every screen of the three apps on Android emulators, in parallel legs, with the layout, cut-text, system-bar and
 # market-wording checks on each capture (tools/mobile/r59e_run.py, layout_check.py, market_wording.py, capture_check.py).
-# One leg = app x device x text size x market x language (tools/mobile/r60_matrix.py). Each QA release APK is built once
-# (JavaScript embedded, QA addresses, test-signed) and shared. A leg fails on any finding, with the list in its log; the
+# One leg = app x device x text size x market x language (tools/mobile/r60_matrix.py). R61 speed: the legs are packed into about
+# `jobs` emulator jobs (one boot each, the legs walked one after another, r61_job.py), all in one wave. Each QA release APK
+# (JavaScript embedded, QA addresses, test-signed) is cached by its sources; when only the JavaScript changed, the cached native
+# build gets the new bundle (apk-js.sh + apk_swap_bundle.py, about 4 minutes instead of 15). The emulator jobs boot while the
+# APKs are made and each starts walking the moment its own app's APK is ready. A leg fails on any finding, with the list in its log; the
 # merged artifact "screens-r60" holds sheets/ (contact sheets per app per device) and screens.md (every screen, every leg,
 # OK or findings). Fetch it with tools/mobile/fetch_screens.sh. The legs sign in on QA (seed phones, or QA fixtures when
 # use_fixtures is on); nothing here writes more than the QA sign-in a person would make. The repo is public: minutes are free.
@@ -41,15 +44,19 @@ on:
         description: "1: sign in with QA fixtures (needs the QA seed endpoint and the QA_FIXTURE_KEY secret); 0: the seed phones"
         default: "0"
       thin:
-        description: "1 (R61, fits the hour): Pixel 7 in full; other devices at the smallest and largest text size, one market each. 0: every combination"
-        default: "1"
+        description: "1 (quick check only, not the full run): Pixel 7 in full; other devices at the smallest and largest text size, one market each. 0: every combination"
+        default: "0"
+      jobs:
+        description: "Emulator jobs to pack the legs into (all run at once: keep jobs + 3 APK jobs within the 20 the account runs at a time)"
+        default: "17"
       max_parallel:
-        description: "Most legs at once"
-        default: "20"
+        description: "Most emulator jobs at once"
+        default: "17"
 
 permissions:
   contents: read
   id-token: write
+  actions: read
 
 concurrency:
   group: screen-pipeline-${{ github.ref }}
@@ -61,10 +68,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      legs: ${{ steps.m.outputs.legs }}
-      apps: ${{ steps.m.outputs.apps }}
+      jobs: ${{ steps.m.outputs.jobs }}
       count: ${{ steps.m.outputs.count }}
-      profiles: ${{ steps.m.outputs.profiles }}
     steps:
       - uses: actions/checkout@v4
       - id: m
@@ -77,85 +82,135 @@ jobs:
           LANGS: ${{ inputs.langs }}
           OPPOSITE: ${{ inputs.opposite }}
           THIN: ${{ inputs.thin }}
+          JOBS: ${{ inputs.jobs }}
         run: |
           if [ "${PRESET:-smoke}" = smoke ]; then APPS=customer DEVICES=pixel7 FONTS=1.0 MARKETS=us,in LANGS=en; fi
-          legs=$(python3 tools/mobile/r60_matrix.py --apps "$APPS" --devices "$DEVICES" --fonts "$FONTS" --markets "$MARKETS" --langs "$LANGS" $([ "${OPPOSITE:-1}" = 1 ] && echo --opposite) $([ "${THIN:-1}" = 1 ] && echo --thin))
-          apps=$(python3 -c "import json,sys;print(json.dumps(sorted({l['app'] for l in json.loads(sys.argv[1])})))" "$legs")
-          n=$(python3 -c "import json,sys;print(len(json.loads(sys.argv[1])))" "$legs")
-          profiles=$(python3 -c "import json,sys;print(json.dumps(sorted({l['profile'] for l in json.loads(sys.argv[1])})))" "$legs")
-          { echo "legs=$legs"; echo "apps=$apps"; echo "count=$n"; echo "profiles=$profiles"; } >> "$GITHUB_OUTPUT"
-          echo "$n legs for $apps" >> "$GITHUB_STEP_SUMMARY"
+          jobs=$(python3 tools/mobile/r60_matrix.py --apps "$APPS" --devices "$DEVICES" --fonts "$FONTS" --markets "$MARKETS" --langs "$LANGS" --jobs "${JOBS:-17}" $([ "${OPPOSITE:-1}" = 1 ] && echo --opposite) $([ "${THIN:-0}" = 1 ] && echo --thin))
+          n=$(python3 -c "import json,sys;print(sum(len(j['legs']) for j in json.loads(sys.argv[1])))" "$jobs")
+          { echo "jobs=$jobs"; echo "count=$n"; } >> "$GITHUB_OUTPUT"
+          python3 -c "
+          import json,sys
+          js=json.loads(sys.argv[1])
+          print(f'{len(js)} emulator jobs, {sum(len(j[\"legs\"]) for j in js)} legs, {sum(len(l[\"fonts\"].split(\",\")) for j in js for l in j[\"legs\"])} leg-text-size passes')
+          for j in js: print(f'- {j[\"name\"]}: about {j[\"minutes\"]} min:', ', '.join(l['name'] if len(l['fonts'].split(','))==1 else l['name'].rsplit('-f',1)[0]+'-f'+l['fonts'] for l in j['legs']))
+          " "$jobs" >> "$GITHUB_STEP_SUMMARY"
 
+  # Not after Plan: the APKs start at once (a static list; an app the run does not walk stops at the first step).
   apk:
     name: APK (${{ matrix.app }})
-    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        app: ${{ fromJSON(needs.plan.outputs.apps) }}
+        app: [customer, rider, partner]
     env:
       IMAGE: reactnativecommunity/react-native-android:v22.0
+      APP: ${{ matrix.app }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Does this run walk the ${{ matrix.app }} app?
+        id: want
+        env:
+          PRESET: ${{ inputs.preset }}
+          APPS: ${{ inputs.apps }}
+        run: |
+          if [ "${PRESET:-smoke}" = smoke ]; then APPS=customer; fi
+          case ",${APPS// /}," in *",$APP,"*) echo "ok=1" >> "$GITHUB_OUTPUT";; *) echo "not in this run";; esac
 
-      # The release APK embeds the JavaScript: it changes with the app's code, its packages and the QA profile.
-      - name: Cached APK
-        id: cache
-        uses: actions/cache@v4
+      - uses: actions/checkout@v4
+        if: steps.want.outputs.ok == '1'
+
+      # The whole APK, by every source it is made from.
+      - name: Cached APK (same sources)
+        id: full
+        if: steps.want.outputs.ok == '1'
+        uses: actions/cache/restore@v4
         with:
           path: .apk/${{ matrix.app }}-release.apk
-          key: qa-release-${{ matrix.app }}-x86_64-${{ hashFiles('pnpm-lock.yaml', 'tools/android/build-apk.sh', 'tools/mobile/env-profile.sh', format('apps/{0}/**', matrix.app), 'packages/**') }}
+          key: qa-release-v2-${{ matrix.app }}-x86_64-${{ hashFiles('pnpm-lock.yaml', 'tools/android/build-apk.sh', 'tools/mobile/env-profile.sh', 'tools/mobile/apk-js.sh', 'tools/mobile/apk_swap_bundle.py', 'config/store.json', format('apps/{0}/**', matrix.app), 'packages/**') }}
 
-      - name: Free disk space
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+      # The native build, by what the native part is made from: packages and their versions (the lockfile), the app config and
+      # plugins, and every image and font (in a release build they are Android resources, not part of the JavaScript bundle).
+      - name: Cached native build (same native inputs)
+        id: native
+        if: steps.want.outputs.ok == '1' && steps.full.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .apk-base/${{ matrix.app }}-release.apk
+          key: qa-native-v1-${{ matrix.app }}-x86_64-${{ hashFiles('pnpm-lock.yaml', 'tools/android/build-apk.sh', 'tools/mobile/env-profile.sh', 'config/store.json', format('apps/{0}/package.json', matrix.app), format('apps/{0}/app.json', matrix.app), format('apps/{0}/app.config.js', matrix.app), format('apps/{0}/assets/**', matrix.app), format('apps/{0}/**/*.png', matrix.app), format('apps/{0}/**/*.jpg', matrix.app), format('apps/{0}/**/*.jpeg', matrix.app), format('apps/{0}/**/*.webp', matrix.app), format('apps/{0}/**/*.gif', matrix.app), format('apps/{0}/**/*.ttf', matrix.app), format('apps/{0}/**/*.otf', matrix.app), 'packages/*/package.json', 'packages/mobile-core/plugins/**', 'packages/**/*.png', 'packages/**/*.jpg', 'packages/**/*.webp', 'packages/**/*.ttf', 'packages/**/*.otf') }}
 
-      - name: Build the QA release APK (tools/android/build-apk.sh)
-        if: steps.cache.outputs.cache-hit != 'true'
+      - name: New JavaScript into the cached native build (tools/mobile/apk-js.sh, apk_swap_bundle.py)
+        id: js
+        if: steps.want.outputs.ok == '1' && steps.full.outputs.cache-hit != 'true' && steps.native.outputs.cache-hit == 'true'
+        continue-on-error: true
         run: |
-          mkdir -p .apk
+          mkdir -p .apk .apk-js
+          docker run --rm -v "$GITHUB_WORKSPACE:/src:ro" -v "$GITHUB_WORKSPACE/.apk-js:/out" "$IMAGE" sh /src/tools/mobile/apk-js.sh "$APP"
+          python3 tools/mobile/apk_swap_bundle.py ".apk-base/$APP-release.apk" .apk-js/index.android.bundle ".apk/$APP-release.apk"
+
+      - name: Full build (tools/android/build-apk.sh)
+        id: build
+        if: steps.want.outputs.ok == '1' && steps.full.outputs.cache-hit != 'true' && (steps.native.outputs.cache-hit != 'true' || steps.js.outcome != 'success')
+        run: |
+          # disk for the Gradle build, freed while the image downloads
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost &
+          docker pull -q "$IMAGE"
+          wait
+          rm -f ".apk/$APP-release.apk"
+          mkdir -p .apk .apk-base
           docker run --rm -v "$GITHUB_WORKSPACE:/src:ro" -v "$GITHUB_WORKSPACE/.apk:/out" \
-            -e ARCH=x86_64 -e VARIANT=release "$IMAGE" sh /src/tools/android/build-apk.sh "${{ matrix.app }}"
+            -e ARCH=x86_64 -e VARIANT=release "$IMAGE" sh /src/tools/android/build-apk.sh "$APP"
+          cp ".apk/$APP-release.apk" ".apk-base/$APP-release.apk"
+
+      - name: Save the native build
+        if: steps.build.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: .apk-base/${{ matrix.app }}-release.apk
+          key: ${{ steps.native.outputs.cache-primary-key }}
+
+      - name: Save the APK
+        if: steps.want.outputs.ok == '1' && steps.full.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .apk/${{ matrix.app }}-release.apk
+          key: ${{ steps.full.outputs.cache-primary-key }}
 
       - uses: actions/upload-artifact@v4
+        if: steps.want.outputs.ok == '1'
         with:
           name: apk-${{ matrix.app }}
           path: .apk/${{ matrix.app }}-release.apk
           if-no-files-found: error
           retention-days: 1
 
+  # One emulator per job, booted while the APKs are made; the job waits for its own app's APK (r61_job.py) and walks its legs.
   capture:
     name: ${{ matrix.name }}
-    needs: [plan, apk]
+    needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 80
     strategy:
       fail-fast: false
-      max-parallel: ${{ fromJSON(inputs.max_parallel || '20') }}
+      max-parallel: ${{ fromJSON(inputs.max_parallel || '17') }}
       matrix:
-        include: ${{ fromJSON(needs.plan.outputs.legs) }}
+        include: ${{ fromJSON(needs.plan.outputs.jobs) }}
     env:
       OUT: ${{ github.workspace }}/leg-out
       R60_PHONE_INDEX: ${{ strategy.job-index }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Free disk space
-        run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/.ghcup /usr/share/swift /opt/az /usr/share/miniconda
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: apk-${{ matrix.app }}
-          path: .apk
+      - name: Free disk space (in the background)
+        run: nohup sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/.ghcup /usr/share/swift /opt/az /usr/share/miniconda >/dev/null 2>&1 &
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
+      # uiautomator2: a resident dump server (its u2.apk comes in the wheel), a fraction of a second per dump (r58_matrix.dump)
       - name: Python tools
-        run: pip install pillow==11.0.0
+        run: pip install -q pillow==11.0.0 "uiautomator2>=3.15,<4"
 
       - name: Enable KVM
         run: |
@@ -173,8 +228,11 @@ jobs:
           echo "::add-mask::$KEY"
           { echo "QA_FIXTURE_KEY=$KEY"; echo "R60_LINKS=1"; echo "R60_FIXTURE_LOG=$RUNNER_TEMP/fixtures.log"; } >> "$GITHUB_ENV"
 
-      - name: Emulator, walk the screens (tools/mobile/r60_leg.sh)
+      - name: Emulator, wait for the APK, walk the legs (tools/mobile/r61_job.py)
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          JOB: ${{ toJSON(matrix) }}
+          GH_TOKEN: ${{ github.token }}
         with:
           api-level: 34
           target: google_apis
@@ -185,13 +243,13 @@ jobs:
           # a snapshot boot (R60C trial) made dumpsys report a taller navigation bar than the screen has: every tab bar read as 50% under it
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
           disable-animations: true
-          script: bash tools/mobile/r60_leg.sh ${{ matrix.app }} ${{ matrix.device }} ${{ matrix.market }} ${{ matrix.lang }} ${{ matrix.fonts }} ${{ matrix.w }} ${{ matrix.h }} ${{ matrix.dpi }} .apk/${{ matrix.app }}-release.apk leg-out ${{ matrix.opposite }} ${{ matrix.screens }}
+          script: python3 -X utf8 tools/mobile/r61_job.py --out leg-out
 
-      - name: Delete this leg's fixtures
+      - name: Delete this job's fixtures
         if: always() && inputs.use_fixtures == '1'
         run: python3 tools/mobile/qa_fixtures.py cleanup "$RUNNER_TEMP/fixtures.log"
 
-      - name: Sheets of this leg
+      - name: Sheets of this job
         if: always()
         run: |
           mkdir -p leg-out
@@ -222,6 +280,15 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pillow==11.0.0
+      - name: Job timings
+        run: |
+          python3 - >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, glob
+          rows = [json.load(open(f)) for f in sorted(glob.glob("merged/timing_*.json"))]
+          print("\n| job | waited for APK (min) | walk (min) | legs |\n|---|---|---|---|")
+          for r in sorted(rows, key=lambda r: -r["walk_minutes"]):
+              print(f"| {r['job']} | {r.get('apk_wait_minutes', '')} | {r['walk_minutes']} | " + ", ".join(f"{n} f{f} {m}m" for n, f, m, _ in r["legs"]) + " |")
+          PY
       - name: Contact sheets and the screen list
         run: |
           mkdir -p merged

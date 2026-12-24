@@ -189,6 +189,14 @@ class Builder:
             raise FixtureError(f"no open seeded demo restaurant in {self.m['country']}")
         return k
 
+    async def quiet_kitchen(self) -> Restaurant:
+        """R61: the kitchen the partner screens run: an open demo kitchen no fixture order goes to (orders go to ``kitchen()``,
+        restaurant-closed holds another), so a pending order of another run never covers the menu, payouts or help screens."""
+        held = await (await get_redis()).get(CLOSED_KITCHEN)
+        busy = (await self.kitchen()).id
+        k = next((x for x in await self.kitchens() if x.is_open and str(x.id) != held and x.id != busy), None)
+        return k or await self.kitchen()
+
     async def applying_kitchen(self, owner: User) -> Restaurant:
         """R61: a kitchen of this fixture account, pending approval, in the demo kitchen's city (removed with the account)."""
         from core_api.modules.catalog.service.applications import open_kitchen
@@ -372,10 +380,13 @@ async def create(db: AsyncSession, name: str, market: str) -> dict:
         k = await b.applying_kitchen(signed_in)
         b.ids["restaurant_id"] = str(k.id)
     elif f.kind in ("partner", "partner_order"):
-        k = await b.kitchen()
+        # R61: a new order is shown in the kitchen fixture orders go to; every other partner screen runs a quiet kitchen, and the
+        # link names it (the seed owner runs all demo kitchens: the app opened whichever it had last)
+        k = await b.kitchen() if f.kind == "partner_order" else await b.quiet_kitchen()
         signed_in = await _seed_owner(b, k)
         keep = True
         b.ids["restaurant_id"] = str(k.id)
+        b.params["restaurant"] = str(k.id)
         if f.kind == "partner_order":
             customer = await b.person("customer", "Customer")
             o = await b.order(customer, k, "placed")
@@ -394,8 +405,43 @@ async def create(db: AsyncSession, name: str, market: str) -> dict:
 
 
 # ── realtime state (the rider's offer / current delivery), Redis keys as realtime/app/services/dispatch.py ──
+def realtime_redis_url(redis_url: str, explicit: str = "") -> str:
+    """Realtime keeps rider state in its own Redis database, not core_api's (R61: the fixture wrote the offer to core_api's, so the
+    rider app never saw it and the delivery was freed as stale). REALTIME_REDIS_URL, else the database three above this one's
+    (the QA server: core 0/1, realtime 3/4; docker compose: 0 and 3). Past Redis's 16 databases (CI runs every service on
+    database 15) realtime shares this one."""
+    if explicit:
+        return explicit
+    base, sep, db = redis_url.rpartition("/")
+    if not (sep and db.isdigit()) or int(db) + 3 > 15:
+        return redis_url
+    return f"{base}/{int(db) + 3}"
+
+
+_rt: Any = None
+_rt_loop: Any = None
+
+
+async def get_realtime_redis():  # type: ignore[no-untyped-def]
+    """Realtime's Redis database. The same database as core_api's (CI) is the shared client; another one gets its own client,
+    made again on a new event loop (a client from a finished loop failed the next test: "attached to a different loop")."""
+    import asyncio
+
+    global _rt, _rt_loop
+    s = get_settings()
+    url = realtime_redis_url(s.REDIS_URL, s.REALTIME_REDIS_URL)
+    if url == s.REDIS_URL:
+        return await get_redis()
+    loop = asyncio.get_running_loop()
+    if _rt is None or _rt_loop is not loop:
+        from redis.asyncio import Redis
+
+        _rt, _rt_loop = Redis.from_url(url, password=s.REDIS_PASSWORD or None, decode_responses=True), loop
+    return _rt
+
+
 async def _offer(rider: User, order: Order, kitchen: Restaurant, m: dict) -> None:
-    r = await get_redis()
+    r = await get_realtime_redis()
     expires = _now() + timedelta(minutes=10)
     offer = {"order_id": str(order.id), "rider_id": str(rider.id), "expires_at": expires.isoformat(),
              "expires_in": 600, "distance_km": 1.2, "restaurant_name": kitchen.name,
@@ -410,7 +456,7 @@ async def _offer(rider: User, order: Order, kitchen: Restaurant, m: dict) -> Non
 
 
 async def _busy(rider: User, order: Order) -> None:
-    r = await get_redis()
+    r = await get_realtime_redis()
     await r.hset(f"rider:{rider.id}:state", mapping={"status": "busy", "order_id": str(order.id)})
     await r.expire(f"rider:{rider.id}:state", int(EXPIRY.total_seconds()))
 
@@ -458,7 +504,8 @@ async def _remove_record(db: AsyncSession, rec: dict) -> dict[str, int]:
             await r.srem(refresh_families_key(uid), fam)
     if rec.get("offer"):
         o = rec["offer"]
-        await r.delete(f"offer:{o['order']}", f"rider:{o['rider']}:state", f"rider:{o['rider']}:offer_lock")
+        rt = await get_realtime_redis()
+        await rt.delete(f"offer:{o['order']}", f"rider:{o['rider']}:state", f"rider:{o['rider']}:offer_lock")
     if rec.get("closed"):
         await r.srem(CLOSED, rec["fixture_id"])
         if not await r.scard(CLOSED):  # the last fixture holding it closed: open it again (if still our pause)

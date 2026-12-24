@@ -77,6 +77,8 @@ interface Props {
   done?: boolean;
   /** Where to look with no position and no stops: the partner's city (Markets' centre). */
   center?: Pt;
+  /** R61: "panel" when the map above the sheet is too short for the credit line (large text): the screen shows <MapCredit /> in the sheet instead. */
+  credit?: "map" | "panel";
 }
 
 export function RouteMap(props: Props) {
@@ -89,7 +91,7 @@ export function RouteMap(props: Props) {
   );
 }
 
-function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, center, onFail }: Props & { ML: MapLibre; onFail: () => void }) {
+function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, center, credit = "map", onFail }: Props & { ML: MapLibre; onFail: () => void }) {
   const { Map, Camera, GeoJSONSource, Layer, Marker } = ML;
   const covered = height - Math.min(height, visible ?? height); // under the sheet
   // R59: along the roads when a routing server is set (lib/roads.ts), else the straight line as before.
@@ -131,18 +133,9 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
           </Marker>
         ) : null}
       </Map>
-      <Text
-        testID="map-attribution"
-        accessibilityRole="link"
-        maxFontSizeMultiplier={1.2} // a credit line: it never grows with the text-size setting (it sat across the controls at 2.0)
-        onPress={() => void Linking.openURL(COPYRIGHT).catch(() => undefined)}
-        style={[type.small, {
-          position: "absolute", right: 16, bottom: covered + 8, maxWidth: "80%", textAlign: "right",
-          color: night.muted, backgroundColor: `${night.map}CC`, paddingHorizontal: space[2], paddingVertical: space[1], borderRadius: space[1], overflow: "hidden",
-        }]}
-      >
-        {ATTRIBUTION}
-      </Text>
+      {credit === "map" ? (
+        <MapCredit style={{ position: "absolute", right: 16, bottom: covered + 8, maxWidth: "80%", textAlign: "right" }} />
+      ) : null}
     </View>
   );
 }
@@ -174,6 +167,23 @@ function Pin({ kind }: { kind: "me" | "pickup" | "dropoff" }) {
     <Svg width={28} height={28} viewBox="-14 -14 28 28"><Circle r={11} fill={night.kesar} stroke={night.ground} strokeWidth={3} /></Svg>
   ) : (
     <Svg width={28} height={28} viewBox="-14 -14 28 28"><Rect x={-10} y={-10} width={20} height={20} rx={5} fill={night.text} stroke={night.ground} strokeWidth={2} /></Svg>
+  );
+}
+
+/** The tiles' credit line (a legal notice): over the map, or in the sheet when the map is too short (R61). */
+export function MapCredit({ style }: { style?: object }) {
+  return (
+    <Text
+      testID="map-attribution"
+      accessibilityRole="link"
+      maxFontSizeMultiplier={1.2} // a credit line: it never grows with the text-size setting (it sat across the controls at 2.0)
+      onPress={() => void Linking.openURL(COPYRIGHT).catch(() => undefined)}
+      style={[type.small, {
+        color: night.muted, backgroundColor: `${night.map}CC`, paddingHorizontal: space[2], paddingVertical: space[1], borderRadius: space[1], overflow: "hidden", alignSelf: "flex-start",
+      }, style]}
+    >
+      {ATTRIBUTION}
+    </Text>
   );
 }
 

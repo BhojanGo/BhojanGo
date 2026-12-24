@@ -50,7 +50,7 @@ export default function Code() {
 
   return (
     <Split>
-      <Text accessibilityRole="header" style={t.big}>{tr("partner.code.title")}</Text>
+      <Text testID="code-screen" accessibilityRole="header" style={t.big}>{tr("partner.code.title")}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space[2] }}>
         <Text style={t.muted}>{tr("partner.code.sent_to")} <Text style={textFont("700")}>{formatPhoneUnbroken(phone)}</Text> ·</Text>
         <TextLink title={tr("partner.code.edit")} tone={color.peacock} onPress={() => router.back()} />

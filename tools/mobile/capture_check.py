@@ -25,6 +25,7 @@ UNAVAILABLE = re.compile(r"aren.t available right now|isn.t available (right now
 MAP_CREDIT = re.compile(r"^\u00a9|OpenStreetMap|OpenMapTiles")
 NATIVE_NAMES = {"\u0c24\u0c46\u0c32\u0c41\u0c17\u0c41", "\u0939\u093f\u0928\u094d\u0926\u0940", "\u0ba4\u0bae\u0bbf\u0bb4\u0bcd", "\u092e\u0930\u093e\u0920\u0940", "\u0c95\u0ca8\u0ccd\u0ca8\u0ca1", "\u09ac\u09be\u0982\u09b2\u09be"}  # a language's own name, as every language list shows it
 LANGUAGE_UI = re.compile(r"^language-")
+DESCENDER = re.compile(r"[gjpqyQ,;()$\u00a7\u00b5\u0900-\u0dff]")  # a Latin letter that hangs below the baseline, or an Indic script (its marks hang below)
 _B = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
 
 
@@ -36,7 +37,7 @@ def _strings(root: ET.Element):
 # R60: what only the other market shows. A US capture never shows India's country name, rupee or UPI; an India one never the
 # United States, dollars or Apple Pay. (Screens that list markets by design are exempt.)
 OTHER_MARKET = {
-    "us": re.compile(r"\bIndia\b|\u20b9|\bINR\b|\bRs\.?\s?\d|\bUPI\b|\bPaytm\b|\bPhonePe\b|\bRuPay\b|\bNet ?banking\b", re.I),
+    "us": re.compile(r"(?<!comida )(?<!cocina )\bIndia\b|\u20b9|\bINR\b|\bRs\.?\s?\d|\bUPI\b|\bPaytm\b|\bPhonePe\b|\bRuPay\b|\bNet ?banking\b", re.I),
     "in": re.compile(r"\bUnited States\b|\bUSA\b|\bU\.S\.|(?<![\w])\$\s?\d|\bUSD\b|\bApple Pay\b|\bZIP\b", re.I),
 }
 MARKET_LISTS = {"where", "out-of-area"}
@@ -127,7 +128,7 @@ def glyph_clip(png_path, root: ET.Element, *, pkg: str | None = None, min_ink: i
         nsb = tuple(map(int, b.groups())) if (b and el.get("scrollable") == "true") else sb
         if sb is not None and b:
             x0, y0, x1, y1 = map(int, b.groups())
-            if y1 >= sb[3] - 1 or x0 <= sb[0] + 1 or x1 >= sb[2] - 1:
+            if y1 >= sb[3] - 1 or y0 <= sb[1] + 1 or x0 <= sb[0] + 1 or x1 >= sb[2] - 1:
                 cut_by_edge.add(el)
         for c in el:
             mark(c, nsb)
@@ -157,18 +158,35 @@ def glyph_clip(png_path, root: ET.Element, *, pkg: str | None = None, min_ink: i
         if any(min(y1, rb[3]) > max(y0, rb[1]) and min(x1, rb[2]) > max(x0, rb[0]) for _name, rb in (regions or [])):
             continue  # R61: the navigation bar's handle is drawn over the bottom of the box: system UI, not a cut glyph
 
+        # R61: the text's own colour: the commonest colour of the middle band that is unlike the band's background. Ink on an edge
+        # row is a pixel of THAT colour: a pill's border, its rounded corners (the screen behind them) and a banner edge are not.
+        mid = [px[x, y] for y in range(y0 + (y1 - y0) * 35 // 100, max(y0 + (y1 - y0) * 65 // 100, y0 + 1)) for x in range(x0, x1)]
+        mbg = max(set(mid[::3]), key=mid[::3].count)
+        marks_ = [c for c in mid if max(abs(c[i] - mbg[i]) for i in range(3)) > 90]
+        if not marks_:
+            continue
+        tc = max(set(marks_[::2]), key=marks_[::2].count)
+
+        ymid = (y0 + y1) // 2
+        near = lambda c: max(abs(c[i] - tc[i]) for i in range(3)) <= 60  # noqa: E731
+
         def row(y: int):
-            """(ink pixels, longest run) of the box's row y: ink = unlike the row's own commonest colour (a banner or a border edge is its own row background)."""
-            line = [px[x, y] for x in range(x0, x1)]
-            rbg = max(set(line[::3]), key=line[::3].count)
+            """(ink pixels, longest run) of the box's row y: ink = the text's colour. A run that starts at a side of the box where the
+            middle of the box is NOT the text's colour is the screen behind a rounded corner (a white page round a teal pill, white text)."""
             n = run = best = 0
-            for c in line:
-                if max(abs(c[i] - rbg[i]) for i in range(3)) > 90:
-                    n += 1
+            start = x0
+            for x in range(x0, x1 + 1):
+                if x < x1 and near(px[x, y]):
+                    if run == 0:
+                        start = x
                     run += 1
-                    best = max(best, run)
-                else:
-                    run = 0
+                    continue
+                if run:
+                    corner = (start == x0 and not near(px[x0, ymid])) or (x == x1 and not near(px[x1 - 1, ymid]))
+                    if not corner:
+                        n += run
+                        best = max(best, run)
+                run = 0
             return n, best
 
         def ink(y: int) -> int:
@@ -178,6 +196,8 @@ def glyph_clip(png_path, root: ET.Element, *, pkg: str | None = None, min_ink: i
         if total > (x1 - x0) * (y1 - y0) / 2 * 0.6:
             continue  # a filled shape, not text
         for where, y in (("bottom", y1 - 1), ("top", y0)):
+            if where == "bottom" and not DESCENDER.search(text):
+                continue  # R61: "4", "Ready", "EN" have nothing below the baseline to cut: ink on the last row is the baseline sitting on the box's edge
             k, longest = row(y)
             if longest >= 0.45 * (y1 - y0):
                 continue  # R61: one long unbroken run is a border or an underline (a pill, a selected tab), not the stems and arcs of a cut glyph

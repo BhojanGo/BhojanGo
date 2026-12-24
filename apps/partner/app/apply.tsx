@@ -94,8 +94,9 @@ export default function Apply() {
 
   return (
     <Screen style={{ flex: 1, backgroundColor: color.porcelain }}>
-      <View style={[s.header, phone && { height: undefined, paddingHorizontal: space[4], paddingVertical: space[3] }]}>
-        <View style={{ flex: 1 }}>
+      <View style={[s.header, phone && { paddingHorizontal: space[4], paddingVertical: space[3] }]}>
+        {/* R61: the title takes what the buttons leave, never less than 240: when they need the whole row (large text) they drop to the next line instead of squeezing the title to a letter a line */}
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 240, minWidth: 240 }}>
           <Text accessibilityRole="header" style={t.h1}>{tr("partner.apply.title")}</Text>
           <Text style={t.muted}>{[a?.name ?? kitchen.name, a?.area, kitchen.city].filter(Boolean).join(" · ")}</Text>
         </View>
@@ -445,7 +446,7 @@ function GstBank({ app: a, onSaved }: { app: Application; onSaved: () => Promise
 }
 
 const s = StyleSheet.create({
-  header: { minHeight: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, flexDirection: "row", alignItems: "center", gap: space[4] },
+  header: { minHeight: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[4] },
   panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[2] },
   between: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: space[1] },
   step: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 52, paddingHorizontal: space[3], borderRadius: space[3] },

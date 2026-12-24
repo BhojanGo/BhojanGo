@@ -86,12 +86,13 @@ export default function SignIn() {
   return (
     <Screen testID="sign-in-screen" style={styles.screen}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+        {/* R61: the brand row and language pill stay put; only the form scrolls (the keyboard used to slide them half under the top) */}
+        <View style={styles.brand}>
+          <LogoMark size={34} />
+          <Text style={[type.h2, styles.word, { flex: 1 }]}>{t("common.brand")}</Text>
+          <LanguagePill />
+        </View>
         <ScrollView ref={scroll} onLayout={toEnd} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
-          <View style={styles.brand}>
-            <LogoMark size={34} />
-            <Text style={[type.h2, styles.word, { flex: 1 }]}>{t("common.brand")}</Text>
-            <LanguagePill />
-          </View>
           <View style={styles.hero}>
             <Txt variant="display">{t("common.tagline")}</Txt>
             <Txt style={{ color: color.muted, marginTop: space[3] }}>{t("signin.promise_fees")}</Txt>

@@ -46,6 +46,8 @@ test("R61: no fixed height on a text container (use minHeight); a fixed box says
       if (/fixed-ok/.test(line) || /fixed-ok/.test(lines[i - 1] ?? "") || /shadowOffset|viewBox|<Svg|<Circle|<Rect|<Path/.test(line)) return;
       const m = /(?<![\w])height: *(\d+)/.exec(line);
       if (m && Number(m[1]) >= 20 && !/(?<![\w])(min|max)?[wW]idth: *\d/.test(line)) bad.push(`${rel(f)}:${i + 1}: ${line.trim().slice(0, 90)}`);
+      // R61: a named size is a fixed height too (the partner tablet's order tabs, height: KITCHEN_BUTTON, cut "Ready for pickup")
+      else if (/(?<![\w])height: *[A-Z][A-Z0-9_]{2,}\b/.test(line)) bad.push(`${rel(f)}:${i + 1}: ${line.trim().slice(0, 90)}`);
     });
   }
   assert.deepEqual(bad, []);

@@ -77,6 +77,7 @@ ALL = ["customer-signed-in", "cart-with-items", "checkout", "empty-orders", "res
 async def test_every_fixture_then_delete_removes_every_row(client: AsyncClient, api: AsyncClient, market: str) -> None:
     listed = (await client.get("/qa/fixtures", headers=H)).json()["fixtures"]
     assert sorted(f["name"] for f in listed) == sorted(ALL)
+    kitchens: dict[str, str] = {}
     for name in ALL:
         before = await counts()
         out = await make(client, name, market)
@@ -106,6 +107,9 @@ async def test_every_fixture_then_delete_removes_every_row(client: AsyncClient, 
             assert r.status_code == 200, r.text
             mine = await api.get("/api/v1/restaurants/mine", headers={"Authorization": f"Bearer {out['access_token']}"})
             assert [k["id"] for k in mine.json()] == [out["ids"]["restaurant_id"]], mine.text
+        if name in ("partner-signed-in", "partner-menu", "partner-new-order"):  # R61: the link names the kitchen the app runs
+            assert q["restaurant"] == out["ids"]["restaurant_id"]
+            kitchens[name] = q["restaurant"]
         assert (await counts()) != before or name.startswith("partner-") and name != "partner-new-order"
 
         d = await client.delete(f"/qa/fixtures/{out['fixture_id']}", headers=H)
@@ -118,6 +122,8 @@ async def test_every_fixture_then_delete_removes_every_row(client: AsyncClient, 
         refreshed = await api.post("/api/v1/auth/refresh", json={"refresh_token": out["refresh_token"]})
         assert refreshed.status_code == 401, (name, refreshed.status_code)
         assert (await client.delete(f"/qa/fixtures/{out['fixture_id']}", headers=H)).status_code == 404
+    # R61: a new order never lands in the kitchen the other partner screens run (it covered menu, payouts and help)
+    assert kitchens["partner-signed-in"] == kitchens["partner-menu"] != kitchens["partner-new-order"]
 
 
 async def test_expiry_removes_fixtures_even_without_their_record(client: AsyncClient) -> None:

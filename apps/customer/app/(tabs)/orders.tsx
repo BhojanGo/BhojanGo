@@ -80,7 +80,7 @@ export default function Orders() {
         ListEmptyComponent={
           error ? (
             <View testID="orders-last" style={{ gap: space[2] }}>
-              <Text accessibilityRole="alert" style={ui.muted}>{t("account.orders.error")}</Text>
+              <Text testID="orders-error" accessibilityRole="alert" style={ui.muted}>{t("account.orders.error")}</Text>
               <LinkButton title={t("common.retry")} onPress={load} />
             </View>
           ) : orders ? (

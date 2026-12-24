@@ -89,12 +89,13 @@ export default function SignIn() {
   return (
     <Screen testID="sign-in-screen" style={ui.screen}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+      {/* R61: the brand row and language pill stay put; only the form scrolls (the keyboard used to slide them half under the top) */}
+      <View style={[styles.brand, styles.brandBar]}>
+        <RiderMark />
+        <Text style={[ui.bold, { flex: 1 }]}>{t("rider.brand")}</Text>
+        <LanguagePill tone="dark" />
+      </View>
       <ScrollView ref={scroll} onLayout={toEnd} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <View style={styles.brand}>
-          <RiderMark />
-          <Text style={[ui.bold, { flex: 1 }]}>{t("rider.brand")}</Text>
-          <LanguagePill tone="dark" />
-        </View>
         <Text accessibilityRole="header" style={[ui.display, { marginTop: space[12] }]}>{t("rider.sign_in.hero")}</Text>
         <Text style={[ui.body, { color: night.muted, marginTop: space[3] }]}>{t("rider.sign_in.sub")}</Text>
         <View style={{ flex: 1, minHeight: space[6] }} />
@@ -140,6 +141,7 @@ export default function SignIn() {
 
 const styles = StyleSheet.create({
   body: { flexGrow: 1, padding: space[5], gap: space[3] },
+  brandBar: { paddingHorizontal: space[5], paddingTop: space[5] },
   brand: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 44 },
   phone: { flexDirection: "row", gap: space[2] },
   cc: {

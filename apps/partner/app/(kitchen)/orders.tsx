@@ -6,7 +6,7 @@
 // R27: a tablet held upright gets the same tabs, with the full cards in the list.
 import { Text, api, ApiError, fontScale, LanguagePill, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
-import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 
 import { COOKING, NEW, READY, useBoard } from "../../lib/board";
 import { code, collectPickup, move, useFormat, riderEta, setPickup, useKitchen, type Order, type Today } from "../../lib/data";
@@ -24,6 +24,7 @@ export default function Orders() {
   const { t: tr } = useI18n();
   const { clock } = useFormat();
   const { narrow, portrait } = useLayout();
+  const { height: winHeight } = useWindowDimensions();
   const fresh = orders.filter((o) => NEW.includes(o.status)).sort((a, b) => a.created_at.localeCompare(b.created_at));
   const cooking = orders.filter((o) => COOKING.includes(o.status));
   const ready = orders.filter((o) => READY.includes(o.status));
@@ -59,20 +60,25 @@ export default function Orders() {
 
   return (
     <Screen testID="orders-screen" edges={["top", "right", "bottom"]} style={{ flex: 1 }}>
-      <Header today={today} onBusy={busy} onPause={() => (today?.paused ? pause(null, false) : setPausing(true))} onPickup={pickupToggle} />
-      <PushOffBar />
-      {/* R27: customers couldn't order for a while because this tablet wasn't connected: say when (for an hour). */}
-      {gap ? (
-        <Text testID="offline-gap" accessibilityRole="alert" style={[k.text, { color: color.chili, paddingHorizontal: space[6], paddingTop: space[2] }]}>
-          {tr(gap.key, gap.values)}
-        </Text>
-      ) : null}
-      {/* R9: the first load failed: the error state and Retry; later polls that fail: one line over the board (it keeps polling). */}
-      {failure && today ? (
-        <Text testID="board-offline" accessibilityRole="alert" style={[k.text, { color: color.chili, paddingHorizontal: space[6], paddingTop: space[2] }]}>
-          {`${loadErrorText(failure, tr).title}. ${loadErrorText(failure, tr).reason}`}
-        </Text>
-      ) : null}
+      {/* R61: on a phone the header and its notes (an outage line, a push warning) could fill the screen at a big text size and
+          push the order tabs under the tab bar: they scroll in at most 45% of the height, the board keeps the rest. */}
+      <ScrollView testID="orders-head" style={narrow || portrait ? { flexGrow: 0, flexShrink: 0, maxHeight: Math.round(winHeight * 0.45) } : { flexGrow: 0 }}
+        scrollEnabled={narrow || portrait} contentContainerStyle={{ paddingBottom: gap || (failure && today) ? space[2] : 0 }}>
+        <Header today={today} onBusy={busy} onPause={() => (today?.paused ? pause(null, false) : setPausing(true))} onPickup={pickupToggle} />
+        <PushOffBar />
+        {/* R27: customers couldn't order for a while because this tablet wasn't connected: say when (for an hour). */}
+        {gap ? (
+          <Text testID="offline-gap" accessibilityRole="alert" style={[k.text, { color: color.chili, paddingHorizontal: space[6], paddingTop: space[2] }]}>
+            {tr(gap.key, gap.values)}
+          </Text>
+        ) : null}
+        {/* R9: the first load failed: the error state and Retry; later polls that fail: one line over the board (it keeps polling). */}
+        {failure && today ? (
+          <Text testID="board-offline" accessibilityRole="alert" style={[k.text, { color: color.chili, paddingHorizontal: space[6], paddingTop: space[2] }]}>
+            {`${loadErrorText(failure, tr).title}. ${loadErrorText(failure, tr).reason}`}
+          </Text>
+        ) : null}
+      </ScrollView>
       {failure && !today ? (
         <View style={{ flex: 1, padding: space[6] }}><LoadError error={failure} onRetry={() => refresh(kitchen.id)} fill /></View>
       ) : narrow || portrait ? (
@@ -279,7 +285,7 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
           const badge: [string, string] = x.key === "new" && !on && x.list.length > 0 ? [color.chili, color.white] : x.badge;
           return (
             <Pressable key={x.key} testID={`column-${x.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={x.title}
-              onPress={() => setTab(x.key)} style={[s.tab, cards && { height: KITCHEN_BUTTON }, bigText && { flexGrow: 0, flexShrink: 0, flexBasis: "auto" }, on && s.tabOn]}>
+              onPress={() => setTab(x.key)} style={[s.tab, cards && { minHeight: KITCHEN_BUTTON }, bigText && { flexGrow: 0, flexShrink: 0, flexBasis: "auto" }, on && s.tabOn]}>
               <Text style={[cards ? k.label : type.label, { color: on ? color.kohl : color.muted, flexShrink: 1 }]}>{x.short}</Text>
               <Count n={x.list.length} bg={badge[0]} fg={badge[1]} />
             </Pressable>

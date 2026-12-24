@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center", shadowColor: color.kohl, shadowOpacity: 0.1, shadowRadius: 14, elevation: 4,
   },
   sheet: {
-    position: "absolute", left: 0, right: 0, bottom: 0, height: SHEET, backgroundColor: color.white,
+    position: "absolute", left: 0, right: 0, bottom: 0, height: SHEET, backgroundColor: color.white, // fixed-ok: a sheet over the map; its content scrolls inside it
     borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
     shadowColor: color.kohl, shadowOpacity: 0.08, shadowRadius: 40, elevation: 12,
   },

@@ -42,7 +42,7 @@ export default function Code() {
   }
 
   return (
-    <Screen style={styles.screen}>
+    <Screen testID="code-screen" style={styles.screen}>
       <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}>
         <Icon name="back" />
       </Pressable>

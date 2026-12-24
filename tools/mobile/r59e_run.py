@@ -15,6 +15,7 @@ Layout rules: layout_check.py. Wording: market_wording.py + market_terms.json. B
 from __future__ import annotations
 
 import argparse
+import concurrent.futures as cf
 import json
 import os
 import re
@@ -66,6 +67,9 @@ class Run:
         self.W, self.H = m.screen_size(self.S)
         self.dpi = m.density(self.S)
         self.summary: dict = {"captured": {}, "missing": {}, "findings": {}}
+        self.offline = False
+        self._pool = None  # R61 speed: fixtures made ahead of the screen that needs them (see fixture())
+        self._shared: dict = {}
 
     def dev_market(self) -> str:
         """The market the PHONE is set to: the leg's own, or (R60_OPPOSITE) the other one, to prove the app follows the account."""
@@ -81,29 +85,81 @@ class Run:
             except Exception:  # noqa: BLE001
                 if i == 1:
                     raise
-                time.sleep(4)
+                time.sleep(1 if self.fast() else 4)
 
     def tap(self, rid=None, desc=None, text=None, wait=8) -> bool:
         return m.tap(self.S, rid=rid, desc=desc, text=text, wait=wait)
 
+    # ── R61 speed: wait for the condition, not for a fixed time ──
+    def fast(self) -> bool:
+        """True when dumps come from the resident uiautomator2 server (a fraction of a second each): polling is cheap, so the walk
+        waits for what it needs to see. With the slow `uiautomator dump` (about 2 s a call) the fixed waits stay."""
+        return m._FAST.get(self.S) is not None
+
+    def loading(self, root: ET.Element) -> bool:
+        """A spinner of the app is on screen (React Native's ActivityIndicator is an android.widget.ProgressBar)."""
+        return any(n.get("class") == "android.widget.ProgressBar" and n.get("package") == self.pkg for n in root.iter("node"))
+
+    @staticmethod
+    def shape(root: ET.Element | None) -> tuple:
+        """What a still screen keeps: every node's class, id and place. Text is left out, so a ticking timer or countdown does not
+        count as movement (with whole dumps such a screen never looked still and every wait ran to its limit)."""
+        return tuple((n.get("class"), n.get("resource-id"), n.get("bounds")) for n in root.iter("node")) if root is not None else ()
+
+    def wait_settled(self, most: float, since: bytes | None = None, least: float = 0.0) -> ET.Element | None:
+        """Wait until the screen is still: two dumps 0.4 s apart are the same and no spinner of the app shows. With `since` (the
+        dump before a tap), first wait for the screen to change from it. At most `most` seconds (the old fixed wait), at least `least`."""
+        if not self.fast():
+            time.sleep(most)
+            return None
+        t0 = time.time()
+        end = t0 + max(most, least)
+        prev, changed, root = None, since is None, None
+        while True:
+            try:
+                root = m.dump(self.S)
+            except RuntimeError:
+                root = None
+            cur = self.shape(root)
+            if not changed and root is not None and ET.tostring(root) != since:
+                changed = True
+            if changed and cur and cur == prev and not self.loading(root) and time.time() - t0 >= least:
+                return root
+            prev = cur
+            if time.time() >= end:
+                return root
+            time.sleep(.4)
+
     def link(self, route: str, wait=3.5) -> None:
+        before = ET.tostring(self.dump()) if self.fast() else None
         m.sh(self.S, f'am start -a android.intent.action.VIEW -d "{self.cfg["scheme"]}:///{route}" {self.pkg}')
-        time.sleep(wait)
+        self.wait_settled(wait + 4, since=before, least=0.8) if self.fast() else time.sleep(wait)
 
     def show(self, rid: str, tries: int = 6) -> bool:
-        """Scroll until the node is fully inside the app window (a half-visible field is tapped at the wrong place)."""
+        """Scroll until the node is fully inside the app window (a half-visible field is tapped at the wrong place).
+        R61: a fixed band at the top (the partner sign-in's brand band at 2.0) covers a field scrolled past it: the visible top is
+        below that band, and a field above it is brought back with a swipe the other way (the walk only ever swiped one way)."""
         for _ in range(tries):
             root = self.dump()
             n = m.find(root, rid=rid)
             views = [lc.bounds(c) for c in root.iter("node") if c.get("resource-id") == "android:id/content" and lc.bounds(c)]
             vb = max((b[3] for b in views), default=self.H)
             vt = min((b[1] for b in views), default=0)
+            items, _parents = lc.flatten(root)
+            bands = [i.b[3] for i in items if lc.is_sticky(i) and i.el.get("package") == self.pkg and i.b[1] < vt + (vb - vt) * .3
+                     and i.b[3] < vt + (vb - vt) * .5]
+            vt = max([vt, *[b_ + int(self.dpi / 160 * 40) for b_ in bands]])  # the band's own padding below its words
+            down = False
             if n is not None:
                 b = lc.bounds(n)
                 if b and b[1] >= vt and b[3] <= vb - 20 and b[3] > b[1]:
                     return True
-            m.sh(self.S, f"input swipe {self.W // 2} {int(self.H * .75)} {self.W // 2} {int(self.H * .45)} 250")
-            time.sleep(.8)
+                down = bool(b) and b[1] < vt  # above the visible part: bring it down
+            if down:
+                m.sh(self.S, f"input swipe {self.W // 2} {int(self.H * .45)} {self.W // 2} {int(self.H * .7)} 250")
+            else:
+                m.sh(self.S, f"input swipe {self.W // 2} {int(self.H * .75)} {self.W // 2} {int(self.H * .45)} 250")
+            time.sleep(.5 if self.fast() else .8)
         return False
 
     def swipe_down(self, frac=.4) -> None:
@@ -128,13 +184,45 @@ class Run:
                 best = (best[0], best[1], best[2], min(best[3], min(tops)))
         return best
 
+    def swipe_cmd(self, up: bool, box, frac=.6, root=None) -> str:
+        x, h = (box[0] + box[2]) // 2, box[3] - box[1]
+        # R61: from the middle of the scroller's lower half (a bar the dump did not call sticky, at large text, took the swipes that started at .8)
+        start = .7
+        if up and root is not None:
+            # R61: never start on a text field: a swipe that began on one (the address form at 2.0) did not scroll at all
+            fields = [lc.bounds(n) for n in root.iter("node") if n.get("class") == "android.widget.EditText" and lc.bounds(n)]
+            for f in (.7, .62, .78, .55, .48, .85):
+                y = box[1] + int(h * f)
+                if not any(b[0] <= x <= b[2] and b[1] <= y <= b[3] for b in fields):
+                    start = f
+                    break
+        y0, y1 = (box[1] + int(h * start), box[1] + max(int(h * .05), int(h * (start - frac)))) if up else (box[1] + int(h * .2), box[1] + int(h * (.2 + frac)))
+        return f"input swipe {x} {y0} {x} {y1} 300"
+
     def swipe_in(self, up: bool, box=None, frac=.6) -> None:
         box = box or self.scroller_box()
-        if not box:
-            return
-        x, h = (box[0] + box[2]) // 2, box[3] - box[1]
-        y0, y1 = (box[1] + int(h * .8), box[1] + int(h * (.8 - frac))) if up else (box[1] + int(h * .2), box[1] + int(h * (.2 + frac)))
-        m.sh(self.S, f"input swipe {x} {y0} {x} {y1} 300")
+        if box:
+            m.sh(self.S, self.swipe_cmd(up, box, frac))
+
+    def scrolled(self, a: ET.Element, b: ET.Element) -> bool:
+        """Did the app's main scroller move between two dumps? Compares the vertical place of the nodes both dumps have inside the
+        biggest scrollable node (a ticking timer or a sideways carousel is not a scroll; comparing whole dumps called them one)."""
+        def tops(root):
+            box = self.scroller_box(root)
+            if not box:
+                return {}
+            out = {}
+            for n in root.iter("node"):
+                b_ = lc.bounds(n)
+                key = (n.get("resource-id", ""), n.get("text", ""), n.get("content-desc", ""), n.get("class", ""))
+                if b_ and n.get("package") == self.pkg and any(key[:3]) and box[0] <= b_[0] and b_[2] <= box[2] and box[1] <= b_[1] < box[3]:
+                    out.setdefault(key, b_[1])
+            return out
+        ta, tb = tops(a), tops(b)
+        common = [k for k in ta if k in tb]
+        if not common:
+            return ET.tostring(a) != ET.tostring(b)
+        return sum(1 for k in common if abs(ta[k] - tb[k]) > 2) > len(common) * .3
 
 
     def scroll_to(self, rid: str, tries=14) -> bool:
@@ -142,32 +230,52 @@ class Run:
             if m.find(self.dump(), rid=rid) is not None:
                 return True
             m.swipe_up(self.S, .4)
-            time.sleep(.8)
+            time.sleep(.5 if self.fast() else .8)
         for _ in range(tries):  # it may be above (a form scrolled to its focused field)
             if m.find(self.dump(), rid=rid) is not None:
                 return True
             self.swipe_down()
-            time.sleep(.8)
+            time.sleep(.5 if self.fast() else .8)
         return m.find(self.dump(), rid=rid) is not None
 
     def net(self, on: bool) -> None:
         m.sh(self.S, f"cmd connectivity airplane-mode {'disable' if on else 'enable'}")
-        time.sleep(10 if on else 3)
+        self.offline = not on
+        if not on:
+            time.sleep(3)
+            return
+        for _ in range(30):  # R61 speed: back online when the phone has a validated default network again (was a fixed 10 s)
+            if "VALIDATED" in m.sh(self.S, "dumpsys connectivity | grep -m1 -E 'Active default network|NetworkAgentInfo.*VALIDATED'"):
+                time.sleep(1)
+                return
+            time.sleep(.5)
 
     # ── sign in ──
     def launch_clean(self) -> bool:
         S = self.S
         self.set_geo()
-        m.sh(S, f"pm clear {self.pkg}")
-        time.sleep(6)
+        m.sh(S, f"pm clear {self.pkg}")  # synchronous: the R59 wait of 6 s after it bought nothing
         m.sh(S, f"am force-stop {self.pkg}")
         # R59G: the phone's region follows the market (an Indian phone is en-IN, a US one en-US): the partner app has no GPS, so its
         # signed-out sign-in market comes from this (SIM, then device locale)
         m.sh(S, f"cmd locale set-app-locales {self.pkg} --locales {'en-IN' if self.dev_market() == 'in' else 'en-US'}")
         for p in ("ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS"):
             m.sh(S, f"pm grant {self.pkg} android.permission.{p}")
-        m.sh(S, f"am start -n {self.pkg}/.MainActivity")
-        return m.wait_for(S, rid="^(sign-in-screen|phone|sign-in-title|way-phone)$", seconds=240) is not None
+        want = "^(sign-in-screen|phone|sign-in-title|way-phone)$"
+        for attempt in range(2):
+            m.sh(S, "logcat -c")
+            m.sh(S, f"am start -n {self.pkg}/.MainActivity")
+            ok = m.wait_for(S, rid=want, seconds=90) is not None
+            if ok:
+                break
+            # R61: what was on the phone instead (a picture and the app's last log lines), then one more cold start: a clean start
+            # now and then stayed on the splash screen for good (the JavaScript never drew), and a pass of 4 minutes was lost
+            a = self.a
+            m.screencap(S, self.out_dir() / f"{a.app}_launch-failed_{a.device}_f{a.font}_{a.market}_{a.lang}.png")
+            tail = [ln for ln in m.sh(S, "logcat -d -t 400 ReactNativeJS:V AndroidRuntime:E ReactNative:V *:S").splitlines() if ln.strip()][-8:]
+            say(f"sign-in screen never showed (try {attempt + 1}); app log:", " | ".join(t[-140:] for t in tail) or "nothing")
+            m.sh(S, f"am force-stop {self.pkg}")
+        return ok
 
     def take_phone(self, persona: str) -> str | None:
         """One QA login is one session (a second sign-in of the same phone ends the first), so devices running at the same time
@@ -247,7 +355,7 @@ class Run:
             m.sh(S, f"input text {ch}")
             time.sleep(0.25)
         ok = m.wait_for(S, rid=self.cfg["landing"], seconds=120) is not None
-        time.sleep(3)
+        self.wait_settled(3)
         return ok
 
     def regions(self):
@@ -319,7 +427,9 @@ class Run:
                 break
         if to_top and any(n.get("scrollable") == "true" for n in root.iter("node") if n.get("package") == self.pkg):
             m.sh(self.S, "; sleep 0.25; ".join([f"input swipe {self.W // 2} {int(self.H * .2)} {self.W // 2} {int(self.H * .9)} 90"] * 4))  # one adb call, not four
-            time.sleep(1.2)  # let the fling settle: a capture mid-scroll is not the screen as it opens
+            # let the fling settle: a capture mid-scroll is not the screen as it opens
+            root = self.wait_settled(1.2, least=.4) if self.fast() else (time.sleep(1.2) or root)
+            self._swiped = True
         return root
 
     def snap(self, screen: str, allow=(), scroll: bool = True, top: bool = True) -> None:
@@ -331,16 +441,21 @@ class Run:
         t0 = time.time()
         marks: list[tuple[str, float]] = []
         mark = lambda k: marks.append((k, round(time.time() - t0, 1)))  # noqa: E731  (R61: where a screen's seconds go, printed with its result)
-        self.settle(scroll and top)
+        self._swiped = False
+        # R61 speed: a screen opened cold by its test link is at its top already; fling back only when something scrolled it
+        settled = self.settle(scroll and top and (not self.LINKS() or getattr(self, "_moved", True)))
         mark("settle")
         png = d / f"{name}.png"
+        sig = self.shape if self.fast() else ET.tostring  # R61: a ticking timer is not movement (see shape)
+        before = sig(settled) if settled is not None and self.fast() else None
         for _ in range(4):  # the picture and the tree must be the same moment (a screen still animating gives a picture of one state and a tree of the next)
-            before = ET.tostring(self.dump())
+            before = before or sig(self.dump())
             m.screencap(self.S, png)
             root = self.dump()
-            if ET.tostring(root) == before:
+            if sig(root) == before:
                 break
-            time.sleep(1.5)
+            before = None
+            time.sleep(.5 if self.fast() else 1.5)
         (d / f"{name}.xml").write_text(ET.tostring(root, encoding="unicode"), encoding="utf-8")
         if not scr_pre_login(self.cfg, screen):  # R61: the signed-in screens' words, for the leg's own-market check
             self.summary.setdefault("_texts", []).extend(t for _n, _r, text, desc in cc._strings(root) for t in (text, desc) if t)
@@ -356,17 +471,26 @@ class Run:
         mark("checks")
         if scrollable:  # the end of the scroller: nothing may be left under a bar
             end_root = root
-            for _ in range(5):  # long swipes inside the scroller (never on the keyboard), then look: unchanged means the end was reached
-                for _ in range(3):
-                    self.swipe_in(True, self.scroller_box(end_root), .8)
+            reached = False
+            for _ in range(15):  # long swipes inside the scroller (never on the keyboard), then look: no movement means the end was reached
+                box = self.scroller_box(end_root)
+                if not box:
+                    reached = True
+                    break
+                m.sh(self.S, "; ".join([self.swipe_cmd(True, box, .8, end_root)] * 3))  # R61 speed: the three swipes in one adb call
                 time.sleep(.5)
                 nxt = self.dump()
-                same = ET.tostring(nxt) == ET.tostring(end_root)
+                moved = self.scrolled(end_root, nxt)
                 end_root = nxt
-                if same:
+                if not moved:
+                    reached = True
                     break
             (d / f"{name}.end.xml").write_text(ET.tostring(end_root, encoding="unicode"), encoding="utf-8")
-            end = lc.check(end_root, self.W, self.H, self.dpi, mode="end", regions=self.regions())
+            # R61: a long menu at large text needs more than 5 rounds; judging the middle of the list as its end reported every row
+            # under the navigation bar. Only the real end is judged; a scroller that never stops is a capture finding of its own.
+            end = lc.check(end_root, self.W, self.H, self.dpi, mode="end", regions=self.regions()) if reached else []
+            if not reached:
+                valid.append({"rule": "no-scroll-end", "node": screen, "bounds": None, "detail": "still scrolling after 15 rounds of swipes"})
             layout += [dict(f, where="end of scroll") for f in end if not any(g["rule"] == f["rule"] and g["node"] == f["node"] for g in layout)]
             if layout:
                 m.screencap(self.S, d / f"{name}.end.png")
@@ -378,6 +502,12 @@ class Run:
         self.summary["captured"][screen] = str(png)
         if n:
             self.summary["findings"][screen] = f
+        if any(v["rule"] == "wrong-screen" for v in valid):  # R61: what the app's own requests said (failed calls are logged as "[api] ... status")
+            try:
+                tail = [ln for ln in m.sh(self.S, "logcat -d -s ReactNativeJS:I").splitlines() if "[api]" in ln][-6:]
+                say(f"{screen}: app's failed requests", " | ".join(t[-110:] for t in tail) or "none logged")
+            except Exception:  # noqa: BLE001 - a diagnostic only
+                pass
         say(f"{screen}: {n} finding(s) [{' '.join(f'{k}={v}' for k, v in marks)}]", json.dumps(layout[:2] + wording[:2] + valid[:2], ensure_ascii=False)[:300] if n else "")
 
     def _wanted_ids(self):
@@ -436,6 +566,10 @@ class Run:
     def steps(self, reach) -> bool:
         self.why = None
         for st in reach:
+            # R61 speed: the dump before the step, so the wait after it ends when the screen has changed and is still (at most the old sleep)
+            pre = ET.tostring(self.dump()) if self.fast() and any(k in st for k in ("tap", "type", "back", "link", "scroll_to")) else None
+            if any(k in st for k in ("tap", "type", "back", "scroll_to", "restart", "open_kitchen")):
+                self._moved = True
             if "open_kitchen" in st:
                 if not self.tap_open_kitchen():
                     return False
@@ -465,7 +599,10 @@ class Run:
                 time.sleep(st.get("sleep", 8))
             if "back" in st:
                 m.sh(self.S, "input keyevent 4")
-            time.sleep(st.get("sleep", 1))
+            if pre is not None:
+                self.wait_settled(st.get("sleep", 1) + 2, since=pre, least=.5)
+            elif not self.fast() or not any(k in st for k in ("restart", "net")):
+                time.sleep(st.get("sleep", 1))
         return True
 
     LINKS = lambda self: os.environ.get("R60_LINKS") == "1" and bool(os.environ.get("QA_FIXTURE_KEY"))  # noqa: E731
@@ -480,11 +617,11 @@ class Run:
 
     def open_link(self, fixture: str, screen: str, offline: bool = False, kind: str = "", expect: list | None = None) -> dict:
         """Make the fixture (deleted by the workflow's cleanup step: every id goes to R60_FIXTURE_LOG) and open its test link."""
-        import qa_fixtures as qf  # noqa: E402
         from urllib.parse import urlencode
-        fx = qf.create(self.a.market, fixture, os.environ.get("R60_FIXTURE_LOG"))
+        fx = self.fixture(fixture)
         m.sh(self.S, f"am force-stop {self.pkg}")  # a cold start with the link: nothing of the earlier fixture's session is left in memory
-        time.sleep(1.5)
+        time.sleep(.3 if self.fast() else 1.5)
+        self._moved = False
         ids = fx.get("ids") or {}
         q = {"screen": screen, "token": fx.get("access_token", ""), "refresh": fx.get("refresh_token", ""),
              "net": "offline" if offline else "online", "country": self.a.market.upper()}
@@ -496,14 +633,17 @@ class Run:
         q = {k: v for k, v in q.items() if v}
         url = f"{self.cfg['scheme']}://qa/open?{urlencode(q)}"
         m.sh(self.S, f"am start -a android.intent.action.VIEW -d '{url}' {self.pkg}")
-        time.sleep(6)
-        for attempt in range(3):  # a cold start can be slow: wait until a screen this one expects shows, then open the link once more
-            if not expect or any(self.on_screen(rx) for rx in expect):
-                break
-            time.sleep(5)
-            if attempt == 1:
-                m.sh(self.S, f"am start -a android.intent.action.VIEW -d '{url}' {self.pkg}")
-                time.sleep(6)
+        if self.fast():
+            self.wait_expected(url, expect)
+        else:
+            time.sleep(6)
+            for attempt in range(3):  # a cold start can be slow: wait until a screen this one expects shows, then open the link once more
+                if not expect or any(self.on_screen(rx) for rx in expect):
+                    break
+                time.sleep(5)
+                if attempt == 1:
+                    m.sh(self.S, f"am start -a android.intent.action.VIEW -d '{url}' {self.pkg}")
+                    time.sleep(6)
         if self.a.app == "partner" and m.find(self.dump(), rid="^kitchens-screen$") is not None:
             # the seed owner has several kitchens: the app asks which one this tablet is for. Pick the fixture's own, then open the link again.
             rid = ids.get("restaurant_id")
@@ -511,10 +651,81 @@ class Run:
             if not m.tap(self.S, rid=f"^kitchen-{rid}$" if rid else "^kitchen-[0-9a-f-]{8,}$", nth=0, wait=6):
                 m.tap(self.S, rid="^kitchen-[0-9a-f-]{8,}$", nth=0, wait=6)
             m.wait_for(self.S, rid="^rail-orders$", seconds=60)
-            time.sleep(3)
+            self.wait_settled(3)
             m.sh(self.S, f"am start -a android.intent.action.VIEW -d '{url}' {self.pkg}")
-            time.sleep(5)
+            self.wait_expected(url, expect) if self.fast() else time.sleep(5)
         return ids
+
+    def wait_expected(self, url: str | None, expect: list | None, most: float = 30) -> None:
+        """R61 speed: after a test link, wait until a node the screen expects shows (polled), then until the screen is still with no
+        spinner (data loaded), instead of the fixed 6 s + 5 s. No sign after 12 s: open the link once more (a slow cold start drops it)."""
+        pats = [re.compile(rx, re.I) for rx in (expect or [])]
+        t0, resent = time.time(), False
+        while time.time() - t0 < most:
+            try:
+                root = m.dump(self.S)
+            except RuntimeError:
+                root = None
+            if root is not None and any(n.get("package") == self.pkg for n in root.iter("node")):
+                if not pats or any(p.search(x) for n in root.iter("node") for p in pats
+                                   for x in (n.get("resource-id", "").split("/")[-1], n.get("text") or "", n.get("content-desc") or "") if x):
+                    break
+            if url and not resent and time.time() - t0 > 12:
+                m.sh(self.S, f"am start -a android.intent.action.VIEW -d '{url}' {self.pkg}")
+                resent = True
+            time.sleep(.4)
+        self.wait_settled(8, least=1.0)
+
+    # ── R61 speed: fixtures ──
+    # The signed-in states no screen changes on the server: one per pass, made in the background at the pass's start. Every other
+    # fixture is made when its screen comes and deleted right after it: the partner fixtures and the customers' orders share the
+    # seed kitchens, so a fixture made ahead (a partner-new-order's pending order) or left until the job's end showed up on other
+    # screens, in this job and in the other jobs of the same market (the new-order takeover over the payouts and help screens).
+    SHARED = {"cart-with-items", "partner-signed-in", "rider-signed-in"}
+    SHARED_TTL = 480  # s: a fresh one well inside the access token's life (the app must not need to refresh it mid-pass)
+
+    def _create(self, name: str) -> dict:
+        import qa_fixtures as qf  # noqa: PLC0415
+        return qf.create(self.a.market, name, os.environ.get("R60_FIXTURE_LOG"))
+
+    def _delete(self, fx: dict) -> None:
+        import qa_fixtures as qf  # noqa: PLC0415
+        try:
+            qf.delete(self.a.market, fx["fixture_id"])
+        except Exception as e:  # noqa: BLE001  (the job's cleanup step deletes what is left)
+            say("fixture delete failed:", type(e).__name__, str(e)[:80])
+
+    def plan_fixtures(self, names: list[str]) -> None:
+        self._pool = self._pool or cf.ThreadPoolExecutor(4)
+        for n in dict.fromkeys(x for x in names if x in self.SHARED):
+            self._shared[n] = (time.time(), self._pool.submit(self._create, n))
+
+    def fixture(self, name: str) -> dict:
+        if self._pool is None or name not in self.SHARED:
+            fx = self._create(name)
+            self._used = fx
+            return fx
+        made = self._shared.get(name)
+        if made is None or time.time() - made[0] > self.SHARED_TTL or (made[1].done() and made[1].exception() is not None):
+            if made is not None and made[1].done() and made[1].exception() is None:
+                self._pool.submit(self._delete, made[1].result())
+            made = (time.time(), self._pool.submit(self._create, name))
+            self._shared[name] = made
+        return made[1].result()
+
+    def done_with_fixture(self) -> None:
+        """The screen is captured: its own fixture goes now (in the background)."""
+        fx, self._used = getattr(self, "_used", None), None
+        if fx and fx.get("fixture_id"):
+            (self._pool or cf.ThreadPoolExecutor(1)).submit(self._delete, fx)
+
+    def fixture_name(self, s: dict) -> str | None:
+        """The fixture reach_screen will open this screen with (None: none, it is reached by taps)."""
+        if s.get("link_screen") and s.get("fixture"):
+            return self.FIXTURE_FOR.get(s["fixture"], s["fixture"])
+        if not s.get("pre_login"):
+            return self.BASE[self.a.app][0]
+        return None
 
     def reach_screen(self, s: dict) -> bool:
         """R60: with R60_LINKS=1 a screen opens by the QA test link (the app's qa/open route, QA builds only) with a fresh fixture's
@@ -532,7 +743,10 @@ class Run:
                     # the taps after the link, only when the reach's own first step is the link to this very screen (the bag's reach goes home first)
                     same = bool(reach) and "link" in reach[0] and "/" + reach[0]["link"].strip("/") == s["link_screen"]
                     post = s.get("after_link") or ([st for st in reach[1:] if "open_kitchen" not in st and "link" not in st] if same else [])
-                    return self.steps(post) if post else True
+                    ok = self.steps(post) if post else True
+                    if ok and post and self.fast() and s.get("expect"):  # R61: what the steps lead to may come later than the screen settles
+                        self.wait_expected(None, s["expect"], most=max(8, sum(st.get("sleep", 1) for st in post) + 4))
+                    return ok
                 if not s.get("pre_login"):
                     fixture, screen = self.BASE[self.a.app]
                     self.open_link(fixture, screen)
@@ -570,7 +784,7 @@ class Run:
                     self.summary["missing"][s["id"]] = "app never reached its sign-in screen"
                 self.release_phone()
                 continue
-            time.sleep(3)
+            self.wait_settled(3)
             ok = True
             if a.lang != "en":  # the sign-in screens in the language too
                 self.set_language(a.lang)
@@ -609,6 +823,9 @@ class Run:
                 m.tap(self.S, rid="^kitchen-[0-9a-f-]{8,}$", nth=0, wait=6)
                 m.wait_for(self.S, rid="^rail-orders$", seconds=60)
                 time.sleep(4)
+            if self.LINKS():
+                self.plan_fixtures([f for s in mine if not s.get("pre_login") and s["id"] not in self.summary["captured"]
+                                    and s["id"] not in ("name", "kitchens") and (f := self.fixture_name(s))])
             for s in mine:
                 if s.get("pre_login") or s["id"] in self.summary["captured"]:
                     continue
@@ -623,14 +840,21 @@ class Run:
                 except Exception as e:  # noqa: BLE001  one screen failing must not end the pass
                     self.summary["missing"][s["id"]] = f"error: {type(e).__name__}: {str(e)[:80]}"
                     say("error on", s["id"], e)
-                if any("net" in st for st in s["reach"]):
+                self.done_with_fixture()
+                if self.offline or (any("net" in st for st in s["reach"]) and not self.fast()):
                     self.net(True)
-                m.sh(self.S, f"am start -n {self.pkg}/.MainActivity")
-                time.sleep(1.5)
+                if not self.LINKS():  # the next test link cold-starts the app itself
+                    m.sh(self.S, f"am start -n {self.pkg}/.MainActivity")
+                    time.sleep(1.5)
             self.release_phone()
 
     def finish(self) -> int:
         a = self.a
+        if self._pool is not None:
+            for _t, fut in self._shared.values():
+                if fut.done() and fut.exception() is None:
+                    self._pool.submit(self._delete, fut.result())
+            self._pool.shutdown(wait=True)
         want = [s["id"] for s in self.cfg["screens"] if s["id"] in self._wanted_ids()]
         missing = {k: v for k, v in self.summary["missing"].items()}
         for sid in want:

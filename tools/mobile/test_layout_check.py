@@ -122,8 +122,8 @@ class Layout(unittest.TestCase):
 
     def test_recorded_onboarding_before_fails_and_after_passes(self):
         # the first view on the small phone (text 1.0): before, the sticky button hid the current step; after, it is above the button
-        show = lc.must_show_for("rider", "onboarding")
-        self.assertTrue(show)
+        self.assertTrue(lc.must_show_for("rider", "onboarding"))
+        show = ["Vehicle insurance", "Needed now"]  # the recorded dumps are of the state where the insurance step was the current one
         for name, expect in (("rider_onboarding_before_top.xml", True), ("rider_onboarding_after_top.xml", False)):
             p = FIX / name
             if not p.exists():
@@ -138,6 +138,9 @@ class MustShowById(unittest.TestCase):
         self.assertEqual([f["rule"] for f in lc.check(tree(row), W, H, DPI, mode="top", must_show=["rid:^step-licence$"])], [])
         bar = node((0, 300, W, 700), "Upload", clickable=True)
         self.assertIn("not-visible", [f["rule"] for f in lc.check(tree(row, bar), W, H, DPI, mode="top", must_show=["rid:^step-licence$"])])
+        # R61: the button's own label (a child drawn after it) is not "a bar over it"
+        cta = node((53, 1500, W - 53, 1668), rid="checklist-next", clickable=True, kids=node((200, 1540, 800, 1620), "Upload license"))
+        self.assertEqual([f["rule"] for f in lc.check(tree(cta), W, H, DPI, mode="top", must_show=["rid:^checklist-next$"])], [])
         self.assertIn("not-visible", [f["rule"] for f in lc.check(tree(), W, H, DPI, mode="top", must_show=["rid:^step-licence$"])])
 
 
@@ -306,6 +309,32 @@ class GlyphClipFalsePositives(unittest.TestCase):
         path = self._png(lambda d: d.rectangle((0, 98, 399, 100), fill="black"))  # an underline / pill border along the bottom row
         self.assertEqual(self.cc.glyph_clip(path, tree(node((0, 0, 400, 100), "An order", pkg="p"))), [])
 
+    def test_a_pill_on_a_coloured_screen_is_not_a_glyph(self):
+        """A pill's box is the text's box: its rounded corners show the screen behind (teal), its edge a pale border."""
+        def draw(d):
+            d.rectangle((0, 0, 399, 99), fill=(11, 94, 107))  # the screen behind
+            d.rounded_rectangle((0, 0, 399, 99), radius=50, fill="white", outline=(225, 225, 225), width=2)
+            d.rectangle((150, 30, 175, 70), fill=(17, 24, 39))  # the label, well inside
+        path = self._png(draw)
+        self.assertEqual(self.cc.glyph_clip(path, tree(node((0, 0, 400, 100), "EN", pkg="p"))), [])
+
+    def test_light_text_on_a_dark_pill_with_a_light_page_behind_the_corners_is_not_a_glyph(self):
+        def draw(d):
+            d.rounded_rectangle((0, 0, 399, 99), radius=50, fill=(11, 94, 107))  # white page behind the corners
+            d.rectangle((150, 30, 175, 70), fill="white")
+        self.assertEqual(self.cc.glyph_clip(self._png(draw), tree(node((0, 0, 400, 100), "Add to cart", pkg="p"))), [])
+
+    def test_a_row_scrolled_half_under_the_top_of_its_scroller_is_not_a_glyph(self):
+        path = self._png(lambda d: d.rectangle((40, 100, 60, 130), fill="black"))  # a stem that starts on the scroller's top edge
+        row = node((0, 100, 400, 160), "Heading", pkg="p")
+        root = tree(node((0, 100, 1000, 800), scrollable=True, pkg="p", kids=row))
+        self.assertEqual(self.cc.glyph_clip(path, root), [])
+
+    def test_the_baseline_on_the_bottom_edge_is_not_a_cut_descender_when_the_text_has_none(self):
+        path = self._png(lambda d: d.rectangle((40, 50, 60, 100), fill="black"))
+        self.assertEqual(self.cc.glyph_clip(path, tree(node((0, 0, 400, 100), "4", pkg="p"))), [])
+        self.assertEqual(len(self.cc.glyph_clip(path, tree(node((0, 0, 400, 100), "Typography", pkg="p")))), 1)
+
     def test_the_navigation_bar_handle_over_the_bottom_of_the_box_is_not_a_glyph(self):
         path = self._png(lambda d: d.rectangle((40, 50, 60, 100), fill="black"))
         root = tree(node((0, 0, 400, 100), "Accepted", pkg="p"))
@@ -351,6 +380,12 @@ class OtherMarketTest(unittest.TestCase):
     def test_us_leg_showing_india_is_flagged(self):
         for t in ("Ways to pay in India", "Total \u20b9250", "UPI", "Paytm", "Rs. 250"):
             self.assertIn("wrong-market", self.rules("us", t), t)
+
+    def test_spanish_words_that_look_like_the_other_market_are_not_leaks(self):
+        self.assertNotIn("wrong-market", self.rules("us", "Comida india", "Cocina india"))
+        import r58_matrix as m
+        self.assertIsNone(m.PLACEHOLDER.search("Todo lo que ganas esta semana"))
+        self.assertIsNotNone(m.PLACEHOLDER.search("TODO: write this"))
 
     def test_own_market_passes(self):
         self.assertNotIn("wrong-market", self.rules("in", "Ways to pay in India", "UPI", "Total \u20b9250"))
