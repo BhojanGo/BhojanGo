@@ -419,15 +419,24 @@ def realtime_redis_url(redis_url: str, explicit: str = "") -> str:
 
 
 _rt: Any = None
+_rt_loop: Any = None
 
 
 async def get_realtime_redis():  # type: ignore[no-untyped-def]
-    global _rt
-    if _rt is None:
+    """Realtime's Redis database. The same database as core_api's (CI) is the shared client; another one gets its own client,
+    made again on a new event loop (a client from a finished loop failed the next test: "attached to a different loop")."""
+    import asyncio
+
+    global _rt, _rt_loop
+    s = get_settings()
+    url = realtime_redis_url(s.REDIS_URL, s.REALTIME_REDIS_URL)
+    if url == s.REDIS_URL:
+        return await get_redis()
+    loop = asyncio.get_running_loop()
+    if _rt is None or _rt_loop is not loop:
         from redis.asyncio import Redis
 
-        s = get_settings()
-        _rt = Redis.from_url(realtime_redis_url(s.REDIS_URL, s.REALTIME_REDIS_URL), password=s.REDIS_PASSWORD or None, decode_responses=True)
+        _rt, _rt_loop = Redis.from_url(url, password=s.REDIS_PASSWORD or None, decode_responses=True), loop
     return _rt
 
 
