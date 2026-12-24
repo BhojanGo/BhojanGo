@@ -129,3 +129,13 @@ async def test_a_kitchen_pinned_to_the_simulator_ignores_tablet_beats_until_the_
     await r.delete(K.pin_key("k1"))
     await K.beat("k1", "poll", r)
     assert await r.get(K.tablet_key("k1")) is not None, "without a pin a tablet governs as before"
+
+
+async def test_a_pinned_kitchen_stays_live_with_no_beat_at_all_and_pauses_when_the_pin_ends(r) -> None:  # type: ignore[no-untyped-def]
+    """R62: the simulator never played QA's customer kitchen; a fixture's 60 s beat left it silent between fixtures."""
+    assert (await K.status("k2", r)).live is False
+    await K.pin_to_simulator("k2", 600, r)
+    t = await K.status("k2", r, now=time.time() + 300)
+    assert t.live is True and t.by_simulator is True
+    await r.delete(K.pin_key("k2"))
+    assert (await K.status("k2", r)).live is False, "unpinned with no beat: paused, as any kitchen"
