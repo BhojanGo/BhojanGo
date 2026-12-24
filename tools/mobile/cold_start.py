@@ -30,7 +30,7 @@ def boot_lines(serial: str) -> list[str]:
     return [ln.strip() for ln in out.splitlines() if "[boot]" in ln]
 
 
-def one(serial: str, app: str, wait: float, keep: bool, locale: str) -> tuple[str, float]:
+def one(serial: str, app: str, wait: float, keep: bool, locale: str) -> tuple[str, float, str]:
     pkg = PKG[app]
     if not keep:
         m.sh(serial, f"pm clear {pkg}")
@@ -41,12 +41,12 @@ def one(serial: str, app: str, wait: float, keep: bool, locale: str) -> tuple[st
             m.sh(serial, f"pm grant {pkg} android.permission.{p}")
     m.sh(serial, "logcat -c")
     t = time.time()
-    m.sh(serial, f"am start -n {pkg}/.MainActivity")
+    started = m.sh(serial, f"am start -n {pkg}/.MainActivity").strip().replace("\n", " | ")
     if m.wait_for(serial, rid=SIGN_IN, seconds=wait) is not None:
-        return "ok", time.time() - t
+        return "ok", time.time() - t, started
     if m.wait_for(serial, rid=SIGN_IN, seconds=60) is not None:
-        return "slow", time.time() - t
-    return "stuck", time.time() - t
+        return "slow", time.time() - t, started
+    return "stuck", time.time() - t, started
 
 
 def main() -> None:
@@ -64,7 +64,7 @@ def main() -> None:
     m.sh(a.serial, "settings put global hide_error_dialogs 1")
     results: list[dict] = []
     for i in range(1, a.n + 1):
-        verdict, secs = one(a.serial, a.app, a.wait, a.keep_data, a.locale)
+        verdict, secs, started = one(a.serial, a.app, a.wait, a.keep_data, a.locale)
         lines = boot_lines(a.serial)
         results.append({"start": i, "verdict": verdict, "seconds": round(secs, 1), "boot": lines})
         print(f"{a.app} start {i}/{a.n}: {verdict} in {secs:.1f} s; last [boot]: {lines[-1][-90:] if lines else 'none'}", flush=True)
@@ -72,12 +72,15 @@ def main() -> None:
             stem = out / f"{a.app}_start{i:02d}_{verdict}"
             m.screencap(a.serial, stem.with_suffix(".png"))
             pid = m.sh(a.serial, f"pidof {PKG[a.app]}").strip()
-            log = m.sh(a.serial, "logcat -d -v time -b main,system,crash -t 1500", timeout=60)
+            # everything since `am start` (the log was cleared just before) about the app, its process and the launch
+            log = m.sh(a.serial, "logcat -d -v time -b main,system,crash,events", timeout=120)
             keep = [ln for ln in log.splitlines() if (pid and re.search(rf"\(\s*{pid}\)", ln)) or PKG[a.app] in ln
-                    or re.search(r"AndroidRuntime|ActivityManager|ActivityTaskManager|WindowManager|keystore", ln)]
+                    or re.search(r"Start proc|Killing|frozen|Force stopping|am_proc|am_kill|am_crash|am_anr|FATAL|libc|DEBUG\s*\(|"
+                                 r"keystore|Zygote|LocaleManager|starting window|SplashScreen", ln, re.I)]
+            stem.with_suffix(".full.log").write_text(log[-400000:], encoding="utf-8")
             top = m.sh(a.serial, "dumpsys activity activities | grep -m3 -E 'topResumedActivity|mResumedActivity'").strip()
             stem.with_suffix(".log").write_text(
-                f"pid {pid or 'none'}; top: {top}\n"
+                f"am start: {started}\npid {pid or 'none'}; top: {top}\n"
                 + "\n".join(lines) + "\n--- app and system lines ---\n" + "\n".join(keep[-400:]), encoding="utf-8")
     times = [r["seconds"] for r in results if r["verdict"] == "ok"]
     summary = {"app": a.app, "starts": a.n, "ok": sum(r["verdict"] == "ok" for r in results),
