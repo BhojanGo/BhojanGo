@@ -4,8 +4,8 @@
 // On a phone (portrait, lib/layout.ts) the three columns become tabs over one list,
 // and tapping an order opens its detail (the same card); Back returns to the list.
 // R27: a tablet held upright gets the same tabs, with the full cards in the list.
-import { Text, api, ApiError, fontScale, LanguagePill, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
-import { useEffect, useState } from "react";
+import { Text, api, ApiError, fontScale, typeScript, LanguagePill, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { useEffect, useState, type ReactNode } from "react";
 import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 
 import { COOKING, NEW, READY, useBoard } from "../../lib/board";
@@ -275,10 +275,16 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
     { key: "ready", title: tr("partner.orders.ready"), short: cards ? tr("partner.orders.ready") : tr("partner.orders.ready_short"), list: ready, badge: [color.peacockTint, color.peacockDeep] },
   ];
   const current = tabs.find((x) => x.key === tab)!;
-  const bigText = fontScale() >= 1.5; // R59 font rule: three tabs no longer fit across, so they stack and the words stay whole
+  // R61: at large text, or in an Indian script on a phone, three tabs do not fit across: they scroll sideways in one row, so the
+  // words stay whole and the row keeps one tab's height (stacked, they pushed "Ready" under the tab bar on a small phone at 2.0)
+  const bigText = fontScale() >= 1.5 || (!cards && typeScript() !== "latin");
+  const tabsStyle = [s.tabs, cards && { paddingHorizontal: space[6], paddingTop: space[4], gap: space[3] }];
+  const row = (kids: ReactNode) => bigText ? (
+    <ScrollView horizontal accessibilityRole="tablist" style={{ flexGrow: 0 }} contentContainerStyle={tabsStyle} showsHorizontalScrollIndicator={false}>{kids}</ScrollView>
+  ) : <View accessibilityRole="tablist" style={tabsStyle}>{kids}</View>;
   return (
     <View style={{ flex: 1 }}>
-      <View accessibilityRole="tablist" style={[s.tabs, cards && { paddingHorizontal: space[6], paddingTop: space[4], gap: space[3] }, bigText && { flexDirection: "column" }]}>
+      {row(<>
         {tabs.map((x) => {
           const on = x.key === tab;
           // New orders waiting while another tab is open: the count turns red.
@@ -286,12 +292,12 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
           return (
             <Pressable key={x.key} testID={`column-${x.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={x.title}
               onPress={() => setTab(x.key)} style={[s.tab, cards && { minHeight: KITCHEN_BUTTON }, bigText && { flexGrow: 0, flexShrink: 0, flexBasis: "auto" }, on && s.tabOn]}>
-              <Text style={[cards ? k.label : type.label, { color: on ? color.kohl : color.muted, flexShrink: 1 }]}>{x.short}</Text>
+              <Text style={[cards ? k.label : type.label, { color: on ? color.kohl : color.muted, flexShrink: bigText ? 0 : 1 }]}>{x.short}</Text>
               <Count n={x.list.length} bg={badge[0]} fg={badge[1]} />
             </Pressable>
           );
         })}
-      </View>
+      </>)}
       <ScrollView testID="order-list" contentContainerStyle={cards ? { padding: space[6], gap: space[3], paddingBottom: space[8] } : { padding: space[4], gap: space[3], paddingBottom: space[6] }}>
         {tab === "new" && fresh.length === 0 ? <Text style={k.muted}>{tr("partner.orders.new_empty")}</Text> : null}
         {cards ? current.list.map((o, i) => (
