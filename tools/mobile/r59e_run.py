@@ -814,8 +814,13 @@ class Run:
                 continue
             self.wait_settled(3)
             ok = True
-            if a.lang != "en":  # the sign-in screens in the language too
-                self.set_language(a.lang)
+            if a.lang != "en" and not self.set_language(a.lang):  # the sign-in screens in the language too
+                # R62: a server still starting (502 after a deploy) left the sign-in screen without its language pill: the whole leg
+                # was captured in English. One fresh start, then the language again.
+                say("language did not take: one more clean start")
+                if self.launch_clean():
+                    self.wait_settled(3)
+                    self.set_language(a.lang)
             for s in mine:
                 if s["id"] in ("signin", "signin-form"):
                     if self.steps(s["reach"]):
