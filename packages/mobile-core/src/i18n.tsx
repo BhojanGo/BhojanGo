@@ -236,8 +236,14 @@ export interface I18n {
   wall: (hhmm: string | null | undefined) => string | null;
 }
 
-/** Translation and country-aware formatting for a screen. */
-export function useI18n(): I18n {
+/**
+ * Translation and country-aware formatting for a screen. `market`: words that differ by market (market-variants.json:
+ * "Phone number" in the US, "Mobile number" in India) follow this country instead of the app's: the sign-in screens pass
+ * the phone number's country, so the label always matches the "US +1" beside it (R62: while the app's country was still
+ * resolving, a US sign-in read "Mobile number").
+ */
+export function useI18n(opts?: { market?: string | null }): I18n {
+  const market = opts?.market ?? null;
   const { country, countries } = useCountry();
   const chosen = useLocaleStore((s) => s.chosenLanguage);
   const setLanguage = useLocaleStore((s) => s.setLanguage);
@@ -251,7 +257,7 @@ export function useI18n(): I18n {
     const languages = languagesFor(locales);
     const options = languageList(locales);
     const loc = country ? countryLocale(country.locales) : undefined;
-    const t = createTranslator(language, MESSAGES[language], MESSAGES.en, marketVariants(country?.code, language));
+    const t = createTranslator(language, MESSAGES[language], MESSAGES.en, marketVariants(market ?? country?.code, language));
     const period = { am: t("app.time.am"), pm: t("app.time.pm") };
     return {
       t, language, languages, options, setLanguage, formatLocale: loc, script,
@@ -280,7 +286,7 @@ export function useI18n(): I18n {
       opens: (iso, timeZone, keys) => opensLabel(t, iso, { timeZone, formatLocale: loc, language, period }, keys),
       wall: (hhmm) => wallClock(hhmm, loc, period),
     };
-  }, [country, countries, chosen, setLanguage, script, rule]);
+  }, [country, countries, chosen, setLanguage, script, rule, market]);
 }
 
 /**

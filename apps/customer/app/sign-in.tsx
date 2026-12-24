@@ -38,13 +38,14 @@ import { SignInCollage } from "../components/SignInCollage";
 
 export default function SignIn() {
   const sendCode = useSession((s) => s.sendCode);
-  const { t } = useI18n();
+  // Spec 03: the countries are markets.json's; the phone country picks the server.
+  const { country, pick } = useSignInCountry();
+  // R62: market words ("Phone number" / "Mobile number") follow the number's country, as the country code beside it does
+  const { t } = useI18n({ market: country?.code });
   // The phone number's country code (not the site's country): Markets' countries, starting from the detected one (tap the box for the next).
   const { country: current, countries, error: marketsDown, failure, reload } = useCountry();
   // R9: no countries (the API can't be reached): the error state and Retry, never a form that can't send.
   const unreachable = marketsDown && !countries.length;
-  // Spec 03: the countries are markets.json's; the phone country picks the server.
-  const { country, pick } = useSignInCountry();
   const [way, setWay] = useState<SignInWay>("phone");
   const [number, setNumber] = useState("");
   const [busy, setBusy] = useState(false);
