@@ -133,13 +133,6 @@ useSession.subscribe((s) => {
   if (step.reset) useWhere.setState({ point: null, market: null, status: "idle", apiFailure: null });
   if (step.locate) void useWhere.getState().locate();
 });
-    owed = true;
-  }
-  if (id && owed) {
-    owed = false;
-    void useWhere.getState().locate();
-  }
-});
 
 /**
  * The part of the day at the delivery address, for the greeting: in its city's time
