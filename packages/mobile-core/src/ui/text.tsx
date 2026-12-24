@@ -10,8 +10,7 @@
 // the screen walk reads). Only long free text (a dish description, a kitchen's or a place's name) may end in an ellipsis:
 // it passes longText.
 import React, { useRef } from "react";
-import { PixelRatio, StyleSheet, Text as RNText, type NativeSyntheticEvent, type TextLayoutEventData,
-  type TextProps } from "react-native";
+import { PixelRatio, StyleSheet, Text as RNText, type TextProps } from "react-native";
 
 import { appEnv } from "../env";
 import { wasTruncated } from "./truncated";
@@ -20,6 +19,7 @@ import { capForSize, scaledText, typeScript } from "./type";
 type Props = TextProps & { /** long free text: an ellipsis is the design (never a label, button, tab or nav item) */ longText?: boolean };
 
 const REPORT = appEnv() !== "production";
+type TextLayout = Parameters<NonNullable<TextProps["onTextLayout"]>>[0];
 
 function plain(children: React.ReactNode): string | null {
   if (typeof children === "string" || typeof children === "number") return String(children);
@@ -32,10 +32,10 @@ function useTruncationReport(props: Props) {
   if (!REPORT || !props.numberOfLines || props.longText) return {};
   const full = plain(props.children);
   return {
-    onTextLayout: (e: NativeSyntheticEvent<TextLayoutEventData>) => {
+    onTextLayout: (e: TextLayout) => {
       props.onTextLayout?.(e);
       const cut = wasTruncated(e.nativeEvent.lines, props.numberOfLines!, full);
-      const key = cut ? `${props.testID ?? ""}|${full ?? e.nativeEvent.lines.map((l) => l.text).join("")}` : null;
+      const key = cut ? `${props.testID ?? ""}|${full ?? e.nativeEvent.lines.map((l: { text: string }) => l.text).join("")}` : null;
       if (cut && key !== told.current) console.log(`[truncated] ${props.testID ?? ""} | ${(full ?? "").slice(0, 80)}`); // eslint-disable-line no-console
       told.current = key;
     },
