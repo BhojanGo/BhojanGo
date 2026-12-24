@@ -237,10 +237,10 @@ export interface I18n {
 }
 
 /**
- * Translation and country-aware formatting for a screen. `market`: words that differ by market (market-variants.json:
- * "Phone number" in the US, "Mobile number" in India) follow this country instead of the app's: the sign-in screens pass
- * the phone number's country, so the label always matches the "US +1" beside it (R62: while the app's country was still
- * resolving, a US sign-in read "Mobile number").
+ * Translation and country-aware formatting for a screen. `market`: words that differ by market (market-variants.json)
+ * follow this country instead of the app's: the sign-in screens pass the phone number's country, so the field label
+ * always matches the country code beside it (R62: while the app's country was still resolving, a sign-in for one market
+ * showed the other market's word for the phone number).
  */
 export function useI18n(opts?: { market?: string | null }): I18n {
   const market = opts?.market ?? null;
