@@ -78,6 +78,14 @@ def main() -> None:
     if "Success" not in out:
         raise SystemExit(f"install failed: {out[-300:]}")
     serial = adb("get-serialno").strip()
+    if job.get("mode") == "coldstart":  # R62: N clean starts in a row, no legs (tools/mobile/cold_start.py)
+        t2 = time.time()
+        r = subprocess.run([sys.executable, "-X", "utf8", "tools/mobile/cold_start.py", "-s", serial, "--app", app,
+                            "-n", os.environ.get("COLD_STARTS", "50"), "--out", a.out])
+        Path(a.out).mkdir(parents=True, exist_ok=True)
+        (Path(a.out) / f"timing_{job['name']}.json").write_text(json.dumps({"job": job["name"], "legs": [], "apk_wait_minutes": round((t2 - t1) / 60, 1),
+                                                                             "walk_minutes": round((time.time() - t2) / 60, 1)}), encoding="utf-8")
+        sys.exit(r.returncode)
     t2 = time.time()
     rc = 0
     timings = []

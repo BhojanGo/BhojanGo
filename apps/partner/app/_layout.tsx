@@ -1,6 +1,5 @@
 import {
-  color, FontAudit, fontAuditEnabled, I18nProvider, UnreachableScreen, useBrandFonts, useQaLink, useKnownCountry, usePushRegistration, useSession, WithKeyboardInset, WithTestBanner,
-  type PushChannel,
+  color, FontAudit, fontAuditEnabled, I18nProvider, UnreachableScreen, useBrandFonts, useQaLink, useKnownCountry, usePushRegistration, useSession, WithKeyboardInset, WithTestBanner, type PushChannel, bootLog, useBootSplash,
 } from "@bhojango/mobile-core";
 import Constants from "expo-constants";
 import * as Sentry from "@sentry/react-native";
@@ -18,6 +17,7 @@ import { chooseKitchenById, useKitchen } from "../lib/data";
 import { useOrientationLock } from "../lib/layout";
 import { WithOfflineBanner } from "../lib/offline";
 
+bootLog("js", "root layout loaded");
 void SplashScreen.preventAutoHideAsync();
 
 // R27: a push that arrives while the app is open still shows and sounds (a new order: the board
@@ -70,11 +70,9 @@ export default function RootLayout() {
     void initialize();
   }, [initialize]);
 
-  useEffect(() => {
-    if (fontsReady && status !== "loading") void SplashScreen.hideAsync();
-  }, [fontsReady, status]);
-
-  if (!fontsReady || status === "loading") return null;
+  // R62: the splash hides once the fonts and the session check are done, each capped (useBootSplash, [boot] log)
+  const ready = useBootSplash(SplashScreen, fontsReady, status);
+  if (!ready) return null;
 
   return (
     <I18nProvider rule="partner">

@@ -282,6 +282,36 @@ def swipe_up(serial: str, frac: float = 0.55) -> None:
     sh(serial, f"input swipe {w // 2} {int(h * .75)} {w // 2} {int(h * (.75 - frac))} 350")
 
 
+# ── cold starts (R62) ────────────────────────────────────────────────────────────────────────────────────────────────
+# The stuck splash (about 1 in 6 clean starts in the R61 pipeline, 1 in 50 in the R62 cold-start runs) was not the app: `pm clear`
+# (or force-stop) kills the old process and removes its task, and Android's "Destroy timeout of remove-task" fires about a second
+# later and kills the package's process again. An `am start` inside that second loses its brand-new process ("Killing <pid>:
+# <pkg> (adj -10000): remove task", then "failed to attach"); the system's splash window of the new task stays for good, with no
+# process behind it and so no JavaScript (run 51537086585, partner start 9). R61C had dropped the R59 wait after pm clear.
+# So: start only once the old task is gone and that timeout has passed, and check the new process is still alive.
+
+def _has_task(serial: str, pkg: str) -> bool:
+    return f":{pkg}" in sh(serial, f"dumpsys activity activities | grep -E 'A=[0-9]+:{pkg}'")
+
+
+def start_app(serial: str, pkg: str, activity: str = ".MainActivity", settle: float = 2.0) -> int:
+    """`am start` after a pm clear or force-stop, safely; returns how many times the new process was lost and started again."""
+    lost = 0
+    for attempt in range(3):
+        end = time.time() + 10
+        while _has_task(serial, pkg) and time.time() < end:  # the old task is still being removed
+            time.sleep(.3)
+        time.sleep(settle)  # the remove-task destroy timeout (about 1 s after the task went) has passed
+        sh(serial, f"am start -n {pkg}/{activity}")
+        time.sleep(3)
+        if sh(serial, f"pidof {pkg}").strip():
+            return lost
+        lost += 1
+        print(f"start_app: {pkg} lost its new process (Android's remove-task kill); starting it again", flush=True)
+        sh(serial, f"am force-stop {pkg}")
+    return lost
+
+
 def screencap(serial: str, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(adb(serial, "exec-out", "screencap", "-p", binary=True, timeout=60))

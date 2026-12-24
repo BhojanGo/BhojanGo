@@ -1,5 +1,5 @@
 import {
-  FontAudit, fontAuditEnabled, type PushChannel, I18nProvider, UnreachableScreen, useBrandFonts, useQaLink, useKnownCountry, usePushRegistration, useSession, WithKeyboardInset, WithTestBanner,
+  FontAudit, fontAuditEnabled, type PushChannel, I18nProvider, UnreachableScreen, useBrandFonts, useQaLink, useKnownCountry, usePushRegistration, useSession, WithKeyboardInset, WithTestBanner, bootLog, useBootSplash,
 } from "@bhojango/mobile-core";
 import Constants from "expo-constants";
 import * as Sentry from "@sentry/react-native";
@@ -14,6 +14,7 @@ import { QA_ROUTES } from "../lib/qa-routes";
 import { stopTracking } from "../lib/location"; // also defines the background location task at start-up
 import { night } from "../lib/theme";
 
+bootLog("js", "root layout loaded");
 void SplashScreen.preventAutoHideAsync();
 
 // The "offers" channel (the one lib/location.ts uses for delivery offers) exists from sign-in, not only after Go online.
@@ -52,11 +53,9 @@ export default function RootLayout() {
     if (status === "signed-out") void stopTracking();
   }, [status]);
 
-  useEffect(() => {
-    if (fontsReady && status !== "loading") void SplashScreen.hideAsync();
-  }, [fontsReady, status]);
-
-  if (!fontsReady || status === "loading") return null;
+  // R62: the splash hides once the fonts and the session check are done, each capped (useBootSplash, [boot] log)
+  const ready = useBootSplash(SplashScreen, fontsReady, status);
+  if (!ready) return null;
 
   return (
     <I18nProvider rule="partner">

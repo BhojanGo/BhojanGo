@@ -1,5 +1,5 @@
 import {
-  color, FontAudit, fontAuditEnabled, I18nProvider, UnreachableScreen, useBrandFonts, useQaLink, useKnownCountry, usePushRegistration, useSession, WithOfflineBar, WithKeyboardInset, WithTestBanner,
+  color, FontAudit, fontAuditEnabled, I18nProvider, UnreachableScreen, useBrandFonts, useQaLink, useKnownCountry, usePushRegistration, useSession, WithOfflineBar, WithKeyboardInset, WithTestBanner, bootLog, useBootSplash,
 } from "@bhojango/mobile-core";
 import Constants from "expo-constants";
 import * as Sentry from "@sentry/react-native";
@@ -15,6 +15,7 @@ import { qaFillBag } from "../lib/qa-bag";
 import { PauseBanner } from "../components/PauseBanner";
 import { useWhere } from "../lib/where";
 
+bootLog("js", "root layout loaded");
 void SplashScreen.preventAutoHideAsync();
 
 // Error reports to Sentry (R19, the free plan), only when the build sets EXPO_PUBLIC_SENTRY_DSN
@@ -46,11 +47,9 @@ export default function RootLayout() {
     void initialize();
   }, [initialize]);
 
-  useEffect(() => {
-    if (fontsReady && status !== "loading") void SplashScreen.hideAsync();
-  }, [fontsReady, status]);
-
-  if (!fontsReady || status === "loading") return null;
+  // R62: the splash hides once the fonts and the session check are done, each capped (useBootSplash, [boot] log)
+  const ready = useBootSplash(SplashScreen, fontsReady, status);
+  if (!ready) return null;
 
   return (
     <I18nProvider>

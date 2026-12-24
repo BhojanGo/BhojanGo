@@ -4,6 +4,9 @@
 export * from "./ui/components";
 export { useStickyBar } from "./ui/sticky-bar";
 export { fontScale, loadScriptFonts, useBrandFonts } from "./ui/fonts";
+// R62: the cold start's [boot] log and the one splash rule of the three apps.
+export { BOOT_WAIT_MS, bootLog, FONT_WAIT_MS } from "./boot";
+export { useBootSplash } from "./ui/boot-splash";
 export { color, dark, displayFont, elevation, radius, space, textFont, touch } from "./ui/theme";
 // Round 8: the fluid type scale (the only font sizes), language-aware faces, tabular figures, the dev font audit.
 export { BODY_FONT_SCALE, capForSize, CONTROL_FONT_SCALE, DENSE_FONT_SCALE, HEADING_FONT_SCALE, face, field, FLUID, fontAuditEnabled, MIN_READABLE, num, scriptFor, setAuditRoute, setTypeWidth, sizeAt,
