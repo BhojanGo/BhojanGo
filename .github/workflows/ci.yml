@@ -6,6 +6,9 @@ on:
   push:
     branches: [dev]
   workflow_dispatch:
+  # Nightly full run (every integration shard, no selection)
+  schedule:
+    - cron: "17 3 * * *"
 
 permissions:
   contents: read
