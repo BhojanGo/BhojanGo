@@ -482,7 +482,7 @@ const s = StyleSheet.create({
   headerNarrow: { flexDirection: "column", alignItems: "stretch", paddingHorizontal: space[4], paddingVertical: space[3], gap: space[3] },
   tabs: { flexDirection: "row", gap: space[2], paddingHorizontal: space[4], paddingTop: space[3] },
   tab: { flex: 1, minWidth: 0, minHeight: touch.min, borderRadius: radius.pill, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[2],
-    paddingHorizontal: space[2], borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
+    paddingHorizontal: space[2], paddingVertical: space[1], borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
   tabOn: { borderColor: color.kohl },
   orderRow: { flexDirection: "row", alignItems: "center", gap: space[3], padding: space[4], borderRadius: radius.card, borderWidth: 1, borderColor: color.line,
     backgroundColor: color.white },

@@ -208,14 +208,22 @@ class Run:
         """Did the app's main scroller move between two dumps? Compares the vertical place of the nodes both dumps have inside the
         biggest scrollable node (a ticking timer or a sideways carousel is not a scroll; comparing whole dumps called them one)."""
         def tops(root):
-            box = self.scroller_box(root)
-            if not box:
-                return {}
-            out = {}
+            # R61: only the scroller's own content. The scroller node itself and buttons floating over it (Back, Save) never move,
+            # and when they were the only nodes both dumps shared, a long scroll was judged "no movement": the end was called early.
+            best, area = None, -1
             for n in root.iter("node"):
                 b_ = lc.bounds(n)
+                if n.get("scrollable") == "true" and b_ and n.get("package") == self.pkg and lc.area(b_) > area:
+                    best, area = n, lc.area(b_)
+            if best is None:
+                return {}
+            out = {}
+            for n in best.iter("node"):
+                if n is best:
+                    continue
+                b_ = lc.bounds(n)
                 key = (n.get("resource-id", ""), n.get("text", ""), n.get("content-desc", ""), n.get("class", ""))
-                if b_ and n.get("package") == self.pkg and any(key[:3]) and box[0] <= b_[0] and b_[2] <= box[2] and box[1] <= b_[1] < box[3]:
+                if b_ and any(key[:3]):
                     out.setdefault(key, b_[1])
             return out
         ta, tb = tops(a), tops(b)
@@ -314,8 +322,10 @@ class Run:
 
     def sign_in(self, persona: str, phone: str) -> bool:
         S, a = self.S, self.a
-        if m.find(self.dump(), rid="^way-phone$") is not None:  # the partner app opens on Email
-            for _ in range(3):  # back to the top of the form first: an earlier scroll can leave the tabs under the brand band
+        if a.app == "partner" or m.find(self.dump(), rid="^way-phone$") is not None:  # the partner app opens on Email
+            # R61: back to the top of the form BEFORE looking for the tab: the sign-in-form snap leaves it scrolled to the bottom at
+            # large text, the tab was off screen, the Phone tab was never chosen and the phone field never found (small 2.0)
+            for _ in range(3):
                 m.sh(S, f"input swipe {self.W // 2} {int(self.H * .4)} {self.W // 2} {int(self.H * .85)} 150")
                 time.sleep(.4)
             self.show("^way-phone$")
@@ -376,7 +386,7 @@ class Run:
         m.adb(self.S, "emu", "geo", "fix", str(lng), str(lat))  # the emulator takes longitude first
         # the phone's time zone follows the market (the app no longer reads it, R59G; the clock and dates do)
         m.sh(self.S, "cmd alarm set-timezone " + ("Asia/Kolkata" if self.dev_market() == "in" else "America/Boise"))
-        for prov in ("gps", "network"):  # R59G: `geo fix` alone left every provider's last location empty (the app got no fix); a test provider always has one
+        for prov in ("gps", "network", "fused"):  # R61: fused too (a US leg after an Indian one got the old fix); R59G: `geo fix` alone left every provider's last location empty (the app got no fix); a test provider always has one
             for c in (f"add-test-provider {prov}", f"set-test-provider-enabled {prov} true", f"set-test-provider-location {prov} --location {lat},{lng} --accuracy 20"):
                 m.sh(self.S, f"cmd location providers {c}")
 
@@ -578,6 +588,8 @@ class Run:
                 self.net(st["net"] == "on")
             if "link" in st:
                 self.link(st["link"], 2.5)
+            if "tap" in st and st.get("unless") and m.find(self.dump(), rid=st["unless"]) is not None:
+                continue  # R61: already there (the offer fixture's rider is online, so there is no Go online button)
             if "tap" in st and "^tab-" not in st["tap"] and "^rail-" not in st["tap"]:
                 self.show(st["tap"], tries=4)
             if "tap" in st and not self.tap(rid=st["tap"], wait=10):
@@ -627,7 +639,8 @@ class Run:
              "net": "offline" if offline else "online", "country": self.a.market.upper()}
         sc = next((x for x in self.cfg["screens"] if x["id"] == screen), {})
         if "{id}" in (sc.get("link_screen") or ""):
-            q["id"] = ids.get("order_id") if "order" in sc["link_screen"] else ids.get("restaurant_id")
+            # R61: "/delivery/{id}" got the kitchen's id (only paths with "order" in them got the order): the rider saw "not yours"
+            q["id"] = ids.get("restaurant_id") if "restaurant" in sc["link_screen"] else ids.get("order_id") or ids.get("restaurant_id")
         if ids.get("menu_item_ids") and ids.get("restaurant_id") and kind == "cart":
             q["restaurant"], q["items"] = ids["restaurant_id"], ",".join(ids["menu_item_ids"].split(",")[:2]) if isinstance(ids["menu_item_ids"], str) else ",".join(ids["menu_item_ids"][:2])
         q = {k: v for k, v in q.items() if v}
