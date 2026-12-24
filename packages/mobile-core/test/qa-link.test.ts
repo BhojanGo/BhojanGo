@@ -27,12 +27,12 @@ function fakes() {
 }
 
 test("parses every parameter", () => {
-  assert.deepEqual(parseQaLink(base), { screen: "tracking-placed", token: TOK, refresh: REF, net: "offline", country: "IN", id: U, restaurant: R, items: [I1, I2] });
+  assert.deepEqual(parseQaLink(base), { screen: "tracking-placed", token: TOK, refresh: REF, net: "offline", country: "IN", id: U, restaurant: R, items: [I1, I2], tip: null });
   for (const s of ["bhojango-rider", "bhojango-partner"]) assert.ok(parseQaLink(base.replace("bhojango", s)));
 });
 
 test("defaults: online, no session, no country", () => {
-  assert.deepEqual(parseQaLink("bhojango://qa/open?screen=signin"), { screen: "signin", token: null, refresh: null, net: "online", country: null, id: null, restaurant: null, items: [] });
+  assert.deepEqual(parseQaLink("bhojango://qa/open?screen=signin"), { screen: "signin", token: null, refresh: null, net: "online", country: null, id: null, restaurant: null, items: [], tip: null });
 });
 
 test("malformed links are ignored", () => {
@@ -122,4 +122,11 @@ test("each app's route map (apps/<app>/lib/qa-routes.ts) is screens.json's link_
     }
     assert.equal(Object.keys(map).length, v.screens.filter((s) => s.link_screen).length, app);
   }
+});
+
+test("R62: a tip is read (whole or to the cent) and anything else refuses the link", () => {
+  assert.equal(parseQaLink(`bhojango://qa/open?screen=bag&tip=20`)?.tip, 20);
+  assert.equal(parseQaLink(`bhojango://qa/open?screen=bag&tip=2.50`)?.tip, 2.5);
+  assert.equal(parseQaLink(`bhojango://qa/open?screen=bag&tip=-1`), null);
+  assert.equal(parseQaLink(`bhojango://qa/open?screen=bag&tip=abc`), null);
 });

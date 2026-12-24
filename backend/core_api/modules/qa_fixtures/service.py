@@ -329,21 +329,35 @@ class Builder:
 
 # ── R62: the demo kitchens the screens use are open around the clock on QA (test data, never a production seed) ──
 async def always_open(db: AsyncSession, kitchens: list[Restaurant]) -> None:
-    """No weekly hours and no day overrides (a kitchen with no hours is open whenever its city delivers), no delivery
-    window on their cities, and their tablets played by the simulator (shared/kitchen_live.sim_beat, 60 s a beat: every
-    fixture beats again). Only behind the QA fixture router (main.ALLOWED_ENVS); refused anywhere called production."""
+    """Every day 00:00-00:00 (a range that ends at its start runs 24 h), open day overrides around today (a closed day of the
+    seed is opened), their cities delivering around the clock (as the test suite's conftest.open_all_day), and their tablets
+    played by the simulator (shared/kitchen_live.sim_beat, 60 s a beat: every fixture beats again). Only behind the QA fixture
+    router (main.ALLOWED_ENVS); refused anywhere called production."""
+    from datetime import date as date_, time as time_
+
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+
     from core_api.modules.catalog.models.options import StoreHours, StoreHoursOverride
     from core_api.modules.markets.models import City
     from shared import kitchen_live
 
     if get_settings().APP_ENV.strip().lower() in ("production", "prod", "staging"):
-        raise FixtureError("demo kitchens are opened around the clock only on QA")
+        raise FixtureError("demo restaurants are opened around the clock only on QA")
+    midnight = time_(0, 0)
     ids = [k.id for k in kitchens]
     await db.execute(sa_delete(StoreHours).where(StoreHours.restaurant_id.in_(ids)))
-    await db.execute(sa_delete(StoreHoursOverride).where(StoreHoursOverride.restaurant_id.in_(ids)))
+    db.add_all([StoreHours(restaurant_id=i, weekday=d, opens=midnight, closes=midnight) for i in ids for d in range(7)])
+    today = date_.today()
+    for i in ids:
+        for offset in range(-1, 3):
+            stmt = pg_insert(StoreHoursOverride).values(id=uuid.uuid4(), restaurant_id=i, day=today + timedelta(days=offset),
+                                                        closed=False, opens=midnight, closes=midnight, note="QA: open all day")
+            await db.execute(stmt.on_conflict_do_update(index_elements=["restaurant_id", "day"],
+                                                        set_={"closed": False, "opens": midnight, "closes": midnight}))
     cities = {k.city for k in kitchens if k.city}
     if cities:
-        await db.execute(update(City).where(City.name.in_(cities), City.service_hours.is_not(None)).values(service_hours=None))
+        await db.execute(update(City).where(City.name.in_(cities), City.service_hours.is_not(None))
+                         .values(service_hours={"open": "00:00", "close": "00:00"}))
     await db.flush()
     await kitchen_live.sim_beat([str(i) for i in ids], await get_redis())
 

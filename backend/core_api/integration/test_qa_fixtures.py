@@ -181,22 +181,26 @@ async def test_wrong_country_deployment_refuses(client: AsyncClient, monkeypatch
 
 @pytest.mark.parametrize("market", ["in", "us"])
 async def test_demo_kitchens_are_open_around_the_clock_on_qa(client: AsyncClient, market: str) -> None:
-    """R62: a fixture leaves every demo kitchen of its country with no hours, no day override and no city delivery
-    window, so the screens never meet a kitchen closed by the clock (03:00 in Hyderabad is open too)."""
+    """R62: a fixture leaves every demo kitchen of its country open 24 h every day, no closed day around today and its city
+    delivering around the clock, so the screens never meet a kitchen closed by the clock (03:00 in Hyderabad is open too)."""
     from core_api.modules.catalog.service import menu
+    from core_api.modules.qa_fixtures import service
     from shared.db import AsyncSessionLocal
 
     made = await make(client, "cart-with-items", market)
-    country = "IN" if market == "in" else "US"
+    m = service.MARKETS[market]
     async with AsyncSessionLocal() as db:
         ids = [r[0] for r in (await db.execute(text(
             "SELECT r.id FROM restaurants r JOIN users u ON u.id = r.owner_id WHERE r.country = :c AND r.is_active "
-            "AND r.deleted_at IS NULL AND u.email NOT LIKE 'qa-fixture-%'"), {"c": country})).all()]
+            "AND r.deleted_at IS NULL AND u.phone LIKE :p AND u.email NOT LIKE 'qa-fixture-%'"),
+            {"c": m["country"], "p": m["seed"][0] + "%"})).all()]
         assert ids
-        assert (await db.execute(text("SELECT count(*) FROM store_hours WHERE restaurant_id = ANY(:i)"), {"i": ids})).scalar() == 0
-        assert (await db.execute(text("SELECT count(*) FROM store_hour_overrides WHERE restaurant_id = ANY(:i)"), {"i": ids})).scalar() == 0
+        assert (await db.execute(text("SELECT count(*) FROM store_hours WHERE restaurant_id = ANY(:i) "
+                                      "AND NOT (opens = '00:00' AND closes = '00:00')"), {"i": ids})).scalar() == 0
+        assert (await db.execute(text("SELECT count(*) FROM store_hour_overrides WHERE restaurant_id = ANY(:i) AND closed "
+                                      "AND day BETWEEN current_date - 1 AND current_date + 2"), {"i": ids})).scalar() == 0
         rid = uuid.UUID(made["ids"]["restaurant_id"])
-        for hour in (3, 15):  # the small hours and the afternoon, local time
+        for hour in (3, 15):  # the small hours and the afternoon
             at = datetime.now(UTC).replace(hour=hour, minute=0)
             av = await menu.availability(db, rid, now=at)
             assert av.open_now, (hour, av.reason)
