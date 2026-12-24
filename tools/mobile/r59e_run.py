@@ -453,6 +453,9 @@ class Run:
         mark = lambda k: marks.append((k, round(time.time() - t0, 1)))  # noqa: E731  (R61: where a screen's seconds go, printed with its result)
         self._swiped = False
         # R61 speed: a screen opened cold by its test link is at its top already; fling back only when something scrolled it
+        scr_cfg = next((x for x in self.cfg["screens"] if x["id"] == screen), {"id": screen})
+        if scr_cfg.get("no_spinner") or scr_cfg.get("enabled"):
+            self.wait_ready(scr_cfg)  # R62: the bill loaded and Pay enabled before the picture (checkout was caught mid-load)
         settled = self.settle(scroll and top and (not self.LINKS() or getattr(self, "_moved", True)))
         mark("settle")
         png = d / f"{name}.png"
@@ -475,7 +478,7 @@ class Run:
         scrollable = scroll and any(n.get("scrollable") == "true" for n in root.iter("node") if n.get("package") == self.pkg)
         layout = lc.check(root, self.W, self.H, self.dpi, mode="top" if scrollable else "static", must_show=lc.must_show_for(a.app, screen), regions=regions)
         wording = mw.check(root, a.market, a.lang)
-        scr = next((x for x in self.cfg["screens"] if x["id"] == screen), {"id": screen})
+        scr = scr_cfg
         valid = cc.validity(root, scr, a.market, a.lang, signed_in=not scr.get("pre_login")) + cc.glyph_clip(png, root, pkg=self.pkg, regions=regions)
         valid += cc.settled_check(root, scr, self.pkg)  # R62: never a spinner or a disabled Pay
         seen = [root]
@@ -496,7 +499,10 @@ class Run:
                 if not box:
                     reached = True
                     break
-                m.sh(self.S, "; ".join([self.swipe_cmd(True, box, .8, end_root)] * 3))  # R61 speed: the three swipes in one adb call
+                if scr.get("bill"):  # R62: one half-screen swipe a round, so every bill line is in some dump (three long ones skipped the middle)
+                    m.sh(self.S, self.swipe_cmd(True, box, .5, end_root))
+                else:
+                    m.sh(self.S, "; ".join([self.swipe_cmd(True, box, .8, end_root)] * 3))  # R61 speed: the three swipes in one adb call
                 time.sleep(.5)
                 nxt = self.dump()
                 seen.append(nxt)
@@ -681,6 +687,19 @@ class Run:
             m.sh(self.S, f"am start -a android.intent.action.VIEW -d '{url}' {self.pkg}")
             self.wait_expected(url, expect) if self.fast() else time.sleep(5)
         return ids
+
+    def wait_ready(self, scr: dict, most: float = 25) -> None:
+        """R62: until the screen's own readiness holds (no spinner, the buttons it is about enabled: cc.settled_check), at most `most` s.
+        Still not ready then: the capture records it (a real slow load is a finding, never a picture of a spinner passed as done)."""
+        t0 = time.time()
+        while time.time() - t0 < most:
+            try:
+                if not cc.settled_check(m.dump(self.S), scr, self.pkg):
+                    return
+            except RuntimeError:
+                pass
+            time.sleep(.5)
+        say(f"{scr.get('id')}: not ready after {most:.0f} s")
 
     def wait_expected(self, url: str | None, expect: list | None, most: float = 30) -> None:
         """R61 speed: after a test link, wait until a node the screen expects shows (polled), then until the screen is still with no

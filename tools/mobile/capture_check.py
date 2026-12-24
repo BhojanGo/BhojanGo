@@ -233,23 +233,28 @@ def bill_rows(roots) -> tuple[dict, object]:
     """{line code: amount} and the total, from the FairBill's test ids (bill-label-<code>, then its bill-amount; bill-total).
 
     Read in document order, not by nesting: UiAutomator lists a row's label and amount after the bill-line node (often a
-    leaf), not inside it, so each label takes the next amount."""
-    rows, total = {}, None
+    leaf), not inside it, so each label takes the next amount. One code can have several lines (India: "GST on food" and
+    "GST on fees" are both `tax`): a line is its code and label text, so the same line seen in two dumps counts once and
+    two lines of one code are added up."""
+    lines, total = {}, None
     for root in roots:
-        code = None
+        key = None
         for n in root.iter("node"):
             r = _rid(n)
             if r.startswith("bill-label-"):
-                code = r[len("bill-label-"):]
-            elif r == "bill-amount" and code:
+                key = (r[len("bill-label-"):], (n.get("text") or n.get("content-desc") or "").strip())
+            elif r == "bill-amount" and key:
                 amount = money_value(n.get("text") or n.get("content-desc") or "")
                 if amount is not None:
-                    rows[code] = amount
-                code = None
+                    lines[key] = amount
+                key = None
             elif r == "bill-total":
                 v = money_value(n.get("text") or n.get("content-desc") or "")
                 if v is not None:
                     total = v
+    rows: dict = {}
+    for (code, _label), amount in lines.items():
+        rows[code] = rows.get(code, 0) + amount
     return rows, total
 
 
