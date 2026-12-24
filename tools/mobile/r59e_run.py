@@ -495,7 +495,7 @@ class Run:
                 seen.append(end_root)
             reached = False
             self._still_once = False
-            for _ in range(15):  # long swipes inside the scroller (never on the keyboard), then look: no movement means the end was reached
+            for _ in range(30 if scr.get("bill") else 15):  # R62: half-screen bill swipes need more rounds (small phone at 2.0)  # long swipes inside the scroller (never on the keyboard), then look: no movement means the end was reached
                 box = self.scroller_box(end_root)
                 if not box:
                     reached = True
@@ -521,7 +521,7 @@ class Run:
             # under the navigation bar. Only the real end is judged; a scroller that never stops is a capture finding of its own.
             end = lc.check(end_root, self.W, self.H, self.dpi, mode="end", regions=self.regions()) if reached else []
             if not reached:
-                valid.append({"rule": "no-scroll-end", "node": screen, "bounds": None, "detail": "still scrolling after 15 rounds of swipes"})
+                valid.append({"rule": "no-scroll-end", "node": screen, "bounds": None, "detail": "still scrolling after every round of swipes"})
             layout += [dict(f, where="end of scroll") for f in end if not any(g["rule"] == f["rule"] and g["node"] == f["node"] for g in layout)]
             if layout:
                 m.screencap(self.S, d / f"{name}.end.png")
