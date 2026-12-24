@@ -494,6 +494,7 @@ class Run:
                 end_root = self.dump()
                 seen.append(end_root)
             reached = False
+            self._still_once = False
             for _ in range(15):  # long swipes inside the scroller (never on the keyboard), then look: no movement means the end was reached
                 box = self.scroller_box(end_root)
                 if not box:
@@ -508,6 +509,10 @@ class Run:
                 seen.append(nxt)
                 moved = self.scrolled(end_root, nxt)
                 end_root = nxt
+                if not moved and scr.get("bill") and not getattr(self, "_still_once", False):
+                    self._still_once = True  # R62: a short bill swipe that did not take is not the end (checkout lost its tip and total)
+                    continue
+                self._still_once = False
                 if not moved:
                     reached = True
                     break
@@ -709,17 +714,22 @@ class Run:
         """R61 speed: after a test link, wait until a node the screen expects shows (polled), then until the screen is still with no
         spinner (data loaded), instead of the fixed 6 s + 5 s. No sign after 12 s: open the link once more (a slow cold start drops it)."""
         pats = [re.compile(rx, re.I) for rx in (expect or [])]
-        t0, resent = time.time(), False
+        t0, resent, seen = time.time(), False, 0
         while time.time() - t0 < most:
             try:
                 root = m.dump(self.S)
             except RuntimeError:
                 root = None
+            hit = False
             if root is not None and any(n.get("package") == self.pkg for n in root.iter("node")):
                 # R62: every node the screen expects (the capture check needs them all: the bag showed before its bill loaded)
                 hay = [x for n in root.iter("node") for x in (n.get("resource-id", "").split("/")[-1], n.get("text") or "", n.get("content-desc") or "") if x]
-                if not pats or all(any(p.search(x) for x in hay) for p in pats):
-                    break
+                hit = not pats or all(any(p.search(x) for x in hay) for p in pats)
+            # R62: twice in a row: the first dump after the link can still be the screen before it (the rider's offline earnings
+            # matched "connect" on the old screen, then the picture was the splash of the restart)
+            seen = seen + 1 if hit else 0
+            if seen >= 2:
+                break
             if url and not resent and time.time() - t0 > 12:
                 m.sh(self.S, f"am start -a android.intent.action.VIEW -d '{url}' {self.pkg}")
                 resent = True
