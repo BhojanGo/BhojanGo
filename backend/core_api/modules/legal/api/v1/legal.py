@@ -350,3 +350,4 @@ async def admin_discard_draft(doc_id: uuid.UUID, admin: Editor, db: DB) -> None:
         raise _bad(e)
     await record(db, actor_id=admin.user.id, action="legal.draft_discarded", entity_type="legal_document",
                  entity_id=doc_id, scope=before["country"], before=before)
+
