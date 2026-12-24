@@ -230,23 +230,23 @@ def _rid(n: ET.Element) -> str:
 
 
 def bill_rows(roots) -> tuple[dict, object]:
-    """{line code: amount} and the total, from the FairBill's test ids (bill-line > bill-label-<code>, bill-amount; bill-total)."""
+    """{line code: amount} and the total, from the FairBill's test ids (bill-label-<code>, then its bill-amount; bill-total).
+
+    Read in document order, not by nesting: UiAutomator lists a row's label and amount after the bill-line node (often a
+    leaf), not inside it, so each label takes the next amount."""
     rows, total = {}, None
     for root in roots:
-        for line in root.iter("node"):
-            if _rid(line) != "bill-line":
-                continue
-            code = amount = None
-            for n in line.iter("node"):
-                r = _rid(n)
-                if r.startswith("bill-label-"):
-                    code = r[len("bill-label-"):]
-                elif r == "bill-amount":
-                    amount = money_value(n.get("text") or n.get("content-desc") or "")
-            if code and amount is not None:
-                rows[code] = amount
+        code = None
         for n in root.iter("node"):
-            if _rid(n) == "bill-total":
+            r = _rid(n)
+            if r.startswith("bill-label-"):
+                code = r[len("bill-label-"):]
+            elif r == "bill-amount" and code:
+                amount = money_value(n.get("text") or n.get("content-desc") or "")
+                if amount is not None:
+                    rows[code] = amount
+                code = None
+            elif r == "bill-total":
                 v = money_value(n.get("text") or n.get("content-desc") or "")
                 if v is not None:
                     total = v

@@ -11,8 +11,9 @@ import capture_check as cc  # noqa: E402
 
 
 def dump(lines: list[tuple[str, str]], total: str | None) -> ET.Element:
-    rows = "".join(f'<node resource-id="com.x:id/bill-line"><node resource-id="bill-label-{c}" text="{c}"/>'
-                   f'<node resource-id="bill-amount" text="{a}"/></node>' for c, a in lines)
+    # As UiAutomator writes it (R62 run 51564048398): the bill-line node is a leaf, its label and amount come after it.
+    rows = "".join(f'<node resource-id="com.x:id/bill-line"/><node resource-id="bill-label-{c}" text="{c}"/>'
+                   f'<node resource-id="bill-payee" text="Restaurant"/><node resource-id="bill-amount" text="{a}"/>' for c, a in lines)
     tot = f'<node resource-id="bill-total" text="{total}"/>' if total else ""
     return ET.fromstring(f"<hierarchy><node>{rows}{tot}</node></hierarchy>")
 

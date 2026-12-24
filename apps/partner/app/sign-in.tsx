@@ -13,13 +13,14 @@ export default function SignIn() {
   const sendCode = useSession((s) => s.sendCode);
   const signOut = useSession((s) => s.signOut);
   const loadKitchen = useKitchen((s) => s.load);
-  const { t: tr } = useI18n();
+  // Spec 03: the countries are markets.json's; the phone country picks the server.
+  const { country, pick } = useSignInCountry();
+  // R62: market words ("Phone number" / "Mobile number") follow the number's country, as the country code beside it does
+  const { t: tr } = useI18n({ market: country?.code });
   // The phone number's country code (not a site country: there is none to choose): Markets' countries, from the detected one.
   const { countries, error: marketsDown, failure, reload } = useCountry();
   // R9: no countries (the API can't be reached): the error state and Retry, never a form that can't send.
   const unreachable = marketsDown && !countries.length;
-  // Spec 03: the countries are markets.json's; the phone country picks the server.
-  const { country, pick } = useSignInCountry();
   const [way, setWay] = useState<SignInWay>("email");
   const [number, setNumber] = useState("");
   const [busy, setBusy] = useState(false);

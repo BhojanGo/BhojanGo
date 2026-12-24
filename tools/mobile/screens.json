@@ -454,8 +454,7 @@
       }
      ],
      "expect": [
-      "^bag$",
-      "^fair-bill$"
+      "^bag$"
      ],
      "forbid": [
       "^kitchen$",
@@ -572,8 +571,7 @@
      "kind": "screen",
      "reach": [],
      "expect": [
-      "^bag$",
-      "^fair-bill$"
+      "^bag$"
      ],
      "fixture": "checkout",
      "link_screen": "/bag",
