@@ -30,6 +30,7 @@ export function T({ variant = "body", style, children, ...rest }: {
   numberOfLines?: number;
   accessibilityRole?: "header" | "text" | "link";
   testID?: string;
+  maxFontSizeMultiplier?: number;
 }) {
   useLocaleStore((s) => s.script); // re-render when the language's faces arrive
   return (
@@ -173,7 +174,7 @@ export function Card({ tone = "flat", padded = true, style, children }: {
 // R38: who gets a line, said under its label: "Restaurant", "BhojanGo", "Government", "100% to your delivery partner".
 const PAYEE_KEY: Record<string, string> = { KITCHEN: "bill.kitchen", BHOJANGO: "bill.bhojango", TAX: "bill.government", "DELIVERY PARTNER": "bill.to_rider_full" };
 
-interface FairRow { label: string; payee: string; amount: string; accent?: boolean; struck?: string }
+interface FairRow { code: string; label: string; payee: string; amount: string; accent?: boolean; struck?: string }
 
 /**
  * The fair bill: every line with who gets the money, then the total. Amounts are
@@ -195,14 +196,14 @@ export function FairBill({ lines, currency, totalLabel }: { lines: BillLine[]; c
     const ln = { ...raw, label: billLineLabel(t, raw) };
     const amount = Number(ln.amount);
     if (raw === delivery && free) {
-      rows.push({ label: ln.label, payee: t(free.funded_by === "restaurant" ? "app.bill.kitchens_treat" : "app.bill.on_us"),
+      rows.push({ code: raw.code, label: ln.label, payee: t(free.funded_by === "restaurant" ? "app.bill.kitchens_treat" : "app.bill.on_us"),
                   amount: money(0, currency), struck: money(amount, currency) });
     } else if (ln.code === "promotion") {
-      rows.push({ label: ln.label, payee: t(ln.funded_by === "restaurant" ? "common.kitchen_pays_caps" : "common.bhojango_pays"),
+      rows.push({ code: raw.code, label: ln.label, payee: t(ln.funded_by === "restaurant" ? "common.kitchen_pays_caps" : "common.bhojango_pays"),
                   amount: money(amount, currency), accent: true });
     } else {
       const to = payeeOf(ln, lines);
-      rows.push({ label: ln.label, payee: payee(to), amount: money(amount, currency) });
+      rows.push({ code: raw.code, label: ln.label, payee: payee(to), amount: money(amount, currency) });
     }
   }
   return (
@@ -215,7 +216,7 @@ export function FairBill({ lines, currency, totalLabel }: { lines: BillLine[]; c
         // R38: two columns: the label (it may wrap) with who gets it under it, then the amount (never wraps)
         <View key={i} style={styles.billRow} testID="bill-line">
           <View style={{ flex: 1 }}>
-            <Text style={[text.billLabel, r.accent && { color: color.peacock }]}>{r.label}</Text>
+            <Text style={[text.billLabel, r.accent && { color: color.peacock }]} testID={`bill-label-${r.code}`}>{r.label}</Text>
             <Text style={text.payee} testID="bill-payee">{r.payee}</Text>
           </View>
           <Text style={[text.billAmount, { flexShrink: 0 }, r.accent && { color: color.peacock }]} testID="bill-amount">
@@ -226,7 +227,7 @@ export function FairBill({ lines, currency, totalLabel }: { lines: BillLine[]; c
       ))}
       <View style={styles.billTotal}>
         <Text style={[type.h3, { color: color.kohl }]}>{totalLabel ?? t("checkout.you_pay")}</Text>
-        <Text style={[type.h3, num, { color: color.kohl }]}>{money(billTotal(lines), currency)}</Text>
+        <Text style={[type.h3, num, { color: color.kohl }]} testID="bill-total">{money(billTotal(lines), currency)}</Text>
       </View>
     </View>
   );

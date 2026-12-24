@@ -18,7 +18,7 @@ export default function Code() {
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState(RESEND_AFTER);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
-  const { ref: scrollRef, onScrollLayout, onAnchorLayout, compact } = useScrollToAnchorOnKeyboard(); // R59G: the boxes stay above the keyboard on a short phone
+  const { ref: scrollRef, onScrollLayout, onAnchorLayout, onKeepLayout, compact } = useScrollToAnchorOnKeyboard(); // R59G: the boxes stay above the keyboard on a short phone
 
   useEffect(() => {
     const t = setInterval(() => setWait((w) => (w > 0 ? w - 1 : 0)), 1000);
@@ -48,8 +48,8 @@ export default function Code() {
       </Pressable>
       <ScrollView ref={scrollRef} onLayout={onScrollLayout} style={{ flex: 1 }} contentContainerStyle={[styles.body, compact && { gap: space[2] }]} keyboardShouldPersistTaps="handled">
         <Txt variant="h1" accessibilityRole="header">{t("signin.code_heading")}</Txt>
-        <View style={styles.sent}>
-          <Txt style={{ color: color.muted }}>{t("signin.sent_to")} <Text style={textFont("700")}>{formatPhoneUnbroken(phone)}</Text> ·</Txt>
+        <View style={styles.sent} onLayout={onKeepLayout}>
+          <Txt maxFontSizeMultiplier={compact ? 1.5 : undefined} style={{ color: color.muted }}>{t("signin.sent_to")} <Text style={textFont("700")}>{formatPhoneUnbroken(phone)}</Text> ·</Txt>
           <TextLink title={t("common.edit")} tone={color.peacock} onPress={() => router.back()} />
         </View>
         <Pressable accessibilityLabel={t("signin.code_label")} onPress={() => input.current?.focus()} onLayout={onAnchorLayout} style={[styles.boxes, compact && { marginTop: 0 }]}>

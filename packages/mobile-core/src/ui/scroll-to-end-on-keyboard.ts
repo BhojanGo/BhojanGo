@@ -37,10 +37,11 @@ export function useScrollToAnchorOnKeyboard() {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const anchorBottom = useRef(0);
   const viewport = useRef(0);
+  const keepTop = useRef(Number.POSITIVE_INFINITY); // R62: never scroll past the top of this (the "Sent to" line was cut at 2.0)
   const [up, setUp] = useState(() => Keyboard.isVisible()); // the keyboard may already be up (autoFocus) before the listener exists
   const { height, fontScale } = useWindowDimensions();
   const toAnchor = () => {
-    if (Keyboard.isVisible() && viewport.current > 0) ref.current?.scrollTo({ y: Math.max(0, anchorBottom.current + 16 - viewport.current), animated: false });
+    if (Keyboard.isVisible() && viewport.current > 0) ref.current?.scrollTo({ y: Math.max(0, Math.min(anchorBottom.current + 16 - viewport.current, keepTop.current)), animated: false });
   };
   useEffect(() => {
     // again after a moment: the focused (hidden) input makes Android scroll the view itself, and the layout changes when the bar goes
@@ -55,6 +56,8 @@ export function useScrollToAnchorOnKeyboard() {
   return {
     ref, compact, toAnchor,
     onAnchorLayout: (e: { nativeEvent: { layout: { y: number; height: number } } }) => { anchorBottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height; toAnchor(); },
+    /** R62: the context that must stay whole above the anchor (where the code was sent): the scroll stops at its top. */
+    onKeepLayout: (e: { nativeEvent: { layout: { y: number } } }) => { keepTop.current = e.nativeEvent.layout.y; toAnchor(); },
     onScrollLayout: (e: { nativeEvent: { layout: { height: number } } }) => { viewport.current = e.nativeEvent.layout.height; toAnchor(); },
   };
 }

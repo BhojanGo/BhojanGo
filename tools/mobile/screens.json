@@ -454,7 +454,8 @@
       }
      ],
      "expect": [
-      "^bag$"
+      "^bag$",
+      "^fair-bill$"
      ],
      "forbid": [
       "^kitchen$",
@@ -462,7 +463,12 @@
       "add-to-bag-blocked"
      ],
      "link_screen": "/bag",
-     "fixture": "cart-with-items"
+     "fixture": "cart-with-items",
+     "enabled": [
+      "^pay$"
+     ],
+     "no_spinner": true,
+     "bill": true
     },
     {
      "id": "tracking",
@@ -566,11 +572,17 @@
      "kind": "screen",
      "reach": [],
      "expect": [
-      "^bag$"
+      "^bag$",
+      "^fair-bill$"
      ],
      "fixture": "checkout",
      "link_screen": "/bag",
-     "via_test_link": true
+     "via_test_link": true,
+     "enabled": [
+      "^pay$"
+     ],
+     "no_spinner": true,
+     "bill": true
     },
     {
      "id": "restaurant-closed",
@@ -1110,7 +1122,13 @@
      "id": "drive-offer",
      "kind": "state",
      "reach": [],
-     "after_link": [{"tap": "^go-online$", "unless": "^offer-sheet$", "sleep": 8}],
+     "after_link": [
+      {
+       "tap": "^go-online$",
+       "unless": "^offer-sheet$",
+       "sleep": 8
+      }
+     ],
      "expect": [
       "^offer-sheet$"
      ],

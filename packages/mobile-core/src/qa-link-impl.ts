@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { Linking } from "react-native";
 
+import { useBag } from "./bag";
 import { useLocaleStore } from "./i18n";
 import { forceOffline } from "./reach";
 import { runQaLink } from "./qa-link-core";
@@ -36,6 +37,7 @@ export function useQaLink(opts: QaLinkOptions): void {
         },
         fillBag: opts.fillBag ?? (async () => undefined),
         chooseKitchen: opts.chooseKitchen,
+        setTip: (n) => useBag.getState().setTip(n),
         setOffline: forceOffline,
         navigate: opts.navigate,
       }).catch(() => undefined);
