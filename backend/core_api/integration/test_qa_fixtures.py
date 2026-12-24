@@ -217,3 +217,20 @@ async def test_demo_kitchens_are_open_around_the_clock_on_qa(client: AsyncClient
     assert t.live and t.by_simulator, t
     for f in (made, again):
         assert (await client.delete(f"/qa/fixtures/{f['fixture_id']}", headers=H)).status_code == 200
+
+
+@pytest.mark.parametrize("market", ["in", "us"])
+async def test_partner_screens_never_run_the_customers_kitchen(client: AsyncClient, market: str) -> None:
+    """R62: the partner app runs its fixture's kitchen as a tablet, and a tablet that ran a kitchen and closed leaves it "Not
+    taking orders right now". So partner-new-order and the other partner screens each run a kitchen the customer screens
+    (cart, checkout, dish) never order from."""
+    cart = await make(client, "cart-with-items", market)
+    new_order = await make(client, "partner-new-order", market)
+    signed_in = await make(client, "partner-signed-in", market)
+    try:
+        customers = cart["ids"]["restaurant_id"]
+        assert new_order["ids"]["restaurant_id"] != customers
+        assert signed_in["ids"]["restaurant_id"] != customers
+    finally:
+        for f in (cart, new_order, signed_in):
+            await client.delete(f"/qa/fixtures/{f['fixture_id']}", headers=H)

@@ -243,6 +243,9 @@ export interface I18n {
  * showed the other market's word for the phone number).
  */
 export function useI18n(opts?: { market?: string | null }): I18n {
+  // R62: a signed-in account's market words never wait for Markets' list: its session already says its country (a US rider's
+  // onboarding read "Driving licence" while the list was loading). The list, once loaded, says the same (useCountry: R60).
+  const account = useSession((x) => (x.status === "signed-in" || x.status === "unreachable" ? x.deployment : null));
   const market = opts?.market ?? null;
   const { country, countries } = useCountry();
   const chosen = useLocaleStore((s) => s.chosenLanguage);
@@ -257,7 +260,7 @@ export function useI18n(opts?: { market?: string | null }): I18n {
     const languages = languagesFor(locales);
     const options = languageList(locales);
     const loc = country ? countryLocale(country.locales) : undefined;
-    const t = createTranslator(language, MESSAGES[language], MESSAGES.en, marketVariants(market ?? country?.code, language));
+    const t = createTranslator(language, MESSAGES[language], MESSAGES.en, marketVariants(market ?? country?.code ?? account, language));
     const period = { am: t("app.time.am"), pm: t("app.time.pm") };
     return {
       t, language, languages, options, setLanguage, formatLocale: loc, script,
@@ -286,7 +289,7 @@ export function useI18n(opts?: { market?: string | null }): I18n {
       opens: (iso, timeZone, keys) => opensLabel(t, iso, { timeZone, formatLocale: loc, language, period }, keys),
       wall: (hhmm) => wallClock(hhmm, loc, period),
     };
-  }, [country, countries, chosen, setLanguage, script, rule, market]);
+  }, [country, countries, chosen, setLanguage, script, rule, market, account]);
 }
 
 /**

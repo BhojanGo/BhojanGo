@@ -5,6 +5,7 @@ import * as Location from "expo-location";
 import { create } from "zustand";
 
 import { partOfDayAt, type PartOfDay } from "./contract";
+import { accountStep, type Tracker } from "./whereAccount";
 
 export type { PartOfDay };
 
@@ -122,17 +123,15 @@ export const useWhere = create<WhereState>()((set, get) => ({
 // R61: a saved address belongs to the account that saved it. When the signed-in account changes (another sign-in, a QA test
 // link's session, signing out) a point that is a saved address is dropped and the new account's own is found: before, the app
 // kept the previous session's address and the quote refused it ("We couldn't find that address on the map").
+// R62: see accountStep (lib/whereAccount.ts) for the rule, and why the look-up can be owed.
 let whose: string | null = null;
+let tracker: Tracker = { whose: null, owed: false };
 useSession.subscribe((s) => {
-  const id = s.status === "signed-in" ? (s.user?.id ?? null) : null;
-  if (id === whose || (id === null && s.status === "loading")) return;
-  const before = whose;
-  whose = id;
-  const w = useWhere.getState();
-  if (before !== null || w.point?.addressId) {
-    useWhere.setState({ point: null, market: null, status: "idle", apiFailure: null });
-    if (id) void useWhere.getState().locate();
-  }
+  const step = accountStep(tracker, s.status, s.user?.id, !!useWhere.getState().point?.addressId);
+  tracker = step.next;
+  whose = tracker.whose;
+  if (step.reset) useWhere.setState({ point: null, market: null, status: "idle", apiFailure: null });
+  if (step.locate) void useWhere.getState().locate();
 });
 
 /**

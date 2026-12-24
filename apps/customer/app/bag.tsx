@@ -23,7 +23,12 @@ export default function Bag() {
   const bar = useStickyBar();
   const bag = useBag();
   const offline = useOffline(); // R55
-  const { point, market } = useWhere();
+  const { point, market, status: whereStatus, locate } = useWhere();
+  // R62: the bag opened first (a test link, a notification, a cold start into it) found no address: only home looked one up,
+  // so it sat on "Where should it go?" with no bill. The same look-up as home (a saved address, else the phone's location).
+  useEffect(() => {
+    if (whereStatus === "idle") void locate();
+  }, [whereStatus, locate]);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [changes, setChanges] = useState<PriceChange[]>([]); // R43: prices changed since the dish was added
   const [error, setError] = useState<string | null>(null);
@@ -422,6 +427,8 @@ export default function Bag() {
         {quote ? <View testID="fair-bill"><FairBill lines={quote.lines} currency={quote.currency} /></View>
           : unreachable ? <LoadError error={unreachable} onRetry={() => setAttempt((a) => a + 1)} />
           : blocked ? <Text testID="bill-when-open" style={[type.small, { color: color.muted }]}>{t("kitchen.bill_when_open")}</Text>
+          // R62: no address yet asks for none of the bill (the quote needs one): say so, never a spinner that turns for ever
+          : !point && !pickup ? <Text testID="bill-needs-address" style={[type.small, { color: color.muted }]}>{t("checkout.choose_address")}</Text>
           : error ? null : <ActivityIndicator color={color.peacock} />}
         <Text testID="method-note" style={[type.small, { color: color.muted }]}>{t(`checkout.method_${method}_sub`)}</Text>
         {shownError ? <Text style={[type.label, { color: color.chili }]}>{shownError}</Text> : null}

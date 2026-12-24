@@ -453,6 +453,9 @@ class Run:
         mark = lambda k: marks.append((k, round(time.time() - t0, 1)))  # noqa: E731  (R61: where a screen's seconds go, printed with its result)
         self._swiped = False
         # R61 speed: a screen opened cold by its test link is at its top already; fling back only when something scrolled it
+        scr_cfg = next((x for x in self.cfg["screens"] if x["id"] == screen), {"id": screen})
+        if scr_cfg.get("no_spinner") or scr_cfg.get("enabled"):
+            self.wait_ready(scr_cfg)  # R62: the bill loaded and Pay enabled before the picture (checkout was caught mid-load)
         settled = self.settle(scroll and top and (not self.LINKS() or getattr(self, "_moved", True)))
         mark("settle")
         png = d / f"{name}.png"
@@ -475,7 +478,7 @@ class Run:
         scrollable = scroll and any(n.get("scrollable") == "true" for n in root.iter("node") if n.get("package") == self.pkg)
         layout = lc.check(root, self.W, self.H, self.dpi, mode="top" if scrollable else "static", must_show=lc.must_show_for(a.app, screen), regions=regions)
         wording = mw.check(root, a.market, a.lang)
-        scr = next((x for x in self.cfg["screens"] if x["id"] == screen), {"id": screen})
+        scr = scr_cfg
         valid = cc.validity(root, scr, a.market, a.lang, signed_in=not scr.get("pre_login")) + cc.glyph_clip(png, root, pkg=self.pkg, regions=regions)
         valid += cc.settled_check(root, scr, self.pkg)  # R62: never a spinner or a disabled Pay
         seen = [root]
@@ -491,17 +494,25 @@ class Run:
                 end_root = self.dump()
                 seen.append(end_root)
             reached = False
-            for _ in range(15):  # long swipes inside the scroller (never on the keyboard), then look: no movement means the end was reached
+            self._still_once = False
+            for _ in range(30 if scr.get("bill") else 15):  # R62: half-screen bill swipes need more rounds (small phone at 2.0)  # long swipes inside the scroller (never on the keyboard), then look: no movement means the end was reached
                 box = self.scroller_box(end_root)
                 if not box:
                     reached = True
                     break
-                m.sh(self.S, "; ".join([self.swipe_cmd(True, box, .8, end_root)] * 3))  # R61 speed: the three swipes in one adb call
+                if scr.get("bill"):  # R62: one half-screen swipe a round, so every bill line is in some dump (three long ones skipped the middle)
+                    m.sh(self.S, self.swipe_cmd(True, box, .5, end_root))
+                else:
+                    m.sh(self.S, "; ".join([self.swipe_cmd(True, box, .8, end_root)] * 3))  # R61 speed: the three swipes in one adb call
                 time.sleep(.5)
                 nxt = self.dump()
                 seen.append(nxt)
                 moved = self.scrolled(end_root, nxt)
                 end_root = nxt
+                if not moved and scr.get("bill") and not getattr(self, "_still_once", False):
+                    self._still_once = True  # R62: a short bill swipe that did not take is not the end (checkout lost its tip and total)
+                    continue
+                self._still_once = False
                 if not moved:
                     reached = True
                     break
@@ -510,7 +521,7 @@ class Run:
             # under the navigation bar. Only the real end is judged; a scroller that never stops is a capture finding of its own.
             end = lc.check(end_root, self.W, self.H, self.dpi, mode="end", regions=self.regions()) if reached else []
             if not reached:
-                valid.append({"rule": "no-scroll-end", "node": screen, "bounds": None, "detail": "still scrolling after 15 rounds of swipes"})
+                valid.append({"rule": "no-scroll-end", "node": screen, "bounds": None, "detail": "still scrolling after every round of swipes"})
             layout += [dict(f, where="end of scroll") for f in end if not any(g["rule"] == f["rule"] and g["node"] == f["node"] for g in layout)]
             if layout:
                 m.screencap(self.S, d / f"{name}.end.png")
@@ -553,7 +564,10 @@ class Run:
         return ks[0]["id"] if ks else None
 
     def tap_open_kitchen(self, tries=16) -> bool:
-        kid = self.open_kitchen_id()
+        # R62: the customers' own demo kitchen (the signed-in fixture's), never the first open one on the list: that can be a kitchen a
+        # partner job runs as its tablet at that moment, and when that app closed the dish read "Not taking orders right now"
+        kid = (getattr(self, "_last_ids", None) or {}).get("restaurant_id") if self.a.app == "customer" else None
+        kid = kid or self.open_kitchen_id()
         if kid:
             self.link(f"restaurant/{kid}", 5)
             return m.wait_for(self.S, rid="^kitchen$", seconds=20) is not None
@@ -646,6 +660,7 @@ class Run:
         time.sleep(.3 if self.fast() else 1.5)
         self._moved = False
         ids = fx.get("ids") or {}
+        self._last_ids = ids
         q = {"screen": screen, "token": fx.get("access_token", ""), "refresh": fx.get("refresh_token", ""),
              "net": "offline" if offline else "online", "country": self.a.market.upper()}
         sc = next((x for x in self.cfg["screens"] if x["id"] == screen), {})
@@ -682,21 +697,39 @@ class Run:
             self.wait_expected(url, expect) if self.fast() else time.sleep(5)
         return ids
 
+    def wait_ready(self, scr: dict, most: float = 25) -> None:
+        """R62: until the screen's own readiness holds (no spinner, the buttons it is about enabled: cc.settled_check), at most `most` s.
+        Still not ready then: the capture records it (a real slow load is a finding, never a picture of a spinner passed as done)."""
+        t0 = time.time()
+        while time.time() - t0 < most:
+            try:
+                if not cc.settled_check(m.dump(self.S), scr, self.pkg):
+                    return
+            except RuntimeError:
+                pass
+            time.sleep(.5)
+        say(f"{scr.get('id')}: not ready after {most:.0f} s")
+
     def wait_expected(self, url: str | None, expect: list | None, most: float = 30) -> None:
         """R61 speed: after a test link, wait until a node the screen expects shows (polled), then until the screen is still with no
         spinner (data loaded), instead of the fixed 6 s + 5 s. No sign after 12 s: open the link once more (a slow cold start drops it)."""
         pats = [re.compile(rx, re.I) for rx in (expect or [])]
-        t0, resent = time.time(), False
+        t0, resent, seen = time.time(), False, 0
         while time.time() - t0 < most:
             try:
                 root = m.dump(self.S)
             except RuntimeError:
                 root = None
+            hit = False
             if root is not None and any(n.get("package") == self.pkg for n in root.iter("node")):
                 # R62: every node the screen expects (the capture check needs them all: the bag showed before its bill loaded)
                 hay = [x for n in root.iter("node") for x in (n.get("resource-id", "").split("/")[-1], n.get("text") or "", n.get("content-desc") or "") if x]
-                if not pats or all(any(p.search(x) for x in hay) for p in pats):
-                    break
+                hit = not pats or all(any(p.search(x) for x in hay) for p in pats)
+            # R62: twice in a row: the first dump after the link can still be the screen before it (the rider's offline earnings
+            # matched "connect" on the old screen, then the picture was the splash of the restart)
+            seen = seen + 1 if hit else 0
+            if seen >= 2:
+                break
             if url and not resent and time.time() - t0 > 12:
                 m.sh(self.S, f"am start -a android.intent.action.VIEW -d '{url}' {self.pkg}")
                 resent = True

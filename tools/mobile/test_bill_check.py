@@ -22,6 +22,17 @@ IN = [("food", "₹1,120.00"), ("delivery_fee", "₹30.00"), ("platform_fee", "�
 
 
 class BillCheckTest(unittest.TestCase):
+    def test_two_lines_of_one_code_are_added_and_a_line_seen_twice_counts_once(self):
+        # India's bill: "GST on food" and "GST on fees" are both `tax` (R62 run 51585424195 dropped one: 346.08 against 359.08)
+        def gst(lines):
+            rows = "".join(f'<node resource-id="bill-label-{c}" text="{t}"/><node resource-id="bill-amount" text="{a}"/>' for c, t, a in lines)
+            return ET.fromstring(f"<hierarchy><node>{rows}</node></hierarchy>")
+        top = gst([("food", "Food", "₹260.00"), ("delivery_fee", "Delivery", "₹30.00"), ("platform_fee", "Platform fee", "₹26.00"),
+                   ("tax", "GST on food", "₹13.00")])
+        end = gst([("tax", "GST on food", "₹13.00"), ("tax", "GST on fees", "₹10.08"), ("tip", "Tip", "₹20.00")])
+        total = ET.fromstring('<hierarchy><node resource-id="bill-total" text="₹359.08"/></hierarchy>')
+        self.assertEqual(cc.bill_check([top, end, total], "bag"), [])
+
     def test_a_full_bill_that_adds_up_passes(self):
         self.assertEqual(cc.bill_check([dump(IN, "₹1,231.00")], "checkout"), [])
 
