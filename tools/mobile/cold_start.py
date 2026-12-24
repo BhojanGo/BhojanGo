@@ -3,7 +3,7 @@
     python tools/mobile/cold_start.py -s <serial> --app customer|rider|partner [-n 50] [--wait 20] [--out cold-out] [--keep-data]
 
 Each start is a clean one, as the screen pipeline makes it (r59e_run.launch_clean): `pm clear`, force-stop, the app locale, the
-permissions, then `am start`, and waits up to --wait seconds for the sign-in screen. A start that misses it is watched for up to
+permissions, then r58_matrix.start_app (which waits out Android's remove-task kill and reports a lost process), and waits up to --wait seconds for the sign-in screen. A start that misses it is watched for up to
 60 s more: "slow" if the sign-in screen then shows, "stuck" if not. Each miss keeps its [boot] lines (the app's start-up log,
 packages/mobile-core/src/boot.ts), the app's other log lines and a screenshot in --out; summary.json has the counts and the
 seconds per start. --keep-data: force-stop instead of pm clear (a real phone whose data should stay). Exit 1 on any miss.
@@ -41,7 +41,8 @@ def one(serial: str, app: str, wait: float, keep: bool, locale: str) -> tuple[st
             m.sh(serial, f"pm grant {pkg} android.permission.{p}")
     m.sh(serial, "logcat -c")
     t = time.time()
-    started = m.sh(serial, f"am start -n {pkg}/.MainActivity").strip().replace("\n", " | ")
+    lost = m.start_app(serial, pkg)  # R62: the cause of the stuck splash was starting inside Android's remove-task kill
+    started = f"process lost and started again {lost}x" if lost else "first try"
     if m.wait_for(serial, rid=SIGN_IN, seconds=wait) is not None:
         return "ok", time.time() - t, started
     if m.wait_for(serial, rid=SIGN_IN, seconds=60) is not None:
@@ -66,7 +67,7 @@ def main() -> None:
     for i in range(1, a.n + 1):
         verdict, secs, started = one(a.serial, a.app, a.wait, a.keep_data, a.locale)
         lines = boot_lines(a.serial)
-        results.append({"start": i, "verdict": verdict, "seconds": round(secs, 1), "boot": lines})
+        results.append({"start": i, "verdict": verdict, "seconds": round(secs, 1), "launch": started, "boot": lines})
         print(f"{a.app} start {i}/{a.n}: {verdict} in {secs:.1f} s; last [boot]: {lines[-1][-90:] if lines else 'none'}", flush=True)
         if verdict != "ok":
             stem = out / f"{a.app}_start{i:02d}_{verdict}"
@@ -85,10 +86,12 @@ def main() -> None:
     times = [r["seconds"] for r in results if r["verdict"] == "ok"]
     summary = {"app": a.app, "starts": a.n, "ok": sum(r["verdict"] == "ok" for r in results),
                "slow": sum(r["verdict"] == "slow" for r in results), "stuck": sum(r["verdict"] == "stuck" for r in results),
+               "process_lost": sum(r["launch"] != "first try" for r in results),
                "median_s": round(statistics.median(times), 1) if times else None, "max_ok_s": max(times) if times else None,
                "results": results}
     (out / f"summary_{a.app}.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
-    print(f"{a.app}: {summary['ok']}/{a.n} reached the sign-in screen within {a.wait:.0f} s, {summary['slow']} slow, {summary['stuck']} stuck; "
+    print(f"{a.app}: {summary['ok']}/{a.n} reached the sign-in screen within {a.wait:.0f} s, {summary['slow']} slow, {summary['stuck']} stuck, "
+          f"{summary['process_lost']} new process lost to Android and started again; "
           f"median {summary['median_s']} s, slowest {summary['max_ok_s']} s", flush=True)
     sys.exit(0 if summary["ok"] == a.n else 1)
 

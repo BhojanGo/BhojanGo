@@ -262,7 +262,7 @@ class Run:
     def launch_clean(self) -> bool:
         S = self.S
         self.set_geo()
-        m.sh(S, f"pm clear {self.pkg}")  # synchronous: the R59 wait of 6 s after it bought nothing
+        m.sh(S, f"pm clear {self.pkg}")  # synchronous; m.start_app waits out the old task's removal before starting
         m.sh(S, f"am force-stop {self.pkg}")
         # R59G: the phone's region follows the market (an Indian phone is en-IN, a US one en-US): the partner app has no GPS, so its
         # signed-out sign-in market comes from this (SIM, then device locale)
@@ -272,7 +272,7 @@ class Run:
         want = "^(sign-in-screen|phone|sign-in-title|way-phone)$"
         for attempt in range(2):
             m.sh(S, "logcat -c")
-            m.sh(S, f"am start -n {self.pkg}/.MainActivity")
+            m.start_app(S, self.pkg)  # R62: never inside Android's remove-task kill after pm clear (the stuck splash)
             ok = m.wait_for(S, rid=want, seconds=90) is not None
             if ok:
                 break
@@ -606,8 +606,7 @@ class Run:
                 m.type_into(self.S, f"^{rid}$", text)
             if "restart" in st:  # a cold start (offline: the home screen cannot load and shows its error state)
                 m.sh(self.S, f"am force-stop {self.pkg}")
-                time.sleep(1)
-                m.sh(self.S, f"am start -n {self.pkg}/.MainActivity")
+                m.start_app(self.S, self.pkg)  # R62: not inside the remove-task kill after force-stop
                 time.sleep(st.get("sleep", 8))
             if "back" in st:
                 m.sh(self.S, "input keyevent 4")
