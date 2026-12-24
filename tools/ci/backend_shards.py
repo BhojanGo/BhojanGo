@@ -114,15 +114,22 @@ def select(changed_paths: list[str], root: Path = ROOT) -> tuple[str, str, list[
     return "selected", reason, sorted(chosen)
 
 
+def weights(files: list[str], root: Path = ROOT) -> dict[str, float]:
+    """Seconds a file took in CI (backend_durations.json, from a real run); file size for a file not in it."""
+    known = json.loads((root / "tools" / "ci" / "backend_durations.json").read_text()) if (root / "tools" / "ci" / "backend_durations.json").exists() else {}
+    typical = (sum(known.values()) / len(known)) if known else 1.0
+    return {n: float(known.get(n, max(typical, (root / INTEGRATION / n).stat().st_size / 2000))) for n in files}
+
+
 def split(files: list[str], shards: int, root: Path = ROOT) -> list[list[str]]:
-    """Greedy balance by file size (a stand-in for run time): biggest file first, onto the lightest shard."""
+    """Greedy balance by run time: slowest file first, onto the lightest shard."""
     shards = max(1, min(shards, len(files))) if files else 0
-    bins: list[tuple[int, list[str]]] = [(0, []) for _ in range(shards)]
-    sized = sorted(files, key=lambda n: (-(root / INTEGRATION / n).stat().st_size, n))
-    for name in sized:
+    bins: list[tuple[float, list[str]]] = [(0, []) for _ in range(shards)]
+    w = weights(files, root)
+    for name in sorted(files, key=lambda n: (-w[n], n)):
         i = min(range(shards), key=lambda k: bins[k][0])
         weight, items = bins[i]
-        bins[i] = (weight + (root / INTEGRATION / name).stat().st_size, items + [name])
+        bins[i] = (weight + w[name], items + [name])
     return [sorted(items) for _, items in bins]
 
 

@@ -43,8 +43,9 @@ check(b.select([])[2] == [], "no changes selects nothing")
 groups = b.split(ALL, 8)
 flat = [n for g in groups for n in g]
 check(sorted(flat) == ALL and len(groups) == 8, "every file in exactly one shard")
-sizes = [sum((b.ROOT / b.INTEGRATION / n).stat().st_size for n in g) for g in groups]
-check(max(sizes) <= 1.5 * (sum(sizes) / 8) + max(sizes) * 0, f"balanced: {sizes}")
+w = b.weights(ALL)
+sizes = [sum(w[n] for n in g) for g in groups]
+check(max(sizes) <= max(1.5 * sum(sizes) / 8, max(w.values())), f"balanced: {sizes}")
 check(b.plan(False, [], 8)["count"] == 0, "no shards when nothing is needed")
 check(b.plan(True, [], 8)["mode"] == "full", "full on request")
 print("backend_shards_test: ok")
