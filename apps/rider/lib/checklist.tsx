@@ -175,6 +175,6 @@ const styles = StyleSheet.create({
   dotDone: { width: 24, height: 24, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   itemLine: { borderBottomWidth: 1, borderBottomColor: night.raised },
   // R61: the number keeps inside its ring at any text size (minWidth/minHeight, label capped at 1.3x)
-  dot: { minWidth: 32, minHeight: 32, paddingHorizontal: 4, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  dot: { minWidth: 32, minHeight: 32, paddingHorizontal: space[1], borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   info: { marginTop: space[4], padding: space[4], borderRadius: radius.card, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg },
 });

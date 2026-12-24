@@ -407,11 +407,15 @@ async def create(db: AsyncSession, name: str, market: str) -> dict:
 # ── realtime state (the rider's offer / current delivery), Redis keys as realtime/app/services/dispatch.py ──
 def realtime_redis_url(redis_url: str, explicit: str = "") -> str:
     """Realtime keeps rider state in its own Redis database, not core_api's (R61: the fixture wrote the offer to core_api's, so the
-    rider app never saw it and the delivery was freed as stale). REALTIME_REDIS_URL, else the database three above this one's."""
+    rider app never saw it and the delivery was freed as stale). REALTIME_REDIS_URL, else the database three above this one's
+    (the QA server: core 0/1, realtime 3/4; docker compose: 0 and 3). Past Redis's 16 databases (CI runs every service on
+    database 15) realtime shares this one."""
     if explicit:
         return explicit
     base, sep, db = redis_url.rpartition("/")
-    return f"{base}/{int(db) + 3}" if sep and db.isdigit() else redis_url
+    if not (sep and db.isdigit()) or int(db) + 3 > 15:
+        return redis_url
+    return f"{base}/{int(db) + 3}"
 
 
 _rt: Any = None

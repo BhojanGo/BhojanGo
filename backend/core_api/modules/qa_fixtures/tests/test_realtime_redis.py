@@ -13,3 +13,8 @@ def test_an_explicit_url_wins():
 
 def test_a_url_with_no_database_is_left_alone():
     assert realtime_redis_url("redis://valkey:6379") == "redis://valkey:6379"
+
+
+def test_past_the_last_database_realtime_shares_it():
+    assert realtime_redis_url("redis://localhost:6379/15") == "redis://localhost:6379/15"  # CI: every service on 15
+    assert realtime_redis_url("redis://localhost:6379/12") == "redis://localhost:6379/15"
