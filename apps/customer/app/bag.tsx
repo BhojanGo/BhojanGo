@@ -4,7 +4,7 @@ import { Text,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { useOrderingPauses } from "../components/PauseBanner";
 import { Icon } from "../lib/icons";
@@ -21,6 +21,8 @@ const quoteFetch = reachFetch(timeoutFetch(FIRST_LOAD_TIMEOUT_MS, undefined, tru
 
 export default function Bag() {
   const bar = useStickyBar();
+  const win = useWindowDimensions();
+  const tight = win.fontScale >= 1.5 || win.height < 600; // R63: large text or a short screen: only Pay stays fixed
   const bag = useBag();
   const offline = useOffline(); // R55
   const { point, market, status: whereStatus, locate } = useWhere();
@@ -322,26 +324,39 @@ export default function Bag() {
     }
   }
 
+  // R63: at large text on a short screen the header and the payment row scroll with the page; only Pay stays put (fixed,
+  // they left the bill a window two lines tall on a small phone at 2.0)
+  const header = (
+    <View style={styles.top}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}>
+        <Icon name="back" />
+      </Pressable>
+      {/* R54 (the r53 review: the cart's header said only "Your cart" and its first row the city): whose food it is */}
+      <View style={{ flexGrow: 1, flexBasis: 160, minWidth: 0 }}>
+        <Text style={[type.small, { color: color.muted }]}>{t("kitchen.your_bag")}</Text>
+        <Txt testID="bag-restaurant" variant="h2" accessibilityRole="header">{bag.restaurantName ?? rest?.name ?? t("kitchen.your_bag")}</Txt>
+      </View>
+      {quote ? (
+        <View style={styles.held} testID="price-held">
+          <Text style={[type.small, num, { color: color.peacock }]}>
+            {t("app.bag.held", { time: `${Math.floor(held / 60)}:${String(held % 60).padStart(2, "0")}` })}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+  const methodRow = (
+    <View style={styles.method}>
+      <View style={styles.methodTag}><Text style={type.caption}>{t(`checkout.method_${method}`)}</Text></View>
+      {/* R59G: the bar stays one line at any text size (it was four lines at 2.0 and hid the tip); the explanation is in the page, above */}
+      <Text numberOfLines={1} ellipsizeMode="tail" style={[type.small, textFont("700"), { flex: 1 }]}>{t(`checkout.method_${method}`)}</Text>
+    </View>
+  );
   return (
     <Screen style={styles.screen}>
-      <View style={styles.top}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}>
-          <Icon name="back" />
-        </Pressable>
-        {/* R54 (the r53 review: the cart's header said only "Your cart" and its first row the city): whose food it is */}
-        <View style={{ flexGrow: 1, flexBasis: 160, minWidth: 0 }}>
-          <Text style={[type.small, { color: color.muted }]}>{t("kitchen.your_bag")}</Text>
-          <Txt testID="bag-restaurant" variant="h2" accessibilityRole="header">{bag.restaurantName ?? rest?.name ?? t("kitchen.your_bag")}</Txt>
-        </View>
-        {quote ? (
-          <View style={styles.held} testID="price-held">
-            <Text style={[type.small, num, { color: color.peacock }]}>
-              {t("app.bag.held", { time: `${Math.floor(held / 60)}:${String(held % 60).padStart(2, "0")}` })}
-            </Text>
-          </View>
-        ) : null}
-      </View>
+      {tight ? null : header}
       <ScrollView testID="bag" contentContainerStyle={{ paddingHorizontal: space[5], paddingVertical: space[2], gap: space[3] }}>
+        {tight ? <View style={{ marginHorizontal: -space[5] }}>{header}</View> : null}
         {rest?.pickup ? (
           <View style={styles.card} testID="how">
             <Text style={type.label}>{t("checkout.how")}</Text>
@@ -433,13 +448,10 @@ export default function Bag() {
         <Text testID="method-note" style={[type.small, { color: color.muted }]}>{t(`checkout.method_${method}_sub`)}</Text>
         {shownError ? <Text style={[type.label, { color: color.chili }]}>{shownError}</Text> : null}
         {blocked ? notes.map((n) => <Text key={n} testID="bag-pause-note" style={[type.small, { color: color.muted }]}>{n}</Text>) : null}
+        {tight ? methodRow : null}
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: bar.padBottom(space[6]) }]}>
-        <View style={styles.method}>
-          <View style={styles.methodTag}><Text style={type.caption}>{t(`checkout.method_${method}`)}</Text></View>
-          {/* R59G: the bar stays one line at any text size (it was four lines at 2.0 and hid the tip); the explanation is in the page, above */}
-          <Text numberOfLines={1} ellipsizeMode="tail" style={[type.small, textFont("700"), { flex: 1 }]}>{t(`checkout.method_${method}`)}</Text>
-        </View>
+        {tight ? null : methodRow}
         {changes.length ? (
           <View testID="price-changed" accessibilityRole="alert" style={styles.changed}>
             {changes.map((c) => (
