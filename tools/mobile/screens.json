@@ -1110,7 +1110,7 @@
      "id": "drive-offer",
      "kind": "state",
      "reach": [],
-     "after_link": [{"tap": "^go-online$", "sleep": 8}],
+     "after_link": [{"tap": "^go-online$", "unless": "^offer-sheet$", "sleep": 8}],
      "expect": [
       "^offer-sheet$"
      ],
