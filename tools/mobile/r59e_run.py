@@ -477,10 +477,19 @@ class Run:
         wording = mw.check(root, a.market, a.lang)
         scr = next((x for x in self.cfg["screens"] if x["id"] == screen), {"id": screen})
         valid = cc.validity(root, scr, a.market, a.lang, signed_in=not scr.get("pre_login")) + cc.glyph_clip(png, root, pkg=self.pkg, regions=regions)
+        valid += cc.settled_check(root, scr, self.pkg)  # R62: never a spinner or a disabled Pay
+        seen = [root]
         audit = light_audit(root, self.pkg)
         mark("checks")
         if scrollable:  # the end of the scroller: nothing may be left under a bar
             end_root = root
+            # R62: the end of the list with the keyboard closed (search opens with it up: the list behind it never reached its end in
+            # 15 rounds). BACK only while the keyboard shows: then it only closes the keyboard, never leaves the screen.
+            if "mInputShown=true" in m.sh(self.S, "dumpsys input_method | grep -m1 mInputShown"):
+                m.sh(self.S, "input keyevent 4")
+                time.sleep(.8)
+                end_root = self.dump()
+                seen.append(end_root)
             reached = False
             for _ in range(15):  # long swipes inside the scroller (never on the keyboard), then look: no movement means the end was reached
                 box = self.scroller_box(end_root)
@@ -490,6 +499,7 @@ class Run:
                 m.sh(self.S, "; ".join([self.swipe_cmd(True, box, .8, end_root)] * 3))  # R61 speed: the three swipes in one adb call
                 time.sleep(.5)
                 nxt = self.dump()
+                seen.append(nxt)
                 moved = self.scrolled(end_root, nxt)
                 end_root = nxt
                 if not moved:
@@ -505,6 +515,8 @@ class Run:
             if layout:
                 m.screencap(self.S, d / f"{name}.end.png")
             wording += [w for w in mw.check(end_root, a.market, a.lang) if w not in wording]
+        if scr.get("bill"):  # R62: the whole bill, from every dump of the scroll, adding up exactly
+            valid += cc.bill_check(seen, screen)
         mark("end")
         f = {"layout": layout, "wording": wording, "audit": audit, "capture": valid}
         (d / f"{name}.findings.json").write_text(json.dumps(f, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -642,7 +654,9 @@ class Run:
             # R61: "/delivery/{id}" got the kitchen's id (only paths with "order" in them got the order): the rider saw "not yours"
             q["id"] = ids.get("restaurant_id") if "restaurant" in sc["link_screen"] else ids.get("order_id") or ids.get("restaurant_id")
         if ids.get("menu_item_ids") and ids.get("restaurant_id") and kind == "cart":
-            q["restaurant"], q["items"] = ids["restaurant_id"], ",".join(ids["menu_item_ids"].split(",")[:2]) if isinstance(ids["menu_item_ids"], str) else ",".join(ids["menu_item_ids"][:2])
+            # R62: every dish the fixture picked (enough for the kitchen's minimum order: two sat under it, Pay stayed off), and a tip
+            q["restaurant"], q["items"] = ids["restaurant_id"], ids["menu_item_ids"] if isinstance(ids["menu_item_ids"], str) else ",".join(ids["menu_item_ids"])
+            q["tip"] = "20" if self.a.market == "in" else "3"
         q = {k: v for k, v in q.items() if v}
         url = f"{self.cfg['scheme']}://qa/open?{urlencode(q)}"
         m.sh(self.S, f"am start -a android.intent.action.VIEW -d '{url}' {self.pkg}")
@@ -680,8 +694,9 @@ class Run:
             except RuntimeError:
                 root = None
             if root is not None and any(n.get("package") == self.pkg for n in root.iter("node")):
-                if not pats or any(p.search(x) for n in root.iter("node") for p in pats
-                                   for x in (n.get("resource-id", "").split("/")[-1], n.get("text") or "", n.get("content-desc") or "") if x):
+                # R62: every node the screen expects (the capture check needs them all: the bag showed before its bill loaded)
+                hay = [x for n in root.iter("node") for x in (n.get("resource-id", "").split("/")[-1], n.get("text") or "", n.get("content-desc") or "") if x]
+                if not pats or all(any(p.search(x) for x in hay) for p in pats):
                     break
             if url and not resent and time.time() - t0 > 12:
                 m.sh(self.S, f"am start -a android.intent.action.VIEW -d '{url}' {self.pkg}")

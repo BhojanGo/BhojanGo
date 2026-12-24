@@ -120,6 +120,7 @@ class Builder:
         self.db = db
         self.m = MARKETS[market]
         self.fid = uuid.uuid4().hex
+        self._opened = False
         self.rec: dict[str, Any] = {"fixture_id": self.fid, "name": name, "market": market, "users": [],
                                     "orders": [], "families": [], "closed": None, "offer": None,
                                     "created_at": _now().isoformat()}
@@ -168,6 +169,9 @@ class Builder:
             .order_by(Restaurant.slug))).scalars().all()
         if len(rows) < 2:
             raise FixtureError(f"needs two seeded demo restaurants in {self.m['country']} (run the QA seed)")
+        if not self._opened:
+            await always_open(self.db, list(rows))
+            self._opened = True
         return list(rows)
 
     async def closed_kitchen(self) -> Restaurant:
@@ -210,13 +214,24 @@ class Builder:
             raise FixtureError(f"no city row for the demo restaurant in {self.m['country']}")
         return await open_kitchen(self.db, owner.id, "QA Fixture Restaurant", row[0], row[1], row[2])
 
-    async def items(self, kitchen: Restaurant, n: int = 2) -> list[MenuItem]:
-        rows = (await self.db.execute(
+    async def items(self, kitchen: Restaurant, n: int = 2, reach_minimum: bool = False) -> list[MenuItem]:
+        """``n`` dishes in menu order; with ``reach_minimum`` (R62: the bag and checkout), more until they reach the kitchen's
+        minimum order, so Pay is enabled and the capture shows the whole bill (two dishes at Rs 120 sat under a Rs 149 minimum)."""
+        rows = list((await self.db.execute(
             select(MenuItem).where(MenuItem.restaurant_id == kitchen.id, MenuItem.is_available.is_(True))
-            .order_by(MenuItem.sort_order, MenuItem.name).limit(n))).scalars().all()
+            .order_by(MenuItem.sort_order, MenuItem.name).limit(50))).scalars().all())
         if not rows:
             raise FixtureError(f"demo restaurant {kitchen.slug} has no available dishes")
-        return list(rows)
+        picked = rows[:n]
+        if reach_minimum:
+            minimum = Decimal(kitchen.minimum_order_amount or 0)
+            for d in sorted(rows[n:], key=lambda x: Decimal(x.price), reverse=True):
+                if sum((Decimal(x.price) for x in picked), Decimal(0)) >= minimum:
+                    break
+                picked.append(d)
+            if sum((Decimal(x.price) for x in picked), Decimal(0)) < minimum:
+                raise FixtureError(f"demo restaurant {kitchen.slug}: its dishes never reach its minimum order")
+        return picked
 
     # ── orders ────────────────────────────────────────────────────────────
     async def city(self, kitchen: Restaurant) -> str | None:
@@ -312,6 +327,27 @@ class Builder:
         return {"access_token": out.access_token, "refresh_token": out.refresh_token}
 
 
+# ── R62: the demo kitchens the screens use are open around the clock on QA (test data, never a production seed) ──
+async def always_open(db: AsyncSession, kitchens: list[Restaurant]) -> None:
+    """No weekly hours and no day overrides (a kitchen with no hours is open whenever its city delivers), no delivery
+    window on their cities, and their tablets played by the simulator (shared/kitchen_live.sim_beat, 60 s a beat: every
+    fixture beats again). Only behind the QA fixture router (main.ALLOWED_ENVS); refused anywhere called production."""
+    from core_api.modules.catalog.models.options import StoreHours, StoreHoursOverride
+    from core_api.modules.markets.models import City
+    from shared import kitchen_live
+
+    if get_settings().APP_ENV.strip().lower() in ("production", "prod", "staging"):
+        raise FixtureError("demo kitchens are opened around the clock only on QA")
+    ids = [k.id for k in kitchens]
+    await db.execute(sa_delete(StoreHours).where(StoreHours.restaurant_id.in_(ids)))
+    await db.execute(sa_delete(StoreHoursOverride).where(StoreHoursOverride.restaurant_id.in_(ids)))
+    cities = {k.city for k in kitchens if k.city}
+    if cities:
+        await db.execute(update(City).where(City.name.in_(cities), City.service_hours.is_not(None)).values(service_hours=None))
+    await db.flush()
+    await kitchen_live.sim_beat([str(i) for i in ids], await get_redis())
+
+
 async def _seed_owner(b: Builder, kitchen: Restaurant) -> User:
     owner = await b.db.get(User, kitchen.owner_id)
     if owner is None or not owner.phone or not owner.phone.startswith(b.m["seed"][0]):
@@ -333,9 +369,10 @@ async def create(db: AsyncSession, name: str, market: str) -> dict:
         k = await b.kitchen()
         signed_in = await b.person("customer", "Customer")
         await b.address(signed_in, k)
-        dishes = await b.items(k)
+        dishes = await b.items(k, reach_minimum=True)
         b.ids.update(restaurant_id=str(k.id), menu_item_ids=",".join(str(d.id) for d in dishes))
-        b.params.update(restaurant=str(k.id), items=",".join(str(d.id) for d in dishes))
+        # R62: a tip, so the bill shows every line (food, delivery, fees, tax, tip)
+        b.params.update(restaurant=str(k.id), items=",".join(str(d.id) for d in dishes), tip="3" if b.m["country"] == "US" else "20")
     elif f.kind == "closed":
         k = await b.closed_kitchen()
         k.is_open = False

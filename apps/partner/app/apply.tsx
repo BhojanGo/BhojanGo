@@ -92,6 +92,16 @@ export default function Apply() {
   const current = step ?? a?.current ?? "fssai";
   const idx = a ? a.steps.findIndex((x) => x.key === current) : 1;
 
+  // R62: on a tablet the terms open the step panel (at the foot of the steps column they were cut by the screen's edge)
+  const termsCard = (a?.commission_percent != null ? (
+            <View style={[s.panel, { backgroundColor: color.peacockDeep, borderColor: color.peacockDeep }]} accessibilityLabel={tr("partner.apply.terms")}>
+              <Text style={[type.label, { color: color.onPeacock }]}>{tr("partner.apply.terms")}</Text>
+              <Text style={[type.display, { color: color.white }]}>{Number(a.commission_percent)}%</Text>
+              <Text style={[type.small, { color: color.onPeacock }]}>
+                {tr(Number(a.commission_percent) === 0 ? "partner.apply.terms_payout" : "partner.apply.terms_body")}
+              </Text>
+            </View>
+          ) : null);
   return (
     <Screen style={{ flex: 1, backgroundColor: color.porcelain }}>
       <View style={[s.header, phone && { paddingHorizontal: space[4], paddingVertical: space[3] }]}>
@@ -121,24 +131,17 @@ export default function Apply() {
                   {x.done ? (
                     <View style={[s.num, { backgroundColor: color.peacock, borderColor: color.peacock }]}><Icon name="check" size={14} stroke={color.white} width={3} /></View>
                   ) : (
-                    <View style={[s.num, on && { borderColor: color.peacock }]}><Text style={[type.label, { color: on ? color.peacock : color.muted }]}>{i + 1}</Text></View>
+                    <View style={[s.num, on && { borderColor: color.peacock }]}><Text maxFontSizeMultiplier={1.3} style={[type.label, { color: on ? color.peacock : color.muted }]}>{i + 1}</Text></View>
                   )}
                   <Text style={[type.label, { color: x.done || on ? color.kohl : color.muted, flexShrink: 1 }]}>{stepText(tr, x, gst).title}</Text>
                 </Pressable>
               );
             })}
           </View>
-          {a?.commission_percent != null ? (
-            <View style={[s.panel, { backgroundColor: color.peacockDeep, borderColor: color.peacockDeep }]} accessibilityLabel={tr("partner.apply.terms")}>
-              <Text style={[type.label, { color: color.onPeacock }]}>{tr("partner.apply.terms")}</Text>
-              <Text style={[type.display, { color: color.white }]}>{Number(a.commission_percent)}%</Text>
-              <Text style={[type.small, { color: color.onPeacock }]}>
-                {tr(Number(a.commission_percent) === 0 ? "partner.apply.terms_payout" : "partner.apply.terms_body")}
-              </Text>
-            </View>
-          ) : null}
+          {phone ? termsCard : null}
         </ScrollView>
         <ScrollView style={[s.panel, { flex: phone ? undefined : 1, padding: 0 }]} scrollEnabled={!phone} contentContainerStyle={{ padding: phone ? space[4] : narrow ? space[5] : space[8], gap: space[4] }}>
+          {phone ? null : termsCard}
           {a ? (
             <>
               <Text style={[type.label, { color: color.peacock }]}>{tr("partner.apply.step_of", { n: idx + 1, total: a.total })}</Text>
@@ -448,9 +451,9 @@ function GstBank({ app: a, onSaved }: { app: Application; onSaved: () => Promise
 const s = StyleSheet.create({
   header: { minHeight: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[4] },
   panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[2] },
-  between: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: space[1] },
+  between: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", columnGap: space[3], marginBottom: space[1] },
   step: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 52, paddingHorizontal: space[3], borderRadius: space[3] },
-  num: { width: 28, height: 28, borderRadius: space[4], borderWidth: 2, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
+  num: { minWidth: 28, minHeight: 28, paddingHorizontal: space[1], borderRadius: radius.pill, borderWidth: 2, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
   input: { minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
   file: { flexDirection: "row", alignItems: "center", gap: space[3], padding: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: color.line },
   pdf: { width: 44, height: 52, borderRadius: radius.chip, backgroundColor: color.chiliTint, alignItems: "center", justifyContent: "center" },

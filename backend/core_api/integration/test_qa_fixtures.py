@@ -1,6 +1,7 @@
 """R60 on Postgres + Redis: every QA screen fixture makes its rows, signs someone in, and DELETE (or the 2-hour
 expiry) removes every row it made; a seed partner's account stays and only the fixture's session is revoked."""
 import os
+import uuid
 from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlsplit
 
@@ -176,3 +177,27 @@ async def test_wrong_country_deployment_refuses(client: AsyncClient, monkeypatch
     monkeypatch.setattr(get_settings(), "DEPLOYMENT_COUNTRY", "IN")
     r = await client.post("/qa/fixtures/customer-signed-in", headers=H, json={"market": "us"})
     assert r.status_code == 409
+
+
+@pytest.mark.parametrize("market", ["in", "us"])
+async def test_demo_kitchens_are_open_around_the_clock_on_qa(client: AsyncClient, market: str) -> None:
+    """R62: a fixture leaves every demo kitchen of its country with no hours, no day override and no city delivery
+    window, so the screens never meet a kitchen closed by the clock (03:00 in Hyderabad is open too)."""
+    from core_api.modules.catalog.service import menu
+    from shared.db import AsyncSessionLocal
+
+    made = await make(client, "cart-with-items", market)
+    country = "IN" if market == "in" else "US"
+    async with AsyncSessionLocal() as db:
+        ids = [r[0] for r in (await db.execute(text(
+            "SELECT r.id FROM restaurants r JOIN users u ON u.id = r.owner_id WHERE r.country = :c AND r.is_active "
+            "AND r.deleted_at IS NULL AND u.email NOT LIKE 'qa-fixture-%'"), {"c": country})).all()]
+        assert ids
+        assert (await db.execute(text("SELECT count(*) FROM store_hours WHERE restaurant_id = ANY(:i)"), {"i": ids})).scalar() == 0
+        assert (await db.execute(text("SELECT count(*) FROM store_hour_overrides WHERE restaurant_id = ANY(:i)"), {"i": ids})).scalar() == 0
+        rid = uuid.UUID(made["ids"]["restaurant_id"])
+        for hour in (3, 15):  # the small hours and the afternoon, local time
+            at = datetime.now(UTC).replace(hour=hour, minute=0)
+            av = await menu.availability(db, rid, now=at)
+            assert av.open_now, (hour, av.reason)
+    assert (await client.delete(f"/qa/fixtures/{made['fixture_id']}", headers=H)).status_code == 200

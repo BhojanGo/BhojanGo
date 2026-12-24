@@ -206,3 +206,83 @@ def glyph_clip(png_path, root: ET.Element, *, pkg: str | None = None, min_ink: i
                 out.append({"rule": "clipped-glyph", "node": text[:60], "bounds": n.get("bounds"),
                             "detail": f"ink on the {where} pixel row of its own box: its {'descenders' if where == 'bottom' else 'ascenders'} are cut off"})
     return out
+
+
+# ── R62: the checkout bill, read from every dump of the scroll (at 2.0 on a small phone no one screen holds it) ──
+FEE_CODES = {"platform_fee", "service_fee", "customer_fee", "min_platform_fee", "late_night_fee"}
+TAX_CODES = {"tax", "gst_food", "gst_fees"}
+_MONEY = re.compile(r"([-−]?)\s*[₹$]\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)")
+
+
+def money_value(text: str):
+    """The last amount in a bill cell ("₹30.00 ₹0.00": a struck price, then the one paid), as a Decimal; None if none."""
+    from decimal import Decimal
+    found = _MONEY.findall(text or "")
+    if not found:
+        return None
+    sign, digits = found[-1]
+    v = Decimal(digits.replace(",", ""))
+    return -v if sign else v
+
+
+def _rid(n: ET.Element) -> str:
+    return (n.get("resource-id") or "").split("/")[-1]
+
+
+def bill_rows(roots) -> tuple[dict, object]:
+    """{line code: amount} and the total, from the FairBill's test ids (bill-line > bill-label-<code>, bill-amount; bill-total)."""
+    rows, total = {}, None
+    for root in roots:
+        for line in root.iter("node"):
+            if _rid(line) != "bill-line":
+                continue
+            code = amount = None
+            for n in line.iter("node"):
+                r = _rid(n)
+                if r.startswith("bill-label-"):
+                    code = r[len("bill-label-"):]
+                elif r == "bill-amount":
+                    amount = money_value(n.get("text") or n.get("content-desc") or "")
+            if code and amount is not None:
+                rows[code] = amount
+        for n in root.iter("node"):
+            if _rid(n) == "bill-total":
+                v = money_value(n.get("text") or n.get("content-desc") or "")
+                if v is not None:
+                    total = v
+    return rows, total
+
+
+def bill_check(roots, screen_id: str) -> list[dict]:
+    """The full bill (food, delivery, a platform fee, tax or GST, tip) and its lines adding up to the total exactly."""
+    rows, total = bill_rows(roots)
+    out = []
+
+    def add(detail):
+        out.append({"rule": "bill", "node": screen_id, "bounds": None, "detail": detail})
+
+    need = [("food", {"food"}), ("delivery", {"delivery_fee"}), ("platform fee", FEE_CODES), ("tax/GST", TAX_CODES), ("tip", {"tip"})]
+    missing = [name for name, codes in need if not codes & rows.keys()]
+    if missing:
+        add(f"the bill lacks {', '.join(missing)} (lines seen: {', '.join(sorted(rows)) or 'none'})")
+    if total is None:
+        add("no bill total seen")
+    elif rows and sum(rows.values()) != total:
+        add(f"the lines add up to {sum(rows.values())}, the total says {total}")
+    return out
+
+
+def settled_check(root: ET.Element, screen: dict, pkg: str | None) -> list[dict]:
+    """R62: never a capture of a spinner or a disabled button the screen is about (checkout: the bill loaded, Pay enabled)."""
+    out = []
+    if screen.get("no_spinner"):
+        if any(n.get("class") == "android.widget.ProgressBar" and (pkg is None or n.get("package") == pkg) for n in root.iter("node")):
+            out.append({"rule": "still-loading", "node": screen["id"], "bounds": None, "detail": "a spinner is on screen: captured before it loaded"})
+    for rx in screen.get("enabled", []):
+        pat = re.compile(rx)
+        hits = [n for n in root.iter("node") if pat.search(_rid(n))]
+        if not hits:
+            out.append({"rule": "still-loading", "node": screen["id"], "bounds": None, "detail": f"no /{rx}/ on screen"})
+        elif all(n.get("enabled") == "false" for n in hits):
+            out.append({"rule": "still-loading", "node": screen["id"], "bounds": None, "detail": f"/{rx}/ is disabled"})
+    return out

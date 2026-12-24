@@ -18,6 +18,8 @@ export interface QaLink {
   restaurant: string | null;
   /** ... with these menu items, one each. */
   items: string[];
+  /** R62: the bag's tip (checkout shows the full bill: food, delivery, fees, tax and tip). */
+  tip: number | null;
 }
 
 const ID = /^[0-9a-f][0-9a-f-]{7,63}$/i;
@@ -64,7 +66,10 @@ export function parseQaLink(url: unknown): QaLink | null {
   const items = (q.get("items") ?? "").split(",").filter(Boolean);
   if (items.length > 50 || items.some((i) => !ID.test(i))) return null;
   if (items.length > 0 && !restaurant) return null;
-  return { screen, token, refresh, net, country: country as QaLink["country"], id, restaurant, items };
+  const tipText = q.get("tip");
+  if (tipText != null && !/^\d{1,4}(\.\d{1,2})?$/.test(tipText)) return null;
+  const tip = tipText == null ? null : Number(tipText);
+  return { screen, token, refresh, net, country: country as QaLink["country"], id, restaurant, items, tip };
 }
 
 export interface QaLinkDeps {
@@ -75,6 +80,8 @@ export interface QaLinkDeps {
   /** R61: the session is stored with the link's country as its market (the server the fixture's tokens came from). */
   adopt: (tokens: { access_token: string; refresh_token: string }, country: string | null) => Promise<void>;
   fillBag: (restaurantId: string, itemIds: string[]) => Promise<void>;
+  /** R62: set the bag's tip (after the bag is filled). */
+  setTip?: (tip: number) => void;
   /** R61: the partner app runs this kitchen (a link with a restaurant and no items); set before the session, so its first load picks it. */
   chooseKitchen?: (restaurantId: string) => Promise<void>;
   setOffline: (offline: boolean) => void;
@@ -105,6 +112,7 @@ export async function runQaLink(url: unknown, appEnv: string | undefined, deps: 
   if (link.token && link.refresh) await deps.adopt({ access_token: link.token, refresh_token: link.refresh }, link.country);
   else if (link.country) deps.setCountry(link.country);
   if (link.restaurant && link.items.length) await deps.fillBag(link.restaurant, link.items);
+  if (link.tip != null && deps.setTip) deps.setTip(link.tip);
   if (link.net === "offline") deps.setOffline(true);
   deps.navigate(route);
   return true;

@@ -163,7 +163,8 @@ export default function MenuScreen() {
           ) : <Text style={[t.muted, { width: "100%" }]}>{tr("partner.bulk.hint")}</Text>}
         </View>
       ) : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: space[2], paddingBottom: space[3] }}>
+      {/* R62: the chip row never shrinks (squeezed in the tablet's panel at large text, its chips were cut); the dish list below takes what is left */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: space[2], paddingTop: space[1], paddingBottom: space[3] }}>
         {cats.map((c, ci) => {
           const on = !q && c.name === current;
           return (
@@ -175,13 +176,13 @@ export default function MenuScreen() {
         })}
       </ScrollView>
       {narrow ? null : (
-        <View style={s.th}>
+        <View style={[s.th, { flexShrink: 0 }]}>
           <Text style={[type.caption, s.thText, { flex: 1 }]}>{tr("partner.menu.item")}</Text>
           <Text style={[type.caption, s.thText, { minWidth: 96 }]}>{tr("partner.menu.price")}</Text>
           <Text style={[type.caption, s.thText, { width: stacked ? 150 : 190 }]}>{tr("partner.menu.available")}</Text>
         </View>
       )}
-      <ScrollView nestedScrollEnabled contentContainerStyle={{ paddingBottom: space[3] }}>
+      <ScrollView nestedScrollEnabled style={stacked ? undefined : { flex: 1, minHeight: touch.min * 2 }} contentContainerStyle={{ paddingBottom: space[3] }}>
         {menu.data && items.length === 0 ? <Text style={[t.muted, { paddingVertical: space[4] }]}>{tr("partner.menu.none")}</Text> : null}
         {/* R9: the menu didn't load (offline, our servers): say so and Retry. */}
         {!menu.data && menu.failure ? <LoadError error={menu.failure} onRetry={menu.reload} /> : null}
