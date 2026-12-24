@@ -30,6 +30,7 @@ export function T({ variant = "body", style, children, ...rest }: {
   numberOfLines?: number;
   accessibilityRole?: "header" | "text" | "link";
   testID?: string;
+  maxFontSizeMultiplier?: number;
 }) {
   useLocaleStore((s) => s.script); // re-render when the language's faces arrive
   return (
