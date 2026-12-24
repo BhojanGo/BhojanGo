@@ -1,6 +1,7 @@
 """R17: the incident tools on Postgres (docs/launch/incident-plan.md). Each needs its permission in
 the scope, a reason and a confirmation, and leaves an audit entry; orders already placed carry on.
 Everything a test pauses it resumes (finally), so the suites after it see Hyderabad open."""
+import asyncio
 import os
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -160,6 +161,7 @@ async def test_bulk_refunds_and_the_second_admin(client: AsyncClient) -> None:  
     viewer = await login(client, "viewer@example.com", ADMIN)
     cust = await login(client, "customer3.hyd@example.com")
     rid = await spice(client)
+    await asyncio.sleep(2.2)  # orders an earlier test placed must be older than this test's window
     start = (datetime.now(UTC) - timedelta(seconds=2)).isoformat()
     orders = [await delivered_order(client, cust), await delivered_order(client, cust)]
     end = (datetime.now(UTC) + timedelta(minutes=1)).isoformat()
@@ -219,6 +221,7 @@ async def test_bulk_messages_reach_test_accounts_in_their_language(client: Async
     support = await login(client, "support.hyd@example.com", ADMIN)
     cust = await login(client, "customer4.hyd@example.com")
     rid = await spice(client)
+    await asyncio.sleep(2.2)  # orders an earlier test placed must be older than this test's window
     start = (datetime.now(UTC) - timedelta(seconds=2)).isoformat()
     order = await delivered_order(client, cust)
     pick = {"city": "IN-TG-HYD", "restaurant_id": rid, "placed_from": start,
