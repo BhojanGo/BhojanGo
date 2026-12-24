@@ -559,7 +559,10 @@ class Run:
         return ks[0]["id"] if ks else None
 
     def tap_open_kitchen(self, tries=16) -> bool:
-        kid = self.open_kitchen_id()
+        # R62: the customers' own demo kitchen (the signed-in fixture's), never the first open one on the list: that can be a kitchen a
+        # partner job runs as its tablet at that moment, and when that app closed the dish read "Not taking orders right now"
+        kid = (getattr(self, "_last_ids", None) or {}).get("restaurant_id") if self.a.app == "customer" else None
+        kid = kid or self.open_kitchen_id()
         if kid:
             self.link(f"restaurant/{kid}", 5)
             return m.wait_for(self.S, rid="^kitchen$", seconds=20) is not None
@@ -652,6 +655,7 @@ class Run:
         time.sleep(.3 if self.fast() else 1.5)
         self._moved = False
         ids = fx.get("ids") or {}
+        self._last_ids = ids
         q = {"screen": screen, "token": fx.get("access_token", ""), "refresh": fx.get("refresh_token", ""),
              "net": "offline" if offline else "online", "country": self.a.market.upper()}
         sc = next((x for x in self.cfg["screens"] if x["id"] == screen), {})

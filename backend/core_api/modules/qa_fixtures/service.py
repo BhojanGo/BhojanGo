@@ -201,6 +201,15 @@ class Builder:
         k = next((x for x in await self.kitchens() if x.is_open and str(x.id) != held and x.id != busy), None)
         return k or await self.kitchen()
 
+    async def order_kitchen(self) -> Restaurant:
+        """R62: the kitchen partner-new-order runs as its tablet: neither the customers' (``kitchen()``: a tablet that ran it and
+        then closed left it "Not taking orders right now" on the customer's bag) nor the quiet one the other partner screens run.
+        Fewer demo kitchens than that: the customers' one, as before."""
+        held = await (await get_redis()).get(CLOSED_KITCHEN)
+        taken = {(await self.kitchen()).id, (await self.quiet_kitchen()).id}
+        k = next((x for x in await self.kitchens() if x.is_open and str(x.id) != held and x.id not in taken), None)
+        return k or await self.kitchen()
+
     async def applying_kitchen(self, owner: User) -> Restaurant:
         """R61: a kitchen of this fixture account, pending approval, in the demo kitchen's city (removed with the account)."""
         from core_api.modules.catalog.service.applications import open_kitchen
@@ -437,9 +446,9 @@ async def create(db: AsyncSession, name: str, market: str) -> dict:
         k = await b.applying_kitchen(signed_in)
         b.ids["restaurant_id"] = str(k.id)
     elif f.kind in ("partner", "partner_order"):
-        # R61: a new order is shown in the kitchen fixture orders go to; every other partner screen runs a quiet kitchen, and the
+        # R61: a new order is shown in a kitchen of its own (R62: order_kitchen, never the customers'); every other partner screen runs a quiet kitchen, and the
         # link names it (the seed owner runs all demo kitchens: the app opened whichever it had last)
-        k = await b.kitchen() if f.kind == "partner_order" else await b.quiet_kitchen()
+        k = await b.order_kitchen() if f.kind == "partner_order" else await b.quiet_kitchen()
         signed_in = await _seed_owner(b, k)
         keep = True
         b.ids["restaurant_id"] = str(k.id)
