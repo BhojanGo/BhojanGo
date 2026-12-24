@@ -8,7 +8,7 @@ const read = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.ur
 
 test("customer home: city name and search hint are one line with an ellipsis, the hint capped below 1.3x", () => {
   const home = read("apps/customer/app/(tabs)/home.tsx");
-  assert.match(home, /testID="location-city" numberOfLines=\{1\} ellipsizeMode="tail"/);
+  assert.match(home, /testID="location-city" longText numberOfLines=\{1\} ellipsizeMode="tail"/); // R63: a place name is long free text
   assert.match(home, /numberOfLines=\{1\} ellipsizeMode="tail" maxFontSizeMultiplier=\{HINT_FONT_SCALE\}[^>]*>\{t\("app\.home\.search_hint"\)\}/);
   const cap = Number(/const HINT_FONT_SCALE = ([\d.]+);/.exec(home)?.[1]);
   assert.ok(cap >= 1 && cap <= 1.3, `hint cap ${cap}`);
