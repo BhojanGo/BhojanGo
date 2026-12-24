@@ -22,19 +22,36 @@ import { NotoSansTelugu_400Regular } from "@expo-google-fonts/noto-sans-telugu/4
 import { NotoSansTelugu_600SemiBold } from "@expo-google-fonts/noto-sans-telugu/600SemiBold";
 import { NotoSansTelugu_700Bold } from "@expo-google-fonts/noto-sans-telugu/700Bold";
 import { loadAsync, useFonts } from "expo-font";
+import { useEffect, useState } from "react";
 import { PixelRatio, useWindowDimensions } from "react-native";
+
+import { bootLog, bootReason, FONT_WAIT_MS } from "../boot";
 
 import { setTypeWidth, type Script } from "./type";
 
 /**
  * Loads Inter and sets the size the type tokens scale to (the window's shorter
  * side), before the screens below read them. Each app's root layout calls it.
+ * R62: true once the faces loaded, failed, or took longer than FONT_WAIT_MS (the
+ * splash waits on this: a face that fails or hangs draws in the system font, never
+ * a splash for ever; a late face still arrives and the next render uses it).
  */
 export function useBrandFonts(): boolean {
   const { width, height } = useWindowDimensions();
   setTypeWidth(Math.min(width, height));
-  const [loaded] = useFonts({ Inter_400Regular, Inter_600SemiBold, Inter_700Bold });
-  return loaded;
+  const [loaded, error] = useFonts({ Inter_400Regular, Inter_600SemiBold, Inter_700Bold });
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (loaded) bootLog("fonts", "ready");
+    else if (error) bootLog("fonts", `failed (system font) ${bootReason(error)}`);
+    if (loaded || error) return undefined;
+    const timer = setTimeout(() => {
+      bootLog("fonts", `not loaded in ${FONT_WAIT_MS}ms (system font for now)`);
+      setLate(true);
+    }, FONT_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [loaded, error]);
+  return loaded || Boolean(error) || late;
 }
 
 /**

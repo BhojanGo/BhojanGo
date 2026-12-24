@@ -10,7 +10,9 @@
 import { ApiError, createApi, newRequestId, unwrap, type ApiConfig, type CoreSchemas } from "@bhojango/api-client";
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 
+import { BOOT_WAIT_MS, bootLog, bootReason } from "./boot";
 import { chooseDeployment, withCountryRetry, type Deployment } from "./deployment";
+import { FIRST_LOAD_TIMEOUT_MS, RequestTimeoutError } from "./load";
 import { REFRESH_TIMEOUT_MS, singleFlight } from "./refresh";
 
 /** SecureStore's three calls (session.ts passes expo-secure-store; the tests a Map). */
@@ -36,6 +38,32 @@ export interface Tokens {
 
 export type User = CoreSchemas["UserResponse"];
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+
+/**
+ * R62: a plain fetch that gives up after `ms` (its request aborted, and failed on time even where a fetch ignores the
+ * signal). React Native's Android fetch has no read timeout: the pre-R61 market check at start-up could hang for ever.
+ */
+export function fetchWithin(f: FetchLike, ms: number = FIRST_LOAD_TIMEOUT_MS): FetchLike {
+  return (input, init) => {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        controller?.abort();
+        reject(new RequestTimeoutError(ms));
+      }, ms);
+    });
+    return Promise.race([f(input, controller ? { ...init, signal: controller.signal } : init), late]).finally(() => clearTimeout(timer));
+  };
+}
+
+/** R62: the start-up check took longer than the splash waits (BOOT_WAIT_MS). The session is kept; the check goes on. */
+export class BootWaitError extends Error {
+  constructor(ms: number) {
+    super(`No answer in ${Math.round(ms / 1000)} s at start-up`);
+    this.name = "BootWaitError";
+  }
+}
 
 /** The `country` claim of an access token (core_api puts the account's country there), or null. Read only to route, never trusted for access. */
 export function tokenCountry(token: string | null | undefined): string | null {
@@ -147,6 +175,8 @@ export interface SessionCoreOptions {
   /** Refresh and the pre-R61 market check (plain fetch). */
   fetch?: FetchLike;
   onFailure?: ApiConfig["onFailure"];
+  /** R62: how long the splash waits on the start-up check (default BOOT_WAIT_MS; tests pass less). */
+  bootWaitMs?: number;
 }
 
 const quiet = () => undefined;
@@ -283,53 +313,36 @@ export function createSessionCore(o: SessionCoreOptions) {
     accessToken: null,
     user: null,
 
+    // R62: the splash (each app's root layout) waits while status is "loading", so the start-up check never keeps it
+    // longer than bootWaitMs: the store read and the network get that long, then the app shows what it knows. A stored
+    // session is never dropped for that: it shows "unreachable" (stay signed in, Retry) and the check goes on; when it
+    // answers, its result replaces that. The store not even read by then (a hung keystore): the sign-in screen, and the
+    // stored session, if the read then finds one, takes over (nothing is deleted).
     initialize: async () => {
       const g = generation;
-      let access = await read(K.access);
-      if (g !== generation) return; // a session was stored meanwhile (a QA test link): it is the session now
-      if (!access) {
+      const wait = o.bootWaitMs ?? BOOT_WAIT_MS;
+      const t0 = Date.now();
+      bootLog("session", "check");
+      let found: boolean | null = null; // a stored session: null until the store has answered
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<"late">((resolve) => {
+        timer = setTimeout(() => resolve("late"), wait);
+      });
+      const check = checkStored(g, (has) => {
+        found = has;
+      }).then(
+        () => bootLog("session", `${get().status} in ${Date.now() - t0}ms`),
+        (e: unknown) => bootLog("session", `check failed ${bootReason(e)}`),
+      );
+      const first = await Promise.race([check.then(() => "done" as const), late]);
+      clearTimeout(timer);
+      if (first === "done" || g !== generation || get().status !== "loading") return;
+      if (found) {
+        bootLog("session", `no answer in ${wait}ms: unreachable, kept`);
+        set({ status: "unreachable", failure: new BootWaitError(wait) });
+      } else {
+        bootLog("session", `store not read in ${wait}ms: signed-out for now`);
         set({ status: "signed-out", failure: null });
-        return;
-      }
-      // Tokens belong to the server they came from: its market is stored beside them. Never the phone's.
-      let code = by(await read(K.market))?.code ?? null;
-      if (!code) {
-        const refreshToken = await read(K.refresh);
-        const found = await restoreMarket({ list, access, refresh: refreshToken, legacy: await read(K.legacyMarket), fetch: rawFetch });
-        if (g !== generation) return;
-        if (found && "unreachable" in found) {
-          set({ status: "unreachable", failure: found.error }); // stay signed in; Retry runs initialize again
-          return;
-        }
-        if (!found) { // every server refused these tokens: the session is over (not because its market was missing)
-          await serial(clearSession);
-          if (g === generation) set({ status: "signed-out", accessToken: null, user: null, deploymentStored: false, failure: null });
-          return;
-        }
-        code = found.code;
-        const tokens = found.tokens ?? (refreshToken ? { access_token: access, refresh_token: refreshToken } : null);
-        await serial(async () => {
-          if (g !== generation) return;
-          if (tokens) await saveSession(tokens, found.code);
-          else await o.store.setItemAsync(K.market, found.code);
-        });
-        if (tokens) access = tokens.access_token;
-        if (g !== generation) return;
-      }
-      setSessionMarket(code);
-      set({ accessToken: access, deploymentStored: true });
-      try {
-        await get().loadUser();
-        if (g === generation) set({ status: "signed-in", failure: null });
-      } catch (e) {
-        if (g !== generation) return;
-        // R9: no answer (offline, our servers down, a request that hung): stay signed in and say so (the root layouts show
-        // UnreachableScreen; its Retry calls initialize again). Only the session's own server refusing it signs this phone out.
-        if (!(e instanceof ApiError)) {
-          set({ status: "unreachable", failure: e });
-          return;
-        }
-        await get().signOut();
       }
     },
 
@@ -422,6 +435,61 @@ export function createSessionCore(o: SessionCoreOptions) {
     ...(o.onFailure ? { onFailure: o.onFailure } : {}),
     ...(o.apiFetch ? { fetch: o.apiFetch } : {}),
   });
+
+  // The start-up check (initialize): the stored session, its market and the account. `stored` hears whether there is one.
+  async function checkStored(g: number, stored: (has: boolean) => void): Promise<void> {
+    const set = useSession.setState;
+    const get = useSession.getState;
+    let access = await read(K.access);
+    bootLog("session", access ? "stored" : "none stored");
+    if (g !== generation) return; // a session was stored meanwhile (a QA test link): it is the session now
+    stored(Boolean(access));
+    if (!access) {
+      set({ status: "signed-out", failure: null });
+      return;
+    }
+    // Tokens belong to the server they came from: its market is stored beside them. Never the phone's.
+    let code = by(await read(K.market))?.code ?? null;
+    if (!code) {
+      const refreshToken = await read(K.refresh);
+      bootLog("session", "market unknown: asking the servers");
+      const found = await restoreMarket({ list, access, refresh: refreshToken, legacy: await read(K.legacyMarket), fetch: fetchWithin(rawFetch) });
+      if (g !== generation) return;
+      if (found && "unreachable" in found) {
+        set({ status: "unreachable", failure: found.error }); // stay signed in; Retry runs initialize again
+        return;
+      }
+      if (!found) { // every server refused these tokens: the session is over (not because its market was missing)
+        await serial(clearSession);
+        if (g === generation) set({ status: "signed-out", accessToken: null, user: null, deploymentStored: false, failure: null });
+        return;
+      }
+      code = found.code;
+      const tokens = found.tokens ?? (refreshToken ? { access_token: access, refresh_token: refreshToken } : null);
+      await serial(async () => {
+        if (g !== generation) return;
+        if (tokens) await saveSession(tokens, found.code);
+        else await o.store.setItemAsync(K.market, found.code);
+      });
+      if (tokens) access = tokens.access_token;
+      if (g !== generation) return;
+    }
+    setSessionMarket(code);
+    set({ accessToken: access, deploymentStored: true });
+    try {
+      await get().loadUser();
+      if (g === generation) set({ status: "signed-in", failure: null });
+    } catch (e) {
+      if (g !== generation) return;
+      // R9: no answer (offline, our servers down, a request that hung): stay signed in and say so (the root layouts show
+      // UnreachableScreen; its Retry calls initialize again). Only the session's own server refusing it signs this phone out.
+      if (!(e instanceof ApiError)) {
+        set({ status: "unreachable", failure: e });
+        return;
+      }
+      await get().signOut();
+    }
+  }
 
   // ── email sign-in (round 8, D5) ──
   // The API answers sign-up, "email me a code" and "forgot password" the same whether or not the email has an account.

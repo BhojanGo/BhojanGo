@@ -16,9 +16,9 @@ on:
   workflow_dispatch:
     inputs:
       preset:
-        description: "smoke: customer, Pixel 7, text 1.0, US+India. full: everything below (apps/devices/fonts/markets/langs apply)"
+        description: "smoke: customer, Pixel 7, text 1.0, US+India. full: everything below (apps/devices/fonts/markets/langs apply). coldstart: 50 clean starts per app (apps applies), no screens"
         type: choice
-        options: [smoke, full]
+        options: [smoke, full, coldstart]
         default: smoke
       apps:
         description: "Apps (full preset)"
@@ -85,7 +85,12 @@ jobs:
           JOBS: ${{ inputs.jobs }}
         run: |
           if [ "${PRESET:-smoke}" = smoke ]; then APPS=customer DEVICES=pixel7 FONTS=1.0 MARKETS=us,in LANGS=en; fi
+          # R62: one emulator per app, N clean starts in a row (tools/mobile/cold_start.py via r61_job.py), counting stuck splashes
+          if [ "$PRESET" = coldstart ]; then
+            jobs=$(python3 -c "import json,sys;print(json.dumps([{'app':a,'profile':'pixel_6','name':f'coldstart-{a}','minutes':30,'mode':'coldstart','legs':[]} for a in sys.argv[1].replace(' ','').split(',') if a]))" "$APPS")
+          else
           jobs=$(python3 tools/mobile/r60_matrix.py --apps "$APPS" --devices "$DEVICES" --fonts "$FONTS" --markets "$MARKETS" --langs "$LANGS" --jobs "${JOBS:-17}" $([ "${OPPOSITE:-1}" = 1 ] && echo --opposite) $([ "${THIN:-0}" = 1 ] && echo --thin))
+          fi
           n=$(python3 -c "import json,sys;print(sum(len(j['legs']) for j in json.loads(sys.argv[1])))" "$jobs")
           { echo "jobs=$jobs"; echo "count=$n"; } >> "$GITHUB_OUTPUT"
           python3 -c "
