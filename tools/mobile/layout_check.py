@@ -47,6 +47,12 @@ def bounds(n: ET.Element):
     return tuple(map(int, m.groups())) if m else None
 
 
+def bounds_str(s: str):
+    """R63: "[x0,y0][x1,y1]" as a box (a finding's bounds)."""
+    m = re.match(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", s or "")
+    return tuple(map(int, m.groups())) if m else (0, 0, 0, 0)
+
+
 def area(b) -> int:
     return max(0, b[2] - b[0]) * max(0, b[3] - b[1])
 

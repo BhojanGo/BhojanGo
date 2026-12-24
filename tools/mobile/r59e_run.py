@@ -442,15 +442,28 @@ class Run:
             self._swiped = True
         return root
 
-    def bill_in_view(self, root) -> bool:
-        """R63: the bill's total line wholly on screen (the app window), so a picture of it shows the bill."""
+    def bill_score(self, root) -> int:
+        """R63: how much of the bill one picture shows: its lines and total wholly inside the screen and their scroller."""
+        parents = {c: p for p in root.iter() for c in p}
         views = [lc.bounds(n) for n in root.iter("node") if n.get("resource-id") == "android:id/content" and lc.bounds(n)]
-        top, bottom = (min(b[1] for b in views), max(b[3] for b in views)) if views else (0, self.H)
+        window = (min(b[1] for b in views), max(b[3] for b in views)) if views else (0, self.H)
+        n_ = 0
         for n in root.iter("node"):
             b = lc.bounds(n)
-            if re.search(r"^bill-total$", n.get("resource-id") or "") and b and b[1] >= top and b[3] <= bottom:
-                return True
-        return False
+            if b and re.search(r"^bill-(line|total|label-)", n.get("resource-id") or ""):
+                top, bottom = cc._vertical_box(n, parents, window)
+                n_ += b[1] >= top and b[3] <= bottom
+        return n_
+
+    def keep_bill(self, d, name: str, png, root) -> None:
+        """R63: <name>.bill.png is the picture that shows the most of the bill (all of it where it fits; on a small phone at
+        2.0 the step with the most lines, the rest in the scroll parts)."""
+        import shutil
+
+        score = self.bill_score(root)
+        if score > getattr(self, "_bill_best", 0):
+            self._bill_best = score
+            shutil.copyfile(png, d / f"{name}.bill.png")
 
     def capture_part(self, d, name: str, k: int, root, scr: dict, regions) -> list[dict]:
         """R63: one scroll step of a long screen: its picture (small WebP, <name>.pK.webp), its glyphs judged, and on a bill
@@ -459,12 +472,16 @@ class Run:
 
         png = d / f"{name}.p{k}.png"
         m.screencap(self.S, png)
-        found = [dict(f, where=f"scroll part {k}") for f in cc.glyph_clip(png, root, pkg=self.pkg, regions=regions)]
-        if scr.get("bill") and not (d / f"{name}.bill.png").exists() and self.bill_in_view(root):
-            png.replace(d / f"{name}.bill.png")
-        else:
-            Image.open(png).convert("RGB").save(d / f"{name}.p{k}.webp", "WEBP", quality=60)
-            png.unlink()
+        # mid-scroll, rows pass under the bars that stay put (the test-site banner, Back, a sticky chip row): text under one of
+        # those is scrolled under it, not cut; the top view and the end of the scroll judge what bars cover
+        items, _parents = lc.flatten(root)
+        bars = [i.b for i in items if lc.is_sticky(i)]
+        found = [dict(f, where=f"scroll part {k}") for f in cc.glyph_clip(png, root, pkg=self.pkg, regions=regions)
+                 if not (f.get("bounds") and any(lc.inter(lc.bounds_str(f["bounds"]), b) > 0 for b in bars))]
+        if scr.get("bill"):
+            self.keep_bill(d, name, png, root)
+        Image.open(png).convert("RGB").save(d / f"{name}.p{k}.webp", "WEBP", quality=60)
+        png.unlink()
         return found
 
     def snap(self, screen: str, allow=(), scroll: bool = True, top: bool = True) -> None:
@@ -506,9 +523,9 @@ class Run:
         scr = scr_cfg
         valid = cc.validity(root, scr, a.market, a.lang, signed_in=not scr.get("pre_login")) + cc.glyph_clip(png, root, pkg=self.pkg, regions=regions)
         valid += cc.settled_check(root, scr, self.pkg)  # R62: never a spinner or a disabled Pay
-        if scr.get("bill") and self.bill_in_view(root):
-            import shutil
-            shutil.copyfile(png, d / f"{name}.bill.png")  # R63: the whole bill already on the first view (a tall phone)
+        self._bill_best = 0
+        if scr.get("bill"):
+            self.keep_bill(d, name, png, root)  # R63: the whole bill already on the first view (a tall phone)
         seen = [root]
         audit = light_audit(root, self.pkg)
         mark("checks")
@@ -560,7 +577,7 @@ class Run:
         if scr.get("bill"):  # R62: the whole bill, from every dump of the scroll, adding up exactly
             valid += cc.bill_check(seen, screen)
             if not (d / f"{name}.bill.png").exists():
-                valid.append({"rule": "bill", "node": screen, "bounds": None, "detail": "the bill's total was never wholly in view"})
+                valid.append({"rule": "bill", "node": screen, "bounds": None, "detail": "no picture shows a whole bill line"})
         # R63: text cut by a scroller's edge in every capture, and labels cut to an ellipsis (the app's own log)
         valid += cc.never_whole(seen, self.pkg)
         try:

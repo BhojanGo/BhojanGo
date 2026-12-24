@@ -108,7 +108,8 @@ export default function Apply() {
         {/* R61: the title takes what the buttons leave, never less than 240: when they need the whole row (large text) they drop to the next line instead of squeezing the title to a letter a line */}
         <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 240, minWidth: 240 }}>
           <Text accessibilityRole="header" style={t.h1}>{tr("partner.apply.title")}</Text>
-          <Text style={t.muted}>{[a?.name ?? kitchen.name, a?.area, kitchen.city].filter(Boolean).join(" · ")}</Text>
+          <Text style={t.muted}>{/* R63: each place once ("Hyderabad · Hyderabad" when the area is the city) */}
+            {[a?.name ?? kitchen.name, a?.area, kitchen.city].filter((x, i, all) => x && all.findIndex((y) => y?.trim().toLowerCase() === x.trim().toLowerCase()) === i).join(" · ")}</Text>
         </View>
         <View style={{ flexDirection: "row", gap: space[2], flexWrap: "wrap", justifyContent: "flex-end" }}>
           <Btn testID="open-account" title={tr("partner.help.account")} onPress={() => router.push("/account")} />

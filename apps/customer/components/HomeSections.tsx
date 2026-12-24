@@ -126,12 +126,13 @@ export function CuisineRow({ tiles, selected, onSelect }: { tiles: CuisineTileDa
           const on = selected === c.name;
           return (
             <Pressable key={c.name} testID={`cuisine-${c.name}`} accessibilityRole="button" accessibilityState={{ selected: on }}
-              accessibilityLabel={cuisineName(t, c.name)} onPress={() => onSelect(on ? null : c.name)} style={{ width: 76, alignItems: "center" }}>
+              accessibilityLabel={cuisineName(t, c.name)} onPress={() => onSelect(on ? null : c.name)} style={{ minWidth: 76, maxWidth: 148, alignItems: "center" }}>
               <View style={{ width: 72, height: 72, borderRadius: space[8] + space[1], borderWidth: 3, borderColor: on ? color.peacock : color.white, overflow: "hidden", backgroundColor: color.peacockTint, alignItems: "center", justifyContent: "center" }}>
                 <Photo uri={photo(c.photo, 400)} style={{ width: 66, height: 66 }}
                   fallback={<BrandTile width={66} height={66} rounded={33} />} />
               </View>
-              <Text numberOfLines={1} maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[type.label, { marginTop: space[2], color: on ? color.peacockDeep : color.kohl }]}>{cuisineName(t, c.name)}</Text>
+              {/* R63: the tile grows with its name (a sideways row), two lines at most: "North Indi…" was cut at 76 dp */}
+              <Text numberOfLines={2} maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[type.label, { marginTop: space[2], textAlign: "center", color: on ? color.peacockDeep : color.kohl }]}>{cuisineName(t, c.name)}</Text>
             </Pressable>
           );
         })}
