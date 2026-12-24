@@ -57,6 +57,20 @@ def sim_key(rid: object) -> str:
     return f"kitchen:sim:{rid}"
 
 
+def pin_key(rid: object) -> str:
+    """R62: QA only. The kitchen the customer screens order from, held by the simulator (qa_fixtures.kitchen()): the
+    seed owner runs every demo kitchen, and a partner screen's tablet opening it first ("the tablet picks the first")
+    left a tablet record that then went silent: "Not taking orders right now" on a customer's bag in another leg."""
+    return f"kitchen:sim_pin:{rid}"
+
+
+async def pin_to_simulator(rid: object, seconds: int, r=None) -> None:  # type: ignore[no-untyped-def]
+    """Hold this kitchen on the simulator for ``seconds``: its tablet beats are not recorded and its tablet record goes."""
+    r = await _redis(r)
+    await r.set(pin_key(rid), "1", ex=seconds)
+    await r.delete(tablet_key(rid), gap_key(rid), fetch_key(rid), stuck_key(rid))
+
+
 def gap_key(rid: object) -> str:
     return f"kitchen:tablet_gap:{rid}"
 
@@ -117,6 +131,8 @@ async def beat(rid: object, via: str, r=None, now: float | None = None) -> None:
     """The kitchen's tablet is here (``via`` "socket" or "poll"). Coming back after more than
     LIVE_SECONDS of silence records the gap (customers couldn't order then)."""
     r = await _redis(r)
+    if await r.exists(pin_key(rid)):  # R62: a QA kitchen held by the simulator (pin_key); never set elsewhere
+        return
     now = time.time() if now is None else now
     raw = await r.get(tablet_key(rid))
     since = now  # R49: when this live session began (a gap starts a new one)

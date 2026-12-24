@@ -114,3 +114,18 @@ async def test_a_silent_tablet_is_paused_as_before_not_stuck(r) -> None:  # type
     st = await K.status(RID, r, t0 + 200)
     assert not st.live and not st.stuck, "no heartbeat at all: the R27 pause (Not taking orders right now)"
     assert await K.tablets(r) == [RID]
+
+
+async def test_a_kitchen_pinned_to_the_simulator_ignores_tablet_beats_until_the_pin_ends(r) -> None:  # type: ignore[no-untyped-def]
+    """R62: QA's customer kitchen: a partner screen's tablet opening it must not leave a record that later goes silent."""
+    now = time.time()
+    await K.beat("k1", "poll", r, now=now - 30)  # a tablet ran it before the pin
+    await K.pin_to_simulator("k1", 600, r)
+    assert await r.get(K.tablet_key("k1")) is None, "the pin clears the tablet record"
+    await K.beat("k1", "poll", r, now=now)
+    assert await r.get(K.tablet_key("k1")) is None, "a pinned kitchen's tablet beat is not recorded"
+    await K.sim_beat(["k1"], r)
+    assert (await K.status("k1", r)).by_simulator is True, "the simulator's beat governs it"
+    await r.delete(K.pin_key("k1"))
+    await K.beat("k1", "poll", r)
+    assert await r.get(K.tablet_key("k1")) is not None, "without a pin a tablet governs as before"

@@ -121,6 +121,7 @@ class Builder:
         self.m = MARKETS[market]
         self.fid = uuid.uuid4().hex
         self._opened = False
+        self._pinned: set[uuid.UUID] = set()  # R62: kitchens this builder held on the simulator (kitchen())
         self.rec: dict[str, Any] = {"fixture_id": self.fid, "name": name, "market": market, "users": [],
                                     "orders": [], "families": [], "closed": None, "offer": None,
                                     "created_at": _now().isoformat()}
@@ -191,6 +192,12 @@ class Builder:
         k = next((x for x in await self.kitchens() if x.is_open and str(x.id) != held), None)
         if k is None:
             raise FixtureError(f"no open seeded demo restaurant in {self.m['country']}")
+        if k.id not in self._pinned:  # R62: a partner tablet of another leg never takes it off the simulator (kitchen_live.pin_key)
+            from shared import kitchen_live
+
+            await kitchen_live.pin_to_simulator(k.id, int(EXPIRY.total_seconds()), await kitchen_live.redis_client())
+            await kitchen_live.sim_beat([str(k.id)], await kitchen_live.redis_client())
+            self._pinned.add(k.id)
         return k
 
     async def quiet_kitchen(self) -> Restaurant:
