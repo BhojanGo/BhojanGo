@@ -1,6 +1,6 @@
 // CustomerCheckout.html: your bag, the tip, the fair bill (from a quote), pay.
 import { Text,
-  api, ApiError, apiErrorText, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, Screen, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch, useStickyBar,
+  addressLine, api, ApiError, apiErrorText, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, Screen, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch, useStickyBar,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -373,7 +373,7 @@ export default function Bag() {
               </Pressable>
             </View>
             <Text testID="deliver-to-place" style={type.label}>
-              {point ? [point.label || t("app.home.current_location"), point.street && point.street !== point.label ? point.street : null].filter(Boolean).join(" · ")
+              {point ? addressLine(point.name ?? (point.label || t("app.home.current_location")), point.street)
                 : t("checkout.no_address")}
             </Text>
             {arrive ? <Text testID="arrives" style={[type.small, num, { color: color.muted }]}>{arrive}</Text> : null}

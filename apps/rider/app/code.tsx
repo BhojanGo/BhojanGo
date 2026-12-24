@@ -59,8 +59,9 @@ export default function Code() {
         <Icon name="back" />
       </Pressable>
       <ScrollView ref={scrollRef} onLayout={onScrollLayout} style={{ flex: 1 }} contentContainerStyle={[styles.body, compact && { gap: space[2] }]} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={ui.h1}>{t("rider.code.title")}</Text>
-        <View style={styles.sent} onLayout={onKeepLayout}>
+        {/* R63: the scroll never passes the title's top (it was cut in half at 2.0 with the keyboard up) */}
+        <Text accessibilityRole="header" maxFontSizeMultiplier={compact ? 1.5 : undefined} style={ui.h1} onLayout={onKeepLayout}>{t("rider.code.title")}</Text>
+        <View style={styles.sent}>
           <Text maxFontSizeMultiplier={compact ? 1.5 : undefined} style={[ui.body, { color: night.muted }]}>{t("rider.code.sent_to")} <Text style={[textFont("700"), { color: night.text }]}>{formatPhoneUnbroken(phone)}</Text> ·</Text>
           <TextLink title={t("rider.code.edit")} tone={night.link} onPress={() => router.back()} />
         </View>

@@ -3,7 +3,7 @@
 // the total, how it was paid and where it went; the PDF (a tax invoice where
 // the bill carries GST) through the share sheet, order again, track, rate a
 // delivered order, report a problem. Money in the order's currency.
-import { Text, ApiError, Button, color, errorMessage, FairBill, inZone, num, radius, receiptRefunds, reorderToBag, Screen, space, type, useBag, useCountry, useI18n } from "@bhojango/mobile-core";
+import { Text, addressLine, ApiError, Button, color, errorMessage, FairBill, inZone, num, radius, receiptRefunds, reorderToBag, Screen, space, type, useBag, useCountry, useI18n } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
@@ -192,7 +192,7 @@ export default function Receipt() {
 
         {addr.street || addr.label ? (
           <Section title={delivered ? t("account.receipt.delivered_to") : t("account.receipt.deliver_to")}>
-            <Text style={ui.muted}>{[addr.label, addr.street, addr.city].filter(Boolean).join(" · ")}</Text>
+            <Text style={ui.muted}>{addressLine(addr.label, addr.street, addr.city)}</Text>
           </Section>
         ) : null}
       </ScrollView>

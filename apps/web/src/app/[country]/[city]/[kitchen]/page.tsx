@@ -126,7 +126,7 @@ export default async function KitchenPage({ params }: { params: Params }) {
     : closedNow
     ? { label: t("kitchen.closed_now"), value: nextOpen ?? (opens ? t("kitchen.opens_at", { time: opens }) : t("kitchen.closed_now")) }
     : opens && closes
-      ? { label: t("kitchen.open_today"), value: t("kitchen.hours", { from: opens, to: closes }) }
+      ? { label: t("kitchen.open_today"), value: opens === closes ? t("common.open_24_hours") : t("kitchen.hours", { from: opens, to: closes }) } // R63: 00:00-00:00 is the whole day
       : { label: t("kitchen.open_today"), value: t("common.open_now") };
 
   const offer = card?.offer ?? null;

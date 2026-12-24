@@ -90,7 +90,7 @@ export default function Home() {
           <Icon name="pin" size={18} stroke={color.peacock} />
           {city ? (
             <>
-              <Text testID="location-city" numberOfLines={1} ellipsizeMode="tail" style={[type.label, { color: color.kohl, flexShrink: 1 }]}>{city}</Text>
+              <Text testID="location-city" longText numberOfLines={1} ellipsizeMode="tail" style={[type.label, { color: color.kohl, flexShrink: 1 }]}>{city}</Text>
               <Text style={[type.label, { color: color.muted }]}>·</Text>
               <Pressable testID="change-city" accessibilityRole="link" accessibilityLabel={t("location.change_city")} onPress={changeCity} hitSlop={8} style={styles.change}>
                 <Text style={[type.label, { color: color.peacock }]}>{t("location.change")}</Text>

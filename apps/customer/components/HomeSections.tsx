@@ -90,7 +90,7 @@ export function OrderAgain({ orders, covers }: { orders: Order[]; covers: Record
           <View key={o.id} style={{ width: cardWidth, flexDirection: "row", alignItems: "center", gap: space[3], padding: space[3], borderRadius: radius.card, backgroundColor: color.white, borderWidth: 1, borderColor: color.line }}>
             <Thumb name={o.restaurant_name} uri={covers[o.restaurant_id] ?? null} />
             <View style={{ flex: 1 }}>
-              <Text numberOfLines={1} ellipsizeMode="tail" style={[type.h3, { color: color.kohl }]}>{o.restaurant_name}</Text>
+              <Text longText numberOfLines={1} ellipsizeMode="tail" style={[type.h3, { color: color.kohl }]}>{o.restaurant_name}</Text>
               <Text style={[type.small, num, { color: color.muted }]}>{money(o.total, o.currency)}</Text>
               <Pressable
                 testID={`order-again-${o.id}`}

@@ -13,6 +13,7 @@ export type Locate = CoreSchemas["LocateResult"];
 
 export interface DropPoint {
   label: string; // "Home · <area>" for a saved address; the area (or "") for where the phone is
+  name?: string; // R63: a saved address's own label (Home, Work): with the street it makes the one line screens show (addressLine)
   addressId: string | null;
   lat: number;
   lng: number;
@@ -41,7 +42,7 @@ interface WhereState {
 
 function fromAddress(a: CoreSchemas["AddressResponse"]): DropPoint {
   return {
-    label: `${a.label} · ${a.street.split(",").slice(-1)[0]?.trim() || a.city}`, addressId: a.id,
+    label: `${a.label} · ${a.street.split(",").slice(-1)[0]?.trim() || a.city}`, name: a.label, addressId: a.id,
     lat: a.lat as number, lng: a.lng as number, street: a.street, city: a.city, state: a.state, zip: a.postal_code, country: a.country,
   };
 }

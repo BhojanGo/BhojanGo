@@ -28,8 +28,13 @@ type Clock = (hhmm: string) => string;
 const MONDAY = "2024-01-01";
 
 /** "Mon – Thu  11:00 am – 11:00 pm" rows: days with the same hours grouped (the country's day names and clock). */
-function hourRows(h: Hours, day: (d: number) => string, hm: Clock, closed: string): { days: string; hours: string }[] {
-  const by = [0, 1, 2, 3, 4, 5, 6].map((d) => h.weekly.filter((w) => w.weekday === d).map((w) => `${hm(w.opens)} – ${hm(w.closes)}`).join(", ") || closed);
+/** R63: "11:00 am – 11:00 pm", and a range that ends where it starts (00:00-00:00) is the whole day: "Open 24 hours". */
+function span(opens: string, closes: string, hm: Clock, allDay: string): string {
+  return opens.slice(0, 5) === closes.slice(0, 5) ? allDay : `${hm(opens)} – ${hm(closes)}`;
+}
+
+function hourRows(h: Hours, day: (d: number) => string, hm: Clock, closed: string, allDay: string): { days: string; hours: string }[] {
+  const by = [0, 1, 2, 3, 4, 5, 6].map((d) => h.weekly.filter((w) => w.weekday === d).map((w) => span(w.opens, w.closes, hm, allDay)).join(", ") || closed);
   const rows: { days: string; hours: string }[] = [];
   let start = 0;
   for (let d = 1; d <= 7; d++) {
@@ -261,13 +266,13 @@ export default function MenuScreen() {
           <Btn testID="hours-edit" title={tr("partner.hours.edit")} height={touch.min} disabled={!hours.data} onPress={() => setSheet("hours")} />
         </View>
         {hours.data && !hours.data.weekly.length ? <Text testID="hours-none" style={[type.label, { color: tone.kesarInk }]}>{tr("partner.hours.none")}</Text> : null}
-        {hours.data ? hourRows(hours.data, day, hm, tr("partner.menu.closed")).map((r) => (
+        {hours.data ? hourRows(hours.data, day, hm, tr("partner.menu.closed"), tr("common.open_24_hours")).map((r) => (
           <View key={r.days} style={s.hoursRow}><Text style={t.body}>{r.days}</Text><Text style={[t.label, { flexShrink: 1, textAlign: "right" }]}>{r.hours}</Text></View>
         )) : null}
         {hours.data?.overrides.slice(0, 3).map((o) => (
           <View key={o.day} style={s.hoursRow}>
             <Text style={[t.body, { flexShrink: 1 }]}>{date(o.day)} · {o.note ?? tr("partner.menu.special_hours")}</Text>
-            <Text style={[t.label, o.closed && { color: color.chili }]}>{o.closed ? tr("partner.menu.closed") : `${hm(o.opens!)} – ${hm(o.closes!)}`}</Text>
+            <Text style={[t.label, o.closed && { color: color.chili }]}>{o.closed ? tr("partner.menu.closed") : span(o.opens!, o.closes!, hm, tr("common.open_24_hours"))}</Text>
           </View>
         ))}
         <Text style={[t.label, { marginTop: space[2] }]}>{tr("partner.menu.prep")}</Text>

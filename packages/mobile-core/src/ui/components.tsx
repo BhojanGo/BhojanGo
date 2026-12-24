@@ -4,7 +4,7 @@ import { billTotal, payeeOf, shownLines, type BillLine } from "@bhojango/ui/bill
 import { useEffect, useState, type ReactNode } from "react";
 import {
   ActivityIndicator, Animated, Image, Modal, Pressable, StyleSheet, TextInput, View,
-  type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
+  type LayoutChangeEvent, type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from "react-native";
 import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";
 
@@ -31,6 +31,7 @@ export function T({ variant = "body", style, children, ...rest }: {
   accessibilityRole?: "header" | "text" | "link";
   testID?: string;
   maxFontSizeMultiplier?: number;
+  onLayout?: (e: LayoutChangeEvent) => void;
 }) {
   useLocaleStore((s) => s.script); // re-render when the language's faces arrive
   return (
