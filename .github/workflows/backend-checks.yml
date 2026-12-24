@@ -4,6 +4,11 @@ name: Backend checks (migrations + Docker)
 # backend/ or infra/), so both run exactly the same checks.
 on:
   workflow_call:
+    inputs:
+      base:
+        description: "Pull requests: the git ref to diff against (only affected integration tests run). Empty: the full suite."
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -89,15 +94,6 @@ jobs:
           uv run python ../tools/seed/seed.py
           uv run python ../tools/seed/seed.py   # must be idempotent
 
-      - name: API works on the migrated database
-        working-directory: backend
-        env:
-          RUN_MIGRATED_DB_TESTS: "1"
-        # The markets-only seed tests need their own database: they run in the step above, not here (R31).
-        # R42: on a database of their own (bhojango_test_<id>, made, migrated, seeded and dropped by tools/test_db.py);
-        # the job's seeded database stands in for the dev one and must come out untouched.
-        run: uv run python ../tools/test_db.py --prove-untouched -- python -m pytest core_api/integration -v --tb=short --ignore=core_api/integration/test_markets_only_seed.py
-
       - name: API contract (generated client matches OpenAPI)
         working-directory: backend
         run: uv run python tools/dump_openapi.py --check
@@ -119,6 +115,100 @@ jobs:
           uv run python ../tools/seed/demo.py > /tmp/demo-seed.log || { tail -40 /tmp/demo-seed.log; exit 1; }
           grep -E "order history written|skipped a past order" /tmp/demo-seed.log | head -20
           uv run python ../tools/seed/demo_rule_check.py
+
+  # ──────────────────────────────────────────
+  # Which integration tests to run, and how to split them (tools/ci/backend_shards.py):
+  # a pull request runs the files its change can affect; dev, nightly and manual runs run all.
+  # ──────────────────────────────────────────
+  plan:
+    name: Plan integration shards
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: plan
+        env:
+          BASE: ${{ inputs.base }}
+        run: |
+          if [ -n "$BASE" ]; then args="--base $BASE"; else args="--full"; fi
+          python3 tools/ci/backend_shards.py $args --shards 8 > plan.json
+          python3 -c '
+          import json, os
+          d = json.load(open("plan.json"))
+          print("mode=%s reason=%s shards=%s" % (d["mode"], d["reason"], d["count"]))
+          out = open(os.environ["GITHUB_OUTPUT"], "a")
+          out.write("matrix=" + json.dumps({"include": d["shards"]}) + "\n")
+          out.write("count=%s\n" % d["count"])
+          '
+
+  # ──────────────────────────────────────────
+  # API works on the migrated database: the integration tests, in parallel shards.
+  # Each shard has its own Postgres and Redis; tools/test_db.py makes it a database of its own (R42).
+  # ──────────────────────────────────────────
+  integration:
+    name: Integration shard ${{ matrix.id }}
+    needs: plan
+    if: needs.plan.outputs.count != '0'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: bhojango
+          POSTGRES_PASSWORD: bhojango_test
+          POSTGRES_DB: bhojango_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bhojango"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+asyncpg://bhojango:bhojango_test@localhost:5432/bhojango_test
+      PSQL_URL: postgresql://bhojango:bhojango_test@localhost:5432/bhojango_test
+      REDIS_URL: redis://localhost:6379/0
+      JWT_SECRET: test_jwt_secret_for_ci_minimum_32_characters
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.7"
+          enable-cache: true
+
+      - name: Create schemas, migrate and seed the job's database
+        working-directory: backend
+        run: |
+          psql "$PSQL_URL" -f ../infra/docker/db/init.sql
+          uv sync --frozen
+          uv run alembic upgrade head
+          uv run python ../tools/seed/seed.py
+
+      - name: Integration tests (shard ${{ matrix.id }})
+        working-directory: backend
+        env:
+          RUN_MIGRATED_DB_TESTS: "1"
+          FILES: ${{ matrix.files }}
+        # R42: on a database of their own (bhojango_test_<id>, made, migrated, seeded and dropped by tools/test_db.py);
+        # the job's seeded database stands in for the dev one and must come out untouched.
+        run: uv run python ../tools/test_db.py --prove-untouched -- python -m pytest $FILES -v --tb=short
 
   # ──────────────────────────────────────────
   # Docker build check (no push)

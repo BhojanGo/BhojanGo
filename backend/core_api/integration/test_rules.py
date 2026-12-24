@@ -8,7 +8,7 @@ from decimal import Decimal
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from core_api.modules.identity.tests.signin import login_response
+from core_api.modules.identity.tests.signin import cached_headers
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("RUN_MIGRATED_DB_TESTS") != "1",
@@ -32,9 +32,7 @@ async def client():
 
 
 async def auth(client: AsyncClient, email: str) -> dict:
-    r = await login_response(client, email, PW)
-    assert r.status_code == 200, r.text
-    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+    return await cached_headers(client, email, PW)
 
 
 @pytest.fixture

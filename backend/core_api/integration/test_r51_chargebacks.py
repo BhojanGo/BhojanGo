@@ -113,6 +113,17 @@ async def deliver(client: AsyncClient, cc: str, order: dict, cust: dict, gps: di
     assert r.status_code == 200, r.text
 
 
+_finance_sign_ins: dict[str, dict] = {}
+
+
+async def finance_of(client: AsyncClient, cc: str) -> dict:
+    """The market's finance admin, signed in once per run: a second step code is never accepted twice, so each
+    sign-in after the third in 30 seconds waits for the clock (these cases made a 10-minute file of waiting)."""
+    if cc not in _finance_sign_ins:
+        _finance_sign_ins[cc] = await login(client, MK[cc]["finance"], ADMIN)
+    return _finance_sign_ins[cc]
+
+
 async def the_dispute(client: AsyncClient, finance: dict, cc: str, dp: str) -> dict:
     items = (await client.get("/api/v1/finance/disputes", headers=finance, params={"country": cc})).json()
     return next(x for x in items if x["provider_dispute_id"] == dp)
@@ -133,7 +144,7 @@ async def test_r51_who_bears_a_chargeback(client: AsyncClient, cc: str, delivere
     dp = f"dp_r51_{uuid.uuid4().hex[:12]}"
     await dispute_event(client, "created", {"id": dp, "amount": amount, "currency": "usd" if cc == "US" else "inr",
                                             "reason": reason, "status": "needs_response", "payment_intent": pi})
-    finance = await login(client, MK[cc]["finance"], ADMIN)
+    finance = await finance_of(client, cc)
     d = await the_dispute(client, finance, cc, dp)
     theirs = delivered and reason == "product_unacceptable"
     (payout, card_fee, food), = await _sql("SELECT restaurant_payout, card_fee, subtotal FROM orders WHERE id = CAST(:o AS uuid)", o=order["id"])
@@ -234,7 +245,7 @@ async def test_r51_a_refund_before_the_dispute_is_sent_as_evidence(client: Async
     dp = f"dp_r51_{uuid.uuid4().hex[:12]}"
     await dispute_event(client, "created", {"id": dp, "amount": amount, "currency": "usd" if cc == "US" else "inr",
                                             "reason": "credit_not_processed", "status": "needs_response", "payment_intent": pi})
-    finance = await login(client, MK[cc]["finance"], ADMIN)
+    finance = await finance_of(client, cc)
     d = await the_dispute(client, finance, cc, dp)
     (ev,) = [e for e in d["evidence"] if e.get("auto") == "refund"]
     assert "already refunded before this dispute was opened" in ev["note"], ev

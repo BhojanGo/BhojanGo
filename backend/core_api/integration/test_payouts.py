@@ -222,6 +222,8 @@ async def test_payout_run_end_to_end(client: AsyncClient) -> None:
 
 
 async def test_reconciliation_report(client: AsyncClient) -> None:
+    # Money of its own: with the tests split across parallel jobs it can no longer rely on earlier files' orders.
+    await delivered_order(client, await login(client, "customer1.hyd@example.com"))
     finance = await login(client, "finance.in@example.com", ADMIN)
     params = {"country": "IN", "start": (ist_today() - timedelta(days=1)).isoformat(),
               "end": (ist_today() + timedelta(days=1)).isoformat()}

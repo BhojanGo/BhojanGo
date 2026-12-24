@@ -10,6 +10,7 @@ S13  image_url, logo_url and cover_url took any string (another site, javascript
      Now only our own uploads (the caller's or the kitchen owner's), the food library
      or our photo host.
 """
+import asyncio
 import os
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -111,6 +112,7 @@ async def test_many_small_refunds_over_the_total_need_a_second_admin(client: Asy
     finance = await login(client, "finance.in@example.com", ADMIN)
     cust = await login(client, "customer5.hyd@example.com")
     rid, _ = await _spice(client)
+    await asyncio.sleep(2.2)  # orders an earlier test placed must be older than this test's window
     start = (datetime.now(UTC) - timedelta(seconds=2)).isoformat()
     for _ in range(2):
         await delivered_order(client, cust)

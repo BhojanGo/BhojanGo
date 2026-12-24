@@ -85,3 +85,24 @@ async def email_sign_up(client: AsyncClient, email: str, password: str = "Long-e
     r = await client.post("/api/v1/auth/email/verify", json={"email": email, "code": FIXED_EMAIL_CODE})
     assert r.status_code == 200, r.text
     return r.json()
+
+
+_headers: dict[tuple[str, str], tuple[float, dict]] = {}
+HEADERS_KEEP_SECONDS = 600  # an access token lives 15 minutes
+
+
+async def cached_headers(client: AsyncClient, email: str, password: str) -> dict:
+    """Authorization headers for an admin, signed in once and reused for ten minutes.
+
+    Only a handful of second-step codes fit in 30 seconds (see above), so a file that signs the same admin in
+    for every test spent most of its time waiting for the clock. Not for tests about sign-in or sign-out itself.
+    """
+    key = (email, password)
+    hit = _headers.get(key)
+    if hit and time.monotonic() - hit[0] < HEADERS_KEEP_SECONDS:
+        return hit[1]
+    r = await login_response(client, email, password)
+    assert r.status_code == 200, r.text
+    headers = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    _headers[key] = (time.monotonic(), headers)
+    return headers

@@ -141,6 +141,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.infra == 'true'
     uses: ./.github/workflows/backend-checks.yml
+    with:
+      base: origin/${{ github.base_ref }}
 
   # Terraform, CloudFormation and the arm64 image proof for AWS: .github/workflows/deploy.yml (job "AWS infra check").
 

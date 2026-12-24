@@ -130,6 +130,7 @@ web-third-city:
 # web and admin images run `next start`, never `next dev` (R24).
 ci-guard:
 	python tools/target_guard_test.py
+	python tools/ci/backend_shards_test.py
 	python tools/sweep/routes.py --check
 	python tools/sweep/functional/specs.py --check
 	python tools/seed/demo_test.py

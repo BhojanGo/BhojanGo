@@ -222,6 +222,8 @@ async def test_quotes_are_limited_per_person(client: AsyncClient, monkeypatch) -
         assert int(r.headers["retry-after"]) > 0
         # Someone else is unaffected.
         other = await login(client, "customer4.hyd@example.com")
+        other_id = (await client.get("/api/v1/users/me", headers=other)).json()["id"]
+        await redis.delete(f"rl:quote:60:{other_id}", f"rl:quote:86400:{other_id}")  # quotes of earlier tests this minute
         assert (await client.post("/api/v1/pricing/quote", headers=other, json=body)).status_code == 200
     finally:
         await redis.delete(f"rl:quote:60:{me}", f"rl:quote:86400:{me}")
