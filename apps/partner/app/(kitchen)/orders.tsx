@@ -291,7 +291,7 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
           const badge: [string, string] = x.key === "new" && !on && x.list.length > 0 ? [color.chili, color.white] : x.badge;
           return (
             <Pressable key={x.key} testID={`column-${x.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={x.title}
-              onPress={() => setTab(x.key)} style={[s.tab, cards && { minHeight: KITCHEN_BUTTON }, bigText && { flexGrow: 0, flexShrink: 0, flexBasis: "auto" }, on && s.tabOn]}>
+              onPress={() => setTab(x.key)} style={[s.tab, cards && { minHeight: KITCHEN_BUTTON }, bigText && { flexGrow: 0, flexShrink: 0, flexBasis: "auto", paddingHorizontal: space[4] }, on && s.tabOn]}>
               <Text style={[cards ? k.label : type.label, { color: on ? color.kohl : color.muted, flexShrink: bigText ? 0 : 1 }]}>{x.short}</Text>
               <Count n={x.list.length} bg={badge[0]} fg={badge[1]} />
             </Pressable>
