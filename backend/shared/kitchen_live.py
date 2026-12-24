@@ -65,7 +65,8 @@ def pin_key(rid: object) -> str:
 
 
 async def pin_to_simulator(rid: object, seconds: int, r=None) -> None:  # type: ignore[no-untyped-def]
-    """Hold this kitchen on the simulator for ``seconds``: its tablet beats are not recorded and its tablet record goes."""
+    """Hold this kitchen on the simulator for ``seconds``: live all that time (status), its tablet beats not recorded and
+    its tablet record gone."""
     r = await _redis(r)
     await r.set(pin_key(rid), "1", ex=seconds)
     await r.delete(tablet_key(rid), gap_key(rid), fetch_key(rid), stuck_key(rid))
@@ -228,8 +229,11 @@ def _float(raw: str | None, key: str | None = None) -> float | None:
 async def status(rid: object, r=None, now: float | None = None) -> Tablet:  # type: ignore[no-untyped-def]
     r = await _redis(r)
     now = time.time() if now is None else now
-    tablet_raw, sim_raw, gap_raw, fetch_raw, stuck_raw = await r.mget(
-        tablet_key(rid), sim_key(rid), gap_key(rid), fetch_key(rid), stuck_key(rid))
+    tablet_raw, sim_raw, gap_raw, fetch_raw, stuck_raw, pin_raw = await r.mget(
+        tablet_key(rid), sim_key(rid), gap_key(rid), fetch_key(rid), stuck_key(rid), pin_key(rid))
+    if pin_raw:  # R62: a QA kitchen held on the simulator (pin_key) is live while held: the simulator plays only the kitchens
+        # its demo customer ordered from, and a fixture's own beat lasts LIVE_SECONDS (one leg alone left gaps past it)
+        return Tablet(live=True, last_seen=None, via=None, by_simulator=True)
     t = _read(tablet_raw, sim_raw, gap_raw, now)
     if not t.live or t.by_simulator:
         return t
