@@ -471,7 +471,13 @@ class Run:
         from PIL import Image
 
         png = d / f"{name}.p{k}.png"
-        m.screencap(self.S, png)
+        for _ in range(3):  # the picture and the tree of one moment: a scroll still settling moved the rows between them
+            m.screencap(self.S, png)
+            after = self.dump()
+            if not self.scrolled(root, after):
+                break
+            root = after
+            time.sleep(.5)
         # mid-scroll, rows pass under the bars that stay put (the test-site banner, Back, a sticky chip row): text under one of
         # those is scrolled under it, not cut; the top view and the end of the scroll judge what bars cover
         items, _parents = lc.flatten(root)
