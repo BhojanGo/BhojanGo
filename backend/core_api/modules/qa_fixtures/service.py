@@ -331,7 +331,7 @@ class Builder:
 async def always_open(db: AsyncSession, kitchens: list[Restaurant]) -> None:
     """Every day 00:00-00:00 (a range that ends at its start runs 24 h), open day overrides around today (a closed day of the
     seed is opened), their cities delivering around the clock (as the test suite's conftest.open_all_day), and their tablets
-    played by the simulator (shared/kitchen_live.sim_beat, 60 s a beat: every fixture beats again). Only behind the QA fixture
+    played by the simulator with no tablet record left to overrule it (shared/kitchen_live, 60 s a beat: every fixture beats again). Only behind the QA fixture
     router (main.ALLOWED_ENVS); refused anywhere called production."""
     from datetime import date as date_, time as time_
 
@@ -359,7 +359,13 @@ async def always_open(db: AsyncSession, kitchens: list[Restaurant]) -> None:
         await db.execute(update(City).where(City.name.in_(cities), City.service_hours.is_not(None))
                          .values(service_hours={"open": "00:00", "close": "00:00"}))
     await db.flush()
-    await kitchen_live.sim_beat([str(i) for i in ids], await get_redis())
+    r = await kitchen_live.redis_client()  # the heartbeats' own Redis (KITCHEN_LIVE_REDIS_URL), as every service reads them
+    # R62: a tablet seen in the last 12 h governs alone (kitchen_live._read): the partner screens run these kitchens as their
+    # tablet, and when that app closed the kitchen went silent ("Not taking orders right now" on the customer's bag). Their
+    # tablet records go, so the simulator's beat counts; a partner screen running one beats again while it is open.
+    await r.delete(*[k for i in ids for k in (kitchen_live.tablet_key(i), kitchen_live.gap_key(i), kitchen_live.fetch_key(i),
+                                              kitchen_live.stuck_key(i))])
+    await kitchen_live.sim_beat([str(i) for i in ids], r)
 
 
 async def _seed_owner(b: Builder, kitchen: Restaurant) -> User:

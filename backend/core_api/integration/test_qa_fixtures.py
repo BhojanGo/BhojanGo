@@ -204,4 +204,16 @@ async def test_demo_kitchens_are_open_around_the_clock_on_qa(client: AsyncClient
             at = datetime.now(UTC).replace(hour=hour, minute=0)
             av = await menu.availability(db, rid, now=at)
             assert av.open_now, (hour, av.reason)
-    assert (await client.delete(f"/qa/fixtures/{made['fixture_id']}", headers=H)).status_code == 200
+    # A partner screen ran this kitchen as its tablet 10 minutes ago and closed: the kitchen must stay live (the simulator's).
+    import json as _json
+    import time as _time
+
+    from shared import kitchen_live
+
+    r = await kitchen_live.redis_client()
+    await r.set(kitchen_live.tablet_key(rid), _json.dumps({"at": _time.time() - 600, "via": "socket", "since": _time.time() - 900}))
+    again = await make(client, "cart-with-items", market)
+    t = await kitchen_live.status(rid)
+    assert t.live and t.by_simulator, t
+    for f in (made, again):
+        assert (await client.delete(f"/qa/fixtures/{f['fixture_id']}", headers=H)).status_code == 200
