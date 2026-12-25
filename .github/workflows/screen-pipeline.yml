@@ -20,6 +20,11 @@ on:
         type: choice
         options: [smoke, full, coldstart]
         default: smoke
+      platforms:
+        description: "R64: android (emulators), ios (iPhone and iPad simulators on macOS runners) or both"
+        type: choice
+        options: [both, android, ios]
+        default: both
       apps:
         description: "Apps (full preset)"
         default: "customer,rider,partner"
