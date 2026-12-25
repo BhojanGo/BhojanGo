@@ -1034,6 +1034,15 @@ class Run:
                     m.sh(self.S, "logcat -c")  # R63: this screen's own "[truncated]" lines only (cc.truncated)
                     if self.reach_screen(s):
                         self.snap(s["id"], s.get("allow_ellipsis", ()), top=not s.get("keep_scroll"))
+                        if self.server_down(s["id"]):  # R64: QA itself was down, not the app: once more when it answers
+                            self.done_with_fixture()
+                            self.summary["findings"].pop(s["id"], None)
+                            self.summary["captured"].pop(s["id"], None)
+                            m.sh(self.S, "logcat -c")
+                            if self.reach_screen(s):
+                                self.snap(s["id"], s.get("allow_ellipsis", ()), top=not s.get("keep_scroll"))
+                            else:
+                                self.summary["missing"][s["id"]] = "unreachable after QA was down: " + (self.why or "")[:80]
                     else:
                         self.summary["missing"][s["id"]] = (self.why if (self.why or "").startswith("optional") else ("optional, not on this account: " if s.get("optional") else "unreachable: ") + (self.why or json.dumps(s["reach"])[:100]))
                 except Exception as e:  # noqa: BLE001  one screen failing must not end the pass
@@ -1046,6 +1055,28 @@ class Run:
                     m.sh(self.S, f"am start -n {self.pkg}/.MainActivity")
                     time.sleep(1.5)
             self.release_phone()
+
+    def server_down(self, screen: str) -> bool:
+        """R64: the screen came out wrong and the app's own log shows QA unreachable (502/503/504, refused connections), as in
+        full run 51725898385 when the QA server dropped for two minutes and every job's screens read wrong. Waits until both QA
+        health URLs answer (at most 5 minutes) and says so; the screen is then taken once more. Any other finding stands."""
+        f = self.summary["findings"].get(screen) or {}
+        if not any(v.get("rule") == "wrong-screen" for v in f.get("capture", [])):
+            return False
+        log = m.sh(self.S, "logcat -d -s ReactNativeJS:I")
+        if not re.search(r"\[api\][^\n]* (502|503|504) |ConnectException|Failed to connect|Network request failed", log):
+            return False
+        import urllib.request
+        end = time.time() + 300
+        while time.time() < end:
+            try:
+                if all(urllib.request.urlopen(f"{u}/health", timeout=10).status == 200 for u in self.API.values()):
+                    break
+            except Exception:  # noqa: BLE001
+                pass
+            time.sleep(10)
+        say(f"{screen}: QA was unreachable (the app's log); taking the screen once more")
+        return True
 
     def finish(self) -> int:
         a = self.a
