@@ -90,7 +90,8 @@ def _session() -> str:
     if _S["sid"]:
         return _S["sid"]
     caps = {"platformName": "iOS", "appium:automationName": "XCUITest", "appium:udid": os.environ["IOS_UDID"],
-            "appium:bundleId": BUNDLE, "appium:autoLaunch": False, "appium:noReset": True, "appium:newCommandTimeout": 7200,
+            # no bundleId: the session may start before the app is installed (the iPad's orientation is set first)
+            "appium:autoLaunch": False, "appium:noReset": True, "appium:newCommandTimeout": 7200,
             "appium:wdaLaunchTimeout": 600000, "appium:wdaConnectionTimeout": 600000, "appium:reduceMotion": True,
             "appium:waitForQuiescence": False, "appium:shouldTerminateApp": False, "appium:forceAppLaunch": False,
             "appium:simulatorStartupTimeout": 600000, "appium:skipLogCapture": True,
@@ -418,6 +419,7 @@ def _running() -> bool:
 
 def start_app(serial: str = "", pkg: str = "", activity: str = "", settle: float = 2.0) -> int:
     _moved()
+    _log_file()  # the app's log stream runs before it starts: its first lines (the start-up link) are kept
     simctl("launch", os.environ["IOS_UDID"], BUNDLE, env=_launch_env())
     time.sleep(settle)
     return 0
@@ -425,6 +427,7 @@ def start_app(serial: str = "", pkg: str = "", activity: str = "", settle: float
 
 def open_url(url: str) -> None:
     _moved()
+    seen = _qa_said()  # the app's link lines so far: this link's own come after them
     if not _running():  # cold: start it with the market's time zone, then hand it the link once its JavaScript runs
         start_app(settle=1.5)
         end = time.time() + 25  # a link sent before the JavaScript listens is dropped by iOS (it is no launch URL either)
@@ -441,13 +444,29 @@ def open_url(url: str) -> None:
     asked = handle_alert()
     _S["alert_at"] = time.time()
     screen = re.search(r"screen=([\w-]+)", url)
+    said: list[str] = []
+    if "qa/open" in url:  # a QA link: the app signs in with it, then navigates; wait for it to say it is done (QA builds log it)
+        end = time.time() + 30
+        while time.time() < end:
+            said = _qa_said()[len(seen):]
+            if any(x.startswith(("done", "failed")) for x in said):
+                break
+            time.sleep(1)
+        _moved()
+        time.sleep(1)  # the navigation's screen drawn
     ids = sorted({n.get("resource-id") for n in dump().iter("node") if n.get("resource-id")})[:12]
     print(f"[ios] link {screen[1] if screen else '?'} by {how}: prompt {asked!r}; on screen {', '.join(ids)}", flush=True)
-    try:  # what the app's link handler said (QA builds log it: heard, navigate, done or failed)
-        said = [ln.split("[qa-link]", 1)[1].strip() for ln in _log_file().read_text(encoding="utf-8", errors="replace").splitlines() if "[qa-link]" in ln]
+    if said:
         print("[ios] app: " + " | ".join(said[-4:]), flush=True)
-    except Exception:  # noqa: BLE001 - a diagnostic only
-        pass
+
+
+def _qa_said() -> list[str]:
+    """What the app's QA link handler logged so far (heard, navigate, done or failed; never a token)."""
+    try:
+        return [ln.split("[qa-link]", 1)[1].strip() for ln in _log_file().read_text(encoding="utf-8", errors="replace").splitlines()
+                if "[qa-link]" in ln]
+    except OSError:
+        return []
 
 
 def _offline(on: bool) -> None:

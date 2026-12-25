@@ -262,64 +262,34 @@ jobs:
             | [to_entries[] | select(.value != "true") | select(.key as $k | (env.APPS // "") | (. == "" or (split(",") | index($k)))) | {app: .key, bundle: $b[.key]}]')" >> "$GITHUB_OUTPUT"
           echo "$HIT"
 
-  # R64: the apps the cache lacks, built one after the other in ONE macOS job (macOS arm64 runners are scarce: three build jobs
-  # waited long or were dropped as "not acquired"). Each app's artifact ios-<app> is uploaded as soon as it is built, so its walks
-  # start while the next one builds. Expo 58 / React Native 0.88 need Xcode 26 (macos-26).
+  # R64: the apps the cache lacks. Each app's artifact ios-<app> is uploaded as soon as it is built; its walks wait for it.
   ios-app:
-    name: iOS (apps)
+    name: iOS (${{ matrix.app }})
     needs: ios-cache
     if: needs.ios-cache.outputs.build != '[]' && needs.ios-cache.outputs.build != ''
-    runs-on: ${{ inputs.ios_arch == 'x86_64' && 'macos-26-intel' || 'macos-26' }}  # Xcode 26.6 (Expo 58 needs it); Intel's macos-26-intel is acquired at once, arm64 often is not
+    # one job per app, side by side (an Intel build takes 40-50 min). Xcode 26.6: Expo 58 needs it; Intel's macos-26-intel
+    # is acquired at once, arm64 often is not.
+    runs-on: ${{ inputs.ios_arch == 'x86_64' && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 120
-    env:
-      BUILD: ${{ needs.ios-cache.outputs.build }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.ios-cache.outputs.build) }}
     steps:
       - uses: actions/checkout@v4
-      - name: "customer: the built app's key (the sources as checked out)"
-        id: full-customer
-        if: contains(env.BUILD, '"customer"')
+      - name: The built app's key (the sources as checked out)
+        id: full
         uses: actions/cache/restore@v4
         with:
-          path: .ios/customer.app.zip
-          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}customer-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/customer/**', 'packages/**') }}
+          path: .ios/${{ matrix.app }}.app.zip
+          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', format('apps/{0}/**', matrix.app), 'packages/**') }}
           lookup-only: true
-      - name: "customer: compiled native code (same native inputs)"
-        id: native-customer
-        if: contains(env.BUILD, '"customer"')
+      - name: Compiled native code (same native inputs)
+        id: native
         uses: actions/cache/restore@v4
         with:
-          path: .ios-derived-customer
-          key: qa-ios-native-v2-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}customer-${{ hashFiles('pnpm-lock.yaml', 'config/store.json', 'apps/customer/package.json', 'apps/customer/app.json', 'apps/customer/app.config.js', 'apps/customer/assets/**', 'packages/*/package.json', 'packages/mobile-core/plugins/**', 'tools/mobile/ios_build.sh') }}
-      - name: "rider: the built app's key (the sources as checked out)"
-        id: full-rider
-        if: contains(env.BUILD, '"rider"')
-        uses: actions/cache/restore@v4
-        with:
-          path: .ios/rider.app.zip
-          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}rider-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/rider/**', 'packages/**') }}
-          lookup-only: true
-      - name: "rider: compiled native code (same native inputs)"
-        id: native-rider
-        if: contains(env.BUILD, '"rider"')
-        uses: actions/cache/restore@v4
-        with:
-          path: .ios-derived-rider
-          key: qa-ios-native-v2-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}rider-${{ hashFiles('pnpm-lock.yaml', 'config/store.json', 'apps/rider/package.json', 'apps/rider/app.json', 'apps/rider/app.config.js', 'apps/rider/assets/**', 'packages/*/package.json', 'packages/mobile-core/plugins/**', 'tools/mobile/ios_build.sh') }}
-      - name: "partner: the built app's key (the sources as checked out)"
-        id: full-partner
-        if: contains(env.BUILD, '"partner"')
-        uses: actions/cache/restore@v4
-        with:
-          path: .ios/partner.app.zip
-          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}partner-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/partner/**', 'packages/**') }}
-          lookup-only: true
-      - name: "partner: compiled native code (same native inputs)"
-        id: native-partner
-        if: contains(env.BUILD, '"partner"')
-        uses: actions/cache/restore@v4
-        with:
-          path: .ios-derived-partner
-          key: qa-ios-native-v2-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}partner-${{ hashFiles('pnpm-lock.yaml', 'config/store.json', 'apps/partner/package.json', 'apps/partner/app.json', 'apps/partner/app.config.js', 'apps/partner/assets/**', 'packages/*/package.json', 'packages/mobile-core/plugins/**', 'tools/mobile/ios_build.sh') }}
+          path: .ios-derived-${{ matrix.app }}
+          key: qa-ios-native-v2-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'config/store.json', format('apps/{0}/package.json', matrix.app), format('apps/{0}/app.json', matrix.app), format('apps/{0}/app.config.js', matrix.app), format('apps/{0}/assets/**', matrix.app), 'packages/*/package.json', 'packages/mobile-core/plugins/**', 'tools/mobile/ios_build.sh') }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -331,86 +301,31 @@ jobs:
           X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           if [ -n "$X" ]; then sudo xcode-select -s "$X/Contents/Developer"; fi
           xcodebuild -version
-
-      - name: "customer: build"
-        if: contains(env.BUILD, '"customer"')
-        run: IOS_ARCH=${{ inputs.ios_arch || 'arm64' }} bash tools/mobile/ios_build.sh customer
-      - name: "customer: keep the built app"
-        if: contains(env.BUILD, '"customer"')
+      - name: Build
+        run: IOS_ARCH=${{ inputs.ios_arch || 'arm64' }} bash tools/mobile/ios_build.sh ${{ matrix.app }}
+      - name: Keep the built app
         uses: actions/cache/save@v4
         with:
-          path: .ios/customer.app.zip
-          key: ${{ steps.full-customer.outputs.cache-primary-key }}
-      - name: "customer: keep the compiled native code"
-        if: contains(env.BUILD, '"customer"') && steps.native-customer.outputs.cache-hit != 'true'
+          path: .ios/${{ matrix.app }}.app.zip
+          key: ${{ steps.full.outputs.cache-primary-key }}
+      - name: Keep the compiled native code
+        if: steps.native.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
-          path: .ios-derived-customer
-          key: ${{ steps.native-customer.outputs.cache-primary-key }}
-      - name: "customer: artifact for the walks"
-        if: contains(env.BUILD, '"customer"')
+          path: .ios-derived-${{ matrix.app }}
+          key: ${{ steps.native.outputs.cache-primary-key }}
+      - name: Artifact for the walks
         uses: actions/upload-artifact@v4
         with:
-          name: ios-customer
-          path: .ios/customer.app.zip
+          name: ios-${{ matrix.app }}
+          path: .ios/${{ matrix.app }}.app.zip
           if-no-files-found: error
           retention-days: 1
-
-      - name: "rider: build"
-        if: contains(env.BUILD, '"rider"')
-        run: IOS_ARCH=${{ inputs.ios_arch || 'arm64' }} bash tools/mobile/ios_build.sh rider
-      - name: "rider: keep the built app"
-        if: contains(env.BUILD, '"rider"')
-        uses: actions/cache/save@v4
-        with:
-          path: .ios/rider.app.zip
-          key: ${{ steps.full-rider.outputs.cache-primary-key }}
-      - name: "rider: keep the compiled native code"
-        if: contains(env.BUILD, '"rider"') && steps.native-rider.outputs.cache-hit != 'true'
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: .ios-derived-rider
-          key: ${{ steps.native-rider.outputs.cache-primary-key }}
-      - name: "rider: artifact for the walks"
-        if: contains(env.BUILD, '"rider"')
-        uses: actions/upload-artifact@v4
-        with:
-          name: ios-rider
-          path: .ios/rider.app.zip
-          if-no-files-found: error
-          retention-days: 1
-
-      - name: "partner: build"
-        if: contains(env.BUILD, '"partner"')
-        run: IOS_ARCH=${{ inputs.ios_arch || 'arm64' }} bash tools/mobile/ios_build.sh partner
-      - name: "partner: keep the built app"
-        if: contains(env.BUILD, '"partner"')
-        uses: actions/cache/save@v4
-        with:
-          path: .ios/partner.app.zip
-          key: ${{ steps.full-partner.outputs.cache-primary-key }}
-      - name: "partner: keep the compiled native code"
-        if: contains(env.BUILD, '"partner"') && steps.native-partner.outputs.cache-hit != 'true'
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: .ios-derived-partner
-          key: ${{ steps.native-partner.outputs.cache-primary-key }}
-      - name: "partner: artifact for the walks"
-        if: contains(env.BUILD, '"partner"')
-        uses: actions/upload-artifact@v4
-        with:
-          name: ios-partner
-          path: .ios/partner.app.zip
-          if-no-files-found: error
-          retention-days: 1
-
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: ios-buildlog
+          name: ios-buildlog-${{ matrix.app }}
           path: .ios/xcodebuild-*.log
           include-hidden-files: true
           if-no-files-found: ignore
