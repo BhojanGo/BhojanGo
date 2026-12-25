@@ -242,6 +242,15 @@ jobs:
         if: steps.full.outputs.cache-hit != 'true'
         run: pnpm install --frozen-lockfile
 
+      # Expo 58 / React Native 0.88 need the newest Xcode the runner image carries
+      - name: Newest Xcode
+        if: steps.full.outputs.cache-hit != 'true'
+        run: |
+          ls /Applications | grep -i '^Xcode' || true
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X/Contents/Developer"; fi
+          xcodebuild -version
+
       - name: Build for the simulator (expo prebuild, pod install, xcodebuild)
         if: steps.full.outputs.cache-hit != 'true'
         run: |
