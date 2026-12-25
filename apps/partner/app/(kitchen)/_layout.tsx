@@ -56,7 +56,7 @@ export default function KitchenLayout() {
       <Pressable key={r.href} testID={`rail-${r.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={title}
         onPress={() => router.replace(r.href as Href)} style={[s.item, narrow && s.tab, on && { backgroundColor: tone.railOn }, extra]}>
         <Icon name={r.icon} stroke={on ? tone.white : tone.railText} />
-        <Text style={[type.caption, { color: on ? tone.white : tone.railText, textAlign: "center" }]} numberOfLines={1} maxFontSizeMultiplier={DENSE_FONT_SCALE}>{title}</Text>
+        <Text style={[type.caption, { color: on ? tone.white : tone.railText, textAlign: "center" }]} numberOfLines={2} maxFontSizeMultiplier={DENSE_FONT_SCALE}>{title}</Text>
         {r.href === "/orders" && waiting > 0 && !on ? <View style={s.dot} /> : null}
       </Pressable>
     );
@@ -102,8 +102,9 @@ export default function KitchenLayout() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, flexDirection: "row", backgroundColor: tone.porcelain },
-  rail: { width: 88, backgroundColor: tone.rail, alignItems: "center", paddingVertical: space[5], gap: space[2] },
-  item: { width: 72, height: 64, borderRadius: radius.card, alignItems: "center", justifyContent: "center", gap: space[1] },
+  // R63: wide enough for the longest one-word label (Telugu "Payouts") at the dense 1.5x cap; two lines for the rest, never "ORDE…"
+  rail: { width: 124, backgroundColor: tone.rail, alignItems: "center", paddingVertical: space[5], gap: space[2] },
+  item: { width: 112, minHeight: 64, paddingVertical: space[2], paddingHorizontal: space[1], borderRadius: radius.card, alignItems: "center", justifyContent: "center", gap: space[1] },
   bar: { flexDirection: "row", backgroundColor: tone.rail, paddingHorizontal: space[2], paddingTop: space[2], paddingBottom: space[2], gap: space[1] },
   tab: { flex: 1, width: undefined, minHeight: 56 },
   applying: { flexDirection: "row", alignItems: "center", gap: space[4], backgroundColor: tone.rail, paddingHorizontal: space[4], paddingVertical: space[2] },

@@ -150,7 +150,7 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
   const title = (
     <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: stacked ? undefined : narrow ? 200 : 0, minWidth: 0 }}>
       {/* R54: the restaurant's name is never cut off (it wraps); the buttons sit on their own row below */}
-      <Text testID="kitchen-name" accessibilityRole="header" style={t.h1} {...(stacked ? { numberOfLines: 1, ellipsizeMode: "tail" as const } : {})}>{today?.name ?? kitchen.name}</Text>
+      <Text testID="kitchen-name" accessibilityRole="header" style={t.h1} {...(stacked ? { longText: true, numberOfLines: 1, ellipsizeMode: "tail" as const } : {})}>{today?.name ?? kitchen.name}</Text>
       <Text style={[phone ? t.muted : k.muted, { marginTop: space[1] }]}>
         {[today?.area, today ? tr("partner.orders.today_orders", { count: today.today_orders }) : null, today ? cash(today.today_sales, cur) : null,
           // R27: sales are net of the refunds charged to the kitchen; say how much came off

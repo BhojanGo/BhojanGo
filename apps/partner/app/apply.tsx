@@ -4,7 +4,7 @@
 import { Text, api, ApiError, field, LoadError, loadErrorText, Screen, space, type Translate, type, unwrap, useCountry, useI18n, useSession } from "@bhojango/mobile-core";
 import * as DocumentPicker from "expo-document-picker";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { useKitchen, useLoad, type Application } from "../lib/data";
@@ -108,16 +108,19 @@ export default function Apply() {
         {/* R61: the title takes what the buttons leave, never less than 240: when they need the whole row (large text) they drop to the next line instead of squeezing the title to a letter a line */}
         <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 240, minWidth: 240 }}>
           <Text accessibilityRole="header" style={t.h1}>{tr("partner.apply.title")}</Text>
-          <Text style={t.muted}>{[a?.name ?? kitchen.name, a?.area, kitchen.city].filter(Boolean).join(" · ")}</Text>
+          <Text style={t.muted}>{/* R63: each place once (an area named like its city is not said twice) */}
+            {[a?.name ?? kitchen.name, a?.area, kitchen.city].filter((x, i, all) => x && all.findIndex((y) => y?.trim().toLowerCase() === x.trim().toLowerCase()) === i).join(" · ")}</Text>
         </View>
         <View style={{ flexDirection: "row", gap: space[2], flexWrap: "wrap", justifyContent: "flex-end" }}>
           <Btn testID="open-account" title={tr("partner.help.account")} onPress={() => router.push("/account")} />
           <Btn title={tr("partner.apply.save_exit")} onPress={async () => { await signOut(); router.replace("/sign-in"); }} />
         </View>
       </View>
-      <Scroller on={phone}>
-      <View style={phone ? { gap: space[3] } : { flex: 1, flexDirection: "row", padding: narrow ? space[4] : space[6], gap: narrow ? space[4] : space[6] }}>
-        <ScrollView style={phone ? undefined : { width: narrow ? 240 : 320, flexGrow: 0 }} scrollEnabled={!phone} contentContainerStyle={{ gap: space[4] }}>
+      {/* R63: the whole page scrolls on a tablet too: two inner scrolls cut "Tablet and go live" and "Not done yet" at the
+          cards' bottoms at 2.0. The cards grow with their text; nothing has a fixed height. */}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: space[3] }} keyboardShouldPersistTaps="handled">
+      <View style={phone ? { gap: space[3] } : { flexDirection: "row", alignItems: "flex-start", padding: narrow ? space[1] : space[3], gap: narrow ? space[4] : space[6] }}>
+        <View style={phone ? { gap: space[4] } : { width: narrow ? 240 : 320, gap: space[4] }}>
           <View style={s.panel} accessibilityLabel={tr("partner.apply.steps_label")}>
             <View style={s.between}>
               <Text style={t.label}>{tr("partner.apply.progress")}</Text>
@@ -139,8 +142,8 @@ export default function Apply() {
             })}
           </View>
           {phone ? termsCard : null}
-        </ScrollView>
-        <ScrollView style={[s.panel, { flex: phone ? undefined : 1, padding: 0 }]} scrollEnabled={!phone} contentContainerStyle={{ padding: phone ? space[4] : narrow ? space[5] : space[8], gap: space[4] }}>
+        </View>
+        <View style={[s.panel, { flex: phone ? undefined : 1, padding: phone ? space[4] : narrow ? space[5] : space[8], gap: space[4] }]}>
           {phone ? null : termsCard}
           {a ? (
             <>
@@ -149,18 +152,14 @@ export default function Apply() {
             </>
           ) : app.failure ? <LoadError error={app.failure} onRetry={app.reload} style={{ padding: 0 }} />
             : <ActivityIndicator accessibilityLabel={tr("common.loading")} color={color.peacock} />}
-        </ScrollView>
+        </View>
       </View>
-      </Scroller>
+      </ScrollView>
     </Screen>
   );
 }
 
 /** A phone scrolls the whole page (the steps, then the step's form); a tablet scrolls each column. */
-function Scroller({ on, children }: { on: boolean; children: ReactNode }) {
-  return on ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: space[3] }} keyboardShouldPersistTaps="handled">{children}</ScrollView> : <>{children}</>;
-}
-
 function StepBody({ app: a, stepKey, onSaved }: { app: Application; stepKey: string; onSaved: () => Promise<void> }) {
   const { t: tr } = useI18n();
   const gst = useCountry().country?.tax_regime === "gst";

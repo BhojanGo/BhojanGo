@@ -181,7 +181,7 @@ export async function deleteAddress(id: string): Promise<void> {
 export function followAddress(a: Address) {
   if (a.lat == null || a.lng == null) return;
   void useWhere.getState().setPoint({
-    label: `${a.label} · ${a.street.split(",").slice(-1)[0]?.trim() || a.city}`, addressId: a.id,
+    label: `${a.label} · ${a.street.split(",").slice(-1)[0]?.trim() || a.city}`, name: a.label, addressId: a.id,
     lat: a.lat, lng: a.lng, street: a.street, city: a.city, state: a.state, zip: a.postal_code, country: a.country,
   }).catch(() => undefined);
 }

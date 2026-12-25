@@ -67,7 +67,8 @@
     },
     "too_far": "Demasiado lejos para entregar",
     "pickup_only": "Solo para recoger",
-    "closed": "Cerrado"
+    "closed": "Cerrado",
+    "open_24_hours": "Abierto las 24 horas"
   },
   "header": {
     "where_we_deliver": "Dónde entregamos",

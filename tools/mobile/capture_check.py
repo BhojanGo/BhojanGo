@@ -18,6 +18,8 @@ from __future__ import annotations
 import re
 import xml.etree.ElementTree as ET
 
+import layout_check as lc  # R63: bounds and area
+
 SCRIPTS = {"te": "\u0c00-\u0c7f", "hi": "\u0900-\u097f", "mr": "\u0900-\u097f", "ta": "\u0b80-\u0bff", "kn": "\u0c80-\u0cff", "bn": "\u0980-\u09ff"}
 INDIC = re.compile("[\u0900-\u0dff]")
 SIGNED_OUT = re.compile(r"^(sign-in-screen|phone|way-phone|split-band|sign-in-title)$")
@@ -291,3 +293,62 @@ def settled_check(root: ET.Element, screen: dict, pkg: str | None) -> list[dict]
         elif all(n.get("enabled") == "false" for n in hits):
             out.append({"rule": "still-loading", "node": screen["id"], "bounds": None, "detail": f"/{rx}/ is disabled"})
     return out
+
+
+# ── R63: what the picture shows but the tree hides ───────────────────────────────────────────────────────────────────────────
+TRUNC = re.compile(r"\[truncated\] ([^|]*?) \| (.*)$")
+
+
+def truncated(log: str, allow=()) -> list[dict]:
+    """A label, button, tab or nav item cut to "ORDE…". The tree holds the whole string, so the app says so itself (the shared
+    Text, outside production: "[truncated] <testID> | <text>"). Long free text passes longText and never reports; a testID in
+    the screen's allow_ellipsis (names on cards) is allowed too."""
+    out, seen = [], set()
+    for ln in log.splitlines():
+        m_ = TRUNC.search(ln)
+        if not m_:
+            continue
+        rid, text = m_.group(1).strip(), m_.group(2).strip()
+        if (rid, text) in seen or (rid and any(re.search(a, rid) for a in allow)):
+            continue
+        seen.add((rid, text))
+        out.append({"rule": "truncated", "node": rid or text, "bounds": None, "detail": f"ends in an ellipsis: {text[:60]}"})
+    return out
+
+
+def _vertical_box(el, parents, window):
+    """The part of the screen this node can show in: the app window cut by every vertically scrolling ancestor."""
+    top, bottom = window
+    a = parents.get(el)
+    while a is not None:
+        b = lc.bounds(a)
+        if a.get("scrollable") == "true" and b and (b[3] - b[1]) > 0:
+            top, bottom = max(top, b[1]), min(bottom, b[3])
+        a = parents.get(a)
+    return top, bottom
+
+
+def never_whole(dumps: list, pkg: str | None) -> list[dict]:
+    """Text partly outside what can show it (a heading half under the top of its scroller, "Not done yet" cut by a card's
+    scrolling edge) in every capture of the screen: the top, every scroll step and the end. Text seen whole in any one of
+    them was only scrolled past. Only the vertical cut is judged (a chip row scrolls sideways by design)."""
+    part, whole = {}, set()
+    for root in dumps:
+        parents = {c: p for p in root.iter() for c in p}
+        views = [lc.bounds(n) for n in root.iter("node") if n.get("resource-id") == "android:id/content" and lc.bounds(n)]
+        window = (min(b[1] for b in views), max(b[3] for b in views)) if views else (0, 10 ** 6)
+        for n in root.iter("node"):
+            text = (n.get("text") or "").strip()
+            b = lc.bounds(n)
+            if not text or not b or (pkg and n.get("package") != pkg) or b[3] - b[1] < 8 or b[2] - b[0] < 8:
+                continue
+            key = (n.get("resource-id") or "", text)
+            top, bottom = _vertical_box(n, parents, window)
+            if b[3] <= top + 2 or b[1] >= bottom - 2:
+                continue  # wholly out of view: scrolled away, not cut
+            if b[1] >= top - 2 and b[3] <= bottom + 2:
+                whole.add(key)
+            else:
+                part.setdefault(key, {"bounds": n.get("bounds"), "cut": "top" if b[1] < top - 2 else "bottom"})
+    return [{"rule": "cut-off", "node": t[:60], "bounds": v["bounds"], "detail": f"never seen whole: cut at the {v['cut']} in every capture"}
+            for (rid, t), v in part.items() if (rid, t) not in whole]

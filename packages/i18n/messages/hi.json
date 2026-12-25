@@ -67,7 +67,8 @@
     },
     "too_far": "डिलीवरी के लिए बहुत दूर",
     "pickup_only": "केवल पिकअप",
-    "closed": "बंद"
+    "closed": "बंद",
+    "open_24_hours": "24 घंटे खुला"
   },
   "header": {
     "where_we_deliver": "हम कहां डिलीवर करते हैं",

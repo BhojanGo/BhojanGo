@@ -75,8 +75,7 @@
       }
      ],
      "allow_ellipsis": [
-      "order-again-name",
-      "cuisine-"
+      "order-again-name"
      ],
      "expect": [
       "^home$"

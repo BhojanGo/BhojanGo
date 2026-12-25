@@ -47,6 +47,12 @@ def bounds(n: ET.Element):
     return tuple(map(int, m.groups())) if m else None
 
 
+def bounds_str(s: str):
+    """R63: "[x0,y0][x1,y1]" as a box (a finding's bounds)."""
+    m = re.match(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", s or "")
+    return tuple(map(int, m.groups())) if m else (0, 0, 0, 0)
+
+
 def area(b) -> int:
     return max(0, b[2] - b[0]) * max(0, b[3] - b[1])
 
@@ -202,7 +208,8 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
             if t.b[0] < -1 or t.b[2] > width + 1:
                 add("clipped", t, "runs past the screen edge")
             par = t.parent
-            if par is not None and par.tag == "node" and bounds(par) and par.get("scrollable") != "true" and not t.in_scroller:
+            # R63: inside a scroller too (a card in a scrolling page that cuts its own text at the bottom)
+            if par is not None and par.tag == "node" and bounds(par) and par.get("scrollable") != "true":
                 pb = bounds(par)
                 if pb and area(pb) and (t.b[2] > pb[2] + 2 or t.b[3] > pb[3] + 2 or t.b[0] < pb[0] - 2) and par.get("package") not in SYSTEM_PKGS \
                         and area(pb) < width * height * 0.9:

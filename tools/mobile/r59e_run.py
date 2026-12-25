@@ -442,6 +442,54 @@ class Run:
             self._swiped = True
         return root
 
+    def bill_score(self, root) -> int:
+        """R63: how much of the bill one picture shows: its lines and total wholly inside the screen and their scroller."""
+        parents = {c: p for p in root.iter() for c in p}
+        views = [lc.bounds(n) for n in root.iter("node") if n.get("resource-id") == "android:id/content" and lc.bounds(n)]
+        window = (min(b[1] for b in views), max(b[3] for b in views)) if views else (0, self.H)
+        n_ = 0
+        for n in root.iter("node"):
+            b = lc.bounds(n)
+            if b and re.search(r"^bill-(line|total|label-)", n.get("resource-id") or ""):
+                top, bottom = cc._vertical_box(n, parents, window)
+                n_ += b[1] >= top and b[3] <= bottom
+        return n_
+
+    def keep_bill(self, d, name: str, png, root) -> None:
+        """R63: <name>.bill.png is the picture that shows the most of the bill (all of it where it fits; on a small phone at
+        2.0 the step with the most lines, the rest in the scroll parts)."""
+        import shutil
+
+        score = self.bill_score(root)
+        if score > getattr(self, "_bill_best", 0):
+            self._bill_best = score
+            shutil.copyfile(png, d / f"{name}.bill.png")
+
+    def capture_part(self, d, name: str, k: int, root, scr: dict, regions) -> list[dict]:
+        """R63: one scroll step of a long screen: its picture (small WebP, <name>.pK.webp), its glyphs judged, and on a bill
+        screen the first step with the whole total line saved as <name>.bill.png (the bill as its own picture)."""
+        from PIL import Image
+
+        png = d / f"{name}.p{k}.png"
+        for _ in range(3):  # the picture and the tree of one moment: a scroll still settling moved the rows between them
+            m.screencap(self.S, png)
+            after = self.dump()
+            if not self.scrolled(root, after):
+                break
+            root = after
+            time.sleep(.5)
+        # mid-scroll, rows pass under the bars that stay put (the test-site banner, Back, a sticky chip row): text under one of
+        # those is scrolled under it, not cut; the top view and the end of the scroll judge what bars cover
+        items, _parents = lc.flatten(root)
+        bars = [i.b for i in items if lc.is_sticky(i)]
+        found = [dict(f, where=f"scroll part {k}") for f in cc.glyph_clip(png, root, pkg=self.pkg, regions=regions)
+                 if not (f.get("bounds") and any(lc.inter(lc.bounds_str(f["bounds"]), b) > 0 for b in bars))]
+        if scr.get("bill"):
+            self.keep_bill(d, name, png, root)
+        Image.open(png).convert("RGB").save(d / f"{name}.p{k}.webp", "WEBP", quality=60)
+        png.unlink()
+        return found
+
     def snap(self, screen: str, allow=(), scroll: bool = True, top: bool = True) -> None:
         a = self.a
         if screen not in self._wanted_ids():
@@ -481,6 +529,9 @@ class Run:
         scr = scr_cfg
         valid = cc.validity(root, scr, a.market, a.lang, signed_in=not scr.get("pre_login")) + cc.glyph_clip(png, root, pkg=self.pkg, regions=regions)
         valid += cc.settled_check(root, scr, self.pkg)  # R62: never a spinner or a disabled Pay
+        self._bill_best = 0
+        if scr.get("bill"):
+            self.keep_bill(d, name, png, root)  # R63: the whole bill already on the first view (a tall phone)
         seen = [root]
         audit = light_audit(root, self.pkg)
         mark("checks")
@@ -495,20 +546,23 @@ class Run:
                 seen.append(end_root)
             reached = False
             self._still_once = False
-            for _ in range(30 if scr.get("bill") else 15):  # R62: half-screen bill swipes need more rounds (small phone at 2.0)  # long swipes inside the scroller (never on the keyboard), then look: no movement means the end was reached
+            part = 0
+            # R63: every part of a long screen is captured and checked (the bill, a form's foot): one swipe of less than a screen a
+            # round (half a screen on a bill), a picture of each step (<name>.pN.webp) and its glyphs judged; the bill on its own too.
+            for _ in range(40):
                 box = self.scroller_box(end_root)
                 if not box:
                     reached = True
                     break
-                if scr.get("bill"):  # R62: one half-screen swipe a round, so every bill line is in some dump (three long ones skipped the middle)
-                    m.sh(self.S, self.swipe_cmd(True, box, .5, end_root))
-                else:
-                    m.sh(self.S, "; ".join([self.swipe_cmd(True, box, .8, end_root)] * 3))  # R61 speed: the three swipes in one adb call
+                m.sh(self.S, self.swipe_cmd(True, box, .5 if scr.get("bill") else .7, end_root))
                 time.sleep(.5)
                 nxt = self.dump()
                 seen.append(nxt)
                 moved = self.scrolled(end_root, nxt)
                 end_root = nxt
+                if moved:
+                    part += 1
+                    valid += self.capture_part(d, name, part, nxt, scr, regions)
                 if not moved and scr.get("bill") and not getattr(self, "_still_once", False):
                     self._still_once = True  # R62: a short bill swipe that did not take is not the end (checkout lost its tip and total)
                     continue
@@ -528,6 +582,14 @@ class Run:
             wording += [w for w in mw.check(end_root, a.market, a.lang) if w not in wording]
         if scr.get("bill"):  # R62: the whole bill, from every dump of the scroll, adding up exactly
             valid += cc.bill_check(seen, screen)
+            if not (d / f"{name}.bill.png").exists():
+                valid.append({"rule": "bill", "node": screen, "bounds": None, "detail": "no picture shows a whole bill line"})
+        # R63: text cut by a scroller's edge in every capture, and labels cut to an ellipsis (the app's own log)
+        valid += cc.never_whole(seen, self.pkg)
+        try:
+            valid += cc.truncated(m.sh(self.S, "logcat -d -s ReactNativeJS:I"), tuple(allow))
+        except Exception as e:  # noqa: BLE001 - the log is a check's input: a failure to read it is a finding, not a pass
+            valid.append({"rule": "truncated", "node": screen, "bounds": None, "detail": f"app log unreadable: {e}"[:120]})
         mark("end")
         f = {"layout": layout, "wording": wording, "audit": audit, "capture": valid}
         (d / f"{name}.findings.json").write_text(json.dumps(f, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -898,6 +960,7 @@ class Run:
                     self.summary["missing"][s["id"]] = "optional, not shown to this account"
                     continue
                 try:
+                    m.sh(self.S, "logcat -c")  # R63: this screen's own "[truncated]" lines only (cc.truncated)
                     if self.reach_screen(s):
                         self.snap(s["id"], s.get("allow_ellipsis", ()), top=not s.get("keep_scroll"))
                     else:
