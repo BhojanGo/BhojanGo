@@ -250,6 +250,9 @@ jobs:
           cd "apps/$APP"
           CI=1 npx expo prebuild --platform ios --no-install
           cd ios
+          # Stripe resolves through Swift Package Manager only with dynamic frameworks; this CI build keeps static linking and takes it through CocoaPods
+          { echo '$StripeDisableSPM = true'; cat Podfile; } > Podfile.new && mv Podfile.new Podfile
+          head -3 Podfile
           pod install
           WS=$(ls -d *.xcworkspace | head -1)
           SCHEME="${WS%.xcworkspace}"
