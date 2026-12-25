@@ -455,6 +455,7 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.ios_jobs) }}
     env:
       R60_PHONE_INDEX: ${{ strategy.job-index }}
+      WDA_DERIVED: /Users/runner/wda
     steps:
       - uses: actions/checkout@v4
 
@@ -488,6 +489,14 @@ jobs:
           echo "XCUITEST_VERSION=$(appium driver list --installed --json 2>/dev/null | python3 -c 'import json,sys;print(json.load(sys.stdin)["xcuitest"]["version"])')" >> "$GITHUB_ENV"
           brew tap wix/brew > /dev/null && brew install -q applesimutils > /dev/null || echo "applesimutils not installed: the push check grants nothing"
 
+      # WebDriverAgent takes about 5 minutes to build: built once per driver version and Xcode, then reused (ios_matrix.py)
+      - name: WebDriverAgent (cached)
+        id: wda
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/wda
+          key: wda-${{ runner.os }}-${{ runner.arch }}-xcuitest-${{ env.XCUITEST_VERSION }}-v1
+
       - name: Fixture key (masked) and the test-link switch
         if: inputs.use_fixtures == '1'
         env:
@@ -502,6 +511,14 @@ jobs:
           JOB: ${{ toJSON(matrix) }}
           GH_TOKEN: ${{ github.token }}
         run: python3 -X utf8 tools/mobile/ios_job.py --out leg-out
+
+      - name: Keep the built WebDriverAgent
+        if: always() && steps.wda.outputs.cache-hit != 'true'
+        continue-on-error: true  # nothing built (the walk never reached a session): nothing to keep
+        uses: actions/cache/save@v4
+        with:
+          path: ~/wda
+          key: ${{ steps.wda.outputs.cache-primary-key }}
 
       - name: Delete this job's fixtures
         if: always() && inputs.use_fixtures == '1'

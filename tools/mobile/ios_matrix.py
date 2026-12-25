@@ -23,7 +23,17 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from r58_matrix import bounds, centre, find, nodes  # noqa: F401  (the same tree helpers: the tree has the same shape)
+from r58_matrix import PLACEHOLDER, RAW_ERROR, bounds, centre, find, nodes  # noqa: F401  (the same tree helpers and audit patterns)
+
+
+class _Always(dict):
+    """r59e_run's fast() asks _FAST for a resident dump server: on iOS every dump is the fast kind (WebDriverAgent)."""
+
+    def get(self, key, default=None):
+        return True
+
+
+_FAST = _Always()
 
 APPIUM = os.environ.get("APPIUM_URL", "http://127.0.0.1:4723")
 BUNDLE = os.environ.get("IOS_BUNDLE", "")
@@ -66,8 +76,9 @@ def _session() -> str:
             "appium:bundleId": BUNDLE, "appium:autoLaunch": False, "appium:noReset": True, "appium:newCommandTimeout": 7200,
             "appium:wdaLaunchTimeout": 600000, "appium:wdaConnectionTimeout": 600000, "appium:reduceMotion": True,
             "appium:waitForQuiescence": False, "appium:shouldTerminateApp": False, "appium:forceAppLaunch": False}
-    if os.environ.get("WDA_DERIVED"):  # the WebDriverAgent built once and cached (ios_job.py)
-        caps |= {"appium:derivedDataPath": os.environ["WDA_DERIVED"], "appium:usePrebuiltWDA": True}
+    if os.environ.get("WDA_DERIVED"):  # WebDriverAgent built once into this folder (cached by the workflow), then reused
+        built = (Path(os.environ["WDA_DERIVED"]) / "Build" / "Products").exists()
+        caps |= {"appium:derivedDataPath": os.environ["WDA_DERIVED"], "appium:usePrebuiltWDA": built}
     for attempt in range(3):
         r = _http("POST", "/session", {"capabilities": {"alwaysMatch": caps}}, timeout=900)
         sid = (r.get("value") or {}).get("sessionId") or r.get("sessionId")
