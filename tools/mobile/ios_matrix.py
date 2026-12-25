@@ -103,7 +103,8 @@ def _session() -> str:
         if sid:
             _S["sid"] = sid
             _http("POST", f"/session/{sid}/appium/settings", {"settings": {
-                "snapshotMaxDepth": 62, "waitForIdleTimeout": 0, "animationCoolOffTimeout": 0, "defaultActiveApplication": BUNDLE}})
+                "snapshotMaxDepth": 62, "waitForIdleTimeout": 0, "animationCoolOffTimeout": 0, "defaultActiveApplication": BUNDLE,
+                "screenshotOrientation": "auto"}})  # a sideways iPad's picture turned as the person sees it
             if DEV.get("orientation"):  # the iPad held sideways or upright for this leg
                 _http("POST", f"/session/{sid}/orientation", {"orientation": DEV["orientation"]})
             return sid
@@ -156,14 +157,18 @@ def density(serial: str = "") -> int:
 def screencap(serial: str, path) -> None:
     """The screen as a PNG: WebDriverAgent's picture (about 1 s; simctl io took 5-6 s on a busy runner) when it has the screen's
     pixel size and the device is upright, else simctl's."""
-    if not DEV.get("orientation") and _S["size"]:  # the size known (its first picture is simctl's)
+    turned = DEV.get("orientation") == "LANDSCAPE"
+    if turned or _S["size"]:  # upright: once the size is known (its first picture is simctl's); an iPad held sideways: always
         v = _wda("GET", "/screenshot", timeout=30).get("value")
         if isinstance(v, str) and len(v) > 1000:
             data = base64.b64decode(v)
             w, h = struct.unpack(">II", data[16:24])  # the PNG header's width and height
-            if (w, h) == tuple(_S["size"]):
+            if (w, h) == tuple(_S["size"] or ()) or (turned and not _S["size"] and w > h):
                 Path(path).write_bytes(data)
                 return
+    # simctl's picture is the screen as built (upright); an iPad held sideways would need turning: say so in the log
+    if turned:
+        print("[ios] WebDriverAgent gave no sideways picture: simctl's (upright) used", flush=True)
     simctl("io", os.environ["IOS_UDID"], "screenshot", "--type=png", str(path))
 
 
