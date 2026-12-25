@@ -471,13 +471,16 @@ class Run:
         from PIL import Image
 
         png = d / f"{name}.p{k}.png"
-        for _ in range(3):  # the picture and the tree of one moment: a scroll still settling moved the rows between them
+        # the picture and the tree of one moment: a fling still settling moved the rows a pixel or two between them, and the glyph
+        # check reads single pixel rows. Exactly still: every text at the same place before and after the picture.
+        place = lambda r: [n.get("bounds") for n in r.iter("node") if n.get("text") and n.get("package") == self.pkg]  # noqa: E731  (a ticking timer changes its words, not its place)
+        for _ in range(6):
             m.screencap(self.S, png)
             after = self.dump()
-            if not self.scrolled(root, after):
+            if place(after) == place(root):
                 break
             root = after
-            time.sleep(.5)
+            time.sleep(.4)
         # mid-scroll, rows pass under the bars that stay put (the test-site banner, Back, a sticky chip row): text under one of
         # those is scrolled under it, not cut; the top view and the end of the scroll judge what bars cover
         items, _parents = lc.flatten(root)
