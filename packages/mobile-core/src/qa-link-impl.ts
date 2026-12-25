@@ -1,6 +1,6 @@
 // R60: the QA test link, wired to the app (session, bag, offline, router). Loaded only by qa-link.ts, only in qa and
 // local builds; a production bundle never contains this file. Never logs a token.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Linking } from "react-native";
 
 import { useBag } from "./bag";
@@ -24,15 +24,22 @@ export function useQaLink(opts: QaLinkOptions): void {
   const ready = status !== "loading";
   // R64: the link is heard from the first render and kept until the start-up session check ends. On iOS a link that came while
   // the app was still loading (a warm open right after launch) was lost: the listener only started once the session was ready.
-  const [link, setLink] = useState<string | null>(null);
+  const pending = useRef<string | null>(null);
+  const [heard, setHeard] = useState(0);
   useEffect(() => {
-    void Linking.getInitialURL().then((u) => u && setLink(u), () => undefined);
-    const sub = Linking.addEventListener("url", (e) => setLink(e.url));
+    const keep = (u: string | null | undefined) => {
+      if (!u) return;
+      pending.current = u;
+      setHeard((n) => n + 1);
+    };
+    void Linking.getInitialURL().then(keep, () => undefined);
+    const sub = Linking.addEventListener("url", (e) => keep(e.url));
     return () => sub.remove();
   }, []);
   useEffect(() => {
+    const link = pending.current;
     if (!ready || !link) return; // the start-up session check must finish first, or it could overwrite the link's session
-    setLink(null);
+    pending.current = null;
     const handle = (url: string) => {
       void runQaLink(url, process.env.EXPO_PUBLIC_APP_ENV, {
         routes: opts.routes,
@@ -52,5 +59,5 @@ export function useQaLink(opts: QaLinkOptions): void {
     };
     handle(link);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, link]);
+  }, [ready, heard]);
 }

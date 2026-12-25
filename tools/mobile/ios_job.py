@@ -1,5 +1,5 @@
 """R64: one iOS job of the screen pipeline: ONE simulator (an iPhone or iPad model) walks several legs of one app, then the iOS-only
-checks (ios_checks.py). The iOS twin of r61_job.py; the walk is the same r59e_run.py, driven through ios_matrix.py.
+checks (ios_checks.py); with IOS_SIMS=2 two simulators of that model walk the legs side by side. The iOS twin of r61_job.py; the walk is the same r59e_run.py, driven through ios_matrix.py.
 
     JOB='<json job from r60_matrix.py --platform ios>' python3 tools/mobile/ios_job.py --out leg-out
 
@@ -68,7 +68,7 @@ def wait_app(app: str, dest: Path, minutes: int = 90) -> Path:
     raise SystemExit(f"ios-{app} did not appear within {minutes} minutes")
 
 
-def boot(model: str) -> str:
+def boot(model: str, name: str = "walk") -> str:
     runtime = json.loads(run("xcrun", "simctl", "list", "runtimes", "-j"))["runtimes"]
     ios = sorted((r for r in runtime if r.get("isAvailable") and r["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS")),
                  key=lambda r: [int(x) for x in r["version"].split(".")])[-1]
@@ -78,7 +78,7 @@ def boot(model: str) -> str:
         raise SystemExit(f"no simulator model {model!r}; have: {', '.join(d['name'] for d in types if 'iP' in d['name'])}")
     # the software keyboard, as on a phone (a Mac keyboard "connected" to the simulator hides it)
     run("defaults", "write", "com.apple.iphonesimulator", "ConnectHardwareKeyboard", "-bool", "false")
-    udid = run("xcrun", "simctl", "create", "walk", t, ios["identifier"], check=True).strip()
+    udid = run("xcrun", "simctl", "create", name, t, ios["identifier"], check=True).strip()
     run("xcrun", "simctl", "boot", udid, check=True)
     run("xcrun", "simctl", "bootstatus", udid, "-b", timeout=900)
     for k, v in (("com.apple.Preferences", ["KeyboardAutocorrection", "-bool", "false"]), ("com.apple.Preferences", ["KeyboardPrediction", "-bool", "false"])):
@@ -99,23 +99,32 @@ def appium_up() -> None:
     raise SystemExit("Appium did not start")
 
 
-def main() -> None:
-    p = argparse.ArgumentParser()
-    p.add_argument("--out", default="leg-out")
-    a = p.parse_args()
-    job = json.loads(os.environ["JOB"])
-    app = job["app"]
-    os.chdir(ROOT)
-    t0 = time.time()
-    udid = boot(job["profile"])
-    app_path = wait_app(app, ROOT / ".ios" / app)
-    say(f"{app_path.name} ready after {time.time() - t0:.0f} s")
-    run("xcrun", "simctl", "install", udid, str(app_path), check=True, timeout=600)
-    appium_up()
-    t2 = time.time()
-    rc, timings = 0, []
-    alerts = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / f"alerts_{app}.jsonl"
-    for i, leg in enumerate(job["legs"]):
+def split_legs(legs: list, n: int) -> list[list]:
+    """The legs over n simulators: longest first (text size and screen count), each to the least loaded."""
+    cost = lambda leg: (len(leg["fonts"].split(",")) * (len(leg["screens"].split(",")) if leg.get("screens", "-") != "-" else 40))  # noqa: E731
+    out, load = [[] for _ in range(n)], [0] * n
+    for i, leg in sorted(enumerate(legs), key=lambda x: -cost(x[1])):
+        k = load.index(min(load))
+        out[k].append((i, leg))
+        load[k] += cost(leg)
+    return [sorted(x, key=lambda y: y[0]) for x in out if x]
+
+
+def wda_dir(slot: int) -> str | None:
+    """Simulator `slot`'s WebDriverAgent build folder: the first uses the cached one; the others a copy (one build per xcodebuild)."""
+    base = os.environ.get("WDA_DERIVED")
+    if not base or slot == 0:
+        return base
+    mine = f"{base}{slot}"
+    if Path(base, "Build", "Products").exists() and not Path(mine).exists():
+        run("cp", "-R", base, mine, timeout=300)
+    return mine
+
+
+def walk_legs(slot: int, udid: str, app: str, app_path: Path, legs: list, out: str, alerts: Path, timings: list) -> int:
+    rc = 0
+    wda = wda_dir(slot)
+    for i, leg in legs:
         ts = time.time()
         dev = IOS_DEVICES[leg["device"]]
         loc = LOCALE.get(leg["lang"])
@@ -124,31 +133,63 @@ def main() -> None:
         run("xcrun", "simctl", "spawn", udid, "defaults", "write", "-g", "AppleLocale", loc or ("en_IN" if leg["market"] == "in" else "en_US"))
         env = dict(os.environ, R64_PLATFORM="ios", IOS_UDID=udid, IOS_BUNDLE=BUNDLE[app], IOS_APP=str(app_path),
                    IOS_DEVICE=json.dumps(dev), IOS_ALERT_LOG=str(alerts), APPIUM_URL="http://127.0.0.1:4723",
-                   R60_PHONE_INDEX=str(int(os.environ.get("R60_PHONE_INDEX", "0")) * 20 + i))
+                   IOS_WDA_PORT=str(8100 + slot), R60_PHONE_INDEX=str(int(os.environ.get("R60_PHONE_INDEX", "0")) * 20 + i))
+        if wda:
+            env["WDA_DERIVED"] = wda
         env.pop("R60_OPPOSITE", None)
         cmd = [sys.executable, "-X", "utf8", "tools/mobile/r59e_run.py", "-s", udid, "--app", app, "--device", leg["device"],
-               "--market", leg["market"], "--phase", "after", "--fonts", leg["fonts"], "--lang", leg["lang"], "--root", a.out]
+               "--market", leg["market"], "--phase", "after", "--fonts", leg["fonts"], "--lang", leg["lang"], "--root", out]
         only = os.environ.get("IOS_SCREENS") or leg.get("screens", "-")  # IOS_SCREENS: a quick run of a few screens
         if only != "-":
             cmd += ["--screens", only]
-        say(f"leg {i + 1}/{len(job['legs'])}: {leg['name']} fonts {leg['fonts']}")
+        say(f"[sim {slot}] leg {i + 1}: {leg['name']} fonts {leg['fonts']}")
         try:  # a leg that hangs must not eat the job: the job still ends, with its pictures and log uploaded
             code = subprocess.run(cmd, env=env, timeout=int(os.environ.get("IOS_LEG_MIN", "40")) * 60).returncode
         except subprocess.TimeoutExpired:
-            say(f"leg {leg['name']}: stopped after {os.environ.get('IOS_LEG_MIN', '40')} min")
+            say(f"[sim {slot}] leg {leg['name']}: stopped after {os.environ.get('IOS_LEG_MIN', '40')} min")
             code = 124
         rc |= 1 if code else 0
         timings.append((leg["name"], leg["fonts"], round((time.time() - ts) / 60, 1), code))
-        say(f"leg {leg['name']}: exit {code} in {timings[-1][2]} min")
+        say(f"[sim {slot}] leg {leg['name']}: exit {code} in {timings[-1][2]} min")
+    return rc
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--out", default="leg-out")
+    a = p.parse_args()
+    job = json.loads(os.environ["JOB"])
+    app = job["app"]
+    os.chdir(ROOT)
+    t0 = time.time()
+    # IOS_SIMS simulators side by side (GitHub runs 5 macOS jobs at a time: two walks a runner halve the iOS minutes)
+    groups = split_legs(job["legs"], max(1, int(os.environ.get("IOS_SIMS", "1"))))
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(len(groups)) as pool:  # booted side by side (a boot is minutes)
+        udids = list(pool.map(lambda k: boot(job["profile"], f"walk{k}"), range(len(groups))))
+    app_path = wait_app(app, ROOT / ".ios" / app)
+    say(f"{app_path.name} ready after {time.time() - t0:.0f} s")
+    for udid in udids:
+        run("xcrun", "simctl", "install", udid, str(app_path), check=True, timeout=600)
+    appium_up()
+    t2 = time.time()
+    timings: list = []
+    alerts = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / f"alerts_{app}.jsonl"
+    with ThreadPoolExecutor(len(groups)) as pool:
+        futs = [pool.submit(walk_legs, k, udids[k], app, app_path, g, a.out, alerts, timings) for k, g in enumerate(groups)]
+        rc = 0
+        for f in futs:
+            rc |= f.result()
     if job.get("checks"):  # the iOS-only checks, once per app (the first leg's device and market)
         first = job["legs"][0]
-        env = dict(os.environ, R64_PLATFORM="ios", IOS_UDID=udid, IOS_BUNDLE=BUNDLE[app], IOS_APP=str(app_path),
-                   IOS_DEVICE=json.dumps(IOS_DEVICES[first["device"]]), IOS_ALERT_LOG=str(alerts), APPIUM_URL="http://127.0.0.1:4723")
+        env = dict(os.environ, R64_PLATFORM="ios", IOS_UDID=udids[0], IOS_BUNDLE=BUNDLE[app], IOS_APP=str(app_path),
+                   IOS_DEVICE=json.dumps(IOS_DEVICES[first["device"]]), IOS_ALERT_LOG=str(alerts), APPIUM_URL="http://127.0.0.1:4723",
+                   IOS_WDA_PORT="8100")
         r = subprocess.run([sys.executable, "-X", "utf8", "tools/mobile/ios_checks.py", "--app", app, "--device", first["device"],
                             "--market", first["market"], "--root", a.out], env=env)
         rc |= 1 if r.returncode else 0
     Path(a.out).mkdir(parents=True, exist_ok=True)
-    (Path(a.out) / f"timing_{job['name']}.json").write_text(json.dumps({"job": job["name"], "legs": timings,
+    (Path(a.out) / f"timing_{job['name']}.json").write_text(json.dumps({"job": job["name"], "sims": len(groups), "legs": timings,
                                                                          "apk_wait_minutes": round((t2 - t0) / 60, 1),
                                                                          "walk_minutes": round((time.time() - t2) / 60, 1)}), encoding="utf-8")
     sys.exit(rc)

@@ -89,7 +89,9 @@ def _session() -> str:
             "appium:bundleId": BUNDLE, "appium:autoLaunch": False, "appium:noReset": True, "appium:newCommandTimeout": 7200,
             "appium:wdaLaunchTimeout": 600000, "appium:wdaConnectionTimeout": 600000, "appium:reduceMotion": True,
             "appium:waitForQuiescence": False, "appium:shouldTerminateApp": False, "appium:forceAppLaunch": False,
-            "appium:simulatorStartupTimeout": 600000, "appium:skipLogCapture": True}
+            "appium:simulatorStartupTimeout": 600000, "appium:skipLogCapture": True,
+            "appium:wdaLocalPort": int(os.environ.get("IOS_WDA_PORT", "8100")),
+            "appium:mjpegServerPort": int(os.environ.get("IOS_WDA_PORT", "8100")) + 1000}  # one port per simulator (ios_job.py IOS_SIMS)
     if os.environ.get("WDA_DERIVED"):  # WebDriverAgent built once into this folder (cached by the workflow), then reused
         built = (Path(os.environ["WDA_DERIVED"]) / "Build" / "Products").exists()
         caps |= {"appium:derivedDataPath": os.environ["WDA_DERIVED"], "appium:usePrebuiltWDA": built}

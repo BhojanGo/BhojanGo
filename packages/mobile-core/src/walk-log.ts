@@ -8,5 +8,5 @@ type Hook = (message: string, level: number) => void;
 export function walkLog(message: string): void {
   const hook = (globalThis as { nativeLoggingHook?: Hook }).nativeLoggingHook;
   if (Platform.OS === "ios" && hook) hook(message, 3);
-  else console.info(message); // eslint-disable-line no-console
+  else console.info(message);
 }
