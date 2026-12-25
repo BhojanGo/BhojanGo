@@ -270,7 +270,10 @@ jobs:
           xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$GITHUB_WORKSPACE/.ios-derived" \
             CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO build > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || {
-            grep -v '^ *export ' "$RUNNER_TEMP/xcodebuild.log" | grep -v '^note: ' | grep -i -B3 -A12 'error\|PhaseScriptExecution\|xcframework' | head -n 200; cp "$RUNNER_TEMP/xcodebuild.log" "$GITHUB_WORKSPACE/.ios/xcodebuild.log"; exit 1; }
+            cp "$RUNNER_TEMP/xcodebuild.log" "$GITHUB_WORKSPACE/.ios/xcodebuild.log"
+            grep -n "error:\|Command PhaseScript\|\*\* BUILD" "$RUNNER_TEMP/xcodebuild.log" | cut -c1-300 | head -n 40 || true
+            grep -n -B25 "The following build commands failed" "$RUNNER_TEMP/xcodebuild.log" | grep -v "Explicit dep\|export " | cut -c1-300 | head -n 40 || true
+            exit 1; }
           APPDIR=$(ls -d "$GITHUB_WORKSPACE"/.ios-derived/Build/Products/Release-iphonesimulator/*.app | head -1)
           echo "built $APPDIR"
           ditto -c -k --keepParent "$APPDIR" "$GITHUB_WORKSPACE/.ios/$APP.app.zip"
