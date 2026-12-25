@@ -260,7 +260,8 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/.ios-derived" "$GITHUB_WORKSPACE/.ios"
           xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$GITHUB_WORKSPACE/.ios-derived" \
-            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO build | tail -n 400
+            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO build > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || {
+            grep -v '^ *export ' "$RUNNER_TEMP/xcodebuild.log" | tail -n 120; exit 1; }
           APPDIR=$(ls -d "$GITHUB_WORKSPACE"/.ios-derived/Build/Products/Release-iphonesimulator/*.app | head -1)
           echo "built $APPDIR"
           ditto -c -k --keepParent "$APPDIR" "$GITHUB_WORKSPACE/.ios/$APP.app.zip"
