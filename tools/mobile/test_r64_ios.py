@@ -67,3 +67,13 @@ def test_ios_wording():
     root = ET.fromstring('<hierarchy><node text="Google Pay" bounds="[0,0][10,10]"/></hierarchy>')
     assert cc.ios_wording(root, "account-payments", "us")[0]["rule"] == "ios-wording"
     assert any(f["rule"] == "apple-pay" for f in cc.ios_wording(root, "account-payments", "us"))
+
+
+def test_stopping_android_chrome_never_stops_our_app(monkeypatch):
+    calls = []
+    monkeypatch.setattr(im, "simctl", lambda *a, **k: calls.append(a) or "")
+    monkeypatch.setenv("IOS_UDID", "U")
+    im.sh("U", "am force-stop com.android.chrome")
+    assert calls == []
+    im.sh("U", f"am force-stop {im.BUNDLE}")
+    assert calls and calls[0][0] == "terminate"

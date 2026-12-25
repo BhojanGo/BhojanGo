@@ -29,7 +29,7 @@ on:
         description: "Apps (full preset)"
         default: "customer,rider,partner"
       devices:
-        description: "Devices (full preset): small, pixel7, pro, tab (landscape), tabp (portrait)"
+        description: "Devices (full preset): small, pixel7, pro, tab (landscape), tabp (portrait). iOS: naming any of iphonese, iphone16, iphone16pm, ipad, ipadp walks only those"
         default: "small,pixel7,pro,tab,tabp"
       fonts:
         description: "Text sizes (full preset)"
@@ -101,7 +101,7 @@ jobs:
           # R64: the iPhone and iPad legs (macOS runners): the same apps, text sizes (Dynamic Type), markets and languages
           ios='[]'
           if [ "${PLATFORMS:-both}" != android ] && [ "$PRESET" != coldstart ]; then
-            ios=$(python3 tools/mobile/r60_matrix.py --platform ios --apps "$APPS" --fonts "$FONTS" --markets "$MARKETS" --langs "$LANGS" --jobs 10)
+            ios=$(python3 tools/mobile/r60_matrix.py --platform ios --apps "$APPS" --devices "$DEVICES" --fonts "$FONTS" --markets "$MARKETS" --langs "$LANGS" --jobs 10)
             python3 -c "
           import json,sys
           js=json.loads(sys.argv[1])

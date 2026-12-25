@@ -109,6 +109,8 @@ def legs(apps, devices, fonts, markets, langs, per_job=1, opposite=False, thin=F
     out = []
     for app in apps:
         for di, dev in enumerate(devices):
+            if dev not in DEVICES:
+                continue  # an iOS device name: the iOS plan's
             if dev in ("tab", "tabp") and app in PHONE_ONLY:
                 continue
             thin_dev = thin and dev != "pixel7"
@@ -203,7 +205,10 @@ def main() -> None:
     a = p.parse_args()
     split = lambda s: [x.strip() for x in s.split(",") if x.strip()]  # noqa: E731
     if a.platform == "ios":
-        print(json.dumps(ios_pack(ios_legs(split(a.apps), split(a.fonts), split(a.markets), a.langs), a.jobs or 5)))
+        legs_ = ios_legs(split(a.apps), split(a.fonts), split(a.markets), a.langs)
+        only = [d for d in split(a.devices) if d in IOS_DEVICES]  # a quick check on some iOS devices only (else every one)
+        legs_ = [lg for lg in legs_ if not only or lg["device"] in only]
+        print(json.dumps(ios_pack(legs_, a.jobs or 5)))
         return
     ls = legs(split(a.apps), split(a.devices), split(a.fonts), split(a.markets), a.langs, a.per_job, a.opposite, a.thin)
     print(json.dumps(pack(ls, a.jobs) if a.jobs else ls))

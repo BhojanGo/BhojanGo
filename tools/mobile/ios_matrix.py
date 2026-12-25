@@ -75,7 +75,8 @@ def _session() -> str:
     caps = {"platformName": "iOS", "appium:automationName": "XCUITest", "appium:udid": os.environ["IOS_UDID"],
             "appium:bundleId": BUNDLE, "appium:autoLaunch": False, "appium:noReset": True, "appium:newCommandTimeout": 7200,
             "appium:wdaLaunchTimeout": 600000, "appium:wdaConnectionTimeout": 600000, "appium:reduceMotion": True,
-            "appium:waitForQuiescence": False, "appium:shouldTerminateApp": False, "appium:forceAppLaunch": False}
+            "appium:waitForQuiescence": False, "appium:shouldTerminateApp": False, "appium:forceAppLaunch": False,
+            "appium:simulatorStartupTimeout": 600000, "appium:skipLogCapture": True}
     if os.environ.get("WDA_DERIVED"):  # WebDriverAgent built once into this folder (cached by the workflow), then reused
         built = (Path(os.environ["WDA_DERIVED"]) / "Build" / "Products").exists()
         caps |= {"appium:derivedDataPath": os.environ["WDA_DERIVED"], "appium:usePrebuiltWDA": built}
@@ -376,8 +377,12 @@ def sh(serial: str, cmd: str, **kw) -> str:
     if m := re.match(r"input text (.*)", c):
         _wda("POST", "/wda/keys", {"value": list(m[1].strip("'\"").replace("%s", " "))})
         return ""
-    if c.startswith("am force-stop"):
-        simctl("terminate", udid, BUNDLE)
+    if m := re.match(r"am force-stop (\S+)", c):
+        if m[1] in (BUNDLE, "com.bhojango.app", "com.bhojango.rider", "com.bhojango.partner"):
+            simctl("terminate", udid, BUNDLE)
+        return ""  # another app (Android's Chrome): nothing of ours to stop
+    if re.match(r"am start -n ", c):  # bring the app to the front (start it if it is not running)
+        mobile("activateApp", bundleId=BUNDLE)
         return ""
     if m := re.search(r"-d ['\"]([^'\"]+)['\"]", c):
         open_url(m[1])
