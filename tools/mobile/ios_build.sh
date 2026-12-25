@@ -13,17 +13,6 @@ CI=1 npx expo prebuild --platform ios --no-install
 cd ios
 # Stripe resolves through Swift Package Manager only with dynamic frameworks; this CI build keeps static linking and takes it through CocoaPods
 { echo '$StripeDisableSPM = true'; cat Podfile; } > Podfile.new && mv Podfile.new Podfile
-if [ -n "$IOS_SWIFT5_PODS" ]; then
-  # an older Xcode (the Intel image's 26.3) rejects some pods' Swift 6 code ("risks causing data races"): those pods only in
-  # Swift 5 mode, where that check is a warning. Xcode 26.6 (macos-26) builds them as they are.
-  ruby -e '
-    pods = ENV["IOS_SWIFT5_PODS"].split(",")
-    s = File.read("Podfile")
-    hook = "post_install do |installer|\n    installer.pods_project.targets.each { |t| t.build_configurations.each { |c| c.build_settings[\"SWIFT_VERSION\"] = \"5.0\" } if #{pods.inspect}.any? { |p| t.name.start_with?(p) } }\n"
-    abort("no post_install in the Podfile") unless s.sub!(/post_install do \|installer\|\n/, hook)
-    File.write("Podfile", s)'
-  grep -n "SWIFT_VERSION" Podfile
-fi
 pod install
 WS=$(ls -d *.xcworkspace | head -1)
 SCHEME="${WS%.xcworkspace}"
