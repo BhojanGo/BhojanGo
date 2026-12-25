@@ -108,6 +108,8 @@ def _scale() -> float:
 
 def screen_size(serial: str = ""):
     if _S["size"] is None:
+        _session()  # the iPad's orientation first (set with the session): the picture's size follows it
+        time.sleep(1)
         tmp = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "ios_size.png"
         screencap(serial, tmp)
         from PIL import Image
