@@ -69,14 +69,23 @@ def push_closed(udid: str, out_png: Path) -> list[dict]:
     payload = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "push.json"
     payload.write_text(json.dumps({"Simulator Target Bundle": m.BUNDLE,
                                    "aps": {"alert": {"title": title, "body": "Your order is on its way"}, "sound": "default"}}))
-    m.simctl("push", udid, m.BUNDLE, str(payload))
+    # the banner shows for a few seconds and simctl push itself can take longer: look while it runs, then in Notification Center
+    push = subprocess.Popen(["xcrun", "simctl", "push", udid, m.BUNDLE, str(payload)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     shown = False
-    for _ in range(8):
+    for _ in range(25):
         time.sleep(1)
         if title in springboard_text():
             shown = True
+            m.screencap(udid, out_png)
             break
-    m.screencap(udid, out_png)
+    push.wait(timeout=60)
+    if not shown:
+        w, h = m.screen_size()
+        m._swipe_px(w * 0.3, 2, w * 0.3, h * 0.6, 400)  # Notification Center: what came while the app was closed stays there
+        time.sleep(1.5)
+        shown = title in springboard_text()
+        m.screencap(udid, out_png)
+        m.mobile("pressButton", name="home")
     return [] if shown else [{"rule": "push-closed", "node": "banner", "bounds": None, "detail": "no banner for a push with the app closed"}]
 
 

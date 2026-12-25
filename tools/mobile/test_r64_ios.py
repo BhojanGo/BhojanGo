@@ -87,3 +87,19 @@ def test_split_legs_balances_two_simulators():
     assert sorted(i for g in groups for i, _ in g) == list(range(6))  # every leg once, its index kept (fixture phone numbers)
     assert abs(len(groups[0]) - len(groups[1])) <= 2
     assert ios_job.split_legs(legs[:1], 2) == [[(0, legs[0])]]  # one leg: one simulator
+
+
+def test_keyboard_bar_is_not_app_content():
+    import ios_matrix as m
+    src = ('<XCUIElementTypeApplication type="XCUIElementTypeApplication" x="0" y="0" width="393" height="852">'
+           '<XCUIElementTypeWindow type="XCUIElementTypeWindow" x="0" y="0" width="393" height="852">'
+           '<XCUIElementTypeTextField type="XCUIElementTypeTextField" name="phone" label="" value="" x="20" y="300" width="353" height="44" visible="true"/>'
+           '</XCUIElementTypeWindow>'
+           '<XCUIElementTypeWindow type="XCUIElementTypeWindow" x="0" y="0" width="393" height="852">'
+           '<XCUIElementTypeKeyboard type="XCUIElementTypeKeyboard" x="0" y="561" width="393" height="222" visible="true"/>'
+           '<XCUIElementTypeButton type="XCUIElementTypeButton" name="dictation" label="Dictate" x="316" y="783" width="69" height="69" visible="true"/>'
+           '</XCUIElementTypeWindow></XCUIElementTypeApplication>')
+    root, kb = m.convert(src)
+    ids = {n.get("resource-id") for n in root.iter("node")}
+    assert "phone" in ids and "dictation" not in ids
+    assert kb == (0, 561, 393, 783)

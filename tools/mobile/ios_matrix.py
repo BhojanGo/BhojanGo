@@ -176,6 +176,9 @@ def _active_rect():
     return (rr["x"], rr["y"], rr["x"] + rr["width"], rr["y"] + rr["height"])
 
 
+KEYBOARD_KEYS = {"dictation", "Dictate", "emoji", "Emoji", "Next keyboard", "shift", "delete", "Return"}  # keyboard keys with a name
+
+
 def convert(src: str, active=None) -> tuple[ET.Element, tuple | None]:
     """XCUITest page source -> (uiautomator-shaped tree, keyboard frame in points or None)."""
     x = ET.fromstring(src)
@@ -193,7 +196,7 @@ def convert(src: str, active=None) -> tuple[ET.Element, tuple | None]:
         if t == "XCUIElementTypeKeyboard" or t in SYSTEM:
             return
         fr = (f(e, "x"), f(e, "y"), f(e, "x") + f(e, "width"), f(e, "y") + f(e, "height"))
-        if kb and fr[1] >= kb[1] - 0.5 and not (e.get("name") and e.get("name") != e.get("label")):
+        if kb and fr[1] >= kb[1] - 0.5 and (e.get("name") in KEYBOARD_KEYS or not (e.get("name") and e.get("name") != e.get("label"))):
             # wholly in the keyboard's part of the screen and no testID: the keyboard's own bar (Dictate, the emoji key) or app
             # content hidden behind it. A testID'd field or button stays, so the focused-field rule still sees it under the keyboard.
             for c in e:
@@ -226,6 +229,9 @@ def convert(src: str, active=None) -> tuple[ET.Element, tuple | None]:
             walk(c, inner, here)
 
     for c in app:
+        # the keyboard's own window (the keys, and its bar under them: Dictate, the emoji key) is not the app's
+        if k is not None and any(x is k for x in c.iter()) and not any((x.get("type") or x.tag) in EDIT for x in c.iter()):
+            continue
         walk(c, (0, 0, W, H), top)
     return hier, kb
 
@@ -414,7 +420,7 @@ def sh(serial: str, cmd: str, **kw) -> str:
     if c.startswith("input keyevent"):
         return ""
     if m := re.match(r"input text (.*)", c):
-        _wda("POST", "/wda/keys", {"value": list(m[1].strip("'\"").replace("%s", " "))})
+        type_text(serial, m[1].strip("'\"").replace("%s", " "))
         return ""
     if m := re.match(r"am force-stop (\S+)", c):
         if m[1] in (BUNDLE, "com.bhojango.app", "com.bhojango.rider", "com.bhojango.partner"):
@@ -505,7 +511,17 @@ def wait_for(serial: str = "", text=None, rid=None, desc=None, seconds: float = 
 
 
 def type_text(serial: str, s: str) -> None:
-    _wda("POST", "/wda/keys", {"value": list(s)})
+    """Type into the focused field: the active element's value (Appium's element route), else the keys command."""
+    v = _wda("GET", "/element/active").get("value") or {}
+    eid = (v.get("ELEMENT") or v.get("element-6066-11e4-a52e-4f735466cecf")) if isinstance(v, dict) else None
+    if eid:
+        r = _wda("POST", f"/element/{eid}/value", {"text": s, "value": list(s)})
+        if not (isinstance(r.get("value"), dict) and r["value"].get("error")):
+            return
+        print(f"[ios] typing into the active element failed: {json.dumps(r)[:200]}", flush=True)
+    r = _wda("POST", "/keys", {"value": list(s)})
+    if isinstance(r.get("value"), dict) and r["value"].get("error"):
+        print(f"[ios] typing failed: {json.dumps(r)[:200]}", flush=True)
 
 
 def type_into(serial: str, rid: str, text: str, tries: int = 3) -> bool:
