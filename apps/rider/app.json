@@ -13,6 +13,7 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.bhojango.rider",
       "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
         "UIBackgroundModes": [
           "location"
         ],

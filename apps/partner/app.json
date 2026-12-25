@@ -14,6 +14,7 @@
       "requireFullScreen": true,
       "bundleIdentifier": "com.bhojango.partner",
       "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "BhojanGo Restaurant uses the camera to take photos of your dishes for your menu.",
         "NSPhotoLibraryUsageDescription": "BhojanGo Restaurant lets you choose photos of your dishes for your menu."
       }
