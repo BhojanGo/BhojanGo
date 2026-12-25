@@ -10,17 +10,32 @@ on:
     branches: [dev, main]
     types: [opened, synchronize, reopened]
   workflow_dispatch:
+    inputs:
+      changed:
+        description: "R65: a space-separated list of changed files, to try the affected-only run (empty: the full suite)"
+        required: false
+        default: ""
+      only_functional:
+        description: "R65: skip the Playwright web + admin and Third city jobs"
+        type: boolean
+        default: false
+  # R65: the full functional suite (sharded) on dev and every night; the other jobs below keep their triggers.
+  push:
+    branches: [dev]
+  schedule:
+    - cron: "40 2 * * *"
 
 permissions:
   contents: read
 
 concurrency:
   group: e2e-${{ github.head_ref || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   playwright:
     name: Playwright web + admin
+    if: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && !inputs.only_functional }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -103,6 +118,7 @@ jobs:
   # change): Meridian (US) and Wellington (New Zealand: NZD, GST, +64), each
   # with a zone and a kitchen; the website must pick both up from data.
   third-city:
+    if: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && !inputs.only_functional }}
     name: Third city and third country
     runs-on: ubuntu-latest
     timeout-minutes: 75
@@ -130,15 +146,95 @@ jobs:
   # R42: every function of every website and admin page (tools/sweep/functional: the money path, fees by level,
   # finance with a second admin, chargebacks, permits, ...), as a US and an India user, numbers compared to the API and
   # the database; then every page again with core-api stopped. On its own stack and test database.
-  functional:
-    name: Functional pages (R42)
+  # R65: split over parallel shards, each on its own stack (tools/sweep/functional/shards.py balances them by the seconds
+  # a previous run took); a pull request runs only the functions its changed files can affect (affected.py), dev and the
+  # nightly run all of them. Images are built once (functional-images, GitHub layer cache) and loaded by every shard.
+  functional-plan:
+    name: Functional plan
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+      affected: ${{ steps.plan.outputs.affected }}
+      why: ${{ steps.plan.outputs.why }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Which functions (the whole suite, or what this pull request's files can affect)
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          CHANGED: ${{ inputs.changed }}
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            git diff --name-only "$BASE_SHA" HEAD > "$RUNNER_TEMP/changed.txt"
+            export FILES="$RUNNER_TEMP/changed.txt"
+          elif [ -n "$CHANGED" ]; then
+            echo "$CHANGED" | tr ' ' '\n' > "$RUNNER_TEMP/changed.txt"
+            export FILES="$RUNNER_TEMP/changed.txt"
+          fi
+          [ -n "${FILES:-}" ] && { echo "changed files:"; sed 's/^/  /' "$FILES"; }
+          python tools/sweep/functional/shards.py plan > "$RUNNER_TEMP/plan.json"
+          cat "$RUNNER_TEMP/plan.json"
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          p = json.load(open(os.environ["RUNNER_TEMP"] + "/plan.json"))
+          print("matrix=" + json.dumps({"include": p["matrix"]}))
+          print("count=" + str(p["count"]))
+          print("affected=" + p["affected"])
+          print("why=" + p["why"])
+          PY
+          echo "### Functional pages: ${{ github.event_name }}" >> "$GITHUB_STEP_SUMMARY"
+          python -c "import json,os; p=json.load(open(os.environ['RUNNER_TEMP']+'/plan.json')); print(f\"{p['why']}: {p['functions']} functions over {p['count']} shard(s)\")" >> "$GITHUB_STEP_SUMMARY"
+
+  functional-images:
+    name: Functional images
+    needs: functional-plan
+    if: ${{ needs.functional-plan.outputs.count != '0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the stack's five images (layers cached on GitHub; the shards load them from the cache)
+        uses: docker/bake-action@v6
+        with:
+          source: .
+          files: infra/docker/functional.bake.hcl
+          set: |
+            core-api.cache-to=type=gha,scope=fn-core-api,mode=max
+            realtime.cache-to=type=gha,scope=fn-realtime,mode=max
+            worker.cache-to=type=gha,scope=fn-worker,mode=max
+            web.cache-to=type=gha,scope=fn-web,mode=max
+            admin.cache-to=type=gha,scope=fn-admin,mode=max
+
+  functional-shard:
+    name: Functional shard ${{ matrix.shard }}
+    needs: [functional-plan, functional-images]
+    if: ${{ needs.functional-plan.outputs.count != '0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.functional-plan.outputs.matrix) }}
     env:
       COMPOSE_PROJECT_NAME: bhojango-fn
       COMPOSE: docker compose -f infra/docker/compose.yaml
       DEMO_RIDER_SIM: "0"
       POSTGRES_DB: bhojango_functional_test
+      SHARD: ${{ matrix.shard }}
+      AFFECTED: ${{ needs.functional-plan.outputs.affected }}
     steps:
       - uses: actions/checkout@v4
 
@@ -155,27 +251,35 @@ jobs:
       - name: Host tools for the runs (opening hours helper)
         run: pip install httpx==0.28.1
 
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Load the images (every layer comes from the cache the images job filled)
+        uses: docker/bake-action@v6
+        with:
+          source: .
+          files: infra/docker/functional.bake.hcl
+          load: true
+
       - name: Start the stack (make dev)
-        run: $COMPOSE --profile all up -d --build --wait --wait-timeout 600
+        run: $COMPOSE --profile all up -d --no-build --wait --wait-timeout 600
 
       - name: Seed and demo data (promo codes, order history for Finance)
         run: |
           $COMPOSE exec -T core-api python /srv/tools/seed/seed.py >/dev/null
           $COMPOSE exec -T core-api python /srv/tools/seed/demo.py >/dev/null
 
-      - name: Every page's functions, then every page with core-api stopped, then nothing left behind (R44)
+      - name: This shard's pages' functions, then those pages with core-api stopped, then nothing left behind (R44)
         run: OUT="$PWD/qa-artifacts/r42/functional" sh tools/sweep/functional/run.sh
-
-      - name: Report (index.md)
-        if: always()
-        run: python tools/sweep/functional/index.py qa-artifacts/r42/functional
 
       - name: Results and screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: functional-pages
-          path: qa-artifacts/r42/functional
+          name: functional-shard-${{ strategy.job-index }}
+          path: |
+            qa-artifacts/r42/functional
+            !qa-artifacts/r42/functional/sessions
+          if-no-files-found: ignore
           retention-days: 7
 
       - name: Service logs
@@ -185,3 +289,45 @@ jobs:
       - name: Stop
         if: always()
         run: $COMPOSE down -v
+
+  # The check the pull request waits for: the shards' results in one report (index.md), failing if any shard failed.
+  functional-merge:
+    name: Functional pages (R42)
+    needs: [functional-plan, functional-images, functional-shard]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        if: ${{ needs.functional-plan.outputs.count != '0' }}
+        continue-on-error: true
+        with:
+          pattern: functional-shard-*
+          path: shard-results
+
+      - name: Merge the shards and write the report (index.md)
+        run: |
+          mkdir -p qa-artifacts/r42/functional
+          if [ -d shard-results ]; then python tools/sweep/functional/merge.py qa-artifacts/r42/functional shard-results/*/ || echo "MERGE_FAILED=1" >> "$GITHUB_ENV"; fi
+          python tools/sweep/functional/index.py qa-artifacts/r42/functional
+          { echo "### Functional pages (R42)"; echo "${{ needs.functional-plan.outputs.why }}"; head -6 qa-artifacts/r42/functional/index.md; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Results and screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: functional-pages
+          path: qa-artifacts/r42/functional
+          retention-days: 7
+
+      - name: Every shard passed
+        run: |
+          echo "plan=${{ needs.functional-plan.result }} images=${{ needs.functional-images.result }} shards=${{ needs.functional-shard.result }}"
+          [ "${{ needs.functional-plan.result }}" = success ] || exit 1
+          if [ "${{ needs.functional-plan.outputs.count }}" = 0 ]; then echo "no website/admin functions affected: nothing to run"; exit 0; fi
+          [ "${{ needs.functional-images.result }}" = success ] && [ "${{ needs.functional-shard.result }}" = success ] && [ -z "${MERGE_FAILED:-}" ]

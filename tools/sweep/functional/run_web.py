@@ -27,6 +27,7 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 
 import admin  # noqa: E402,F401  (registers the admin functions)
 import apps  # noqa: E402,F401  (the app screens: Maestro flows, and the API checks run here)
+import shards  # noqa: E402  (R65: SHARD=i/N and AFFECTED pick this run's functions)
 import web  # noqa: E402,F401  (registers the website functions)
 import r43  # noqa: E402,F401  (R43: menu editing where customers and admins see it)
 import r47  # noqa: E402,F401  (R47: search finds only what the menu shows now)
@@ -49,10 +50,11 @@ def main() -> int:
     if PHASE == "down" and os.path.exists(saved):
         fw.sessions.states = {tuple(k.split("|", 1)): v for k, v in json.load(open(saved, encoding="utf-8")).items()}
     rows: list[dict] = []
-    todo = [f for f in fw.REGISTRY if f.run is not None and f.down == (PHASE == "down") and ONLY.search(f"{f.app}{f.route}#{f.id}")]
+    mine = [f for f in shards.my_functions() if ONLY.search(f"{f.app}{f.route}#{f.id}")]  # R65: this shard's, the affected ones
+    todo = [f for f in mine if f.down == (PHASE == "down")]
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        if PHASE == "up":
+        if PHASE == "up" and mine:  # the paid orders the pages show (the "down" phase reads them too)
             web.setup()
         for f in todo:
             for user in f.users:

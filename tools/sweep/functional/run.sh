@@ -15,22 +15,27 @@ case "$DB" in *test*) ;; *) echo "REFUSED: POSTGRES_DB must name the stack's tes
 mkdir -p "$OUT"
 COMPOSE="docker compose -p $COMPOSE_PROJECT_NAME -f $ROOT/infra/docker/compose.yaml"
 run() {  # run PHASE [script args]: run_web.py by default; R44: leftovers.py snapshot|check
-  docker run --rm --network "${COMPOSE_PROJECT_NAME}_default" -e PHASE="$1" -e POSTGRES_DB="$DB" -e ONLY="${ONLY:-.*}" \
+  docker run --rm --network "${COMPOSE_PROJECT_NAME}_default" -e PHASE="$1" -e POSTGRES_DB="$DB" -e ONLY="${ONLY:-.*}" -e SHARD="${SHARD:-}" -e AFFECTED="${AFFECTED:-}" \
     -v "$ROOT/tools/sweep:/t:ro" -v "$ROOT/tools/target_guard.py:/guard/target_guard.py:ro" -v "$ROOT/tools/totp_signin.py:/guard/totp_signin.py:ro" \
     -v "$OUT:/out" mcr.microsoft.com/playwright/python:v1.49.0-jammy \
     sh -c "pip -q install playwright==1.49.0 'psycopg[binary]==3.2.3' tzdata==2025.2 >/dev/null 2>&1; cd /t/functional && python ${2:-run_web.py} ${3:-}"
 }
 status=0
+# R65: SHARD=i/N and AFFECTED=<json> (shards.py) pick this run's functions; a phase with none is skipped (the stack
+# itself is started by the caller, which doesn't start one for a shard with nothing to run)
+N_UP=$(python "$ROOT/tools/sweep/functional/shards.py" count up) && N_DOWN=$(python "$ROOT/tools/sweep/functional/shards.py" count down) || exit 1
+echo "functions here: $N_UP up, $N_DOWN down (SHARD=${SHARD:-all})"
+[ $((N_UP + N_DOWN)) -eq 0 ] && { echo "nothing to run"; exit 0; }
 # R44: what the seeded stack has before the run; after it, nothing the run made may still be live (leftovers.py).
 # LEFTOVERS=0 skips both (a later step, e.g. the Maestro flows, runs the check instead: run.sh leftovers check).
 if [ "${1:-all}" = leftovers ]; then run up leftovers.py "${2:-check}"; exit $?; fi
 [ "${LEFTOVERS:-1}" = 1 ] && [ "${1:-all}" = all ] && { run up leftovers.py snapshot || status=1; }
-if [ "${1:-all}" != "down" ]; then
+if [ "${1:-all}" != "down" ]; then  # (the up phase also makes the orders the down phase shows)
   python "$ROOT/tools/mobile/hours.py" open >/dev/null
   $COMPOSE exec -T redis sh -c "redis-cli -n 0 --scan --pattern 'otp_attempts:*' | xargs -r redis-cli -n 0 del" >/dev/null
   run up || status=1
 fi
-if [ "${1:-all}" != "up" ]; then
+if [ "${1:-all}" != "up" ] && [ "$N_DOWN" -gt 0 ]; then
   $COMPOSE stop core-api >/dev/null
   run down || status=1
   $COMPOSE start core-api >/dev/null
