@@ -253,140 +253,157 @@ jobs:
             | [to_entries[] | select(.value != "true") | {app: .key, bundle: $b[.key]}]')" >> "$GITHUB_OUTPUT"
           echo "$HIT"
 
+  # R64: the apps the cache lacks, built one after the other in ONE macOS job (macOS arm64 runners are scarce: three build jobs
+  # waited long or were dropped as "not acquired"). Each app's artifact ios-<app> is uploaded as soon as it is built, so its walks
+  # start while the next one builds. Expo 58 / React Native 0.88 need Xcode 26 (macos-26).
   ios-app:
-    name: iOS (${{ matrix.app }})
+    name: iOS (apps)
     needs: ios-cache
     if: needs.ios-cache.outputs.build != '[]' && needs.ios-cache.outputs.build != ''
     runs-on: macos-26
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.ios-cache.outputs.build) }}
+    timeout-minutes: 120
     env:
-      APP: ${{ matrix.app }}
-      BUNDLE: ${{ matrix.bundle }}
+      BUILD: ${{ needs.ios-cache.outputs.build }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: The built app (same sources)
-        id: full
+      - name: "customer: the built app's key (the sources as checked out)"
+        id: full-customer
+        if: contains(env.BUILD, '"customer"')
         uses: actions/cache/restore@v4
         with:
-          path: .ios/${{ matrix.app }}.app.zip
-          key: qa-ios-app-v1-${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', format('apps/{0}/**', matrix.app), 'packages/**') }}
-
-      - name: Compiled native code (same native inputs)
-        id: native
-        if: steps.full.outputs.cache-hit != 'true'
+          path: .ios/customer.app.zip
+          key: qa-ios-app-v1-customer-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/customer/**', 'packages/**') }}
+          lookup-only: true
+      - name: "customer: compiled native code (same native inputs)"
+        id: native-customer
+        if: contains(env.BUILD, '"customer"')
         uses: actions/cache/restore@v4
         with:
-          path: .ios-derived
-          key: qa-ios-native-v1-${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'config/store.json', format('apps/{0}/package.json', matrix.app), format('apps/{0}/app.json', matrix.app), format('apps/{0}/app.config.js', matrix.app), format('apps/{0}/assets/**', matrix.app), 'packages/*/package.json', 'packages/mobile-core/plugins/**') }}
-
+          path: .ios-derived-customer
+          key: qa-ios-native-v2-customer-${{ hashFiles('pnpm-lock.yaml', 'config/store.json', 'apps/customer/package.json', 'apps/customer/app.json', 'apps/customer/app.config.js', 'apps/customer/assets/**', 'packages/*/package.json', 'packages/mobile-core/plugins/**', 'tools/mobile/ios_build.sh') }}
+      - name: "rider: the built app's key (the sources as checked out)"
+        id: full-rider
+        if: contains(env.BUILD, '"rider"')
+        uses: actions/cache/restore@v4
+        with:
+          path: .ios/rider.app.zip
+          key: qa-ios-app-v1-rider-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/rider/**', 'packages/**') }}
+          lookup-only: true
+      - name: "rider: compiled native code (same native inputs)"
+        id: native-rider
+        if: contains(env.BUILD, '"rider"')
+        uses: actions/cache/restore@v4
+        with:
+          path: .ios-derived-rider
+          key: qa-ios-native-v2-rider-${{ hashFiles('pnpm-lock.yaml', 'config/store.json', 'apps/rider/package.json', 'apps/rider/app.json', 'apps/rider/app.config.js', 'apps/rider/assets/**', 'packages/*/package.json', 'packages/mobile-core/plugins/**', 'tools/mobile/ios_build.sh') }}
+      - name: "partner: the built app's key (the sources as checked out)"
+        id: full-partner
+        if: contains(env.BUILD, '"partner"')
+        uses: actions/cache/restore@v4
+        with:
+          path: .ios/partner.app.zip
+          key: qa-ios-app-v1-partner-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/partner/**', 'packages/**') }}
+          lookup-only: true
+      - name: "partner: compiled native code (same native inputs)"
+        id: native-partner
+        if: contains(env.BUILD, '"partner"')
+        uses: actions/cache/restore@v4
+        with:
+          path: .ios-derived-partner
+          key: qa-ios-native-v2-partner-${{ hashFiles('pnpm-lock.yaml', 'config/store.json', 'apps/partner/package.json', 'apps/partner/app.json', 'apps/partner/app.config.js', 'apps/partner/assets/**', 'packages/*/package.json', 'packages/mobile-core/plugins/**', 'tools/mobile/ios_build.sh') }}
       - uses: pnpm/action-setup@v4
-        if: steps.full.outputs.cache-hit != 'true'
       - uses: actions/setup-node@v4
-        if: steps.full.outputs.cache-hit != 'true'
         with:
           node-version: 20
       - name: Packages
-        if: steps.full.outputs.cache-hit != 'true'
         run: pnpm install --frozen-lockfile
-
-      # Expo 58 / React Native 0.88 need the newest Xcode the runner image carries
       - name: Newest Xcode
-        if: steps.full.outputs.cache-hit != 'true'
         run: |
-          ls /Applications | grep -i '^Xcode' || true
           X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           if [ -n "$X" ]; then sudo xcode-select -s "$X/Contents/Developer"; fi
           xcodebuild -version
 
-      - name: Build for the simulator (expo prebuild, pod install, xcodebuild)
-        if: steps.full.outputs.cache-hit != 'true'
-        run: |
-          set -eo pipefail
-          sh tools/mobile/env-profile.sh qa
-          cd "apps/$APP"
-          CI=1 npx expo prebuild --platform ios --no-install
-          cd ios
-          # Stripe resolves through Swift Package Manager only with dynamic frameworks; this CI build keeps static linking and takes it through CocoaPods
-          { echo '$StripeDisableSPM = true'; cat Podfile; } > Podfile.new && mv Podfile.new Podfile
-          head -3 Podfile
-          pod install
-          WS=$(ls -d *.xcworkspace | head -1)
-          SCHEME="${WS%.xcworkspace}"
-          echo "workspace $WS scheme $SCHEME"
-          mkdir -p "$GITHUB_WORKSPACE/.ios-derived" "$GITHUB_WORKSPACE/.ios"
-          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$GITHUB_WORKSPACE/.ios-derived" \
-            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO build > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || {
-            cp "$RUNNER_TEMP/xcodebuild.log" "$GITHUB_WORKSPACE/.ios/xcodebuild.log"
-            grep -n "error:\|Command PhaseScript\|\*\* BUILD" "$RUNNER_TEMP/xcodebuild.log" | cut -c1-300 | head -n 40 || true
-            grep -n -B25 "The following build commands failed" "$RUNNER_TEMP/xcodebuild.log" | grep -v "Explicit dep\|export " | cut -c1-300 | head -n 40 || true
-            exit 1; }
-          APPDIR=$(ls -d "$GITHUB_WORKSPACE"/.ios-derived/Build/Products/Release-iphonesimulator/*.app | head -1)
-          echo "built $APPDIR"
-          ditto -c -k --keepParent "$APPDIR" "$GITHUB_WORKSPACE/.ios/$APP.app.zip"
-
-      - name: Save the compiled native code
-        if: steps.full.outputs.cache-hit != 'true' && steps.native.outputs.cache-hit != 'true'
+      - name: "customer: build"
+        if: contains(env.BUILD, '"customer"')
+        run: bash tools/mobile/ios_build.sh customer
+      - name: "customer: keep the built app"
+        if: contains(env.BUILD, '"customer"')
         uses: actions/cache/save@v4
         with:
-          path: .ios-derived
-          key: ${{ steps.native.outputs.cache-primary-key }}
-
-      - name: Save the built app
-        if: steps.full.outputs.cache-hit != 'true'
+          path: .ios/customer.app.zip
+          key: ${{ steps.full-customer.outputs.cache-primary-key }}
+      - name: "customer: keep the compiled native code"
+        if: contains(env.BUILD, '"customer"') && steps.native-customer.outputs.cache-hit != 'true'
+        continue-on-error: true
         uses: actions/cache/save@v4
         with:
-          path: .ios/${{ matrix.app }}.app.zip
-          key: ${{ steps.full.outputs.cache-primary-key }}
-
-      - uses: actions/upload-artifact@v4
+          path: .ios-derived-customer
+          key: ${{ steps.native-customer.outputs.cache-primary-key }}
+      - name: "customer: artifact for the walks"
+        if: contains(env.BUILD, '"customer"')
+        uses: actions/upload-artifact@v4
         with:
-          name: ios-${{ matrix.app }}
-          path: .ios/${{ matrix.app }}.app.zip
+          name: ios-customer
+          path: .ios/customer.app.zip
           if-no-files-found: error
           retention-days: 1
 
-      - name: Smoke launch on an iPhone 16 simulator
-        if: steps.full.outputs.cache-hit != 'true'  # a cached app already launched when it was built (and the walk launches it)
-        run: |
-          set -eo pipefail
-          mkdir -p smoke && ditto -x -k ".ios/$APP.app.zip" smoke
-          APPPATH=$(ls -d smoke/*.app | head -1)
-          set -x
-          RT=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[]|select(.isAvailable and (.identifier|contains("iOS")))]|sort_by(.version|split(".")|map(tonumber))|last|.identifier')
-          DT=$(xcrun simctl list devicetypes -j | jq -r '[.devicetypes[]|select(.name|test("^iPhone 16$"))]|first|.identifier // empty')
-          [ -n "$DT" ] || DT=$(xcrun simctl list devicetypes -j | jq -r '[.devicetypes[]|select(.name|test("^iPhone [0-9]+$"))]|last|.identifier')
-          UDID=$(xcrun simctl create smoke "$DT" "$RT")
-          echo "simulator $UDID"
-          xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" "$APPPATH"
-          xcrun simctl launch "$UDID" "$BUNDLE"
-          sleep 25
-          xcrun simctl io "$UDID" screenshot "smoke/$APP.png"
-          if xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE"; then echo "running"; else
-            echo "the app is not running: it crashed"; exit 1; fi
+      - name: "rider: build"
+        if: contains(env.BUILD, '"rider"')
+        run: bash tools/mobile/ios_build.sh rider
+      - name: "rider: keep the built app"
+        if: contains(env.BUILD, '"rider"')
+        uses: actions/cache/save@v4
+        with:
+          path: .ios/rider.app.zip
+          key: ${{ steps.full-rider.outputs.cache-primary-key }}
+      - name: "rider: keep the compiled native code"
+        if: contains(env.BUILD, '"rider"') && steps.native-rider.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .ios-derived-rider
+          key: ${{ steps.native-rider.outputs.cache-primary-key }}
+      - name: "rider: artifact for the walks"
+        if: contains(env.BUILD, '"rider"')
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-rider
+          path: .ios/rider.app.zip
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: "partner: build"
+        if: contains(env.BUILD, '"partner"')
+        run: bash tools/mobile/ios_build.sh partner
+      - name: "partner: keep the built app"
+        if: contains(env.BUILD, '"partner"')
+        uses: actions/cache/save@v4
+        with:
+          path: .ios/partner.app.zip
+          key: ${{ steps.full-partner.outputs.cache-primary-key }}
+      - name: "partner: keep the compiled native code"
+        if: contains(env.BUILD, '"partner"') && steps.native-partner.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .ios-derived-partner
+          key: ${{ steps.native-partner.outputs.cache-primary-key }}
+      - name: "partner: artifact for the walks"
+        if: contains(env.BUILD, '"partner"')
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-partner
+          path: .ios/partner.app.zip
+          if-no-files-found: error
+          retention-days: 1
 
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: ios-buildlog-${{ matrix.app }}
-          path: .ios/xcodebuild.log
+          name: ios-buildlog
+          path: .ios/xcodebuild-*.log
           if-no-files-found: ignore
-          retention-days: 1
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: ios-smoke-${{ matrix.app }}
-          path: smoke/${{ matrix.app }}.png
-          if-no-files-found: ignore
-          retention-days: 3
 
   # One emulator per job, booted while the APKs are made; the job waits for its own app's APK (r61_job.py) and walks its legs.
   capture:
