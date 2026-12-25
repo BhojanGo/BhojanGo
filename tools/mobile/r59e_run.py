@@ -493,6 +493,54 @@ class Run:
         png.unlink()
         return found
 
+    def keyboard_up(self) -> bool:
+        return "mInputShown=true" in m.sh(self.S, "dumpsys input_method | grep -m1 mInputShown")
+
+    def focus_each(self, d, name: str, most: int = 4) -> list[dict]:
+        """R64: tap each text field on the screen (up to `most`) and judge it with the keyboard up: the field, and the submit button,
+        wholly above the keyboard (cc.focused_visible). A picture of each (<name>.kN.webp). BACK only while the keyboard shows."""
+        from PIL import Image
+
+        def fields(root):
+            tiny = 4 * (self.dpi or 160) / 160
+            out = []
+            for n in root.iter("node"):
+                b = lc.bounds(n)
+                if "EditText" in (n.get("class") or "") and n.get("package") == self.pkg and b and b[2] - b[0] > tiny and b[3] - b[1] > tiny:
+                    out.append(n)
+            return out
+
+        root = self.dump()
+        keys = [(n.get("resource-id") or "", n.get("content-desc") or "", i) for i, n in enumerate(fields(root))][:most]
+        found: list[dict] = []
+        for k, (rid, desc, i) in enumerate(keys, 1):
+            if self.keyboard_up():
+                m.sh(self.S, "input keyevent 4")
+                time.sleep(.8)
+            now = fields(self.dump())
+            hit = next((n for n in now if (n.get("resource-id") or "", n.get("content-desc") or "") == (rid, desc) and (rid or desc)), None)
+            hit = hit if hit is not None else (now[i] if i < len(now) else None)
+            if hit is None:
+                continue
+            x0, y0, x1, y1 = lc.bounds(hit)
+            m.sh(self.S, f"input tap {(x0 + x1) // 2} {(y0 + y1) // 2}")
+            for _ in range(8):  # the keyboard opens, then the screen moves the field above it (the app tries again up to 1.6 s)
+                time.sleep(.4)
+                if self.keyboard_up():
+                    break
+            time.sleep(1.8)
+            after = self.dump()
+            got = [dict(f, where=f"field {k} tapped") for f in cc.focused_visible(after, self.regions(), self.W, self.H, self.dpi, self.pkg)]
+            png = d / f"{name}.k{k}.png"
+            m.screencap(self.S, png)
+            Image.open(png).convert("RGB").save(d / f"{name}.k{k}.webp", "WEBP", quality=60)
+            png.unlink()
+            found += got
+        if keys and self.keyboard_up():
+            m.sh(self.S, "input keyevent 4")
+            time.sleep(.8)
+        return found
+
     def snap(self, screen: str, allow=(), scroll: bool = True, top: bool = True) -> None:
         a = self.a
         if screen not in self._wanted_ids():
@@ -537,12 +585,15 @@ class Run:
             self.keep_bill(d, name, png, root)  # R63: the whole bill already on the first view (a tall phone)
         seen = [root]
         audit = light_audit(root, self.pkg)
+        # R64: a focused field (and the screen's submit button) wholly above the keyboard: as the screen opened, then each field tapped
+        valid += cc.focused_visible(root, regions, self.W, self.H, self.dpi, self.pkg)
+        valid += self.focus_each(d, name)
         mark("checks")
         if scrollable:  # the end of the scroller: nothing may be left under a bar
             end_root = root
             # R62: the end of the list with the keyboard closed (search opens with it up: the list behind it never reached its end in
             # 15 rounds). BACK only while the keyboard shows: then it only closes the keyboard, never leaves the screen.
-            if "mInputShown=true" in m.sh(self.S, "dumpsys input_method | grep -m1 mInputShown"):
+            if self.keyboard_up():
                 m.sh(self.S, "input keyevent 4")
                 time.sleep(.8)
                 end_root = self.dump()

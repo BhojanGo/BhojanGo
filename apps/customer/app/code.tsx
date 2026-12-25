@@ -18,7 +18,7 @@ export default function Code() {
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState(RESEND_AFTER);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
-  const { ref: scrollRef, onScrollLayout, onAnchorLayout, onKeepLayout, compact } = useScrollToAnchorOnKeyboard(); // R59G: the boxes stay above the keyboard on a short phone
+  const { ref: scrollRef, onScrollLayout, anchorRef, submitRef, keepRef, relayout, compact } = useScrollToAnchorOnKeyboard(); // R59G: the boxes stay above the keyboard on a short phone
 
   useEffect(() => {
     const t = setInterval(() => setWait((w) => (w > 0 ? w - 1 : 0)), 1000);
@@ -47,19 +47,26 @@ export default function Code() {
         <Icon name="back" />
       </Pressable>
       <ScrollView ref={scrollRef} onLayout={onScrollLayout} style={{ flex: 1 }} contentContainerStyle={[styles.body, compact && { gap: space[2] }]} keyboardShouldPersistTaps="handled">
-        {/* R63: the scroll never passes the title's top (cut at 2.0 with the keyboard up) */}
-        <Txt variant="h1" accessibilityRole="header" maxFontSizeMultiplier={compact ? 1.5 : undefined} onLayout={onKeepLayout}>{t("signin.code_heading")}</Txt>
-        <View style={styles.sent}>
+        {/* R64: with the keyboard up the boxes and Verify always show; the title and this line scroll away whole when short of room */}
+        <View collapsable={false} ref={keepRef("title")}>
+          <Txt variant="h1" accessibilityRole="header" maxFontSizeMultiplier={compact ? 1.5 : undefined}>{t("signin.code_heading")}</Txt>
+        </View>
+        <View collapsable={false} style={styles.sent} ref={keepRef("sent")}>
           <Txt maxFontSizeMultiplier={compact ? 1.5 : undefined} style={{ color: color.muted }}>{t("signin.sent_to")} <Text style={textFont("700")}>{formatPhoneUnbroken(phone)}</Text> ·</Txt>
           <TextLink title={t("common.edit")} tone={color.peacock} onPress={() => router.back()} />
         </View>
-        <Pressable accessibilityLabel={t("signin.code_label")} onPress={() => input.current?.focus()} onLayout={onAnchorLayout} style={[styles.boxes, compact && { marginTop: 0 }]}>
+        <Pressable accessibilityLabel={t("signin.code_label")} onPress={() => input.current?.focus()} ref={anchorRef} onLayout={relayout} style={[styles.boxes, compact && { marginTop: 0 }]}>
           {Array.from({ length: 6 }, (_, i) => (
             <View key={i} style={[styles.box, i === code.length && styles.boxActive]}>
               <Text style={[type.h2, { color: color.kohl }]}>{code[i] ?? ""}</Text>
             </View>
           ))}
         </Pressable>
+        {compact ? (
+          <View collapsable={false} ref={submitRef} onLayout={relayout}>
+            <Button testID="verify" title={t("signin.verify")} size="lg" block loading={busy} disabled={code.length !== 6} onPress={() => submit()} />
+          </View>
+        ) : null}
         <TextInput
           ref={input}
           testID="code"
@@ -90,7 +97,7 @@ export default function Code() {
       </ScrollView>
       {compact ? null : (
         <View style={{ padding: space[5] }}>
-          <Button title={t("signin.verify")} size="lg" block loading={busy} disabled={code.length !== 6} onPress={() => submit()} />
+          <Button testID="verify" title={t("signin.verify")} size="lg" block loading={busy} disabled={code.length !== 6} onPress={() => submit()} />
         </View>
       )}
     </Screen>
