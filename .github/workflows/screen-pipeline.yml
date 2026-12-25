@@ -284,12 +284,14 @@ jobs:
           path: .ios/${{ matrix.app }}.app.zip
           key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'tools/mobile/ios_build.sh', 'config/store.json', format('apps/{0}/**', matrix.app), 'packages/**') }}
           lookup-only: true
-      - name: Compiled native code (same native inputs)
+      # R64: the last full build with the same native inputs (packages, app config, images, fonts, native plugins). With it, a
+      # JavaScript-only change swaps the new bundle into it (tools/mobile/ios_build.sh, ~3 min instead of 50-75 for xcodebuild).
+      - name: Saved build (same native inputs)
         id: native
         uses: actions/cache/restore@v4
         with:
-          path: .ios-derived-${{ matrix.app }}
-          key: qa-ios-native-v2-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'config/store.json', format('apps/{0}/package.json', matrix.app), format('apps/{0}/app.json', matrix.app), format('apps/{0}/app.config.js', matrix.app), format('apps/{0}/assets/**', matrix.app), 'packages/*/package.json', 'packages/mobile-core/plugins/**', 'tools/mobile/ios_build.sh') }}
+          path: .ios/${{ matrix.app }}.shell.zip
+          key: qa-ios-shell-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'config/store.json', format('apps/{0}/package.json', matrix.app), format('apps/{0}/app.json', matrix.app), format('apps/{0}/app.config.js', matrix.app), format('apps/{0}/assets/**', matrix.app), 'packages/*/package.json', 'packages/mobile-core/plugins/**') }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -308,12 +310,12 @@ jobs:
         with:
           path: .ios/${{ matrix.app }}.app.zip
           key: ${{ steps.full.outputs.cache-primary-key }}
-      - name: Keep the compiled native code
+      - name: Keep the saved build (after a full build only)
         if: steps.native.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
-          path: .ios-derived-${{ matrix.app }}
+          path: .ios/${{ matrix.app }}.shell.zip
           key: ${{ steps.native.outputs.cache-primary-key }}
       - name: Artifact for the walks
         uses: actions/upload-artifact@v4
