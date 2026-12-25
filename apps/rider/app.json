@@ -18,7 +18,8 @@
           "location"
         ],
         "NSCameraUsageDescription": "BhojanGo Delivery uses the camera for photos at the door and of your documents.",
-        "NSPhotoLibraryUsageDescription": "BhojanGo Delivery lets you choose a photo of your documents."
+        "NSPhotoLibraryUsageDescription": "BhojanGo Delivery lets you choose a photo of your documents.",
+        "NSMotionUsageDescription": "BhojanGo Delivery uses motion activity with your location while you are online, to keep delivery tracking accurate."
       }
     },
     "android": {

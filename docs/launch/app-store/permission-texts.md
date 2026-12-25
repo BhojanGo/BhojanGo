@@ -28,6 +28,7 @@ EAS; run `npx expo config --type introspect` per app to see the merged keys).
 | Background mode | `UIBackgroundModes: ["location"]` (no text) | Same, runs only while online | `app.json` `ios.infoPlist`, `lib/location.ts:189` |
 | Camera | BhojanGo Delivery uses the camera for photos at the door and of your documents. | Proof-of-delivery photo; licence/insurance photo | `app/delivery/[id].tsx:155`, `app/document.tsx:23` |
 | Photos | BhojanGo Delivery lets you choose a photo of your documents. | Choosing a document photo | `app/document.tsx:23` |
+| Motion (`NSMotionUsageDescription`) | BhojanGo Delivery uses motion activity with your location while you are online, to keep delivery tracking accurate. | Not asked by the app itself; set because a native location library declares the key (its stock text "Allow BhojanGoDelivery to detect your current motion activity" would be rejected as generic). Found by the iOS pipeline's permission-text check, R64. | `app.json` `ios.infoPlist` |
 | Push notifications | (system prompt) | Going online / after sign-in | `lib/location.ts:63`, `push.ts` |
 
 ## BhojanGo Restaurant (partner)

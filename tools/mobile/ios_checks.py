@@ -28,9 +28,9 @@ import ios_matrix as m  # noqa: E402
 import r59e_run as walk  # noqa: E402
 
 USAGE = re.compile(r"^NS\w+UsageDescription$")
-GENERIC = re.compile(r"\$\(PRODUCT_NAME\)|Allow .* to (access|use) your", re.I)
+GENERIC = re.compile(r"\$\(PRODUCT_NAME\)|^Allow .* to \w+ your", re.I)  # a library's stock text ("Allow X to detect your ...")
 # a pushed screen over the app's base screen, for the back swipe
-BACK = {"customer": ("search", r"^search-input$"), "rider": ("documents", r"^checklist$"), "partner": ("account", r"^account-screen$")}
+BACK = {"customer": ("search", r"^search-input$"), "rider": ("documents", r"^(checklist|checklist-refresh)$"), "partner": ("account", r"^account-screen$")}
 
 
 def permission_texts(app_path: Path, alert_log: Path) -> tuple[list[dict], dict]:
@@ -62,6 +62,10 @@ def push_closed(udid: str, out_png: Path) -> list[dict]:
     if not shutil.which("applesimutils"):  # the grant tool is missing: say so (a push to an app never allowed to notify shows nothing)
         return [{"rule": "push-closed", "node": "banner", "bounds": None, "detail": "applesimutils missing: notifications not granted"}]
     subprocess.run(["applesimutils", "--byId", udid, "--bundle", m.BUNDLE, "--setPermissions", "notifications=YES"], capture_output=True)
+    # what iOS holds for the app's notifications (granted by the app's own prompt, accepted by WebDriverAgent, or by applesimutils)
+    bb = Path.home() / "Library/Developer/CoreSimulator/Devices" / udid / "data/Library/BulletinBoard/VersionedSectionInfo.plist"
+    held = subprocess.run(["plutil", "-p", str(bb)], capture_output=True, text=True).stdout if bb.exists() else ""
+    walk.say(f"push: notification settings file {'found' if bb.exists() else 'missing'}; app listed: {m.BUNDLE in held}")
     m.simctl("terminate", udid, m.BUNDLE)
     m._S["up"] = False
     m.mobile("pressButton", name="home")
