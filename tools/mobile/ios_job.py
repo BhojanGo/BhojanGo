@@ -120,13 +120,18 @@ def main() -> None:
         env.pop("R60_OPPOSITE", None)
         cmd = [sys.executable, "-X", "utf8", "tools/mobile/r59e_run.py", "-s", udid, "--app", app, "--device", leg["device"],
                "--market", leg["market"], "--phase", "after", "--fonts", leg["fonts"], "--lang", leg["lang"], "--root", a.out]
-        if leg.get("screens", "-") != "-":
-            cmd += ["--screens", leg["screens"]]
+        only = os.environ.get("IOS_SCREENS") or leg.get("screens", "-")  # IOS_SCREENS: a quick run of a few screens
+        if only != "-":
+            cmd += ["--screens", only]
         say(f"leg {i + 1}/{len(job['legs'])}: {leg['name']} fonts {leg['fonts']}")
-        r = subprocess.run(cmd, env=env)
-        rc |= 1 if r.returncode else 0
-        timings.append((leg["name"], leg["fonts"], round((time.time() - ts) / 60, 1), r.returncode))
-        say(f"leg {leg['name']}: exit {r.returncode} in {timings[-1][2]} min")
+        try:  # a leg that hangs must not eat the job: the job still ends, with its pictures and log uploaded
+            code = subprocess.run(cmd, env=env, timeout=int(os.environ.get("IOS_LEG_MIN", "40")) * 60).returncode
+        except subprocess.TimeoutExpired:
+            say(f"leg {leg['name']}: stopped after {os.environ.get('IOS_LEG_MIN', '40')} min")
+            code = 124
+        rc |= 1 if code else 0
+        timings.append((leg["name"], leg["fonts"], round((time.time() - ts) / 60, 1), code))
+        say(f"leg {leg['name']}: exit {code} in {timings[-1][2]} min")
     if job.get("checks"):  # the iOS-only checks, once per app (the first leg's device and market)
         first = job["legs"][0]
         env = dict(os.environ, R64_PLATFORM="ios", IOS_UDID=udid, IOS_BUNDLE=BUNDLE[app], IOS_APP=str(app_path),

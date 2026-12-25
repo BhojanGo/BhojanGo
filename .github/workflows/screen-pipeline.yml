@@ -54,6 +54,10 @@ on:
       jobs:
         description: "Emulator jobs to pack the legs into (all run at once: keep jobs + 3 APK jobs within the 20 the account runs at a time)"
         default: "17"
+      ios_screens:
+        description: "iOS quick runs only: walk just these screens (comma list from screens.json); empty = all"
+        required: false
+        default: ""
       max_parallel:
         description: "Most emulator jobs at once"
         default: "17"
@@ -514,6 +518,7 @@ jobs:
         env:
           JOB: ${{ toJSON(matrix) }}
           GH_TOKEN: ${{ github.token }}
+          IOS_SCREENS: ${{ inputs.ios_screens }}
         run: python3 -X utf8 tools/mobile/ios_job.py --out leg-out
 
       - name: Keep the built WebDriverAgent

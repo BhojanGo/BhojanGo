@@ -228,16 +228,30 @@ def handle_alert() -> str | None:
     return text
 
 
+_T = {"n": 0, "alert": 0.0, "source": 0.0, "convert": 0.0}
+
+
 def dump(serial: str = "") -> ET.Element:
+    t0 = time.time()
     handle_alert()
+    t1 = time.time()
     for attempt in range(4):
         r = _wda("GET", "/source", timeout=120)
         src = r.get("value")
         if isinstance(src, str) and src.startswith("<"):
+            t2 = time.time()
             # the focused field: only asked while a keyboard shows (two requests)
             active = _active_rect() if "XCUIElementTypeKeyboard" in src else None
             root, kb = convert(src, active)
             _S["kb"] = kb
+            _T["n"] += 1
+            _T["alert"] += t1 - t0
+            _T["source"] += t2 - t1
+            _T["convert"] += time.time() - t2
+            if _T["n"] % 25 == 0:  # where a walk's time goes, in the job log
+                n = _T["n"]
+                print(f"[ios] {n} dumps: alert {_T['alert'] / n:.2f}s, source {_T['source'] / n:.2f}s ({len(src) // 1024} KB), "
+                      f"convert {_T['convert'] / n:.2f}s each", flush=True)
             return root
         time.sleep(1.5)
     raise RuntimeError("XCUITest page source failed")
