@@ -4,7 +4,7 @@
 import { Text, api, Button, color, Input, Screen, space, Txt, type, unwrap, useI18n, useSession } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, View } from "react-native";
+import { View } from "react-native";
 
 export default function Name() {
   const { t } = useI18n();
@@ -30,7 +30,7 @@ export default function Name() {
 
   return (
     <Screen style={{ flex: 1, backgroundColor: color.white }}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>{/* R64: the app root pads itself for the keyboard on iOS too (WithKeyboardInset) */}
         <View testID="name-screen" style={{ flex: 1, padding: space[5], paddingTop: space[8] + space[2], gap: space[4] }}>
           <Txt variant="h1" accessibilityRole="header">{t("signin.name_title")}</Txt>
           <Txt style={{ color: color.muted }}>{t("signin.name_sub")}</Txt>
@@ -41,7 +41,7 @@ export default function Name() {
           <Button testID="name-continue" title={t("signin.name_continue")} size="lg" block disabled={!ok || busy} onPress={() => void done(true)} />
           <Button testID="name-skip" title={t("signin.name_skip")} variant="ghost" block disabled={busy} onPress={() => void done(false)} />
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Screen>
   );
 }

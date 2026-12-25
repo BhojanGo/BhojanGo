@@ -3,7 +3,8 @@
 // and KeyboardAvoidingView does nothing without behavior). This pads the app's root by the part of it the
 // keyboard covers, so every screen's flex layout and ScrollView shrinks above the keyboard and Android scrolls
 // the focused field into view. Where the system already resizes the window the overlap measures 0 and nothing is
-// added; iOS keeps its own behaviour (this is a plain View there).
+// added. R64: iOS too (it never resizes the window for the keyboard; only three screens had a KeyboardAvoidingView, and a
+// pinned button like the code screen's Verify sat under the keyboard on an iPhone).
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Keyboard, Platform, View } from "react-native";
 
@@ -13,11 +14,11 @@ export function WithKeyboardInset({ children }: { children: ReactNode }) {
   const box = useRef<ComponentRef<typeof View>>(null);
   const [inset, setInset] = useState(0);
   useEffect(() => {
-    if (Platform.OS !== "android") return undefined;
-    const show = Keyboard.addListener("keyboardDidShow", (e) => {
+    const ios = Platform.OS === "ios";
+    const show = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", (e) => {
       box.current?.measureInWindow((_x, y, _w, h) => setInset(keyboardOverlap(y, h, e.endCoordinates.screenY)));
     });
-    const hide = Keyboard.addListener("keyboardDidHide", () => setInset(0));
+    const hide = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", () => setInset(0));
     return () => { show.remove(); hide.remove(); };
   }, []);
   return <View ref={box} collapsable={false} style={{ flex: 1, paddingBottom: inset }}>{children}</View>;
