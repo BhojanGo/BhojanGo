@@ -53,7 +53,7 @@ export async function registerPush(n: PushModule, projectId: unknown,
   try {
     const platform = pushPlatform(Platform.OS);
     const route = pushRoute(platform, projectId);
-    if (!platform || !route) return null;
+    if (!platform) return null;
     if (platform === "android") {
       // The worker sends with channelId "orders" (shared/providers/push.py): high importance, sound.
       await n.setNotificationChannelAsync("orders", { name: "BhojanGo", importance: n.AndroidImportance.HIGH, sound: "default" });
@@ -72,6 +72,9 @@ export async function registerPush(n: PushModule, projectId: unknown,
       status = (await n.requestPermissionsAsync()).status;
       if (status !== "granted") return null;
     }
+    // R64: an iPhone is asked even before the EAS project id exists (no token without it): the same prompt as later, and the
+    // system shows what reaches the app (the screen pipeline's simulated push when the app is closed) only once allowed
+    if (!route) return null;
     const token = route.provider === "fcm"
       ? (await n.getDevicePushTokenAsync()).data
       : (await n.getExpoPushTokenAsync({ projectId: route.projectId })).data;

@@ -103,3 +103,17 @@ def test_keyboard_bar_is_not_app_content():
     ids = {n.get("resource-id") for n in root.iter("node")}
     assert "phone" in ids and "dictation" not in ids
     assert kb == (0, 561, 393, 783)
+
+
+def test_button_under_keyboard_stays_in_tree():
+    import ios_matrix as m
+    src = ('<XCUIElementTypeApplication type="XCUIElementTypeApplication" x="0" y="0" width="393" height="852">'
+           '<XCUIElementTypeWindow type="XCUIElementTypeWindow" x="0" y="0" width="393" height="852">'
+           '<XCUIElementTypeTextField type="XCUIElementTypeTextField" name="phone" label="" value="" x="20" y="460" width="353" height="44" visible="true"/>'
+           '<XCUIElementTypeButton type="XCUIElementTypeButton" name="send-code" label="Send code" x="20" y="520" width="353" height="56" visible="false"/>'
+           '</XCUIElementTypeWindow>'
+           '<XCUIElementTypeWindow type="XCUIElementTypeWindow" x="0" y="0" width="393" height="852">'
+           '<XCUIElementTypeKeyboard type="XCUIElementTypeKeyboard" x="0" y="545" width="393" height="238" visible="true"/>'
+           '</XCUIElementTypeWindow></XCUIElementTypeApplication>')
+    root, kb = m.convert(src)
+    assert "send-code" in {n.get("resource-id") for n in root.iter("node")}

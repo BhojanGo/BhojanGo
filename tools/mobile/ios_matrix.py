@@ -217,7 +217,9 @@ def convert(src: str, active=None) -> tuple[ET.Element, tuple | None]:
         vis = _inter(fr, clip)
         focused = active is not None and t in EDIT and all(abs(a - b) < 1 for a, b in zip(fr, active))
         here = parent
-        if t not in ("XCUIElementTypeApplication", "XCUIElementTypeWindow") and (vis or focused) and (e.get("visible") != "false" or focused):
+        # iOS marks what the keyboard covers not visible: kept (the focused-field rule must see a button under the keyboard)
+        under_kb = bool(kb and vis and _inter(fr, kb))
+        if t not in ("XCUIElementTypeApplication", "XCUIElementTypeWindow") and (vis or focused) and (e.get("visible") != "false" or focused or under_kb):
             box = vis or fr
             name, label, value = e.get("name") or "", e.get("label") or "", e.get("value") or ""
             rid = name if name and name != label else ""
@@ -330,16 +332,33 @@ def keyboard_shown() -> bool:
 def back() -> None:
     """Android's BACK: with the keyboard up it closes the keyboard; else the iOS back gesture (a swipe from the left edge)."""
     if keyboard_shown():
-        _wda("POST", "/appium/device/hide_keyboard", {"strategy": "swipeDown"})
+        # a key that closes it (Done / Return), never a swipe: a swipe down scrolled the form back under the keyboard
+        mobile("hideKeyboard", keys=["Done", "done", "Return", "return", "Go", "Search"])
         if not keyboard_shown():
             return
-        # a number pad has no Done key: a tap on plain text closes it (the screens' scroll views dismiss the keyboard on such a tap)
+        # a number pad has no such key: a tap on plain text inside the form's scroll view (the screens' scroll views close the
+        # keyboard on a tap no control takes); never the test banner or a bar outside it
         root = dump()
         kb_top = _px(_S["kb"][1]) if _S["kb"] else 10 ** 6
+        parents = {c: p for p in root.iter() for c in p}
+
+        def in_scroller(n):  # plain text in a scroll view, inside no button or link (a tap there would press it)
+            if n.get("clickable") == "true":
+                return False
+            while n in parents:
+                n = parents[n]
+                if n.get("clickable") == "true":
+                    return False
+                if n.get("scrollable") == "true":
+                    return True
+            return False
+
         for n in root.iter("node"):
             b = bounds(n)
-            if n.get("class") == "android.widget.TextView" and not n.get("synthetic") and b and b[3] < kb_top and b[1] > _px(DEV.get("top", 20)):
+            if (n.get("class") == "android.widget.TextView" and not n.get("synthetic") and b and b[3] < kb_top
+                    and b[1] > _px(DEV.get("top", 20)) and in_scroller(n)):
                 _tap_px((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
+                time.sleep(.6)
                 return
         return
     w, h = screen_size()
