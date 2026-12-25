@@ -95,6 +95,7 @@ def _session() -> str:
             "appium:wdaLaunchTimeout": 600000, "appium:wdaConnectionTimeout": 600000, "appium:reduceMotion": True,
             "appium:waitForQuiescence": False, "appium:shouldTerminateApp": False, "appium:forceAppLaunch": False,
             "appium:simulatorStartupTimeout": 600000, "appium:skipLogCapture": True,
+            "appium:autoAcceptAlerts": True,  # WebDriverAgent answers a permission prompt itself (asking each dump cost 0.3-1.3 s)
             "appium:wdaLocalPort": int(os.environ.get("IOS_WDA_PORT", "8100")),
             "appium:mjpegServerPort": int(os.environ.get("IOS_WDA_PORT", "8100")) + 1000}  # one port per simulator (ios_job.py IOS_SIMS)
     if os.environ.get("WDA_DERIVED"):  # WebDriverAgent built once into this folder (cached by the workflow), then reused
@@ -126,7 +127,9 @@ def _wda(method: str, path: str, body=None, timeout: int = 90):
 
 
 def mobile(cmd: str, **args):
-    return _wda("POST", "/execute/sync", {"script": f"mobile: {cmd}", "args": [args]})
+    r = _wda("POST", "/execute/sync", {"script": f"mobile: {cmd}", "args": [args]})
+    _S["last"] = None  # a tap, a key, a prompt answered, the app brought up: the screen may differ
+    return r
 
 
 def simctl(*a: str, timeout: int = 120, env: dict | None = None) -> str:
@@ -266,7 +269,7 @@ def handle_alert() -> str | None:
     if not isinstance(text, str) or not text:
         return None
     buttons = mobile("alert", action="getButtons").get("value") or []
-    pick = next((b for pat in (r"While Using", r"^Allow$", r"^OK$", r"Allow") for b in buttons if isinstance(b, str) and re.search(pat, b)), None)
+    pick = next((b for pat in (r"While Using", r"^Allow$", r"^OK$", r"^Open$", r"Allow") for b in buttons if isinstance(b, str) and re.search(pat, b)), None)
     log = os.environ.get("IOS_ALERT_LOG")
     if log:
         with open(log, "a", encoding="utf-8") as fh:
@@ -279,9 +282,18 @@ def handle_alert() -> str | None:
 _T = {"n": 0, "alert": 0.0, "source": 0.0, "convert": 0.0}
 
 
+def _moved() -> None:
+    """Something was done to the screen: the next dump is a fresh one."""
+    _S["last"] = None
+
+
 def dump(serial: str = "") -> ET.Element:
     t0 = time.time()
-    if t0 - _S.get("alert_at", 0) > 2:  # a dump comes every second or so while a screen settles: the prompt check, every 2 s at most
+    last = _S.get("last")
+    if last and t0 - last[0] < 0.35:  # asked again at once, nothing done since: the same tree (a dump costs 1-3 s)
+        _S["kb"] = last[2]
+        return last[1]
+    if t0 - _S.get("alert_at", 0) > 15:  # WebDriverAgent accepts prompts (autoAcceptAlerts); this is the fallback, every 15 s
         handle_alert()
         _S["alert_at"] = time.time()
     t1 = time.time()
@@ -294,6 +306,7 @@ def dump(serial: str = "") -> ET.Element:
             active = _active_rect() if "XCUIElementTypeKeyboard" in src else None
             root, kb = convert(src, active)
             _S["kb"] = kb
+            _S["last"] = (time.time(), root, kb)
             _T["n"] += 1
             _T["alert"] += t1 - t0
             _T["source"] += t2 - t1
@@ -320,10 +333,12 @@ def regions_extra() -> list:
 
 # ── acting ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 def _tap_px(x: float, y: float) -> None:
+    _moved()
     mobile("tap", x=x / _scale(), y=y / _scale())
 
 
 def _swipe_px(x1, y1, x2, y2, ms: int = 300) -> None:
+    _moved()
     s = _scale()
     _wda("POST", "/actions", {"actions": [{"type": "pointer", "id": "finger", "parameters": {"pointerType": "touch"}, "actions": [
         {"type": "pointerMove", "duration": 0, "x": x1 / s, "y": y1 / s}, {"type": "pointerDown", "button": 0},
@@ -393,20 +408,32 @@ def _running() -> bool:
 
 
 def start_app(serial: str = "", pkg: str = "", activity: str = "", settle: float = 2.0) -> int:
+    _moved()
     simctl("launch", os.environ["IOS_UDID"], BUNDLE, env=_launch_env())
     time.sleep(settle)
     return 0
 
 
 def open_url(url: str) -> None:
+    _moved()
     if not _running():  # cold: start it with the market's time zone, then hand it the link once its JavaScript runs
         start_app(settle=1.5)
         end = time.time() + 25  # a link sent before the JavaScript listens is dropped by iOS (it is no launch URL either)
         while time.time() < end and not any(n.get("resource-id") for n in dump().iter("node")):
             time.sleep(1)
     r = mobile("deepLink", url=url, bundleId=BUNDLE)
+    how = "deepLink"
     if isinstance(r.get("value"), dict) and r["value"].get("error"):
+        print(f"[ios] deepLink: {json.dumps(r['value'])[:160]}", flush=True)
         simctl("openurl", os.environ["IOS_UDID"], url)
+        how = "openurl"
+    # iOS may ask "Open in <app>?" for a link to an app: answered with Open (the walk's link is the person's tap)
+    time.sleep(1.5)
+    asked = handle_alert()
+    _S["alert_at"] = time.time()
+    screen = re.search(r"screen=([\w-]+)", url)
+    ids = sorted({n.get("resource-id") for n in dump().iter("node") if n.get("resource-id")})[:12]
+    print(f"[ios] link {screen[1] if screen else '?'} by {how}: prompt {asked!r}; on screen {', '.join(ids)}", flush=True)
 
 
 def _offline(on: bool) -> None:
@@ -446,6 +473,8 @@ def _log_dump() -> str:
 def sh(serial: str, cmd: str, **kw) -> str:
     """The walk's Android shell commands, done on the simulator."""
     c = cmd.strip()
+    if not re.match(r"(dumpsys|logcat -d|getprop|wm )", c):  # only what reads leaves the last tree good
+        _moved()
     udid = os.environ["IOS_UDID"]
     if m := re.match(r"input tap (\d+) (\d+)", c):
         _tap_px(int(m[1]), int(m[2]))
@@ -551,6 +580,7 @@ def wait_for(serial: str = "", text=None, rid=None, desc=None, seconds: float = 
 
 def type_text(serial: str, s: str) -> None:
     """Type into the focused field: the active element's value (Appium's element route), else the keys command."""
+    _moved()
     v = _wda("GET", "/element/active").get("value") or {}
     eid = (v.get("ELEMENT") or v.get("element-6066-11e4-a52e-4f735466cecf")) if isinstance(v, dict) else None
     if eid:
