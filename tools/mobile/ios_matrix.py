@@ -82,6 +82,9 @@ def _http1(method: str, path: str, body=None, timeout: int = 90):
             return json.loads(e.read() or b"{}")
         except ValueError:
             return {"value": {"error": f"HTTP {e.code}"}}
+    except (TimeoutError, urllib.error.URLError, ConnectionError) as e:  # a slow runner: the caller sees an error, the walk goes on
+        print(f"[ios] {method} {path.split('/', 3)[-1][:60]}: {type(e).__name__}", flush=True)
+        return {"value": {"error": f"{type(e).__name__}: {e}"[:200]}}
 
 
 def _session() -> str:

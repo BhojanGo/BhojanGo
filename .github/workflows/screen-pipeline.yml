@@ -574,6 +574,25 @@ jobs:
           path: ~/wda
           key: wda-${{ runner.os }}-${{ runner.arch }}-xcuitest-${{ env.XCUITEST_VERSION }}-v1
 
+      # not built by the first session (on an Intel runner the build outlasted Appium's 10 minutes and nothing was kept)
+      - name: WebDriverAgent build (when not cached)
+        if: steps.wda.outputs.cache-hit != 'true'
+        run: |
+          P=$(find ~/.appium -path '*appium-webdriveragent/WebDriverAgent.xcodeproj' -maxdepth 6 | head -1)
+          echo "$P"
+          xcodebuild -project "$P" -scheme WebDriverAgentRunner -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath ~/wda ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO build-for-testing > "$RUNNER_TEMP/wda-build.log" 2>&1 \
+            || { tail -n 40 "$RUNNER_TEMP/wda-build.log"; exit 1; }
+          ls ~/wda/Build/Products
+
+      - name: Keep the built WebDriverAgent
+        if: steps.wda.outputs.cache-hit != 'true'
+        continue-on-error: true  # another job of this run kept it first
+        uses: actions/cache/save@v4
+        with:
+          path: ~/wda
+          key: ${{ steps.wda.outputs.cache-primary-key }}
+
       - name: Fixture key (masked) and the test-link switch
         if: inputs.use_fixtures == '1'
         env:
@@ -590,14 +609,6 @@ jobs:
           IOS_SCREENS: ${{ inputs.ios_screens }}
           IOS_SIMS: ${{ inputs.ios_sims || '2' }}
         run: python3 -X utf8 tools/mobile/ios_job.py --out leg-out
-
-      - name: Keep the built WebDriverAgent
-        if: always() && steps.wda.outputs.cache-hit != 'true'
-        continue-on-error: true  # nothing built (the walk never reached a session): nothing to keep
-        uses: actions/cache/save@v4
-        with:
-          path: ~/wda
-          key: ${{ steps.wda.outputs.cache-primary-key }}
 
       - name: Delete this job's fixtures
         if: always() && inputs.use_fixtures == '1'
