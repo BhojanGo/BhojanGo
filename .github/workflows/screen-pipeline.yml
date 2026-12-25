@@ -317,7 +317,11 @@ jobs:
           set -eo pipefail
           mkdir -p smoke && ditto -x -k ".ios/$APP.app.zip" smoke
           APPPATH=$(ls -d smoke/*.app | head -1)
-          UDID=$(xcrun simctl list devices available | grep -m1 'iPhone 16 (' | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          set -x
+          RT=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[]|select(.isAvailable and (.identifier|contains("iOS")))]|sort_by(.version|split(".")|map(tonumber))|last|.identifier')
+          DT=$(xcrun simctl list devicetypes -j | jq -r '[.devicetypes[]|select(.name|test("^iPhone 16$"))]|first|.identifier // empty')
+          [ -n "$DT" ] || DT=$(xcrun simctl list devicetypes -j | jq -r '[.devicetypes[]|select(.name|test("^iPhone [0-9]+$"))]|last|.identifier')
+          UDID=$(xcrun simctl create smoke "$DT" "$RT")
           echo "simulator $UDID"
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
