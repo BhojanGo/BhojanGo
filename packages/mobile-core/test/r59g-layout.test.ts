@@ -6,10 +6,10 @@ import test from "node:test";
 
 const read = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
 
-test("customer home: city name and search hint are one line with an ellipsis, the hint capped below 1.3x", () => {
+test("customer home: the city name is one line with an ellipsis; the search hint wraps to two lines, never cut, capped below 1.3x", () => {
   const home = read("apps/customer/app/(tabs)/home.tsx");
   assert.match(home, /testID="location-city" longText numberOfLines=\{1\} ellipsizeMode="tail"/); // R63: a place name is long free text
-  assert.match(home, /numberOfLines=\{1\} ellipsizeMode="tail" maxFontSizeMultiplier=\{HINT_FONT_SCALE\}[^>]*>\{t\("app\.home\.search_hint"\)\}/);
+  assert.match(home, /numberOfLines=\{2\} maxFontSizeMultiplier=\{HINT_FONT_SCALE\}[^>]*>\{t\("app\.home\.search_hint"\)\}/); // R63
   const cap = Number(/const HINT_FONT_SCALE = ([\d.]+);/.exec(home)?.[1]);
   assert.ok(cap >= 1 && cap <= 1.3, `hint cap ${cap}`);
 });

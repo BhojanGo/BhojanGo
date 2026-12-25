@@ -116,7 +116,8 @@ export default function Home() {
 
         <Pressable testID="home-search" accessibilityRole="search" accessibilityLabel={t("common.search_label")} onPress={() => router.push("/search")} style={styles.search}>
           <Icon name="search" size={18} stroke={color.muted} />
-          <Text numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={HINT_FONT_SCALE} style={[type.small, { color: color.muted, flex: 1 }]}>{t("app.home.search_hint")}</Text>
+          {/* R63: two lines when a language needs them (Tamil was cut to "…"); the bar grows, never cuts */}
+          <Text numberOfLines={2} maxFontSizeMultiplier={HINT_FONT_SCALE} style={[type.small, { color: color.muted, flex: 1 }]}>{t("app.home.search_hint")}</Text>
         </Pressable>
 
         {orders ? <OrderAgain orders={orders} covers={covers} /> : null}
