@@ -77,3 +77,13 @@ def test_stopping_android_chrome_never_stops_our_app(monkeypatch):
     assert calls == []
     im.sh("U", f"am force-stop {im.BUNDLE}")
     assert calls and calls[0][0] == "terminate"
+
+
+def test_split_legs_balances_two_simulators():
+    import ios_job
+    legs = [{"fonts": "1.0", "screens": "-", "name": f"l{i}"} for i in range(5)] + [{"fonts": "1.0", "screens": "home", "name": "short"}]
+    groups = ios_job.split_legs(legs, 2)
+    assert len(groups) == 2
+    assert sorted(i for g in groups for i, _ in g) == list(range(6))  # every leg once, its index kept (fixture phone numbers)
+    assert abs(len(groups[0]) - len(groups[1])) <= 2
+    assert ios_job.split_legs(legs[:1], 2) == [[(0, legs[0])]]  # one leg: one simulator
