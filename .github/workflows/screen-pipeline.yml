@@ -251,6 +251,15 @@ jobs:
           if [ -n "$X" ]; then sudo xcode-select -s "$X/Contents/Developer"; fi
           xcodebuild -version
 
+      # The Swift of expo-modules-jsi (language mode 6) fails the data-race check of the newest compiler on the runner ("sending slot
+      # risks causing data races", JavaScriptObject.swift); mode 5 keeps the same code without that check. CI copy only, never committed.
+      - name: Swift language mode 5 for expo-modules-jsi
+        if: steps.full.outputs.cache-hit != 'true'
+        run: |
+          D=node_modules/expo-modules-jsi/apple
+          sed -i '' 's/swiftLanguageModes: \[.v6\]/swiftLanguageModes: [.v5]/' "$D/Package.swift"
+          grep -n swiftLanguageModes "$D/Package.swift"
+
       - name: Build for the simulator (expo prebuild, pod install, xcodebuild)
         if: steps.full.outputs.cache-hit != 'true'
         run: |
