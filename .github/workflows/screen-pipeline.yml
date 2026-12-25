@@ -206,6 +206,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # R63: a QA deploy restarts the server; legs that ran during one (run 51690862967, started with the deploy of the merge
+      # it tested) saw 502s and "network request failed" on screens that had nothing wrong. Wait for any deploy in progress.
+      - name: Wait for a QA deploy in progress
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for id in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy.yml --json databaseId,status \
+                        --jq '.[] | select(.status != "completed") | .databaseId'); do
+            echo "QA deploy $id in progress: waiting for it"
+            timeout 1800 gh run watch "$id" --repo "$GITHUB_REPOSITORY" --interval 30 > /dev/null || true
+          done
+          for url in https://api.qa.bhojango.com/health https://api.qa.in.bhojango.com/health; do
+            for i in $(seq 1 30); do curl -fsS -o /dev/null "$url" && break; sleep 10; done
+          done
+
       - name: Free disk space (in the background)
         run: nohup sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/.ghcup /usr/share/swift /opt/az /usr/share/miniconda >/dev/null 2>&1 &
 
