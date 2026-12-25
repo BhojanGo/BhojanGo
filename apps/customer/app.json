@@ -12,7 +12,9 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.bhojango.app",
-      "infoPlist": {}
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
