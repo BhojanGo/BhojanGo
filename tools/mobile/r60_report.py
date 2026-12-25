@@ -71,6 +71,7 @@ def main() -> None:
         t[1] += bad - before[1]
         t[2] += miss - before[2]
         legs.setdefault(plat, [0, 0])[0 if (bad, miss) == before[1:] and not s.get("skipped") else 1] += 1
+    start = len(lines)
     lines += ["", "| platform | app | screens OK | with findings | missing |", "|---|---|---|---|---|"]
     lines += [f"| {p} | {a} | {v[0]} | {v[1]} | {v[2]} |" for (p, a), v in sorted(tally.items())]
     lines += ["", "Legs passed: " + "; ".join(f"{p} {v[0]} of {v[0] + v[1]}" for p, v in sorted(legs.items()))]
@@ -79,7 +80,7 @@ def main() -> None:
     out = Path(a.out) if a.out else root / "screens.md"
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     subprocess.run([sys.executable, str(HERE / "r59e_sheets.py"), "--root", str(root), "--phase", "after"], check=False)
-    print(lines[-2], lines[-1], sep="\n")
+    print("\n".join(lines[start:]))  # the per-platform table, the legs passed and the totals (the job summary)
     sys.exit(1 if (bad or miss) else 0)
 
 
