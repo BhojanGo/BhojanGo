@@ -53,7 +53,7 @@ def wait_app(app: str, dest: Path, minutes: int = 90) -> Path:
                 return apps[0]
             say("artifact had no .app, again")
         state = run("gh", "api", f"repos/{repo}/actions/runs/{rid}/jobs?per_page=100", "--jq",
-                    f'.jobs[] | select(.name == "iOS app ({app})") | .conclusion').strip()
+                    f'.jobs[] | select(.name | test("^iOS[^(]*\\\\({app}\\\\)$")) | .conclusion').strip()
         if state in ("failure", "cancelled", "skipped"):
             raise SystemExit(f"the iOS build for {app} ended {state}: nothing to walk")
         time.sleep(15)
