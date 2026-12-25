@@ -12,10 +12,12 @@ bottom in points), APPIUM_URL, IOS_TZ.
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import plistlib
 import re
+import struct
 import subprocess
 import time
 import urllib.error
@@ -152,6 +154,16 @@ def density(serial: str = "") -> int:
 
 
 def screencap(serial: str, path) -> None:
+    """The screen as a PNG: WebDriverAgent's picture (about 1 s; simctl io took 5-6 s on a busy runner) when it has the screen's
+    pixel size and the device is upright, else simctl's."""
+    if not DEV.get("orientation") and _S["size"]:  # the size known (its first picture is simctl's)
+        v = _wda("GET", "/screenshot", timeout=30).get("value")
+        if isinstance(v, str) and len(v) > 1000:
+            data = base64.b64decode(v)
+            w, h = struct.unpack(">II", data[16:24])  # the PNG header's width and height
+            if (w, h) == tuple(_S["size"]):
+                Path(path).write_bytes(data)
+                return
     simctl("io", os.environ["IOS_UDID"], "screenshot", "--type=png", str(path))
 
 
