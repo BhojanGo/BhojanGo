@@ -2,7 +2,7 @@
 // pads itself for the keyboard a moment after it opens (WithKeyboardInset), so scroll again when the scroll view's
 // height settles. Use: <ScrollView ref={ref} onLayout={toEnd} ...>. With `to: "field"` it scrolls the focused field to
 // the top instead (a tall form with a pinned header: the end would push the field out of view).
-import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
 import { Keyboard, Platform, TextInput, useWindowDimensions, type ScrollView, type View } from "react-native";
 
 import { scrollForAnchor } from "./keyboard-anchor";
@@ -42,7 +42,18 @@ export function useScrollToEndOnKeyboard(to: "end" | "field" = "end") {
 type Box = { y: number; h: number };
 type Measurable = { measureLayout: (to: never, ok: (x: number, y: number, w: number, h: number) => void, fail: () => void) => void };
 
-export function useScrollToAnchorOnKeyboard() {
+type ViewRef = ComponentRef<typeof View>;
+export interface KeyboardAnchor {
+  ref: RefObject<ComponentRef<typeof ScrollView> | null>;
+  compact: boolean;
+  relayout: () => void;
+  anchorRef: RefObject<ViewRef | null>;
+  submitRef: RefObject<ViewRef | null>;
+  keepRef: (key: string) => (node: ViewRef | null) => void;
+  onScrollLayout: (e: { nativeEvent: { layout: { height: number } } }) => void;
+}
+
+export function useScrollToAnchorOnKeyboard(): KeyboardAnchor {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const anchorRef = useRef<ComponentRef<typeof View>>(null);
   const submitRef = useRef<ComponentRef<typeof View>>(null);
