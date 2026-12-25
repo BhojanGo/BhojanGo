@@ -3,6 +3,7 @@
 // Design system (P16): tokens, fonts and components; same tokens as @bhojango/ui on the web.
 export * from "./ui/components";
 export { addressLine, formatAddress } from "./address";
+export { methodsForPlatform } from "./wallets";
 export { useStickyBar } from "./ui/sticky-bar";
 export { fontScale, loadScriptFonts, useBrandFonts } from "./ui/fonts";
 // R62: the cold start's [boot] log and the one splash rule of the three apps.

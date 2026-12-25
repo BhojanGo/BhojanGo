@@ -29,7 +29,11 @@ sys.path.insert(0, str(Path(__file__).parent))
 import capture_check as cc  # noqa: E402
 import layout_check as lc  # noqa: E402
 import market_wording as mw  # noqa: E402
-import r58_matrix as m  # noqa: E402
+if os.environ.get("R64_PLATFORM") == "ios":  # R64: the same walk on an iOS simulator (tools/mobile/ios_matrix.py translates)
+    import ios_matrix as m  # noqa: E402
+else:
+    import r58_matrix as m  # noqa: E402
+IOS = os.environ.get("R64_PLATFORM") == "ios"
 
 ROOT = Path(r"C:\Users\srini\OneDrive\Documents\BhojanGo\Claude outputs\review\r59\screens")
 INVENTORY = json.loads((Path(__file__).parent / "screens.json").read_text(encoding="utf-8"))["apps"]
@@ -63,7 +67,7 @@ class Run:
     def __init__(self, a):
         self.a, self.S = a, a.s
         self.cfg = INVENTORY[a.app]
-        self.pkg = self.cfg["pkg"]
+        self.pkg = os.environ["IOS_BUNDLE"] if IOS else self.cfg["pkg"]  # R64: the iOS bundle id (ios_job.py)
         self.W, self.H = m.screen_size(self.S)
         self.dpi = m.density(self.S)
         self.summary: dict = {"captured": {}, "missing": {}, "findings": {}}
@@ -379,7 +383,8 @@ class Run:
                 self._win = win
         else:
             win = self._win
-        return lc.system_regions_from_dumpsys(win, ime, self.W, self.H, self.dpi)
+        out = lc.system_regions_from_dumpsys(win, ime, self.W, self.H, self.dpi)
+        return out + m.regions_extra() if IOS else out  # R64: the notch or Dynamic Island and the home indicator
 
     def set_geo(self) -> None:
         lat, lng = GEO[self.dev_market()]
@@ -580,6 +585,8 @@ class Run:
         scr = scr_cfg
         valid = cc.validity(root, scr, a.market, a.lang, signed_in=not scr.get("pre_login")) + cc.glyph_clip(png, root, pkg=self.pkg, regions=regions)
         valid += cc.settled_check(root, scr, self.pkg)  # R62: never a spinner or a disabled Pay
+        if IOS:  # R64: an iPhone never reads "Google Pay" or "Play Store"; Apple Pay only in the US
+            valid += cc.ios_wording(root, screen, a.market)
         self._bill_best = 0
         if scr.get("bill"):
             self.keep_bill(d, name, png, root)  # R63: the whole bill already on the first view (a tall phone)

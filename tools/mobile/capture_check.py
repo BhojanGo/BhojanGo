@@ -410,3 +410,24 @@ def focused_visible(root: ET.Element, regions, width: int, height: int, dpi: int
             out.append({"rule": "focused-hidden", "node": _rid(n), "bounds": n.get("bounds"),
                         "detail": f"the submit button is under the keyboard (ends at {lc.bounds(n)[3]}, keyboard starts at {kb})"})
     return out
+
+
+# ── R64: iOS wording ──
+ANDROID_WORDS = re.compile(r"\bGoogle Pay\b|\bPlay Store\b|\bGoogle Play\b|\bAndroid\b", re.I)
+WALLET_SCREENS = {"account-payments"}
+
+
+def ios_wording(root: ET.Element, screen: str, market: str) -> list[dict]:
+    """On an iPhone or iPad: no Android words; on the ways-to-pay list Apple Pay shows in the US market and not in India."""
+    out = []
+    texts = [(t or d) for _n, _r, t, d in _strings(root)]
+    for t in texts:
+        if t and ANDROID_WORDS.search(t):
+            out.append({"rule": "ios-wording", "node": t[:60], "bounds": None, "detail": "Android wording on iOS"})
+    if screen in WALLET_SCREENS:
+        has = any("Apple Pay" in (t or "") for t in texts)
+        if market == "us" and not has:
+            out.append({"rule": "apple-pay", "node": screen, "bounds": None, "detail": "Apple Pay missing on the US ways to pay"})
+        if market != "us" and has:
+            out.append({"rule": "apple-pay", "node": screen, "bounds": None, "detail": "Apple Pay shown outside the US"})
+    return out

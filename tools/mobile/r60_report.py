@@ -33,10 +33,16 @@ def main() -> None:
     lines = ["# R60 screens", "", "| app | device | text | market | lang | screen | result |", "|---|---|---|---|---|---|---|"]
     ok = bad = miss = 0
     per_app: dict[str, set] = {}
+    # R64: Android and iOS in one run: screens OK and with findings per platform and app, legs (one summary each) passed per platform
+    tally: dict[tuple, list] = {}
+    legs: dict[str, list] = {}
     for sj in sorted(root.glob("*/*/f*/after/summary_*.json")):
         app, dev, font = sj.parts[-5], sj.parts[-4], sj.parts[-3]
         market, lang = sj.stem.split("_")[1:3]
         s = json.loads(sj.read_text(encoding="utf-8"))
+        plat = "iOS" if dev.startswith(("iphone", "ipad")) else "Android"
+        t = tally.setdefault((plat, app), [0, 0, 0])
+        before = (ok, bad, miss)
         for sid in sorted(s.get("captured", {})):
             f = s.get("findings", {}).get(sid)
             if f:
@@ -61,6 +67,13 @@ def main() -> None:
             lines.append(f"| {app} | {dev} | {font[1:]} | {market} | {lang} | {sid} | MISSING: {why[:80]} |")
         if s.get("skipped"):
             lines.append(f"| {app} | {dev} | {font[1:]} | {market} | {lang} | (all) | SKIPPED: {s['skipped']} |")
+        t[0] += ok - before[0]
+        t[1] += bad - before[1]
+        t[2] += miss - before[2]
+        legs.setdefault(plat, [0, 0])[0 if (bad, miss) == before[1:] and not s.get("skipped") else 1] += 1
+    lines += ["", "| platform | app | screens OK | with findings | missing |", "|---|---|---|---|---|"]
+    lines += [f"| {p} | {a} | {v[0]} | {v[1]} | {v[2]} |" for (p, a), v in sorted(tally.items())]
+    lines += ["", "Legs passed: " + "; ".join(f"{p} {v[0]} of {v[0] + v[1]}" for p, v in sorted(legs.items()))]
     lines += ["", f"Screens OK: {ok}; with findings: {bad}; missing: {miss}",
               "Distinct screens per app: " + ", ".join(f"{k} {len(v)}" for k, v in sorted(per_app.items()))]
     out = Path(a.out) if a.out else root / "screens.md"

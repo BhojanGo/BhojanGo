@@ -25,6 +25,71 @@ DEVICES = {
     "tabp": {"w": 1600, "h": 2560, "dpi": 320, "profile": "pixel_tablet"},
 }
 PHONE_ONLY = {"customer", "rider"}
+
+# R64: the iOS legs (GitHub's macOS runners, simulators): points, scale and the safe area (status bar with the notch or Dynamic
+# Island on top, the home indicator below), for ios_matrix.py. The iPad runs the partner app sideways and upright; the customer app
+# once on it (home, a restaurant, the cart). Text sizes are Dynamic Type: 1.0 default, 1.3 xxxLarge, 2.0 AX3.
+IOS_DEVICES = {
+    "iphonese": {"model": "iPhone SE (3rd generation)", "w": 375, "h": 667, "scale": 2, "top": 20, "bottom": 0},
+    "iphone16": {"model": "iPhone 16", "w": 393, "h": 852, "scale": 3, "top": 59, "bottom": 34},
+    "iphone16pm": {"model": "iPhone 16 Pro Max", "w": 440, "h": 956, "scale": 3, "top": 62, "bottom": 34},
+    "ipad": {"model": "iPad Pro 13-inch (M4)", "w": 1376, "h": 1032, "scale": 2, "top": 24, "bottom": 20, "orientation": "LANDSCAPE"},
+    "ipadp": {"model": "iPad Pro 13-inch (M4)", "w": 1032, "h": 1376, "scale": 2, "top": 24, "bottom": 20, "orientation": "PORTRAIT"},
+}
+IOS_PHONES = ("iphonese", "iphone16", "iphone16pm")
+IOS_CUSTOMER_IPAD = "home,restaurant,bag"
+
+
+def ios_legs(apps, fonts, markets, langs):
+    out = []
+    for app in apps:
+        devs = list(IOS_PHONES) + (["ipad", "ipadp"] if app == "partner" else [])
+        for dev in devs:
+            for market in markets:
+                for f in fonts:
+                    out.append(dict(app=app, device=dev, market=market, lang="en", fonts=f, screens="-"))
+        if app == "customer":
+            out.append(dict(app=app, device="ipadp", market=markets[0], lang="en", fonts=fonts[0], screens=IOS_CUSTOMER_IPAD))
+        if langs == "all":
+            for lang, market in LANGS.items():
+                if market in markets:
+                    out.append(dict(app=app, device="iphone16", market=market, lang=lang, fonts="1.0", screens="-"))
+    for leg in out:
+        leg["opposite"] = "0"
+        leg["profile"] = IOS_DEVICES[leg["device"]]["model"]
+        leg["name"] = f"{leg['app']}-{leg['device']}-{leg['market']}-{leg['lang']}-f{leg['fonts']}"
+    return out
+
+
+IOS_X = 2.0  # an iOS screen takes about twice an Android one (XCUITest's page source); measured in the first iOS run
+
+
+def ios_pack(all_legs: list[dict], jobs: int) -> list[dict]:
+    """About `jobs` macOS jobs (GitHub runs 5 at a time). A job boots one simulator model for one app; the legs go to the least
+    loaded job of their app and model, longest first. The first job of each app also runs the iOS-only checks (ios_checks.py)."""
+    groups: dict = {}
+    for u in all_legs:
+        groups.setdefault((u["app"], u["profile"]), []).append(u)
+    total = sum(cost(u) for u in all_legs)
+    out = []
+    for (app, profile), us in groups.items():
+        n = max(1, round(jobs * sum(cost(u) for u in us) / total))
+        bins = [[0.0, []] for _ in range(n)]
+        for u in sorted(us, key=cost, reverse=True):
+            b = min(bins, key=lambda x: x[0])
+            b[0] += cost(u) * IOS_X
+            b[1].append(u)
+        for i, (load, members) in enumerate(sorted(bins, key=lambda x: -x[0]), 1):
+            if not members:
+                continue
+            short = "ipad" if "iPad" in profile else profile.lower().replace("iphone ", "iphone").replace(" ", "").replace("(3rdgeneration)", "")
+            out.append({"app": app, "profile": profile, "platform": "ios", "name": f"ios-{app}-{short}-{i}", "minutes": math.ceil(load / 60),
+                        "legs": [{x: u[x] for x in ("device", "market", "lang", "fonts", "opposite", "screens", "name")} for u in members]})
+    seen = set()
+    for j in sorted(out, key=lambda j: -j["minutes"]):
+        j["checks"] = j["app"] not in seen and not j["profile"].startswith("iPad")
+        seen.add(j["app"]) if j["checks"] else None
+    return sorted(out, key=lambda j: -j["minutes"])
 LANGS = {"te": "in", "hi": "in", "ta": "in", "es": "us"}
 
 
@@ -79,7 +144,7 @@ def cost(leg: dict) -> float:
     """Expected seconds of one leg: per text size, the pass's start and sign-in plus its screens (the tablet's bigger pictures: x1.25)."""
     n = len(leg["screens"].split(",")) if leg["screens"] != "-" else len(SCREENS[leg["app"]])
     per = PASS_S + SCREEN_S * n
-    return per * len(leg["fonts"].split(",")) * (1.25 if leg["profile"] == "pixel_tablet" else 1.0)
+    return per * len(leg["fonts"].split(",")) * (1.25 if leg["profile"] in ("pixel_tablet",) or "iPad" in leg["profile"] else 1.0)
 
 
 def pack(all_legs: list[dict], jobs: int) -> list[dict]:
@@ -134,8 +199,12 @@ def main() -> None:
     p.add_argument("--thin", action="store_true", help="Pixel 7 in full; other devices: smallest and largest text size, one market each")
     p.add_argument("--opposite", action="store_true", help="add the phone-set-to-the-other-market legs (each app, Pixel 7-sized)")
     p.add_argument("--jobs", type=int, default=0, help="R61: pack the legs into about this many emulator jobs (0: one job per leg, the R60 way)")
+    p.add_argument("--platform", default="android", choices=["android", "ios"])
     a = p.parse_args()
     split = lambda s: [x.strip() for x in s.split(",") if x.strip()]  # noqa: E731
+    if a.platform == "ios":
+        print(json.dumps(ios_pack(ios_legs(split(a.apps), split(a.fonts), split(a.markets), a.langs), a.jobs or 5)))
+        return
     ls = legs(split(a.apps), split(a.devices), split(a.fonts), split(a.markets), a.langs, a.per_job, a.opposite, a.thin)
     print(json.dumps(pack(ls, a.jobs) if a.jobs else ls))
 

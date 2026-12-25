@@ -1,0 +1,451 @@
+"""R64: the iOS simulator side of the screen walk. Same functions as r58_matrix (the Android side), so tools/mobile/r59e_run.py walks
+an iPhone or iPad with the same test links, fixtures and checks (R64_PLATFORM=ios picks this module).
+
+The walk speaks Android (`input tap`, `am start -d <link>`, `dumpsys input_method`, `logcat`); sh() translates each command it
+sends into the simulator's (xcrun simctl) or XCUITest's (Appium's WebDriverAgent, over HTTP). dump() turns XCUITest's page source
+into the uiautomator tree the checkers read: pixel bounds, clipped to the scroll views and the screen like Android's dump, text
+fields as EditText, the focused field marked, the keyboard (and the status bar with the notch or Dynamic Island, and the home
+indicator) as system regions.
+
+Environment (set by tools/mobile/ios_job.py): IOS_UDID, IOS_BUNDLE, IOS_APP (the .app), IOS_DEVICE (JSON: scale, safe-area top and
+bottom in points), APPIUM_URL, IOS_TZ.
+"""
+from __future__ import annotations
+
+import json
+import os
+import plistlib
+import re
+import subprocess
+import time
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from r58_matrix import bounds, centre, find, nodes  # noqa: F401  (the same tree helpers: the tree has the same shape)
+
+APPIUM = os.environ.get("APPIUM_URL", "http://127.0.0.1:4723")
+BUNDLE = os.environ.get("IOS_BUNDLE", "")
+DEV = json.loads(os.environ.get("IOS_DEVICE") or "{}")
+
+# Dynamic Type for the walk's text sizes: 1.0 the default (Large), 1.3 xxxLarge, 2.0 accessibility AX3
+CONTENT_SIZE = {"1.0": "large", "1.3": "extra-extra-extra-large", "2.0": "accessibility-extra-large"}
+DYNAMIC_TYPE_NAME = {"1.0": "default", "1.3": "xxxLarge", "2.0": "AX3"}
+
+EDIT = {"XCUIElementTypeTextField", "XCUIElementTypeSecureTextField", "XCUIElementTypeTextView", "XCUIElementTypeSearchField"}
+SCROLL = {"XCUIElementTypeScrollView", "XCUIElementTypeTable", "XCUIElementTypeCollectionView"}
+TAPPABLE = {"XCUIElementTypeButton", "XCUIElementTypeLink", "XCUIElementTypeCell", "XCUIElementTypeSwitch", "XCUIElementTypeTab",
+            "XCUIElementTypeSegmentedControl", "XCUIElementTypeSlider"} | EDIT
+CLASS = {"XCUIElementTypeStaticText": "android.widget.TextView", "XCUIElementTypeButton": "android.widget.Button",
+         "XCUIElementTypeImage": "android.widget.ImageView", "XCUIElementTypeSwitch": "android.widget.Switch",
+         "XCUIElementTypeLink": "android.widget.Button", "XCUIElementTypeCell": "android.view.ViewGroup"}
+SYSTEM = {"XCUIElementTypeKeyboard", "XCUIElementTypeStatusBar"}
+
+_S: dict = {"sid": None, "kb": None, "log_since": None, "offline": False, "size": None}
+
+
+# ── WebDriverAgent (Appium) ────────────────────────────────────────────────────────────────────────────────────────────
+def _http(method: str, path: str, body=None, timeout: int = 90):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(APPIUM + path, data=data, method=method, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        try:
+            return json.loads(e.read() or b"{}")
+        except ValueError:
+            return {"value": {"error": f"HTTP {e.code}"}}
+
+
+def _session() -> str:
+    if _S["sid"]:
+        return _S["sid"]
+    caps = {"platformName": "iOS", "appium:automationName": "XCUITest", "appium:udid": os.environ["IOS_UDID"],
+            "appium:bundleId": BUNDLE, "appium:autoLaunch": False, "appium:noReset": True, "appium:newCommandTimeout": 7200,
+            "appium:wdaLaunchTimeout": 600000, "appium:wdaConnectionTimeout": 600000, "appium:reduceMotion": True,
+            "appium:waitForQuiescence": False, "appium:shouldTerminateApp": False, "appium:forceAppLaunch": False}
+    if os.environ.get("WDA_DERIVED"):  # the WebDriverAgent built once and cached (ios_job.py)
+        caps |= {"appium:derivedDataPath": os.environ["WDA_DERIVED"], "appium:usePrebuiltWDA": True}
+    for attempt in range(3):
+        r = _http("POST", "/session", {"capabilities": {"alwaysMatch": caps}}, timeout=900)
+        sid = (r.get("value") or {}).get("sessionId") or r.get("sessionId")
+        if sid:
+            _S["sid"] = sid
+            _http("POST", f"/session/{sid}/appium/settings", {"settings": {
+                "snapshotMaxDepth": 62, "waitForIdleTimeout": 0, "animationCoolOffTimeout": 0, "defaultActiveApplication": BUNDLE}})
+            if DEV.get("orientation"):  # the iPad held sideways or upright for this leg
+                _http("POST", f"/session/{sid}/orientation", {"orientation": DEV["orientation"]})
+            return sid
+        print("WebDriverAgent session failed:", json.dumps(r)[:300], flush=True)
+        time.sleep(10)
+    raise RuntimeError("no WebDriverAgent session")
+
+
+def _wda(method: str, path: str, body=None, timeout: int = 90):
+    r = _http(method, f"/session/{_session()}{path}", body, timeout)
+    err = (r.get("value") or {}).get("error") if isinstance(r.get("value"), dict) else None
+    if err in ("invalid session id",):
+        _S["sid"] = None
+        r = _http(method, f"/session/{_session()}{path}", body, timeout)
+    return r
+
+
+def mobile(cmd: str, **args):
+    return _wda("POST", "/execute/sync", {"script": f"mobile: {cmd}", "args": [args]})
+
+
+def simctl(*a: str, timeout: int = 120, env: dict | None = None) -> str:
+    p = subprocess.run(["xcrun", "simctl", *a], capture_output=True, text=True, timeout=timeout, env=env)
+    return p.stdout + p.stderr
+
+
+# ── the screen ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+def _scale() -> float:
+    return float(DEV.get("scale") or 3)
+
+
+def screen_size(serial: str = ""):
+    if _S["size"] is None:
+        tmp = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "ios_size.png"
+        screencap(serial, tmp)
+        from PIL import Image
+
+        _S["size"] = Image.open(tmp).size
+    return _S["size"]
+
+
+def density(serial: str = "") -> int:
+    return round(160 * _scale())  # dp = px * 160 / dpi: an iOS point is a dp
+
+
+def screencap(serial: str, path) -> None:
+    simctl("io", os.environ["IOS_UDID"], "screenshot", "--type=png", str(path))
+
+
+def _px(v: float) -> int:
+    return round(v * _scale())
+
+
+def _inter(a, b):
+    l, t, r, bt = max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])
+    return (l, t, r, bt) if r > l and bt > t else None
+
+
+def _active_rect():
+    r = _wda("GET", "/element/active")
+    v = r.get("value") or {}
+    eid = v.get("ELEMENT") or v.get("element-6066-11e4-a52e-4f735466cecf") if isinstance(v, dict) else None
+    if not eid:
+        return None
+    rr = (_wda("GET", f"/element/{eid}/rect").get("value") or {})
+    if not isinstance(rr, dict) or "x" not in rr:
+        return None
+    return (rr["x"], rr["y"], rr["x"] + rr["width"], rr["y"] + rr["height"])
+
+
+def convert(src: str, active=None) -> tuple[ET.Element, tuple | None]:
+    """XCUITest page source -> (uiautomator-shaped tree, keyboard frame in points or None)."""
+    x = ET.fromstring(src)
+    app = next((e for e in x.iter() if (e.get("type") or e.tag) == "XCUIElementTypeApplication"), x)
+    f = lambda e, k: float(e.get(k) or 0)  # noqa: E731
+    W, H = f(app, "width") or DEV.get("w", 393), f(app, "height") or DEV.get("h", 852)
+    hier = ET.Element("hierarchy", rotation="0")
+    top = ET.SubElement(hier, "node", {"class": "android.widget.FrameLayout", "package": BUNDLE, "bounds": f"[0,0][{_px(W)},{_px(H)}]",
+                                       "resource-id": "", "text": "", "content-desc": "", "clickable": "false", "scrollable": "false"})
+    kb = None
+
+    def walk(e: ET.Element, clip, parent: ET.Element) -> None:
+        nonlocal kb
+        t = e.get("type") or e.tag
+        if t == "XCUIElementTypeKeyboard":
+            kb = (f(e, "x"), f(e, "y"), f(e, "x") + f(e, "width"), f(e, "y") + f(e, "height"))
+            return
+        if t in SYSTEM:
+            return
+        fr = (f(e, "x"), f(e, "y"), f(e, "x") + f(e, "width"), f(e, "y") + f(e, "height"))
+        vis = _inter(fr, clip)
+        focused = active is not None and t in EDIT and all(abs(a - b) < 1 for a, b in zip(fr, active))
+        here = parent
+        if t not in ("XCUIElementTypeApplication", "XCUIElementTypeWindow") and (vis or focused) and (e.get("visible") != "false" or focused):
+            box = vis or fr
+            name, label, value = e.get("name") or "", e.get("label") or "", e.get("value") or ""
+            rid = name if name and name != label else ""
+            text = (label or value) if t == "XCUIElementTypeStaticText" else (value if t in EDIT else "")
+            here = ET.SubElement(parent, "node", {
+                "class": "android.widget.EditText" if t in EDIT else ("android.widget.ScrollView" if t in SCROLL else CLASS.get(t, "android.view.ViewGroup")),
+                "package": BUNDLE, "resource-id": rid, "text": text,
+                "content-desc": "" if t == "XCUIElementTypeStaticText" else label,
+                "clickable": "true" if t in TAPPABLE else "false", "scrollable": "true" if t in SCROLL else "false",
+                "enabled": e.get("enabled") or "true", "focused": "true" if focused else "false",
+                "checkable": "true" if t == "XCUIElementTypeSwitch" else "false", "checked": "true" if t == "XCUIElementTypeSwitch" and value == "1" else "false",
+                "bounds": f"[{_px(box[0])},{_px(box[1])}][{_px(box[2])},{_px(box[3])}]", "ios-type": t})
+            if t in ("XCUIElementTypeButton", "XCUIElementTypeLink") and label:
+                # iOS folds a button's text into the button (its Text children are not elements): the label as the child text node
+                # Android's tree has, so the wording, the validity and the glyph checks read it the same way
+                ET.SubElement(here, "node", {"class": "android.widget.TextView", "package": BUNDLE, "resource-id": "", "text": label,
+                                             "content-desc": "", "clickable": "false", "scrollable": "false", "enabled": "true",
+                                             "focused": "false", "bounds": here.get("bounds"), "synthetic": "1"})
+        inner = (vis or clip) if t in SCROLL else clip
+        for c in e:
+            walk(c, inner, here)
+
+    for c in app:
+        walk(c, (0, 0, W, H), top)
+    return hier, kb
+
+
+def handle_alert() -> str | None:
+    """A system alert (a permission prompt) over the app: its words go to IOS_ALERT_LOG (the permission-text check reads them) and
+    it is answered with Allow (While Using the App), so the walk goes on as on Android, where the permissions are granted."""
+    r = _wda("GET", "/alert/text", timeout=20)
+    text = r.get("value")
+    if not isinstance(text, str) or not text:
+        return None
+    buttons = mobile("alert", action="getButtons").get("value") or []
+    pick = next((b for pat in (r"While Using", r"^Allow$", r"^OK$", r"Allow") for b in buttons if isinstance(b, str) and re.search(pat, b)), None)
+    log = os.environ.get("IOS_ALERT_LOG")
+    if log:
+        with open(log, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"app": BUNDLE, "text": text, "buttons": buttons, "chose": pick}) + "\n")
+    mobile("alert", action="accept", **({"buttonLabel": pick} if pick else {}))
+    time.sleep(.8)
+    return text
+
+
+def dump(serial: str = "") -> ET.Element:
+    handle_alert()
+    for attempt in range(4):
+        r = _wda("GET", "/source", timeout=120)
+        src = r.get("value")
+        if isinstance(src, str) and src.startswith("<"):
+            # the focused field: only asked while a keyboard shows (two requests)
+            active = _active_rect() if "XCUIElementTypeKeyboard" in src else None
+            root, kb = convert(src, active)
+            _S["kb"] = kb
+            return root
+        time.sleep(1.5)
+    raise RuntimeError("XCUITest page source failed")
+
+
+def regions_extra() -> list:
+    """The parts of the screen the system draws over (pixels): the status bar with the notch or Dynamic Island, the home indicator."""
+    w, h = screen_size()
+    out = []
+    if DEV.get("top"):
+        out.append(("status bar (notch / Dynamic Island)", (0, 0, w, _px(DEV["top"]))))
+    if DEV.get("bottom"):
+        out.append(("home indicator", (0, h - _px(DEV["bottom"]), w, h)))
+    return out
+
+
+# ── acting ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+def _tap_px(x: float, y: float) -> None:
+    mobile("tap", x=x / _scale(), y=y / _scale())
+
+
+def _swipe_px(x1, y1, x2, y2, ms: int = 300) -> None:
+    s = _scale()
+    _wda("POST", "/actions", {"actions": [{"type": "pointer", "id": "finger", "parameters": {"pointerType": "touch"}, "actions": [
+        {"type": "pointerMove", "duration": 0, "x": x1 / s, "y": y1 / s}, {"type": "pointerDown", "button": 0},
+        {"type": "pause", "duration": 60},
+        {"type": "pointerMove", "duration": max(100, ms), "x": x2 / s, "y": y2 / s}, {"type": "pointerUp", "button": 0}]}]})
+    _wda("DELETE", "/actions")
+
+
+def keyboard_shown() -> bool:
+    dump()
+    return _S["kb"] is not None
+
+
+def back() -> None:
+    """Android's BACK: with the keyboard up it closes the keyboard; else the iOS back gesture (a swipe from the left edge)."""
+    if keyboard_shown():
+        _wda("POST", "/appium/device/hide_keyboard", {"strategy": "swipeDown"})
+        if not keyboard_shown():
+            return
+        # a number pad has no Done key: a tap on plain text closes it (the screens' scroll views dismiss the keyboard on such a tap)
+        root = dump()
+        kb_top = _px(_S["kb"][1]) if _S["kb"] else 10 ** 6
+        for n in root.iter("node"):
+            b = bounds(n)
+            if n.get("class") == "android.widget.TextView" and not n.get("synthetic") and b and b[3] < kb_top and b[1] > _px(DEV.get("top", 20)):
+                _tap_px((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
+                return
+        return
+    w, h = screen_size()
+    _swipe_px(2, h * 0.45, w * 0.75, h * 0.45, 250)
+
+
+def _exe() -> str:
+    try:
+        return plistlib.loads((Path(os.environ["IOS_APP"]) / "Info.plist").read_bytes())["CFBundleExecutable"]
+    except Exception:  # noqa: BLE001
+        return BUNDLE.split(".")[-1]
+
+
+def _launch_env() -> dict:
+    env = dict(os.environ)
+    if os.environ.get("IOS_TZ"):
+        env["SIMCTL_CHILD_TZ"] = os.environ["IOS_TZ"]  # the market's time zone for the app (a simulator has the Mac's)
+    return env
+
+
+def _running() -> bool:
+    out = simctl("spawn", os.environ["IOS_UDID"], "launchctl", "list")
+    return BUNDLE in out
+
+
+def start_app(serial: str = "", pkg: str = "", activity: str = "", settle: float = 2.0) -> int:
+    simctl("launch", os.environ["IOS_UDID"], BUNDLE, env=_launch_env())
+    time.sleep(settle)
+    return 0
+
+
+def open_url(url: str) -> None:
+    if not _running():  # cold: start it with the market's time zone, then hand it the link
+        start_app(settle=1.5)
+    r = mobile("deepLink", url=url, bundleId=BUNDLE)
+    if isinstance(r.get("value"), dict) and r["value"].get("error"):
+        simctl("openurl", os.environ["IOS_UDID"], url)
+
+
+def _offline(on: bool) -> None:
+    """Airplane mode for the app: the QA servers blocked on the Mac (a simulator shares its network), nothing else."""
+    if on:
+        ips = sorted({ip for host in ("api.qa.bhojango.com", "api.qa.in.bhojango.com")
+                      for ip in re.findall(r"has address ([\d.]+)", subprocess.run(["host", host], capture_output=True, text=True).stdout)})
+        rules = "".join(f"block drop out quick to {ip}\n" for ip in ips)
+        subprocess.run(["sudo", "pfctl", "-E"], capture_output=True)
+        subprocess.run(["sudo", "pfctl", "-f", "-"], input=rules, text=True, capture_output=True)
+    else:
+        subprocess.run(["sudo", "pfctl", "-F", "rules"], capture_output=True)
+    _S["offline"] = on
+
+
+def _log_dump() -> str:
+    since = _S["log_since"] or time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 60))
+    out = simctl("spawn", os.environ["IOS_UDID"], "log", "show", "--style", "compact", "--start", since,
+                 "--predicate", f'process == "{_exe()}" AND subsystem == "com.facebook.react.log"', timeout=120)
+    return "\n".join(f"I ReactNativeJS: {ln}" for ln in out.splitlines() if "[" in ln)
+
+
+def sh(serial: str, cmd: str, **kw) -> str:
+    """The walk's Android shell commands, done on the simulator."""
+    c = cmd.strip()
+    udid = os.environ["IOS_UDID"]
+    if m := re.match(r"input tap (\d+) (\d+)", c):
+        _tap_px(int(m[1]), int(m[2]))
+        return ""
+    if m := re.match(r"input swipe (\d+) (\d+) (\d+) (\d+)(?: (\d+))?", c):
+        _swipe_px(*map(int, m.groups()[:4]), int(m[5] or 300))
+        return ""
+    if c.startswith("input keyevent 4"):
+        back()
+        return ""
+    if c.startswith("input keyevent"):
+        return ""
+    if m := re.match(r"input text (.*)", c):
+        _wda("POST", "/wda/keys", {"value": list(m[1].strip("'\"").replace("%s", " "))})
+        return ""
+    if c.startswith("am force-stop"):
+        simctl("terminate", udid, BUNDLE)
+        return ""
+    if m := re.search(r"-d ['\"]([^'\"]+)['\"]", c):
+        open_url(m[1])
+        return ""
+    if c.startswith("pm clear"):  # a clean start: the app's data gone (uninstall and install again)
+        simctl("terminate", udid, BUNDLE)
+        simctl("uninstall", udid, BUNDLE)
+        simctl("install", udid, os.environ["IOS_APP"], timeout=300)
+        for svc in ("location", "photos", "camera"):
+            simctl("privacy", udid, "grant", svc, BUNDLE)
+        return ""
+    if c.startswith("dumpsys input_method"):
+        dump()
+        kb = _S["kb"]
+        if not kb:
+            return "mInputShown=false"
+        return f"mInputShown=true\ntouchableRegion=SkRegion(({_px(kb[0])},{_px(kb[1])},{_px(kb[2])},{_px(kb[3])}))"
+    if c.startswith("dumpsys window"):
+        w, h = screen_size()
+        out = ""
+        if DEV.get("bottom"):
+            out += f"type=navigationBars frame=[0,{h - _px(DEV['bottom'])}][{w},{h}] visible=true\n"
+        if _S["kb"]:
+            kb = _S["kb"]
+            out += f"type=ime frame=[{_px(kb[0])},{_px(kb[1])}][{_px(kb[2])},{_px(kb[3])}] visible=true\n"
+        return out
+    if c.startswith("dumpsys connectivity"):
+        return "" if _S["offline"] else "NetworkAgentInfo VALIDATED"
+    if m := re.match(r"cmd connectivity airplane-mode (enable|disable)", c):
+        _offline(m[1] == "enable")
+        return ""
+    if c.startswith("logcat -c"):
+        _S["log_since"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        return ""
+    if c.startswith("logcat -d"):
+        return _log_dump()
+    if m := re.match(r"settings put system font_scale ([\d.]+)", c):
+        simctl("ui", udid, "content_size", CONTENT_SIZE.get(m[1], "large"))
+        return ""
+    if m := re.match(r"cmd alarm set-timezone (\S+)", c):
+        os.environ["IOS_TZ"] = m[1]
+        return ""
+    if m := re.match(r"cmd locale set-app-locales \S+ --locales (\S+)", c):
+        simctl("spawn", udid, "defaults", "write", "-g", "AppleLocale", m[1].replace("-", "_"))
+        return ""
+    if c.startswith(("pm grant", "cmd location", "wm ", "settings ", "cmd ", "getprop")):
+        return ""  # granted at install (pm clear); a simulator's size is its own; location by adb("emu", "geo")
+    print("ios_matrix: no iOS equivalent for:", c[:120], flush=True)
+    return ""
+
+
+def adb(serial: str, *args: str, timeout: int = 60, binary: bool = False, check: bool = False):
+    if args[:3] == ("emu", "geo", "fix"):  # the emulator takes longitude first
+        simctl("location", os.environ["IOS_UDID"], "set", f"{args[4]},{args[3]}")
+        return ""
+    if args and args[0] == "shell":
+        return sh(serial, " ".join(args[1:]))
+    return ""
+
+
+def tap(serial: str = "", text=None, rid=None, desc=None, nth=0, wait: float = 8) -> bool:
+    end = time.time() + wait
+    while True:
+        n = find(dump(), text=text, rid=rid, desc=desc, nth=nth)
+        if n is not None:
+            x, y = centre(n)
+            _tap_px(x, y)
+            return True
+        if time.time() >= end:
+            return False
+        time.sleep(.6)
+
+
+def wait_for(serial: str = "", text=None, rid=None, desc=None, seconds: float = 30):
+    end = time.time() + seconds
+    while True:
+        n = find(dump(), text=text, rid=rid, desc=desc)
+        if n is not None or time.time() >= end:
+            return n
+        time.sleep(.8)
+
+
+def type_text(serial: str, s: str) -> None:
+    _wda("POST", "/wda/keys", {"value": list(s)})
+
+
+def type_into(serial: str, rid: str, text: str, tries: int = 3) -> bool:
+    for _ in range(tries):
+        if tap(serial, rid=rid, wait=6):
+            time.sleep(.6)
+            type_text(serial, text)
+            return True
+    return False
+
+
+def swipe_up(serial: str = "", frac: float = 0.55) -> None:
+    w, h = screen_size()
+    _swipe_px(w // 2, int(h * (0.5 + frac / 2)), w // 2, int(h * (0.5 - frac / 2)), 350)

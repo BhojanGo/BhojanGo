@@ -15,6 +15,7 @@ import { PixelRatio, StyleSheet, Text as RNText, type TextProps } from "react-na
 import { appEnv } from "../env";
 import { wasTruncated } from "./truncated";
 import { capForSize, scaledText, typeScript } from "./type";
+import { walkLog } from "../walk-log";
 
 type Props = TextProps & { /** long free text: an ellipsis is the design (never a label, button, tab or nav item) */ longText?: boolean };
 
@@ -36,7 +37,7 @@ function useTruncationReport(props: Props) {
       props.onTextLayout?.(e);
       const cut = wasTruncated(e.nativeEvent.lines, props.numberOfLines!, full);
       const key = cut ? `${props.testID ?? ""}|${full ?? e.nativeEvent.lines.map((l: { text: string }) => l.text).join("")}` : null;
-      if (cut && key !== told.current) console.log(`[truncated] ${props.testID ?? ""} | ${(full ?? "").slice(0, 80)}`); // eslint-disable-line no-console
+      if (cut && key !== told.current) walkLog(`[truncated] ${props.testID ?? ""} | ${(full ?? "").slice(0, 80)}`);
       told.current = key;
     },
   };

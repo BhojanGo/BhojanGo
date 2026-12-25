@@ -11,6 +11,7 @@ import { reachFetch } from "./reach";
 import { deviceLocale } from "./locale";
 import { DEPLOYMENTS } from "./markets";
 import { AdminAccountError, createSessionCore, type User } from "./session-core";
+import { walkLog } from "./walk-log";
 
 const env = (k: string, fallback: string) => (process.env as Record<string, string | undefined>)[k] || fallback;
 
@@ -29,7 +30,7 @@ const core = createSessionCore({
   language: async () => (await SecureStore.getItemAsync("bg.language").catch(() => null)) || deviceLocale() || null,
   // R28: a failed request goes to the device log (logcat "ReactNativeJS") with its X-Request-ID, the
   // id the API logs it under. Never the body, the token or the query (only the path).
-  onFailure: (f) => console.info(`[api] ${f.id} ${f.method} ${f.path} ${f.status ?? f.error} ${f.ms}ms`),
+  onFailure: (f) => walkLog(`[api] ${f.id} ${f.method} ${f.path} ${f.status ?? f.error} ${f.ms}ms`),
   // R9: a GET that hangs fails after 8 s, so a screen shows "Can't reach BhojanGo" and Retry (load.ts).
   // R23: a throwaway-stack build may ask for longer (getTimeoutMs; never production or QA).
   // Written out in full so Expo inlines it.

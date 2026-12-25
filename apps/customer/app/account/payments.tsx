@@ -3,9 +3,9 @@
 // payment_methods). Card numbers never touch BhojanGo: real cards are added in
 // the payment provider's form at checkout. On a test site you can save a test
 // card here (a fake token with the brand, last 4 digits and expiry).
-import { Text, appEnv, Button, Chip, color, Input, isTestEnvironment, radius, Screen, space, type, useCountry, useI18n, countryName } from "@bhojango/mobile-core";
+import { Text, appEnv, Button, Chip, color, Input, isTestEnvironment, radius, Screen, space, type, useCountry, useI18n, countryName, methodsForPlatform } from "@bhojango/mobile-core";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, ScrollView, View } from "react-native";
+import { Alert, ScrollView, View, Platform } from "react-native";
 
 import {
   addTestCard, brandName, listPaymentMethods, makeDefaultPaymentMethod, payLabel, removePaymentMethod,
@@ -96,7 +96,7 @@ export default function Payments() {
     ]);
   }
 
-  const offered = country?.payment_methods ?? [];
+  const offered = methodsForPlatform(country?.payment_methods ?? [], Platform.OS); // R64: this phone's own wallet only
   return (
     <Screen style={ui.screen}>
       <ScreenBar title={t("account.payments.title")} testID="payments-title" />
