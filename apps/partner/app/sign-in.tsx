@@ -6,7 +6,7 @@ import { useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 
 import { useKitchen } from "../lib/data";
-import { Split } from "../lib/split";
+import { Split, SplitInput } from "../lib/split";
 import { Btn, color, radius, t } from "../lib/ui";
 
 export default function SignIn() {
@@ -69,26 +69,28 @@ export default function SignIn() {
       <Text testID="sign-in-title" accessibilityRole="header" style={t.big}>{tr("partner.sign_in.title")}</Text>
       {unreachable ? <LoadError error={failure} onRetry={reload} /> : null}
       {unreachable ? null : <SignInWays value={way} onChange={(w) => { setWay(w); setError(null); }} order={["email", "phone"]} />}
-      {unreachable ? null : way === "email" ? (
-        <>
-          <EmailSignIn country={country?.code ?? null} onSignedIn={() => void signedIn()} />
-          {error ? <Text accessibilityRole="alert" style={[type.small, { color: color.chili }]}>{error}</Text> : null}
-        </>
-      ) : (
-        <>
-          <Text style={t.muted}>{tr("partner.sign_in.sub")}</Text>
-          <Text style={[t.label, { marginTop: space[2] }]}>{tr("partner.sign_in.mobile")}</Text>
-          <View style={{ flexDirection: "row", gap: space[2] }}>
-            <PhoneCountryButton value={country} onChange={(c) => { pick(c); setNumber((n) => reformatPhone(n, c?.code)); }} />
-            <TextInput disableFullscreenUI testID="phone" accessibilityLabel={tr("partner.sign_in.mobile")} value={number} onChangeText={(v) => setNumber((n) => typePhone(n, v, country?.code))} keyboardType="phone-pad"
-              placeholder={phonePlaceholder(country?.code)} placeholderTextColor={color.muted} maxLength={20}
-              style={[field.bodyLg, s.number]} />
-          </View>
-          {error ? <Text style={[type.small, { color: color.chili }]}>{error}</Text> : null}
-          <Btn testID="send-code" title={tr("partner.sign_in.send")} kind="primary" height={56} busy={busy} disabled={!country || digits.length < 6 || digits.length > 15} onPress={send} />
-          <Text style={t.muted}>{tr("partner.sign_in.new")}</Text>
-        </>
-      )}
+      <SplitInput>
+        {unreachable ? null : way === "email" ? (
+          <>
+            <EmailSignIn country={country?.code ?? null} onSignedIn={() => void signedIn()} />
+            {error ? <Text accessibilityRole="alert" style={[type.small, { color: color.chili }]}>{error}</Text> : null}
+          </>
+        ) : (
+          <>
+            <Text style={t.muted}>{tr("partner.sign_in.sub")}</Text>
+            <Text style={[t.label, { marginTop: space[2] }]}>{tr("partner.sign_in.mobile")}</Text>
+            <View style={{ flexDirection: "row", gap: space[2] }}>
+              <PhoneCountryButton value={country} onChange={(c) => { pick(c); setNumber((n) => reformatPhone(n, c?.code)); }} />
+              <TextInput disableFullscreenUI testID="phone" accessibilityLabel={tr("partner.sign_in.mobile")} value={number} onChangeText={(v) => setNumber((n) => typePhone(n, v, country?.code))} keyboardType="phone-pad"
+                placeholder={phonePlaceholder(country?.code)} placeholderTextColor={color.muted} maxLength={20}
+                style={[field.bodyLg, s.number]} />
+            </View>
+            {error ? <Text style={[type.small, { color: color.chili }]}>{error}</Text> : null}
+            <Btn testID="send-code" title={tr("partner.sign_in.send")} kind="primary" height={56} busy={busy} disabled={!country || digits.length < 6 || digits.length > 15} onPress={send} />
+            <Text style={t.muted}>{tr("partner.sign_in.new")}</Text>
+          </>
+        )}
+      </SplitInput>
       {/* R20: the Terms and Privacy policy of the phone number's country, on the website. */}
       {unreachable ? null : <SignInLegal country={country?.code} style={{ marginTop: space[2] }} />}
     </Split>

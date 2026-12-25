@@ -143,10 +143,15 @@ function AddressForm({ address }: { address: Address | null }) {
           </View>
         </Section>
         {problem ? <Text accessibilityRole="alert" style={ui.error}>{problem}</Text> : null}
+        {/* R64: while typing, Save ends the form instead of a fixed bar: on a small phone the bar left the form one field tall,
+            the focused field cut by it */}
+        {typing ? <Button testID="save-address" title={t("common.save")} size="lg" block loading={busy} onPress={save} /> : null}
       </ScrollView>
-      <View onLayout={bar.onLayout} style={[typing ? null : { position: "absolute", left: 0, right: 0, bottom: 0 }, { padding: space[5], paddingBottom: bar.padBottom(space[5]), backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line }]}>
-        <Button testID="save-address" title={t("common.save")} size="lg" block loading={busy} onPress={save} />
-      </View>
+      {typing ? null : (
+        <View onLayout={bar.onLayout} style={[{ position: "absolute", left: 0, right: 0, bottom: 0 }, { padding: space[5], paddingBottom: bar.padBottom(space[5]), backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line }]}>
+          <Button testID="save-address" title={t("common.save")} size="lg" block loading={busy} onPress={save} />
+        </View>
+      )}
     </>
   );
 }

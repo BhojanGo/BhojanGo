@@ -52,7 +52,7 @@
      "pre_login": true,
      "reach": [],
      "expect": [
-      "6-digit|code"
+      "^code-boxes$"
      ],
      "link_screen": "/code",
      "fixture": null
@@ -666,7 +666,7 @@
      "pre_login": true,
      "reach": [],
      "expect": [
-      "^verify$|6-digit"
+      "^code-boxes$"
      ],
      "link_screen": "/code",
      "fixture": null
@@ -898,7 +898,7 @@
       }
      ],
      "expect": [
-      "^checklist$"
+      "^(checklist|checklist-refresh)$"
      ],
      "must_show": [
       "rid:^step-licence$",
@@ -934,7 +934,7 @@
       }
      ],
      "expect": [
-      "^checklist$"
+      "^(checklist|checklist-refresh)$"
      ],
      "link_screen": "/documents",
      "fixture": "rider-signed-in"
@@ -1060,7 +1060,7 @@
      "kind": "onboarding",
      "reach": [],
      "expect": [
-      "^checklist$"
+      "^(checklist|checklist-refresh)$"
      ],
      "fixture": "rider-onboarding-step-1",
      "link_screen": "/drive",
@@ -1072,7 +1072,7 @@
      "kind": "onboarding",
      "reach": [],
      "expect": [
-      "^checklist$"
+      "^(checklist|checklist-refresh)$"
      ],
      "fixture": "rider-onboarding-step-2",
      "link_screen": "/drive",
@@ -1084,7 +1084,7 @@
      "kind": "onboarding",
      "reach": [],
      "expect": [
-      "^checklist$"
+      "^(checklist|checklist-refresh)$"
      ],
      "fixture": "rider-onboarding-step-3",
      "link_screen": "/drive",
@@ -1096,7 +1096,7 @@
      "kind": "onboarding",
      "reach": [],
      "expect": [
-      "^checklist$"
+      "^(checklist|checklist-refresh)$"
      ],
      "fixture": "rider-onboarding-step-4",
      "link_screen": "/drive",
@@ -1108,7 +1108,7 @@
      "kind": "onboarding",
      "reach": [],
      "expect": [
-      "^checklist$"
+      "^(checklist|checklist-refresh)$"
      ],
      "fixture": "rider-onboarding-step-5",
      "link_screen": "/drive",

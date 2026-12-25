@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { useKitchen } from "../lib/data";
 import { useLayout } from "../lib/layout";
-import { Split } from "../lib/split";
+import { Split, SplitInput } from "../lib/split";
 import { Btn, color, radius, t, textFont } from "../lib/ui";
 
 export default function Code() {
@@ -55,22 +55,24 @@ export default function Code() {
         <Text style={t.muted}>{tr("partner.code.sent_to")} <Text style={textFont("700")}>{formatPhoneUnbroken(phone)}</Text> ·</Text>
         <TextLink title={tr("partner.code.edit")} tone={color.peacock} onPress={() => router.back()} />
       </View>
-      <Pressable accessibilityLabel={tr("partner.code.label")} onPress={() => input.current?.focus()} style={{ flexDirection: "row", gap: narrow ? space[2] : space[3] }}>
-        {Array.from({ length: 6 }, (_, i) => (
-          <View key={i} style={[s.box, narrow && { width: 46, height: 58 }, i === code.length && { borderColor: color.peacock, borderWidth: 2 }]}>
-            <Text style={[narrow ? type.h2 : type.h1, num]}>{code[i] ?? ""}</Text>
-          </View>
-        ))}
-      </Pressable>
-      <TextInput disableFullscreenUI ref={input} testID="code" accessibilityLabel={tr("partner.code.label")} autoFocus value={code} keyboardType="number-pad"
-        textContentType="oneTimeCode" autoComplete="sms-otp" style={s.hidden}
-        onChangeText={(v) => {
-          const d = v.replace(/\D/g, "").slice(0, 6);
-          setCode(d);
-          if (d.length === 6) void submit(d);
-        }} />
-      {error ? <Text style={[type.small, { color: color.chili }]}>{error}</Text> : null}
-      <Btn testID="verify" title={tr("partner.code.verify")} kind="primary" height={56} busy={busy} disabled={code.length !== 6} onPress={() => submit()} />
+      <SplitInput>
+        <Pressable testID="code-boxes" accessibilityLabel={tr("partner.code.label")} onPress={() => input.current?.focus()} style={{ flexDirection: "row", gap: narrow ? space[2] : space[3] }}>
+          {Array.from({ length: 6 }, (_, i) => (
+            <View key={i} style={[s.box, narrow && { width: 46, height: 58 }, i === code.length && { borderColor: color.peacock, borderWidth: 2 }]}>
+              <Text style={[narrow ? type.h2 : type.h1, num]}>{code[i] ?? ""}</Text>
+            </View>
+          ))}
+        </Pressable>
+        <TextInput disableFullscreenUI ref={input} testID="code" accessibilityLabel={tr("partner.code.label")} autoFocus value={code} keyboardType="number-pad"
+          textContentType="oneTimeCode" autoComplete="sms-otp" style={s.hidden}
+          onChangeText={(v) => {
+            const d = v.replace(/\D/g, "").slice(0, 6);
+            setCode(d);
+            if (d.length === 6) void submit(d);
+          }} />
+        {error ? <Text style={[type.small, { color: color.chili }]}>{error}</Text> : null}
+        <Btn testID="verify" title={tr("partner.code.verify")} kind="primary" height={56} busy={busy} disabled={code.length !== 6} onPress={() => submit()} />
+      </SplitInput>
     </Split>
   );
 }

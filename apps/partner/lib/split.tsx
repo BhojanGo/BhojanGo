@@ -1,8 +1,8 @@
 // The sign-in frame: a Peacock panel on the left, the form on the right; on a
 // phone (portrait) the panel is a band across the top and the form below it.
-import { Text, LanguagePill, Screen, space, type, useI18n, useScrollToEndOnKeyboard } from "@bhojango/mobile-core";
-import React, { type ReactNode } from "react";
-import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Text, LanguagePill, Screen, space, type, useI18n, useScrollToAnchorOnKeyboard } from "@bhojango/mobile-core";
+import React, { createContext, useContext, type ReactNode } from "react";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { useKeyboardHeight, useLayout } from "./layout";
 import { color, Mark } from "./ui";
@@ -21,11 +21,14 @@ export function Split({ children }: { children: ReactNode }) {
   const { fontScale } = useWindowDimensions();
   // The hero line is a band over a form that scrolls under it: on a short screen or a big text size it would eat the form.
   const showHero = kb === 0 && height >= 700 && fontScale <= 1.3;
-  const pad = Platform.OS === "ios" ? kb : 0;
-  const { ref: scroller, toEnd } = useScrollToEndOnKeyboard("field");
+  const pad = 0; // R64: the app root pads itself for the keyboard on iOS too (WithKeyboardInset): no padding here
+  // R64: the input block (SplitInput: the field and its button) always sits above the keyboard; the title scrolls away first
+  const keyboard = useScrollToAnchorOnKeyboard();
+  const { ref: scroller, onScrollLayout: toEnd } = keyboard;
   // R27: a tablet upright gets the band too (a side panel would squeeze the form).
   if (narrow || portrait) {
     return (
+      <InputBlock.Provider value={keyboard}>
       <Screen style={[s.screen, { flexDirection: "column" }]} edges={["left", "right", "bottom"]}>
         <Screen testID="split-band" edges={["top"]} style={s.band}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
@@ -41,10 +44,12 @@ export function Split({ children }: { children: ReactNode }) {
           {children}
         </ScrollView>
       </Screen>
+      </InputBlock.Provider>
     );
   }
   const compact = width < 1000 || height < 600;
   return (
+    <InputBlock.Provider value={keyboard}>
     <Screen style={s.screen} edges={["left", "right", "bottom"]}>
       {/* R61: the brand row stays at the panel's top; the hero is centred in the room left and folds away while the keyboard is
           up (centred as one block, the panel spilled over both edges when the keyboard shrank it: the brand row went under the banner) */}
@@ -68,7 +73,16 @@ export function Split({ children }: { children: ReactNode }) {
         {children}
       </ScrollView>
     </Screen>
+    </InputBlock.Provider>
   );
+}
+
+const InputBlock = createContext<ReturnType<typeof useScrollToAnchorOnKeyboard> | null>(null);
+
+/** R64: the field(s) and the submit button of a Split form: kept whole above the keyboard (the rest may scroll away). */
+export function SplitInput({ children }: { children: ReactNode }) {
+  const keyboard = useContext(InputBlock);
+  return <View collapsable={false} ref={keyboard?.anchorRef} onLayout={keyboard?.relayout} style={{ gap: space[4] }}>{children}</View>;
 }
 
 const s = StyleSheet.create({

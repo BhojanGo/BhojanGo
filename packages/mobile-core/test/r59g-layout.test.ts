@@ -25,7 +25,7 @@ test("customer and rider code screens keep the boxes above the keyboard (scroll 
   for (const app of ["customer", "rider"]) {
     const code = read(`apps/${app}/app/code.tsx`);
     assert.match(code, /useScrollToAnchorOnKeyboard\(\)/, app);
-    assert.match(code, /onLayout=\{onAnchorLayout\} style=\{\[styles\.boxes/, app);
+    assert.match(code, /ref=\{anchorRef\} onLayout=\{relayout\} style=\{\[styles\.boxes/, app);
     assert.match(code, /ref=\{scrollRef\} onLayout=\{onScrollLayout\}/, app);
   }
 });
@@ -36,3 +36,16 @@ test("legal links wrap their note instead of squeezing the link into Priv/acy/po
   assert.doesNotMatch(account, /color: c\.link, flex: 1 \}/);
 });
 
+
+test("R64: every sign-in and code screen keeps its input block (field + submit) above the keyboard", () => {
+  for (const app of ["customer", "rider"]) {
+    const s = read(`apps/${app}/app/sign-in.tsx`);
+    assert.match(s, /useScrollToAnchorOnKeyboard\(\)/, `${app} sign-in`);
+    assert.match(s, /ref=\{anchorRef\} onLayout=\{relayout\}/, `${app} sign-in`);
+    assert.doesNotMatch(s, /scrollToEnd|useScrollToEndOnKeyboard/, `${app} sign-in`);
+    const c = read(`apps/${app}/app/code.tsx`);
+    assert.match(c, /ref=\{submitRef\}/, `${app} code: the in-page Verify belongs to the block`);
+  }
+  assert.match(read("apps/partner/lib/split.tsx"), /useScrollToAnchorOnKeyboard\(\)/);
+  for (const screen of ["sign-in", "code"]) assert.match(read(`apps/partner/app/${screen}.tsx`), /<SplitInput>/, `partner ${screen}`);
+});

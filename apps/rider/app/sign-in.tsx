@@ -21,19 +21,20 @@ import { Text,
   useCountry,
   useI18n,
   useSignInCountry,
-  useScrollToEndOnKeyboard,
+  useScrollToAnchorOnKeyboard,
   useSession,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import "../lib/signin-position";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { RiderMark } from "../lib/icons";
 import { night, radius, space, ui } from "../lib/theme";
 
 export default function SignIn() {
-  const { ref: scroll, toEnd } = useScrollToEndOnKeyboard();
+  // R64: the phone field and Send code (the input block) always sit above the keyboard; the hero scrolls away when short of room
+  const { ref: scroll, onScrollLayout, anchorRef, relayout } = useScrollToAnchorOnKeyboard();
   const sendCode = useSession((s) => s.sendCode);
   const signOut = useSession((s) => s.signOut);
   // Spec 03: the countries are markets.json's; the phone country picks the server.
@@ -89,53 +90,55 @@ export default function SignIn() {
 
   return (
     <Screen testID="sign-in-screen" style={ui.screen}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>{/* R64: the app root pads itself for the keyboard on iOS too (WithKeyboardInset) */}
       {/* R61: the brand row and language pill stay put; only the form scrolls (the keyboard used to slide them half under the top) */}
       <View style={[styles.brand, styles.brandBar]}>
         <RiderMark />
         <Text style={[ui.bold, { flex: 1 }]}>{t("rider.brand")}</Text>
         <LanguagePill tone="dark" />
       </View>
-      <ScrollView ref={scroll} onLayout={toEnd} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroll} onLayout={onScrollLayout} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={[ui.display, { marginTop: space[12] }]}>{t("rider.sign_in.hero")}</Text>
         <Text style={[ui.body, { color: night.muted, marginTop: space[3] }]}>{t("rider.sign_in.sub")}</Text>
         <View style={{ flex: 1, minHeight: space[6] }} />
         {unreachable ? <LoadError error={failure} onRetry={reload} tone="dark" /> : null}
         {unreachable ? null : <SignInWays value={way} onChange={(w) => { setWay(w); setError(null); }} tone="dark" />}
-        {unreachable ? null : way === "email" ? (
+        <View collapsable={false} ref={anchorRef} onLayout={relayout} style={{ gap: space[3] }}>
+          {unreachable ? null : way === "email" ? (
+            <>
+              <EmailSignIn country={country?.code ?? null} onSignedIn={() => void signedIn()} tone="dark" buttonVariant="rider" />
+              {error ? <Text accessibilityRole="alert" style={[type.small, { color: night.sosText }]}>{error}</Text> : null}
+            </>
+          ) : (
           <>
-            <EmailSignIn country={country?.code ?? null} onSignedIn={() => void signedIn()} tone="dark" buttonVariant="rider" />
-            {error ? <Text accessibilityRole="alert" style={[type.small, { color: night.sosText }]}>{error}</Text> : null}
+          <Text style={ui.bold}>{t("rider.sign_in.mobile")}</Text>
+          <View style={styles.phone}>
+            <PhoneCountryButton tone="dark" value={country} onChange={(c) => { pick(c); setNumber((n) => reformatPhone(n, c?.code)); }} style={styles.cc} />
+            <TextInput
+              testID="phone"
+              accessibilityLabel={t("rider.sign_in.mobile")}
+              value={number}
+              onChangeText={(v) => setNumber((n) => typePhone(n, v, country?.code))}
+              keyboardType="phone-pad"
+              placeholder={phonePlaceholder(country?.code)}
+              placeholderTextColor={night.muted}
+              maxLength={20}
+              style={[field.bodyLg, styles.number]}
+            />
+          </View>
+          {error ? <Text style={[type.small, { color: night.sosText }]}>{error}</Text> : null}
+          <Pressable testID="send-code" accessibilityRole="button" accessibilityState={{ disabled: !ok }} disabled={!ok} onPress={send}
+            style={[ui.cta, { opacity: ok ? 1 : 0.5 }]}>
+            <Text style={ui.ctaText}>{busy ? t("rider.sign_in.sending") : t("rider.sign_in.send")}</Text>
+          </Pressable>
+          <Text style={[ui.muted, { textAlign: "center" }]}>{t("rider.sign_in.hint")}</Text>
           </>
-        ) : (
-        <>
-        <Text style={ui.bold}>{t("rider.sign_in.mobile")}</Text>
-        <View style={styles.phone}>
-          <PhoneCountryButton tone="dark" value={country} onChange={(c) => { pick(c); setNumber((n) => reformatPhone(n, c?.code)); }} style={styles.cc} />
-          <TextInput
-            testID="phone"
-            accessibilityLabel={t("rider.sign_in.mobile")}
-            value={number}
-            onChangeText={(v) => setNumber((n) => typePhone(n, v, country?.code))}
-            keyboardType="phone-pad"
-            placeholder={phonePlaceholder(country?.code)}
-            placeholderTextColor={night.muted}
-            maxLength={20}
-            style={[field.bodyLg, styles.number]}
-          />
+          )}
         </View>
-        {error ? <Text style={[type.small, { color: night.sosText }]}>{error}</Text> : null}
-        <Pressable testID="send-code" accessibilityRole="button" accessibilityState={{ disabled: !ok }} disabled={!ok} onPress={send}
-          style={[ui.cta, { opacity: ok ? 1 : 0.5 }]}>
-          <Text style={ui.ctaText}>{busy ? t("rider.sign_in.sending") : t("rider.sign_in.send")}</Text>
-        </Pressable>
-        <Text style={[ui.muted, { textAlign: "center" }]}>{t("rider.sign_in.hint")}</Text>
-        </>
-        )}
         {/* R20: the Terms and Privacy policy of the phone number's country, on the website. */}
         {unreachable ? null : <SignInLegal tone="dark" country={country?.code} />}
       </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </Screen>
   );
 }

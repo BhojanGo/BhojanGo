@@ -352,3 +352,90 @@ def never_whole(dumps: list, pkg: str | None) -> list[dict]:
                 part.setdefault(key, {"bounds": n.get("bounds"), "cut": "top" if b[1] < top - 2 else "bottom"})
     return [{"rule": "cut-off", "node": t[:60], "bounds": v["bounds"], "detail": f"never seen whole: cut at the {v['cut']} in every capture"}
             for (rid, t), v in part.items() if (rid, t) not in whole]
+
+
+# ── R64: a focused text field is fully visible above the keyboard ──
+# R63's report said the rider code boxes showed at 2.0 on a small phone; they sat under the keyboard and no check looked.
+# The rule: when a field has focus (the keyboard is up), the field, and the screen's submit button when it has one, are wholly
+# on the screen above the keyboard. A code screen's real field is a 1x1 hidden input behind six boxes: the boxes (the visible
+# node with the same label) are judged instead.
+SUBMIT_IDS = ("verify", "send-code")
+# the visible stand-in of a hidden field (the six boxes over the code screens' hidden input, which Android's dump leaves out)
+PROXY_IDS = ("code-boxes",)
+
+
+def _keyboard_top(regions, height: int) -> int:
+    tops = [b[1] for name, b in (regions or []) if name == "keyboard"]
+    return min(tops) if tops else height
+
+
+def _shown_for(field: ET.Element, root: ET.Element, dpi: int | None) -> ET.Element:
+    """The node the person sees for a focused field: itself, or for a tiny hidden input the visible node with its label."""
+    b = lc.bounds(field)
+    tiny = 4 * (dpi or 160) / 160
+    if b and (b[2] - b[0]) > tiny and (b[3] - b[1]) > tiny:
+        return field
+    label = field.get("content-desc") or ""
+    same = [n for n in root.iter("node") if n is not field and label and n.get("content-desc") == label and lc.bounds(n)]
+    same = [n for n in same if (lambda q: (q[2] - q[0]) > tiny and (q[3] - q[1]) > tiny)(lc.bounds(n))]
+    return max(same, key=lambda n: (lambda q: (q[2] - q[0]) * (q[3] - q[1]))(lc.bounds(n))) if same else field
+
+
+def focused_visible(root: ET.Element, regions, width: int, height: int, dpi: int | None = None, pkg: str | None = None,
+                    natural: dict | None = None) -> list[dict]:
+    """`natural`: a field's whole height (px) by its id or label, seen before it was tapped: a field touching its scroller's edge is
+    cut only when it shows less than that (Android scrolls a focused field exactly to the edge); unknown: less than 40 dp."""
+    kb = _keyboard_top(regions, height)
+    if kb >= height:
+        return []  # no keyboard: no field is being typed in
+    parents = {c: p for p in root.iter() for c in p}
+    out = []
+    fields = [n for n in root.iter("node") if n.get("focused") == "true" and "EditText" in (n.get("class") or "")
+              and (pkg is None or n.get("package") == pkg)]
+    if not fields:
+        fields = [n for n in root.iter("node") if _rid(n) in PROXY_IDS and (pkg is None or n.get("package") == pkg)]
+    if not fields:  # the keyboard is up for a field that is not on the screen at all (scrolled away: the dump leaves it out)
+        return [{"rule": "focused-hidden", "node": "field", "bounds": None, "detail": "the keyboard is up and no focused field shows"}]
+    for f in fields:
+        shown = _shown_for(f, root, dpi)
+        b = lc.bounds(shown)
+        name = _rid(f) or f.get("content-desc") or "field"
+        if not b or b[2] <= b[0] or b[3] <= b[1]:
+            out.append({"rule": "focused-hidden", "node": name, "bounds": None, "detail": "the focused field is not on the screen"})
+            continue
+        top, bottom = _vertical_box(shown, parents, (0, height))
+        # the dump clips a node to its scroller: a field touching the scroller's edge and shorter than it is whole is cut by it
+        whole = (natural or {}).get(_rid(shown) or shown.get("content-desc") or "") or 40 * (dpi or 160) / 160
+        cut = (b[1] <= top or b[3] >= bottom) and (b[3] - b[1]) < whole - 2
+        if b[3] > kb or b[1] < 0 or cut:
+            where = "under the keyboard" if b[3] > kb else "scrolled out of view"
+            out.append({"rule": "focused-hidden", "node": name, "bounds": shown.get("bounds"),
+                        "detail": f"the focused field is {where} (field ends at {b[3]}, keyboard starts at {kb})"})
+    if fields:  # the button that sends what was typed shows with it (the sign-in and code screens)
+        subs = [n for n in root.iter("node") if _rid(n) in SUBMIT_IDS and lc.bounds(n)]
+        if subs and not any(lc.bounds(n)[3] <= kb and lc.bounds(n)[1] >= 0 for n in subs):
+            n = subs[0]
+            out.append({"rule": "focused-hidden", "node": _rid(n), "bounds": n.get("bounds"),
+                        "detail": f"the submit button is under the keyboard (ends at {lc.bounds(n)[3]}, keyboard starts at {kb})"})
+    return out
+
+
+# ── R64: iOS wording ──
+ANDROID_WORDS = re.compile(r"\bGoogle Pay\b|\bPlay Store\b|\bGoogle Play\b|\bAndroid\b", re.I)
+WALLET_SCREENS = {"account-payments"}
+
+
+def ios_wording(root: ET.Element, screen: str, market: str) -> list[dict]:
+    """On an iPhone or iPad: no Android words; on the ways-to-pay list Apple Pay shows in the US market and not in India."""
+    out = []
+    texts = [(t or d) for _n, _r, t, d in _strings(root)]
+    for t in texts:
+        if t and ANDROID_WORDS.search(t):
+            out.append({"rule": "ios-wording", "node": t[:60], "bounds": None, "detail": "Android wording on iOS"})
+    if screen in WALLET_SCREENS:
+        has = any("Apple Pay" in (t or "") for t in texts)
+        if market == "us" and not has:
+            out.append({"rule": "apple-pay", "node": screen, "bounds": None, "detail": "Apple Pay missing on the US ways to pay"})
+        if market != "us" and has:
+            out.append({"rule": "apple-pay", "node": screen, "bounds": None, "detail": "Apple Pay shown outside the US"})
+    return out

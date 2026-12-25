@@ -28,11 +28,12 @@ import { Text,
   useI18n,
   useSignInCountry,
   useSession,
+  useScrollToAnchorOnKeyboard,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import "../lib/signin-position";
-import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { useState } from "react";
+import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { SignInCollage } from "../components/SignInCollage";
 
@@ -51,16 +52,9 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const digits = number.replace(/\D/g, "");
-  // R58: with the keyboard up, bring the sheet's end (the field AND the Send code button) above it. The root pads
-  // itself for the keyboard a moment after it opens, so scroll again when the scroll view's height settles.
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const keyboardUp = useRef(false);
-  const toEnd = () => { if (keyboardUp.current) scroll.current?.scrollToEnd({ animated: false }); };
-  useEffect(() => {
-    const show = Keyboard.addListener("keyboardDidShow", () => { keyboardUp.current = true; setTimeout(toEnd, 250); });
-    const hide = Keyboard.addListener("keyboardDidHide", () => { keyboardUp.current = false; });
-    return () => { show.remove(); hide.remove(); };
-  }, []);
+  // R64: with the keyboard up the phone field and Send code (the input block) always sit above it; the heading scrolls away
+  // whole when short of room (useScrollToAnchorOnKeyboard).
+  const { ref: scroll, onScrollLayout, anchorRef, keepRef, relayout } = useScrollToAnchorOnKeyboard();
 
   async function send() {
     if (!country) return;
@@ -86,14 +80,14 @@ export default function SignIn() {
 
   return (
     <Screen testID="sign-in-screen" style={styles.screen}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>{/* R64: the app root pads itself for the keyboard on iOS too (WithKeyboardInset) */}
         {/* R61: the brand row and language pill stay put; only the form scrolls (the keyboard used to slide them half under the top) */}
         <View style={styles.brand}>
           <LogoMark size={34} />
           <Text style={[type.h2, styles.word, { flex: 1 }]}>{t("common.brand")}</Text>
           <LanguagePill />
         </View>
-        <ScrollView ref={scroll} onLayout={toEnd} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scroll} onLayout={onScrollLayout} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
           <View style={styles.hero}>
             <Txt variant="display">{t("common.tagline")}</Txt>
             <Txt style={{ color: color.muted, marginTop: space[3] }}>{t("signin.promise_fees")}</Txt>
@@ -101,40 +95,42 @@ export default function SignIn() {
             {unreachable ? <View style={{ flex: 1 }} /> : <SignInCollage />}
           </View>
           <View style={styles.sheet} accessibilityLabel={t("signin.title")}>
-            <Txt variant="h2" accessibilityRole="header">{t("signin.heading")}</Txt>
+            <View collapsable={false} ref={keepRef("heading")}><Txt variant="h2" accessibilityRole="header">{t("signin.heading")}</Txt></View>
             {unreachable ? <LoadError error={failure} onRetry={reload} style={{ paddingHorizontal: 0 }} /> : null}
             {unreachable ? null : <SignInWays value={way} onChange={setWay} />}
-            {unreachable ? null : way === "email" ? (
-              <EmailSignIn country={country?.code ?? current?.code ?? null} onSignedIn={() => router.replace("/home")} />
-            ) : (
-              <>
-                <Txt variant="small" style={{ color: color.muted }}>{t("signin.help")}</Txt>
-                <Text style={[type.label, styles.label]}>{t("signin.mobile")}</Text>
-                <View style={styles.phone}>
-                  <PhoneCountryButton value={country} onChange={(c) => { pick(c); setNumber((n) => reformatPhone(n, c?.code)); }} />
-                  <TextInput
-                    testID="phone"
-                    accessibilityLabel={t("signin.mobile")}
-                    value={number}
-                    onChangeText={(v) => setNumber((n) => typePhone(n, v, country?.code))}
-                    keyboardType="phone-pad"
-                    placeholder={phonePlaceholder(country?.code)}
-                    placeholderTextColor={color.muted}
-                    maxLength={20}
-                    style={[field.bodyLg, styles.number]}
-                  />
-                </View>
-                {country ? <Text testID="phone-example" style={[type.small, { color: color.muted }]}>{t("common.phone_example", { example: phoneExample(country.code) })}</Text> : null}
-                {error ? <Text testID="phone-error" style={[type.small, { color: color.chili }]}>{error}</Text> : null}
-                <Button testID="send-code" title={busy ? t("signin.sending") : t("signin.send_code")} size="lg" block loading={busy}
-                  disabled={!country || digits.length < 6 || digits.length > 15} onPress={send} />
-              </>
-            )}
+            <View collapsable={false} ref={anchorRef} onLayout={relayout} style={{ gap: space[3] }}>
+              {unreachable ? null : way === "email" ? (
+                <EmailSignIn country={country?.code ?? current?.code ?? null} onSignedIn={() => router.replace("/home")} />
+              ) : (
+                <>
+                  <Txt variant="small" style={{ color: color.muted }}>{t("signin.help")}</Txt>
+                  <Text style={[type.label, styles.label]}>{t("signin.mobile")}</Text>
+                  <View style={styles.phone}>
+                    <PhoneCountryButton value={country} onChange={(c) => { pick(c); setNumber((n) => reformatPhone(n, c?.code)); }} />
+                    <TextInput
+                      testID="phone"
+                      accessibilityLabel={t("signin.mobile")}
+                      value={number}
+                      onChangeText={(v) => setNumber((n) => typePhone(n, v, country?.code))}
+                      keyboardType="phone-pad"
+                      placeholder={phonePlaceholder(country?.code)}
+                      placeholderTextColor={color.muted}
+                      maxLength={20}
+                      style={[field.bodyLg, styles.number]}
+                    />
+                  </View>
+                  {country ? <Text testID="phone-example" style={[type.small, { color: color.muted }]}>{t("common.phone_example", { example: phoneExample(country.code) })}</Text> : null}
+                  {error ? <Text testID="phone-error" style={[type.small, { color: color.chili }]}>{error}</Text> : null}
+                  <Button testID="send-code" title={busy ? t("signin.sending") : t("signin.send_code")} size="lg" block loading={busy}
+                    disabled={!country || digits.length < 6 || digits.length > 15} onPress={send} />
+                </>
+              )}
+            </View>
             {/* R13: the website's pages, for the phone's country (the website's sign-in wording). */}
             {unreachable ? null : <SignInLegal country={country?.code} style={{ marginTop: space[2] }} />}
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </Screen>
   );
 }

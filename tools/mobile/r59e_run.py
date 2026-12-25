@@ -29,7 +29,11 @@ sys.path.insert(0, str(Path(__file__).parent))
 import capture_check as cc  # noqa: E402
 import layout_check as lc  # noqa: E402
 import market_wording as mw  # noqa: E402
-import r58_matrix as m  # noqa: E402
+if os.environ.get("R64_PLATFORM") == "ios":  # R64: the same walk on an iOS simulator (tools/mobile/ios_matrix.py translates)
+    import ios_matrix as m  # noqa: E402
+else:
+    import r58_matrix as m  # noqa: E402
+IOS = os.environ.get("R64_PLATFORM") == "ios"
 
 ROOT = Path(r"C:\Users\srini\OneDrive\Documents\BhojanGo\Claude outputs\review\r59\screens")
 INVENTORY = json.loads((Path(__file__).parent / "screens.json").read_text(encoding="utf-8"))["apps"]
@@ -63,7 +67,7 @@ class Run:
     def __init__(self, a):
         self.a, self.S = a, a.s
         self.cfg = INVENTORY[a.app]
-        self.pkg = self.cfg["pkg"]
+        self.pkg = os.environ["IOS_BUNDLE"] if IOS else self.cfg["pkg"]  # R64: the iOS bundle id (ios_job.py)
         self.W, self.H = m.screen_size(self.S)
         self.dpi = m.density(self.S)
         self.summary: dict = {"captured": {}, "missing": {}, "findings": {}}
@@ -379,7 +383,8 @@ class Run:
                 self._win = win
         else:
             win = self._win
-        return lc.system_regions_from_dumpsys(win, ime, self.W, self.H, self.dpi)
+        out = lc.system_regions_from_dumpsys(win, ime, self.W, self.H, self.dpi)
+        return out + m.regions_extra() if IOS else out  # R64: the notch or Dynamic Island and the home indicator
 
     def set_geo(self) -> None:
         lat, lng = GEO[self.dev_market()]
@@ -493,6 +498,64 @@ class Run:
         png.unlink()
         return found
 
+    def keyboard_up(self) -> bool:
+        return "mInputShown=true" in m.sh(self.S, "dumpsys input_method | grep -m1 mInputShown")
+
+    def focus_each(self, d, name: str, most: int = 4) -> list[dict]:
+        """R64: tap each text field on the screen (up to `most`) and judge it with the keyboard up: the field, and the submit button,
+        wholly above the keyboard (cc.focused_visible). A picture of each (<name>.kN.webp). BACK only while the keyboard shows."""
+        from PIL import Image
+
+        def fields(root):
+            tiny = 4 * (self.dpi or 160) / 160
+            out = []
+            for n in root.iter("node"):
+                b = lc.bounds(n)
+                if "EditText" in (n.get("class") or "") and n.get("package") == self.pkg and b and b[2] - b[0] > tiny and b[3] - b[1] > tiny:
+                    out.append(n)
+            return out
+
+        root = self.dump()
+        keys = [(n.get("resource-id") or "", n.get("content-desc") or "", i) for i, n in enumerate(fields(root))][:most]
+        # each field's whole height, where it shows clear of every scroller edge (cc.focused_visible: flush with an edge is not cut)
+        parents = {c: p for p in root.iter() for c in p}
+        natural = {}
+        for n in fields(root):
+            b = lc.bounds(n)
+            top, bottom = cc._vertical_box(n, parents, (0, self.H))
+            if b[1] > top and b[3] < bottom:
+                natural[(n.get("resource-id") or "").split("/")[-1] or n.get("content-desc") or ""] = b[3] - b[1]
+        found: list[dict] = []
+        for k, (rid, desc, i) in enumerate(keys, 1):
+            if self.keyboard_up():
+                m.sh(self.S, "input keyevent 4")
+                time.sleep(.8)
+            now = fields(self.dump())
+            hit = next((n for n in now if (n.get("resource-id") or "", n.get("content-desc") or "") == (rid, desc) and (rid or desc)), None)
+            hit = hit if hit is not None else (now[i] if i < len(now) else None)
+            if hit is None:
+                continue
+            x0, y0, x1, y1 = lc.bounds(hit)
+            m.sh(self.S, f"input tap {(x0 + x1) // 2} {(y0 + y1) // 2}")
+            for _ in range(8):  # the keyboard opens, then the screen moves the field above it (the app tries again up to 1.6 s)
+                time.sleep(.4)
+                if self.keyboard_up():
+                    break
+            time.sleep(1.8)
+            after = self.dump()
+            got = [dict(f, where=f"field {k} tapped") for f in cc.focused_visible(after, self.regions(), self.W, self.H, self.dpi, self.pkg, natural)]
+            if got:  # the tree of a failing tap, beside its picture
+                (d / f"{name}.k{k}.xml").write_text(ET.tostring(after, encoding="unicode"), encoding="utf-8")
+            png = d / f"{name}.k{k}.png"
+            m.screencap(self.S, png)
+            Image.open(png).convert("RGB").save(d / f"{name}.k{k}.webp", "WEBP", quality=60)
+            png.unlink()
+            found += got
+        if keys and self.keyboard_up():
+            m.sh(self.S, "input keyevent 4")
+            time.sleep(.8)
+        return found
+
     def snap(self, screen: str, allow=(), scroll: bool = True, top: bool = True) -> None:
         a = self.a
         if screen not in self._wanted_ids():
@@ -532,17 +595,22 @@ class Run:
         scr = scr_cfg
         valid = cc.validity(root, scr, a.market, a.lang, signed_in=not scr.get("pre_login")) + cc.glyph_clip(png, root, pkg=self.pkg, regions=regions)
         valid += cc.settled_check(root, scr, self.pkg)  # R62: never a spinner or a disabled Pay
+        if IOS:  # R64: an iPhone never reads "Google Pay" or "Play Store"; Apple Pay only in the US
+            valid += cc.ios_wording(root, screen, a.market)
         self._bill_best = 0
         if scr.get("bill"):
             self.keep_bill(d, name, png, root)  # R63: the whole bill already on the first view (a tall phone)
         seen = [root]
         audit = light_audit(root, self.pkg)
+        # R64: a focused field (and the screen's submit button) wholly above the keyboard: as the screen opened, then each field tapped
+        valid += cc.focused_visible(root, regions, self.W, self.H, self.dpi, self.pkg)
+        valid += self.focus_each(d, name)
         mark("checks")
         if scrollable:  # the end of the scroller: nothing may be left under a bar
             end_root = root
             # R62: the end of the list with the keyboard closed (search opens with it up: the list behind it never reached its end in
             # 15 rounds). BACK only while the keyboard shows: then it only closes the keyboard, never leaves the screen.
-            if "mInputShown=true" in m.sh(self.S, "dumpsys input_method | grep -m1 mInputShown"):
+            if self.keyboard_up():
                 m.sh(self.S, "input keyevent 4")
                 time.sleep(.8)
                 end_root = self.dump()
@@ -966,6 +1034,15 @@ class Run:
                     m.sh(self.S, "logcat -c")  # R63: this screen's own "[truncated]" lines only (cc.truncated)
                     if self.reach_screen(s):
                         self.snap(s["id"], s.get("allow_ellipsis", ()), top=not s.get("keep_scroll"))
+                        if self.server_down(s["id"]):  # R64: QA itself was down, not the app: once more when it answers
+                            self.done_with_fixture()
+                            self.summary["findings"].pop(s["id"], None)
+                            self.summary["captured"].pop(s["id"], None)
+                            m.sh(self.S, "logcat -c")
+                            if self.reach_screen(s):
+                                self.snap(s["id"], s.get("allow_ellipsis", ()), top=not s.get("keep_scroll"))
+                            else:
+                                self.summary["missing"][s["id"]] = "unreachable after QA was down: " + (self.why or "")[:80]
                     else:
                         self.summary["missing"][s["id"]] = (self.why if (self.why or "").startswith("optional") else ("optional, not on this account: " if s.get("optional") else "unreachable: ") + (self.why or json.dumps(s["reach"])[:100]))
                 except Exception as e:  # noqa: BLE001  one screen failing must not end the pass
@@ -978,6 +1055,28 @@ class Run:
                     m.sh(self.S, f"am start -n {self.pkg}/.MainActivity")
                     time.sleep(1.5)
             self.release_phone()
+
+    def server_down(self, screen: str) -> bool:
+        """R64: the screen came out wrong and the app's own log shows QA unreachable (502/503/504, refused connections), as in
+        full run 51725898385 when the QA server dropped for two minutes and every job's screens read wrong. Waits until both QA
+        health URLs answer (at most 5 minutes) and says so; the screen is then taken once more. Any other finding stands."""
+        f = self.summary["findings"].get(screen) or {}
+        if not any(v.get("rule") == "wrong-screen" for v in f.get("capture", [])):
+            return False
+        log = m.sh(self.S, "logcat -d -s ReactNativeJS:I")
+        if not re.search(r"\[api\][^\n]* (502|503|504) |ConnectException|Failed to connect|Network request failed", log):
+            return False
+        import urllib.request
+        end = time.time() + 300
+        while time.time() < end:
+            try:
+                if all(urllib.request.urlopen(f"{u}/health", timeout=10).status == 200 for u in self.API.values()):
+                    break
+            except Exception:  # noqa: BLE001
+                pass
+            time.sleep(10)
+        say(f"{screen}: QA was unreachable (the app's log); taking the screen once more")
+        return True
 
     def finish(self) -> int:
         a = self.a
