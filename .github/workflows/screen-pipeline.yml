@@ -70,6 +70,7 @@ concurrency:
 jobs:
   plan:
     name: Plan
+    if: inputs.platforms != 'ios'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -122,6 +123,7 @@ jobs:
   # Not after Plan: the APKs start at once (a static list; an app the run does not walk stops at the first step).
   apk:
     name: APK (${{ matrix.app }})
+    if: inputs.platforms != 'ios'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -208,11 +210,146 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # R64: the three apps as iOS simulator builds (Release: the JavaScript is embedded, QA addresses baked in, no Metro), then a
+  # smoke launch on an iPhone 16 simulator. macos-15 is free for a public repo. The built .app is cached by every source it is made
+  # from; the compiled native code (derived data) by the native inputs, so a JavaScript-only change skips most of the compile.
+  ios-app:
+    name: iOS (${{ matrix.app }})
+    if: inputs.platforms != 'android'
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: customer, bundle: com.bhojango.app }
+          - { app: rider, bundle: com.bhojango.rider }
+          - { app: partner, bundle: com.bhojango.partner }
+    env:
+      APP: ${{ matrix.app }}
+      BUNDLE: ${{ matrix.bundle }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The built app (same sources)
+        id: full
+        uses: actions/cache/restore@v4
+        with:
+          path: .ios/${{ matrix.app }}.app.zip
+          key: qa-ios-app-v1-${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', format('apps/{0}/**', matrix.app), 'packages/**') }}
+
+      - name: Compiled native code (same native inputs)
+        id: native
+        if: steps.full.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .ios-derived
+          key: qa-ios-native-v1-${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'config/store.json', format('apps/{0}/package.json', matrix.app), format('apps/{0}/app.json', matrix.app), format('apps/{0}/app.config.js', matrix.app), format('apps/{0}/assets/**', matrix.app), 'packages/*/package.json', 'packages/mobile-core/plugins/**') }}
+
+      - uses: pnpm/action-setup@v4
+        if: steps.full.outputs.cache-hit != 'true'
+      - uses: actions/setup-node@v4
+        if: steps.full.outputs.cache-hit != 'true'
+        with:
+          node-version: 20
+      - name: Packages
+        if: steps.full.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
+
+      # Expo 58 / React Native 0.88 need the newest Xcode the runner image carries
+      - name: Newest Xcode
+        if: steps.full.outputs.cache-hit != 'true'
+        run: |
+          ls /Applications | grep -i '^Xcode' || true
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X/Contents/Developer"; fi
+          xcodebuild -version
+
+      - name: Build for the simulator (expo prebuild, pod install, xcodebuild)
+        if: steps.full.outputs.cache-hit != 'true'
+        run: |
+          set -eo pipefail
+          sh tools/mobile/env-profile.sh qa
+          cd "apps/$APP"
+          CI=1 npx expo prebuild --platform ios --no-install
+          cd ios
+          # Stripe resolves through Swift Package Manager only with dynamic frameworks; this CI build keeps static linking and takes it through CocoaPods
+          { echo '$StripeDisableSPM = true'; cat Podfile; } > Podfile.new && mv Podfile.new Podfile
+          head -3 Podfile
+          pod install
+          WS=$(ls -d *.xcworkspace | head -1)
+          SCHEME="${WS%.xcworkspace}"
+          echo "workspace $WS scheme $SCHEME"
+          mkdir -p "$GITHUB_WORKSPACE/.ios-derived" "$GITHUB_WORKSPACE/.ios"
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$GITHUB_WORKSPACE/.ios-derived" \
+            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO build > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || {
+            cp "$RUNNER_TEMP/xcodebuild.log" "$GITHUB_WORKSPACE/.ios/xcodebuild.log"
+            grep -n "error:\|Command PhaseScript\|\*\* BUILD" "$RUNNER_TEMP/xcodebuild.log" | cut -c1-300 | head -n 40 || true
+            grep -n -B25 "The following build commands failed" "$RUNNER_TEMP/xcodebuild.log" | grep -v "Explicit dep\|export " | cut -c1-300 | head -n 40 || true
+            exit 1; }
+          APPDIR=$(ls -d "$GITHUB_WORKSPACE"/.ios-derived/Build/Products/Release-iphonesimulator/*.app | head -1)
+          echo "built $APPDIR"
+          ditto -c -k --keepParent "$APPDIR" "$GITHUB_WORKSPACE/.ios/$APP.app.zip"
+
+      - name: Save the compiled native code
+        if: steps.full.outputs.cache-hit != 'true' && steps.native.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .ios-derived
+          key: ${{ steps.native.outputs.cache-primary-key }}
+
+      - name: Save the built app
+        if: steps.full.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .ios/${{ matrix.app }}.app.zip
+          key: ${{ steps.full.outputs.cache-primary-key }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-${{ matrix.app }}
+          path: .ios/${{ matrix.app }}.app.zip
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Smoke launch on an iPhone 16 simulator
+        run: |
+          set -eo pipefail
+          mkdir -p smoke && ditto -x -k ".ios/$APP.app.zip" smoke
+          APPPATH=$(ls -d smoke/*.app | head -1)
+          UDID=$(xcrun simctl list devices available | grep -m1 'iPhone 16 (' | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "simulator $UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APPPATH"
+          xcrun simctl launch "$UDID" "$BUNDLE"
+          sleep 25
+          xcrun simctl io "$UDID" screenshot "smoke/$APP.png"
+          if xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE"; then echo "running"; else
+            echo "the app is not running: it crashed"; exit 1; fi
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ios-buildlog-${{ matrix.app }}
+          path: .ios/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 1
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-smoke-${{ matrix.app }}
+          path: smoke/${{ matrix.app }}.png
+          if-no-files-found: ignore
+          retention-days: 3
+
   # One emulator per job, booted while the APKs are made; the job waits for its own app's APK (r61_job.py) and walks its legs.
   capture:
     name: ${{ matrix.name }}
     needs: plan
-    if: needs.plan.outputs.jobs != '[]'
+    if: inputs.platforms != 'ios' && needs.plan.outputs.jobs != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 80
     strategy:
