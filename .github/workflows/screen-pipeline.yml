@@ -537,7 +537,7 @@ jobs:
           npm install -g --silent appium@2
           appium driver install xcuitest@9 > /dev/null
           echo "XCUITEST_VERSION=$(appium driver list --installed --json 2>/dev/null | python3 -c 'import json,sys;print(json.load(sys.stdin)["xcuitest"]["version"])')" >> "$GITHUB_ENV"
-          brew tap wix/brew > /dev/null && brew install -q applesimutils > /dev/null || echo "applesimutils not installed: the push check grants nothing"
+          brew tap wix/brew > /dev/null && { brew trust --formula wix/brew/applesimutils > /dev/null 2>&1 || true; } && brew install -q applesimutils > /dev/null || echo "applesimutils not installed: the push check grants nothing"
 
       # WebDriverAgent takes about 5 minutes to build: built once per driver version and Xcode, then reused (ios_matrix.py)
       - name: WebDriverAgent (cached)

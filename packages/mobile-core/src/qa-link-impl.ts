@@ -1,6 +1,6 @@
 // R60: the QA test link, wired to the app (session, bag, offline, router). Loaded only by qa-link.ts, only in qa and
 // local builds; a production bundle never contains this file. Never logs a token.
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Linking } from "react-native";
 
 import { useBag } from "./bag";
@@ -22,10 +22,18 @@ export interface QaLinkOptions {
 export function useQaLink(opts: QaLinkOptions): void {
   const status = useSession((s) => s.status);
   const ready = status !== "loading";
+  // R64: the link is heard from the first render and kept until the start-up session check ends. On iOS a link that came while
+  // the app was still loading (a warm open right after launch) was lost: the listener only started once the session was ready.
+  const [link, setLink] = useState<string | null>(null);
   useEffect(() => {
-    if (!ready) return; // the start-up session check must finish first, or it could overwrite the link's session
-    const handle = (url: string | null | undefined) => {
-      if (!url) return;
+    void Linking.getInitialURL().then((u) => u && setLink(u), () => undefined);
+    const sub = Linking.addEventListener("url", (e) => setLink(e.url));
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    if (!ready || !link) return; // the start-up session check must finish first, or it could overwrite the link's session
+    setLink(null);
+    const handle = (url: string) => {
       void runQaLink(url, process.env.EXPO_PUBLIC_APP_ENV, {
         routes: opts.routes,
         // R61: a link with a session stores it with the link's country as its market (the fixture's server); one without picks the
@@ -42,9 +50,7 @@ export function useQaLink(opts: QaLinkOptions): void {
         navigate: opts.navigate,
       }).catch(() => undefined);
     };
-    void Linking.getInitialURL().then(handle, () => undefined);
-    const sub = Linking.addEventListener("url", (e) => handle(e.url));
-    return () => sub.remove();
+    handle(link);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready]);
+  }, [ready, link]);
 }

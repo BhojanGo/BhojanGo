@@ -52,7 +52,7 @@
      "pre_login": true,
      "reach": [],
      "expect": [
-      "6-digit|code"
+      "^code-boxes$"
      ],
      "link_screen": "/code",
      "fixture": null
@@ -666,7 +666,7 @@
      "pre_login": true,
      "reach": [],
      "expect": [
-      "^verify$|6-digit"
+      "^code-boxes$"
      ],
      "link_screen": "/code",
      "fixture": null

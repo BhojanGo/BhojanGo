@@ -16,6 +16,7 @@ import json
 import os
 import plistlib
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -58,6 +59,8 @@ def springboard_text() -> str:
 
 
 def push_closed(udid: str, out_png: Path) -> list[dict]:
+    if not shutil.which("applesimutils"):  # the grant tool is missing: say so (a push to an app never allowed to notify shows nothing)
+        return [{"rule": "push-closed", "node": "banner", "bounds": None, "detail": "applesimutils missing: notifications not granted"}]
     subprocess.run(["applesimutils", "--byId", udid, "--bundle", m.BUNDLE, "--setPermissions", "notifications=YES"], capture_output=True)
     m.simctl("terminate", udid, m.BUNDLE)
     m.mobile("pressButton", name="home")

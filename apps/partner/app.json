@@ -64,7 +64,7 @@
           ]
         }
       ],
-      "expo-secure-store",
+      ["expo-secure-store", { "faceIDPermission": false }],
       "expo-screen-orientation",
       "expo-font",
       [

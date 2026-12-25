@@ -56,7 +56,20 @@ _S: dict = {"sid": None, "kb": None, "log_at": 0, "stream": None, "offline": Fal
 
 
 # ── WebDriverAgent (Appium) ────────────────────────────────────────────────────────────────────────────────────────────
+def _slow(what: str, t0: float) -> None:
+    if time.time() - t0 > 5:  # where a walk's minutes go: every call over 5 s, in the job log
+        print(f"[ios] slow {time.time() - t0:.0f}s: {what[:120]}", flush=True)
+
+
 def _http(method: str, path: str, body=None, timeout: int = 90):
+    t0 = time.time()
+    try:
+        return _http1(method, path, body, timeout)
+    finally:
+        _slow(f"{method} {path.split('/', 3)[-1]} {json.dumps(body)[:60] if body else ''}", t0)
+
+
+def _http1(method: str, path: str, body=None, timeout: int = 90):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(APPIUM + path, data=data, method=method, headers={"Content-Type": "application/json"})
     try:
@@ -109,7 +122,9 @@ def mobile(cmd: str, **args):
 
 
 def simctl(*a: str, timeout: int = 120, env: dict | None = None) -> str:
+    t0 = time.time()
     p = subprocess.run(["xcrun", "simctl", *a], capture_output=True, text=True, timeout=timeout, env=env)
+    _slow("simctl " + " ".join(a[:3]), t0)
     return p.stdout + p.stderr
 
 
@@ -168,17 +183,20 @@ def convert(src: str, active=None) -> tuple[ET.Element, tuple | None]:
     hier = ET.Element("hierarchy", rotation="0")
     top = ET.SubElement(hier, "node", {"class": "android.widget.FrameLayout", "package": BUNDLE, "bounds": f"[0,0][{_px(W)},{_px(H)}]",
                                        "resource-id": "", "text": "", "content-desc": "", "clickable": "false", "scrollable": "false"})
-    kb = None
+    k = next((e for e in app.iter() if (e.get("type") or e.tag) == "XCUIElementTypeKeyboard"), None)
+    kb = (f(k, "x"), f(k, "y"), f(k, "x") + f(k, "width"), f(k, "y") + f(k, "height")) if k is not None else None
 
     def walk(e: ET.Element, clip, parent: ET.Element) -> None:
-        nonlocal kb
         t = e.get("type") or e.tag
-        if t == "XCUIElementTypeKeyboard":
-            kb = (f(e, "x"), f(e, "y"), f(e, "x") + f(e, "width"), f(e, "y") + f(e, "height"))
-            return
-        if t in SYSTEM:
+        if t == "XCUIElementTypeKeyboard" or t in SYSTEM:
             return
         fr = (f(e, "x"), f(e, "y"), f(e, "x") + f(e, "width"), f(e, "y") + f(e, "height"))
+        if kb and fr[1] >= kb[1] - 0.5 and not (e.get("name") and e.get("name") != e.get("label")):
+            # wholly in the keyboard's part of the screen and no testID: the keyboard's own bar (Dictate, the emoji key) or app
+            # content hidden behind it. A testID'd field or button stays, so the focused-field rule still sees it under the keyboard.
+            for c in e:
+                walk(c, clip, parent)
+            return
         vis = _inter(fr, clip)
         focused = active is not None and t in EDIT and all(abs(a - b) < 1 for a, b in zip(fr, active))
         here = parent
@@ -233,7 +251,9 @@ _T = {"n": 0, "alert": 0.0, "source": 0.0, "convert": 0.0}
 
 def dump(serial: str = "") -> ET.Element:
     t0 = time.time()
-    handle_alert()
+    if t0 - _S.get("alert_at", 0) > 2:  # a dump comes every second or so while a screen settles: the prompt check, every 2 s at most
+        handle_alert()
+        _S["alert_at"] = time.time()
     t1 = time.time()
     for attempt in range(4):
         r = _wda("GET", "/source", timeout=120)
@@ -332,8 +352,11 @@ def start_app(serial: str = "", pkg: str = "", activity: str = "", settle: float
 
 
 def open_url(url: str) -> None:
-    if not _running():  # cold: start it with the market's time zone, then hand it the link
+    if not _running():  # cold: start it with the market's time zone, then hand it the link once its JavaScript runs
         start_app(settle=1.5)
+        end = time.time() + 25  # a link sent before the JavaScript listens is dropped by iOS (it is no launch URL either)
+        while time.time() < end and not any(n.get("resource-id") for n in dump().iter("node")):
+            time.sleep(1)
     r = mobile("deepLink", url=url, bundleId=BUNDLE)
     if isinstance(r.get("value"), dict) and r["value"].get("error"):
         simctl("openurl", os.environ["IOS_UDID"], url)

@@ -50,7 +50,7 @@
           "color": "#0B5D66"
         }
       ],
-      "expo-secure-store",
+      ["expo-secure-store", { "faceIDPermission": false }],
       "expo-font",
       "@maplibre/maplibre-react-native",
       [
