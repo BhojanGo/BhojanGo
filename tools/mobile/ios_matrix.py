@@ -42,7 +42,7 @@ CLASS = {"XCUIElementTypeStaticText": "android.widget.TextView", "XCUIElementTyp
          "XCUIElementTypeLink": "android.widget.Button", "XCUIElementTypeCell": "android.view.ViewGroup"}
 SYSTEM = {"XCUIElementTypeKeyboard", "XCUIElementTypeStatusBar"}
 
-_S: dict = {"sid": None, "kb": None, "log_since": None, "offline": False, "size": None}
+_S: dict = {"sid": None, "kb": None, "log_at": 0, "stream": None, "offline": False, "size": None}
 
 
 # ── WebDriverAgent (Appium) ────────────────────────────────────────────────────────────────────────────────────────────
@@ -324,10 +324,24 @@ def _offline(on: bool) -> None:
     _S["offline"] = on
 
 
+def _log_file() -> Path:
+    """The app's React Native log lines, streamed to a file for the whole walk (one `log stream`; `log show` took seconds a screen)."""
+    f = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / f"rnlog_{os.getpid()}.txt"
+    if not _S.get("stream"):
+        fh = open(f, "w", encoding="utf-8")
+        _S["stream"] = subprocess.Popen(["xcrun", "simctl", "spawn", os.environ["IOS_UDID"], "log", "stream", "--style", "compact",
+                                         "--level", "info", "--predicate", f'process == "{_exe()}" AND subsystem == "com.facebook.react.log"'],
+                                        stdout=fh, stderr=subprocess.DEVNULL)
+        time.sleep(1)
+    return f
+
+
 def _log_dump() -> str:
-    since = _S["log_since"] or time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 60))
-    out = simctl("spawn", os.environ["IOS_UDID"], "log", "show", "--style", "compact", "--start", since,
-                 "--predicate", f'process == "{_exe()}" AND subsystem == "com.facebook.react.log"', timeout=120)
+    f = _log_file()
+    time.sleep(.3)  # the last lines reach the file
+    with open(f, encoding="utf-8", errors="replace") as fh:
+        fh.seek(_S.get("log_at") or 0)
+        out = fh.read()
     return "\n".join(f"I ReactNativeJS: {ln}" for ln in out.splitlines() if "[" in ln)
 
 
@@ -383,7 +397,7 @@ def sh(serial: str, cmd: str, **kw) -> str:
         _offline(m[1] == "enable")
         return ""
     if c.startswith("logcat -c"):
-        _S["log_since"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        _S["log_at"] = _log_file().stat().st_size
         return ""
     if c.startswith("logcat -d"):
         return _log_dump()
