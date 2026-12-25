@@ -70,6 +70,7 @@ jobs:
     outputs:
       jobs: ${{ steps.m.outputs.jobs }}
       count: ${{ steps.m.outputs.count }}
+      ios_jobs: ${{ steps.m.outputs.ios_jobs }}
     steps:
       - uses: actions/checkout@v4
       - id: m
@@ -83,6 +84,7 @@ jobs:
           OPPOSITE: ${{ inputs.opposite }}
           THIN: ${{ inputs.thin }}
           JOBS: ${{ inputs.jobs }}
+          PLATFORMS: ${{ inputs.platforms }}
         run: |
           if [ "${PRESET:-smoke}" = smoke ]; then APPS=customer DEVICES=pixel7 FONTS=1.0 MARKETS=us,in LANGS=en; fi
           # R62: one emulator per app, N clean starts in a row (tools/mobile/cold_start.py via r61_job.py), counting stuck splashes
@@ -91,8 +93,20 @@ jobs:
           else
           jobs=$(python3 tools/mobile/r60_matrix.py --apps "$APPS" --devices "$DEVICES" --fonts "$FONTS" --markets "$MARKETS" --langs "$LANGS" --jobs "${JOBS:-17}" $([ "${OPPOSITE:-1}" = 1 ] && echo --opposite) $([ "${THIN:-0}" = 1 ] && echo --thin))
           fi
+          # R64: the iPhone and iPad legs (macOS runners): the same apps, text sizes (Dynamic Type), markets and languages
+          ios='[]'
+          if [ "${PLATFORMS:-both}" != android ] && [ "$PRESET" != coldstart ]; then
+            ios=$(python3 tools/mobile/r60_matrix.py --platform ios --apps "$APPS" --fonts "$FONTS" --markets "$MARKETS" --langs "$LANGS" --jobs 10)
+            python3 -c "
+          import json,sys
+          js=json.loads(sys.argv[1])
+          print(f'\n{len(js)} iOS simulator jobs, {sum(len(j[\"legs\"]) for j in js)} legs')
+          for j in js: print(f'- {j[\"name\"]}: about {j[\"minutes\"]} min:', ', '.join(l['name'] for l in j['legs']))
+          " "$ios" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "${PLATFORMS:-both}" = ios ]; then jobs='[]'; fi
           n=$(python3 -c "import json,sys;print(sum(len(j['legs']) for j in json.loads(sys.argv[1])))" "$jobs")
-          { echo "jobs=$jobs"; echo "count=$n"; } >> "$GITHUB_OUTPUT"
+          { echo "jobs=$jobs"; echo "count=$n"; echo "ios_jobs=$ios"; } >> "$GITHUB_OUTPUT"
           python3 -c "
           import json,sys
           js=json.loads(sys.argv[1])
@@ -193,6 +207,7 @@ jobs:
   capture:
     name: ${{ matrix.name }}
     needs: plan
+    if: needs.plan.outputs.jobs != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 80
     strategy:
@@ -283,9 +298,94 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # R64: iPhone and iPad legs on GitHub's macOS runners (simulators; free for a public repo, 5 at a time). The same walk
+  # (r59e_run.py through ios_matrix.py), test links, fixtures and checks as the emulator legs, plus the iOS-only checks.
+  ios-capture:
+    name: ${{ matrix.name }}
+    needs: plan
+    if: needs.plan.outputs.ios_jobs != '[]' && needs.plan.outputs.ios_jobs != ''
+    runs-on: macos-15
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.ios_jobs) }}
+    env:
+      R60_PHONE_INDEX: ${{ strategy.job-index }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Wait for a QA deploy in progress
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for id in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy.yml --json databaseId,status \
+                        --jq '.[] | select(.status != "completed") | .databaseId'); do
+            echo "QA deploy $id in progress: waiting for it"
+            timeout 1800 gh run watch "$id" --repo "$GITHUB_REPOSITORY" --interval 30 > /dev/null || true
+          done
+          for url in https://api.qa.bhojango.com/health https://api.qa.in.bhojango.com/health; do
+            for i in $(seq 1 30); do curl -fsS -o /dev/null "$url" && break; sleep 10; done
+          done
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # Appium's XCUITest driver: its WebDriverAgent is built on the first session (cached by the driver's version)
+      - name: Appium, XCUITest, applesimutils, Pillow
+        run: |
+          pip install -q pillow==11.0.0
+          npm install -g --silent appium@2
+          appium driver install xcuitest@9 > /dev/null
+          echo "XCUITEST_VERSION=$(appium driver list --installed --json 2>/dev/null | python3 -c 'import json,sys;print(json.load(sys.stdin)["xcuitest"]["version"])')" >> "$GITHUB_ENV"
+          brew tap wix/brew > /dev/null && brew install -q applesimutils > /dev/null || echo "applesimutils not installed: the push check grants nothing"
+
+      - name: Fixture key (masked) and the test-link switch
+        if: inputs.use_fixtures == '1'
+        env:
+          KEY: ${{ secrets.QA_FIXTURE_KEY }}
+        run: |
+          [ -n "$KEY" ] || { echo "::error::secret QA_FIXTURE_KEY is not set"; exit 1; }
+          echo "::add-mask::$KEY"
+          { echo "QA_FIXTURE_KEY=$KEY"; echo "R60_LINKS=1"; echo "R60_FIXTURE_LOG=$RUNNER_TEMP/fixtures.log"; } >> "$GITHUB_ENV"
+
+      - name: Simulator, wait for the app, walk the legs, iOS checks (tools/mobile/ios_job.py)
+        env:
+          JOB: ${{ toJSON(matrix) }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -X utf8 tools/mobile/ios_job.py --out leg-out
+
+      - name: Delete this job's fixtures
+        if: always() && inputs.use_fixtures == '1'
+        run: python3 tools/mobile/qa_fixtures.py cleanup "$RUNNER_TEMP/fixtures.log"
+
+      - name: Appium log (on failure)
+        if: failure()
+        run: tail -n 80 "$RUNNER_TEMP/appium.log" || true
+
+      - name: Sheets of this job
+        if: always()
+        run: |
+          mkdir -p leg-out
+          python3 tools/mobile/r59e_sheets.py --root leg-out --phase after || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: leg-${{ matrix.name }}
+          path: leg-out
+          retention-days: 7
+          if-no-files-found: ignore
+
   report:
     name: Sheets and screens.md
-    needs: [plan, capture]
+    needs: [plan, capture, ios-capture]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -313,6 +413,8 @@ jobs:
         run: |
           mkdir -p merged
           python3 tools/mobile/r60_report.py --root merged | tee -a "$GITHUB_STEP_SUMMARY" || echo "app findings: see screens.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: App Store screenshots (iPhone 6.9", iPad 13")
+        run: python3 tools/mobile/store_pick.py --root merged || true
       - name: Drop the dump files, keep pictures and findings
         run: find merged -name '*.xml' -delete
       - uses: actions/upload-artifact@v4

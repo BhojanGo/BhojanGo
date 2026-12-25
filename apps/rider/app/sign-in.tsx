@@ -27,7 +27,7 @@ import { Text,
 import { router } from "expo-router";
 import "../lib/signin-position";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { RiderMark } from "../lib/icons";
 import { night, radius, space, ui } from "../lib/theme";
@@ -90,7 +90,7 @@ export default function SignIn() {
 
   return (
     <Screen testID="sign-in-screen" style={ui.screen}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>{/* R64: the app root pads itself for the keyboard on iOS too (WithKeyboardInset) */}
       {/* R61: the brand row and language pill stay put; only the form scrolls (the keyboard used to slide them half under the top) */}
       <View style={[styles.brand, styles.brandBar]}>
         <RiderMark />
@@ -138,7 +138,7 @@ export default function SignIn() {
         {/* R20: the Terms and Privacy policy of the phone number's country, on the website. */}
         {unreachable ? null : <SignInLegal tone="dark" country={country?.code} />}
       </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </Screen>
   );
 }

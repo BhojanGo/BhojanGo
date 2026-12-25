@@ -33,7 +33,7 @@ import { Text,
 import { router } from "expo-router";
 import "../lib/signin-position";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { SignInCollage } from "../components/SignInCollage";
 
@@ -80,7 +80,7 @@ export default function SignIn() {
 
   return (
     <Screen testID="sign-in-screen" style={styles.screen}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>{/* R64: the app root pads itself for the keyboard on iOS too (WithKeyboardInset) */}
         {/* R61: the brand row and language pill stay put; only the form scrolls (the keyboard used to slide them half under the top) */}
         <View style={styles.brand}>
           <LogoMark size={34} />
@@ -130,7 +130,7 @@ export default function SignIn() {
             {unreachable ? null : <SignInLegal country={country?.code} style={{ marginTop: space[2] }} />}
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </Screen>
   );
 }

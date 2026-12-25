@@ -2,7 +2,7 @@
 // phone (portrait) the panel is a band across the top and the form below it.
 import { Text, LanguagePill, Screen, space, type, useI18n, useScrollToAnchorOnKeyboard } from "@bhojango/mobile-core";
 import React, { createContext, useContext, type ReactNode } from "react";
-import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { useKeyboardHeight, useLayout } from "./layout";
 import { color, Mark } from "./ui";
@@ -21,7 +21,7 @@ export function Split({ children }: { children: ReactNode }) {
   const { fontScale } = useWindowDimensions();
   // The hero line is a band over a form that scrolls under it: on a short screen or a big text size it would eat the form.
   const showHero = kb === 0 && height >= 700 && fontScale <= 1.3;
-  const pad = Platform.OS === "ios" ? kb : 0;
+  const pad = 0; // R64: the app root pads itself for the keyboard on iOS too (WithKeyboardInset): no padding here
   // R64: the input block (SplitInput: the field and its button) always sits above the keyboard; the title scrolls away first
   const keyboard = useScrollToAnchorOnKeyboard();
   const { ref: scroller, onScrollLayout: toEnd } = keyboard;
