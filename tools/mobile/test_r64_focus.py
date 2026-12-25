@@ -42,3 +42,19 @@ def test_keyboard_up_with_no_focused_field_on_screen_fails():
 def test_no_keyboard_no_finding():
     root = tree('<node class="android.widget.EditText" resource-id="phone" package="p" bounds="[40,2000][1040,2300]"/>')
     assert cc.focused_visible(root, [], 1080, 2400, 420, "p") == []
+
+
+def test_hidden_code_input_left_out_of_the_dump_judges_the_boxes():
+    ok = tree('<node class="android.view.ViewGroup" resource-id="code-boxes" content-desc="Verification code" package="p" bounds="[60,612][1020,792]"/>')
+    assert cc.focused_visible(ok, KB, 1080, 2400, 420, "p") == []
+    under = tree('<node class="android.view.ViewGroup" resource-id="code-boxes" package="p" bounds="[60,1300][1020,1480]"/>')
+    assert "under the keyboard" in cc.focused_visible(under, KB, 1080, 2400, 420, "p")[0]["detail"]
+
+
+def test_a_whole_field_flush_with_the_scroll_edge_passes_a_cut_one_fails():
+    flush = tree('<node class="android.widget.EditText" focused="true" resource-id="full_name" package="p" bounds="[60,1132][1020,1300]"/>')
+    kb = [("keyboard", (0, 1300, 1080, 2400))]
+    root = ET.fromstring(ET.tostring(flush).decode().replace("[0,100][1080,2300]", "[0,100][1080,1300]"))
+    assert cc.focused_visible(root, kb, 1080, 2400, 420, "p", {"full_name": 168}) == []
+    cut = ET.fromstring(ET.tostring(root).decode().replace("[60,1132][1020,1300]", "[60,1232][1020,1300]"))
+    assert "scrolled out of view" in cc.focused_visible(cut, kb, 1080, 2400, 420, "p", {"full_name": 168})[0]["detail"]

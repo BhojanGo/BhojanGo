@@ -360,6 +360,8 @@ def never_whole(dumps: list, pkg: str | None) -> list[dict]:
 # on the screen above the keyboard. A code screen's real field is a 1x1 hidden input behind six boxes: the boxes (the visible
 # node with the same label) are judged instead.
 SUBMIT_IDS = ("verify", "send-code")
+# the visible stand-in of a hidden field (the six boxes over the code screens' hidden input, which Android's dump leaves out)
+PROXY_IDS = ("code-boxes",)
 
 
 def _keyboard_top(regions, height: int) -> int:
@@ -379,7 +381,10 @@ def _shown_for(field: ET.Element, root: ET.Element, dpi: int | None) -> ET.Eleme
     return max(same, key=lambda n: (lambda q: (q[2] - q[0]) * (q[3] - q[1]))(lc.bounds(n))) if same else field
 
 
-def focused_visible(root: ET.Element, regions, width: int, height: int, dpi: int | None = None, pkg: str | None = None) -> list[dict]:
+def focused_visible(root: ET.Element, regions, width: int, height: int, dpi: int | None = None, pkg: str | None = None,
+                    natural: dict | None = None) -> list[dict]:
+    """`natural`: a field's whole height (px) by its id or label, seen before it was tapped: a field touching its scroller's edge is
+    cut only when it shows less than that (Android scrolls a focused field exactly to the edge); unknown: less than 40 dp."""
     kb = _keyboard_top(regions, height)
     if kb >= height:
         return []  # no keyboard: no field is being typed in
@@ -387,6 +392,8 @@ def focused_visible(root: ET.Element, regions, width: int, height: int, dpi: int
     out = []
     fields = [n for n in root.iter("node") if n.get("focused") == "true" and "EditText" in (n.get("class") or "")
               and (pkg is None or n.get("package") == pkg)]
+    if not fields:
+        fields = [n for n in root.iter("node") if _rid(n) in PROXY_IDS and (pkg is None or n.get("package") == pkg)]
     if not fields:  # the keyboard is up for a field that is not on the screen at all (scrolled away: the dump leaves it out)
         return [{"rule": "focused-hidden", "node": "field", "bounds": None, "detail": "the keyboard is up and no focused field shows"}]
     for f in fields:
@@ -397,8 +404,9 @@ def focused_visible(root: ET.Element, regions, width: int, height: int, dpi: int
             out.append({"rule": "focused-hidden", "node": name, "bounds": None, "detail": "the focused field is not on the screen"})
             continue
         top, bottom = _vertical_box(shown, parents, (0, height))
-        # the dump clips a node to its scroller: a field touching the scroller's edge is cut by it (the app keeps 16 px clear)
-        cut = b[1] <= top or b[3] >= bottom
+        # the dump clips a node to its scroller: a field touching the scroller's edge and shorter than it is whole is cut by it
+        whole = (natural or {}).get(_rid(shown) or shown.get("content-desc") or "") or 40 * (dpi or 160) / 160
+        cut = (b[1] <= top or b[3] >= bottom) and (b[3] - b[1]) < whole - 2
         if b[3] > kb or b[1] < 0 or cut:
             where = "under the keyboard" if b[3] > kb else "scrolled out of view"
             out.append({"rule": "focused-hidden", "node": name, "bounds": shown.get("bounds"),

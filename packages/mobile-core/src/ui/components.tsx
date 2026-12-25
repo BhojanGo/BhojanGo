@@ -1,9 +1,9 @@
 // The design system for the Expo apps (P16): the same components as
 // @bhojango/ui on the web, in React Native, from the same tokens.
 import { billTotal, payeeOf, shownLines, type BillLine } from "@bhojango/ui/bill";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import {
-  ActivityIndicator, Animated, Image, Modal, Pressable, StyleSheet, TextInput, View,
+  ActivityIndicator, Animated, Image, Keyboard, Modal, Platform, Pressable, StyleSheet, TextInput, View,
   type LayoutChangeEvent, type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from "react-native";
 import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";
@@ -13,6 +13,7 @@ import { billLineLabel } from "@bhojango/i18n";
 import { useI18n, useLocaleStore } from "../i18n";
 import { TAB_BAR_HEIGHT } from "../tabbar";
 import { color, dark, elevation, radius, space, textFont, touch } from "./theme";
+import { keyboardOverlap } from "./keyboard-overlap";
 import { Text } from "./text";
 import { CONTROL_FONT_SCALE, field, num, textStyles, type, type TypeRole } from "./type";
 
@@ -346,18 +347,31 @@ export function Sheet({ visible, onClose, title, children, footer }: {
   useEffect(() => {
     Animated.timing(slide, { toValue: visible ? 1 : 0, duration: 220, useNativeDriver: true }).start();
   }, [visible, slide]);
+  // R64: a sheet is its own window (a Modal): the app root's keyboard padding never reaches it, so on a small phone its field sat
+  // under the keyboard (the account's name). It rises by the part of its window the keyboard covers, on both platforms.
+  const frame = useRef<ComponentRef<typeof View>>(null);
+  const [lift, setLift] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow", (e) => {
+      frame.current?.measureInWindow((_x, y, _w, h) => setLift(keyboardOverlap(y, h, e.endCoordinates.screenY)));
+    });
+    const hide = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide", () => setLift(0));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
   return (
     <Modal transparent visible={visible} onRequestClose={onClose} animationType="fade">
+      <View ref={frame} collapsable={false} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel={t("common.close")} />
       <Animated.View
         accessibilityViewIsModal
-        style={[styles.sheet, { transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [400, 0] }) }] }]}
+        style={[styles.sheet, { bottom: lift, maxHeight: "100%", transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [400, 0] }) }] }]}
       >
         <View style={styles.grabber} />
         <Txt variant="h2" accessibilityRole="header">{title}</Txt>
         {children}
         {footer}
       </Animated.View>
+      </View>
     </Modal>
   );
 }

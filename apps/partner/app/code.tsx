@@ -56,7 +56,7 @@ export default function Code() {
         <TextLink title={tr("partner.code.edit")} tone={color.peacock} onPress={() => router.back()} />
       </View>
       <SplitInput>
-        <Pressable accessibilityLabel={tr("partner.code.label")} onPress={() => input.current?.focus()} style={{ flexDirection: "row", gap: narrow ? space[2] : space[3] }}>
+        <Pressable testID="code-boxes" accessibilityLabel={tr("partner.code.label")} onPress={() => input.current?.focus()} style={{ flexDirection: "row", gap: narrow ? space[2] : space[3] }}>
           {Array.from({ length: 6 }, (_, i) => (
             <View key={i} style={[s.box, narrow && { width: 46, height: 58 }, i === code.length && { borderColor: color.peacock, borderWidth: 2 }]}>
               <Text style={[narrow ? type.h2 : type.h1, num]}>{code[i] ?? ""}</Text>

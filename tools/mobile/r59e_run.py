@@ -517,6 +517,14 @@ class Run:
 
         root = self.dump()
         keys = [(n.get("resource-id") or "", n.get("content-desc") or "", i) for i, n in enumerate(fields(root))][:most]
+        # each field's whole height, where it shows clear of every scroller edge (cc.focused_visible: flush with an edge is not cut)
+        parents = {c: p for p in root.iter() for c in p}
+        natural = {}
+        for n in fields(root):
+            b = lc.bounds(n)
+            top, bottom = cc._vertical_box(n, parents, (0, self.H))
+            if b[1] > top and b[3] < bottom:
+                natural[(n.get("resource-id") or "").split("/")[-1] or n.get("content-desc") or ""] = b[3] - b[1]
         found: list[dict] = []
         for k, (rid, desc, i) in enumerate(keys, 1):
             if self.keyboard_up():
@@ -535,7 +543,9 @@ class Run:
                     break
             time.sleep(1.8)
             after = self.dump()
-            got = [dict(f, where=f"field {k} tapped") for f in cc.focused_visible(after, self.regions(), self.W, self.H, self.dpi, self.pkg)]
+            got = [dict(f, where=f"field {k} tapped") for f in cc.focused_visible(after, self.regions(), self.W, self.H, self.dpi, self.pkg, natural)]
+            if got:  # the tree of a failing tap, beside its picture
+                (d / f"{name}.k{k}.xml").write_text(ET.tostring(after, encoding="unicode"), encoding="utf-8")
             png = d / f"{name}.k{k}.png"
             m.screencap(self.S, png)
             Image.open(png).convert("RGB").save(d / f"{name}.k{k}.webp", "WEBP", quality=60)

@@ -55,7 +55,7 @@ export default function Code() {
           <Txt maxFontSizeMultiplier={compact ? 1.5 : undefined} style={{ color: color.muted }}>{t("signin.sent_to")} <Text style={textFont("700")}>{formatPhoneUnbroken(phone)}</Text> ·</Txt>
           <TextLink title={t("common.edit")} tone={color.peacock} onPress={() => router.back()} />
         </View>
-        <Pressable accessibilityLabel={t("signin.code_label")} onPress={() => input.current?.focus()} ref={anchorRef} onLayout={relayout} style={[styles.boxes, compact && { marginTop: 0 }]}>
+        <Pressable testID="code-boxes" accessibilityLabel={t("signin.code_label")} onPress={() => input.current?.focus()} ref={anchorRef} onLayout={relayout} style={[styles.boxes, compact && { marginTop: 0 }]}>
           {Array.from({ length: 6 }, (_, i) => (
             <View key={i} style={[styles.box, i === code.length && styles.boxActive]}>
               <Text style={[type.h2, { color: color.kohl }]}>{code[i] ?? ""}</Text>
