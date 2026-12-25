@@ -261,7 +261,7 @@ jobs:
           xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$GITHUB_WORKSPACE/.ios-derived" \
             CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO build > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || {
-            grep -v '^ *export ' "$RUNNER_TEMP/xcodebuild.log" | tail -n 120; exit 1; }
+            grep -v '^ *export ' "$RUNNER_TEMP/xcodebuild.log" | grep -v '^note: ' | grep -i -B3 -A12 'error\|PhaseScriptExecution\|xcframework' | head -n 200; cp "$RUNNER_TEMP/xcodebuild.log" "$GITHUB_WORKSPACE/.ios/xcodebuild.log"; exit 1; }
           APPDIR=$(ls -d "$GITHUB_WORKSPACE"/.ios-derived/Build/Products/Release-iphonesimulator/*.app | head -1)
           echo "built $APPDIR"
           ditto -c -k --keepParent "$APPDIR" "$GITHUB_WORKSPACE/.ios/$APP.app.zip"
@@ -302,6 +302,14 @@ jobs:
           xcrun simctl io "$UDID" screenshot "smoke/$APP.png"
           if xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE"; then echo "running"; else
             echo "the app is not running: it crashed"; exit 1; fi
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ios-buildlog-${{ matrix.app }}
+          path: .ios/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 1
 
       - uses: actions/upload-artifact@v4
         if: always()
