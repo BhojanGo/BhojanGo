@@ -58,6 +58,14 @@ on:
         description: "iOS quick runs only: walk just these screens (comma list from screens.json); empty = all"
         required: false
         default: ""
+      ios_sims:
+        description: "iOS: simulators side by side in each macOS job (1 or 2)"
+        required: false
+        default: "2"
+      ios_arch:
+        description: "iOS: arm64 (macos-26 builds, macos-15 walks) or x86_64 (Intel macos-15-intel: another runner pool)"
+        required: false
+        default: "arm64"
       max_parallel:
         description: "Most emulator jobs at once"
         default: "17"
@@ -231,19 +239,19 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .ios/customer.app.zip
-          key: qa-ios-app-v1-customer-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/customer/**', 'packages/**') }}
+          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}customer-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/customer/**', 'packages/**') }}
           lookup-only: true
       - id: rider
         uses: actions/cache/restore@v4
         with:
           path: .ios/rider.app.zip
-          key: qa-ios-app-v1-rider-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/rider/**', 'packages/**') }}
+          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}rider-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/rider/**', 'packages/**') }}
           lookup-only: true
       - id: partner
         uses: actions/cache/restore@v4
         with:
           path: .ios/partner.app.zip
-          key: qa-ios-app-v1-partner-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/partner/**', 'packages/**') }}
+          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}partner-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/partner/**', 'packages/**') }}
           lookup-only: true
       - id: list
         env:
@@ -260,7 +268,7 @@ jobs:
     name: iOS (apps)
     needs: ios-cache
     if: needs.ios-cache.outputs.build != '[]' && needs.ios-cache.outputs.build != ''
-    runs-on: macos-26
+    runs-on: ${{ inputs.ios_arch == 'x86_64' && 'macos-15-intel' || 'macos-26' }}
     timeout-minutes: 120
     env:
       BUILD: ${{ needs.ios-cache.outputs.build }}
@@ -272,7 +280,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .ios/customer.app.zip
-          key: qa-ios-app-v1-customer-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/customer/**', 'packages/**') }}
+          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}customer-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/customer/**', 'packages/**') }}
           lookup-only: true
       - name: "customer: compiled native code (same native inputs)"
         id: native-customer
@@ -280,14 +288,14 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .ios-derived-customer
-          key: qa-ios-native-v2-customer-${{ hashFiles('pnpm-lock.yaml', 'config/store.json', 'apps/customer/package.json', 'apps/customer/app.json', 'apps/customer/app.config.js', 'apps/customer/assets/**', 'packages/*/package.json', 'packages/mobile-core/plugins/**', 'tools/mobile/ios_build.sh') }}
+          key: qa-ios-native-v2-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}customer-${{ hashFiles('pnpm-lock.yaml', 'config/store.json', 'apps/customer/package.json', 'apps/customer/app.json', 'apps/customer/app.config.js', 'apps/customer/assets/**', 'packages/*/package.json', 'packages/mobile-core/plugins/**', 'tools/mobile/ios_build.sh') }}
       - name: "rider: the built app's key (the sources as checked out)"
         id: full-rider
         if: contains(env.BUILD, '"rider"')
         uses: actions/cache/restore@v4
         with:
           path: .ios/rider.app.zip
-          key: qa-ios-app-v1-rider-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/rider/**', 'packages/**') }}
+          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}rider-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/rider/**', 'packages/**') }}
           lookup-only: true
       - name: "rider: compiled native code (same native inputs)"
         id: native-rider
@@ -295,14 +303,14 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .ios-derived-rider
-          key: qa-ios-native-v2-rider-${{ hashFiles('pnpm-lock.yaml', 'config/store.json', 'apps/rider/package.json', 'apps/rider/app.json', 'apps/rider/app.config.js', 'apps/rider/assets/**', 'packages/*/package.json', 'packages/mobile-core/plugins/**', 'tools/mobile/ios_build.sh') }}
+          key: qa-ios-native-v2-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}rider-${{ hashFiles('pnpm-lock.yaml', 'config/store.json', 'apps/rider/package.json', 'apps/rider/app.json', 'apps/rider/app.config.js', 'apps/rider/assets/**', 'packages/*/package.json', 'packages/mobile-core/plugins/**', 'tools/mobile/ios_build.sh') }}
       - name: "partner: the built app's key (the sources as checked out)"
         id: full-partner
         if: contains(env.BUILD, '"partner"')
         uses: actions/cache/restore@v4
         with:
           path: .ios/partner.app.zip
-          key: qa-ios-app-v1-partner-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/partner/**', 'packages/**') }}
+          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}partner-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/partner/**', 'packages/**') }}
           lookup-only: true
       - name: "partner: compiled native code (same native inputs)"
         id: native-partner
@@ -310,7 +318,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .ios-derived-partner
-          key: qa-ios-native-v2-partner-${{ hashFiles('pnpm-lock.yaml', 'config/store.json', 'apps/partner/package.json', 'apps/partner/app.json', 'apps/partner/app.config.js', 'apps/partner/assets/**', 'packages/*/package.json', 'packages/mobile-core/plugins/**', 'tools/mobile/ios_build.sh') }}
+          key: qa-ios-native-v2-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}partner-${{ hashFiles('pnpm-lock.yaml', 'config/store.json', 'apps/partner/package.json', 'apps/partner/app.json', 'apps/partner/app.config.js', 'apps/partner/assets/**', 'packages/*/package.json', 'packages/mobile-core/plugins/**', 'tools/mobile/ios_build.sh') }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -325,7 +333,7 @@ jobs:
 
       - name: "customer: build"
         if: contains(env.BUILD, '"customer"')
-        run: bash tools/mobile/ios_build.sh customer
+        run: IOS_ARCH=${{ inputs.ios_arch || 'arm64' }} bash tools/mobile/ios_build.sh customer
       - name: "customer: keep the built app"
         if: contains(env.BUILD, '"customer"')
         uses: actions/cache/save@v4
@@ -350,7 +358,7 @@ jobs:
 
       - name: "rider: build"
         if: contains(env.BUILD, '"rider"')
-        run: bash tools/mobile/ios_build.sh rider
+        run: IOS_ARCH=${{ inputs.ios_arch || 'arm64' }} bash tools/mobile/ios_build.sh rider
       - name: "rider: keep the built app"
         if: contains(env.BUILD, '"rider"')
         uses: actions/cache/save@v4
@@ -375,7 +383,7 @@ jobs:
 
       - name: "partner: build"
         if: contains(env.BUILD, '"partner"')
-        run: bash tools/mobile/ios_build.sh partner
+        run: IOS_ARCH=${{ inputs.ios_arch || 'arm64' }} bash tools/mobile/ios_build.sh partner
       - name: "partner: keep the built app"
         if: contains(env.BUILD, '"partner"')
         uses: actions/cache/save@v4
@@ -507,7 +515,7 @@ jobs:
     # after the builds: GitHub runs 5 macOS jobs at a time, and walks waiting for a build that has no free runner would block it
     needs: [plan, ios-cache, ios-app]
     if: always() && needs.plan.result == 'success' && needs.ios-cache.result == 'success' && needs.plan.outputs.ios_jobs != '[]' && needs.plan.outputs.ios_jobs != ''
-    runs-on: macos-15
+    runs-on: ${{ inputs.ios_arch == 'x86_64' && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 300
     strategy:
       fail-fast: false
@@ -524,7 +532,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .ios/${{ matrix.app }}.app.zip
-          key: qa-ios-app-v1-${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', format('apps/{0}/**', matrix.app), 'packages/**') }}
+          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', format('apps/{0}/**', matrix.app), 'packages/**') }}
 
       - name: Wait for a QA deploy in progress
         env:
@@ -578,6 +586,7 @@ jobs:
           JOB: ${{ toJSON(matrix) }}
           GH_TOKEN: ${{ github.token }}
           IOS_SCREENS: ${{ inputs.ios_screens }}
+          IOS_SIMS: ${{ inputs.ios_sims || '2' }}
         run: python3 -X utf8 tools/mobile/ios_job.py --out leg-out
 
       - name: Keep the built WebDriverAgent
