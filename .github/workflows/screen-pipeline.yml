@@ -512,14 +512,15 @@ jobs:
   # (r59e_run.py through ios_matrix.py), test links, fixtures and checks as the emulator legs, plus the iOS-only checks.
   ios-capture:
     name: ${{ matrix.name }}
-    # after the builds: GitHub runs 5 macOS jobs at a time, and walks waiting for a build that has no free runner would block it
-    needs: [plan, ios-cache, ios-app]
+    # not after the build job: a walk starts as soon as its own app is built (ios_job.py waits for its artifact, or restores it
+    # from the cache). GitHub runs 5 macOS jobs at a time: at most 4 walks, so the build always has a runner.
+    needs: [plan, ios-cache]
     if: always() && needs.plan.result == 'success' && needs.ios-cache.result == 'success' && needs.plan.outputs.ios_jobs != '[]' && needs.plan.outputs.ios_jobs != ''
     runs-on: ${{ inputs.ios_arch == 'x86_64' && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 300
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 4
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.ios_jobs) }}
     env:
