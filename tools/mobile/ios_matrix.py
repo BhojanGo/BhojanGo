@@ -413,6 +413,8 @@ def _launch_env() -> dict:
 
 
 def _running() -> bool:
+    if isinstance(_S.get("up"), bool):  # the walk just stopped or started it (launchctl list took 5-30 s on an Intel Mac)
+        return _S["up"]
     out = simctl("spawn", os.environ["IOS_UDID"], "launchctl", "list")
     return BUNDLE in out
 
@@ -421,6 +423,7 @@ def start_app(serial: str = "", pkg: str = "", activity: str = "", settle: float
     _moved()
     _log_file()  # the app's log stream runs before it starts: its first lines (the start-up link) are kept
     simctl("launch", os.environ["IOS_UDID"], BUNDLE, env=_launch_env())
+    _S["up"] = True
     time.sleep(settle)
     return 0
 
@@ -526,6 +529,7 @@ def sh(serial: str, cmd: str, **kw) -> str:
     if m := re.match(r"am force-stop (\S+)", c):
         if m[1] in (BUNDLE, "com.bhojango.app", "com.bhojango.rider", "com.bhojango.partner"):
             simctl("terminate", udid, BUNDLE)
+            _S["up"] = False
         return ""  # another app (Android's Chrome): nothing of ours to stop
     if re.match(r"am start -n ", c):  # bring the app to the front (start it if it is not running)
         mobile("activateApp", bundleId=BUNDLE)
@@ -535,6 +539,7 @@ def sh(serial: str, cmd: str, **kw) -> str:
         return ""
     if c.startswith("pm clear"):  # a clean start: the app's data gone (uninstall and install again)
         simctl("terminate", udid, BUNDLE)
+        _S["up"] = False
         simctl("uninstall", udid, BUNDLE)
         simctl("install", udid, os.environ["IOS_APP"], timeout=300)
         for svc in ("location", "photos", "camera"):

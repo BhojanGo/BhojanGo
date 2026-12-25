@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # R64: one app's iOS simulator build (Release: the JavaScript embedded, the QA addresses baked in, no Metro), zipped to
 # .ios/<app>.app.zip. The compiled native code lives in .ios-derived-<app> (cached by the workflow per app).
+# Signed "to run locally" (identity -, no Apple account): an unsigned build (CODE_SIGNING_ALLOWED=NO) has no simulated
+# entitlements, and its keychain writes fail (expo-secure-store: no session was ever kept). A simulator needs no profile.
 #   tools/mobile/ios_build.sh customer
 set -eo pipefail
 APP="$1"
@@ -22,7 +24,7 @@ mkdir -p "$DERIVED" "$ROOT/.ios"
 LOG="${RUNNER_TEMP:-/tmp}/xcodebuild-$APP.log"
 xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DERIVED" \
-  CODE_SIGNING_ALLOWED=NO ARCHS="${IOS_ARCH:-arm64}" ONLY_ACTIVE_ARCH=NO build > "$LOG" 2>&1 || {
+  CODE_SIGN_IDENTITY=- ARCHS="${IOS_ARCH:-arm64}" ONLY_ACTIVE_ARCH=NO build > "$LOG" 2>&1 || {
   cp "$LOG" "$ROOT/.ios/xcodebuild-$APP.log"
   grep -n "error:\|Command PhaseScript\|\*\* BUILD" "$LOG" | cut -c1-300 | head -n 40 || true
   grep -n -B25 "The following build commands failed" "$LOG" | grep -v "Explicit dep\|export " | cut -c1-300 | head -n 40 || true

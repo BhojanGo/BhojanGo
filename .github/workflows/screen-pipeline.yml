@@ -239,19 +239,19 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .ios/customer.app.zip
-          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}customer-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/customer/**', 'packages/**') }}
+          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}customer-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'tools/mobile/ios_build.sh', 'config/store.json', 'apps/customer/**', 'packages/**') }}
           lookup-only: true
       - id: rider
         uses: actions/cache/restore@v4
         with:
           path: .ios/rider.app.zip
-          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}rider-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/rider/**', 'packages/**') }}
+          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}rider-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'tools/mobile/ios_build.sh', 'config/store.json', 'apps/rider/**', 'packages/**') }}
           lookup-only: true
       - id: partner
         uses: actions/cache/restore@v4
         with:
           path: .ios/partner.app.zip
-          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}partner-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/partner/**', 'packages/**') }}
+          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}partner-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'tools/mobile/ios_build.sh', 'config/store.json', 'apps/partner/**', 'packages/**') }}
           lookup-only: true
       - id: list
         env:
@@ -282,7 +282,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .ios/${{ matrix.app }}.app.zip
-          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', format('apps/{0}/**', matrix.app), 'packages/**') }}
+          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'tools/mobile/ios_build.sh', 'config/store.json', format('apps/{0}/**', matrix.app), 'packages/**') }}
           lookup-only: true
       - name: Compiled native code (same native inputs)
         id: native
@@ -450,7 +450,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .ios/${{ matrix.app }}.app.zip
-          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', format('apps/{0}/**', matrix.app), 'packages/**') }}
+          key: qa-ios-app-v1-${{ inputs.ios_arch == 'x86_64' && 'x86_64-' || '' }}${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'tools/mobile/ios_build.sh', 'config/store.json', format('apps/{0}/**', matrix.app), 'packages/**') }}
 
       - name: Wait for a QA deploy in progress
         env:

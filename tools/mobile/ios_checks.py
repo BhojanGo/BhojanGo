@@ -63,6 +63,7 @@ def push_closed(udid: str, out_png: Path) -> list[dict]:
         return [{"rule": "push-closed", "node": "banner", "bounds": None, "detail": "applesimutils missing: notifications not granted"}]
     subprocess.run(["applesimutils", "--byId", udid, "--bundle", m.BUNDLE, "--setPermissions", "notifications=YES"], capture_output=True)
     m.simctl("terminate", udid, m.BUNDLE)
+    m._S["up"] = False
     m.mobile("pressButton", name="home")
     time.sleep(1.5)
     title = f"QA push {int(time.time()) % 100000}"
@@ -115,6 +116,7 @@ def main() -> None:
     base_fx, base_screen = run.BASE[a.app]
     # a clean install with nothing granted, at its home screen: the prompts the app asks on its own (each recorded, then allowed)
     m.simctl("uninstall", udid, m.BUNDLE)
+    m._S["up"] = False
     m.simctl("install", udid, os.environ["IOS_APP"], timeout=300)
     try:
         run.open_link(base_fx, base_screen)
