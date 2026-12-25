@@ -37,6 +37,27 @@ def run(*a: str, timeout: int = 600, check: bool = False) -> str:
     return p.stdout
 
 
+def sign_for_keychain(app_path: Path) -> None:
+    """Sign the simulator build ad hoc with a keychain entitlement. The build is unsigned (CODE_SIGNING_ALLOWED=NO: no Apple
+    account), and an unsigned app's keychain writes fail on iOS: expo-secure-store's setValueWithKeyAsync, so a test link's
+    session was never kept and every signed-in screen showed the sign-in screen. A simulator accepts any ad hoc signature."""
+    bundle = run("/usr/libexec/PlistBuddy", "-c", "Print :CFBundleIdentifier", str(app_path / "Info.plist")).strip()
+    ent = app_path.parent / "keychain.entitlements"
+    ent.write_text(f"""<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>application-identifier</key><string>SIMULATOR.{bundle}</string>
+<key>keychain-access-groups</key><array><string>SIMULATOR.{bundle}</string></array>
+</dict></plist>
+""", encoding="utf-8")
+    nested = sorted([*app_path.glob("Frameworks/*.framework"), *app_path.glob("Frameworks/*.dylib"), *app_path.glob("PlugIns/*.appex")],
+                    key=lambda q: -len(q.parts))
+    for q in nested:
+        run("codesign", "--force", "--sign", "-", "--timestamp=none", str(q))
+    run("codesign", "--force", "--sign", "-", "--timestamp=none", "--entitlements", str(ent), str(app_path), check=True)
+    say(f"signed ad hoc for the keychain: {bundle} ({len(nested)} nested)")
+
+
 def wait_app(app: str, dest: Path, minutes: int = 90) -> Path:
     """This run's ios-<app> artifact (the zipped .app of the ios-app job), unzipped when it appears."""
     cached = ROOT / ".ios" / f"{app}.app.zip"  # restored from the build cache by the workflow (no build ran this time)
@@ -168,6 +189,7 @@ def main() -> None:
     with ThreadPoolExecutor(len(groups)) as pool:  # booted side by side (a boot is minutes)
         udids = list(pool.map(lambda k: boot(job["profile"], f"walk{k}"), range(len(groups))))
     app_path = wait_app(app, ROOT / ".ios" / app)
+    sign_for_keychain(app_path)
     say(f"{app_path.name} ready after {time.time() - t0:.0f} s")
     for udid in udids:
         run("xcrun", "simctl", "install", udid, str(app_path), check=True, timeout=600)
