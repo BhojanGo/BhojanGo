@@ -552,12 +552,12 @@ class Run:
             part = 0
             # R63: every part of a long screen is captured and checked (the bill, a form's foot): one swipe of less than a screen a
             # round (half a screen on a bill), a picture of each step (<name>.pN.webp) and its glyphs judged; the bill on its own too.
-            for _ in range(40):
+            for _ in range(60):  # a long list at 2.0 on a small phone needs more of the shorter steps
                 box = self.scroller_box(end_root)
                 if not box:
                     reached = True
                     break
-                m.sh(self.S, self.swipe_cmd(True, box, .5 if scr.get("bill") else .7, end_root))
+                m.sh(self.S, self.swipe_cmd(True, box, .5 if scr.get("bill") else .8, end_root))
                 time.sleep(.5)
                 nxt = self.dump()
                 seen.append(nxt)
