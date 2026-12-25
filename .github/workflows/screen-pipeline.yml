@@ -443,8 +443,9 @@ jobs:
   # (r59e_run.py through ios_matrix.py), test links, fixtures and checks as the emulator legs, plus the iOS-only checks.
   ios-capture:
     name: ${{ matrix.name }}
-    needs: plan
-    if: needs.plan.outputs.ios_jobs != '[]' && needs.plan.outputs.ios_jobs != ''
+    # after the builds: GitHub runs 5 macOS jobs at a time, and walks waiting for a build that has no free runner would block it
+    needs: [plan, ios-app]
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.ios_jobs != '[]' && needs.plan.outputs.ios_jobs != ''
     runs-on: macos-15
     timeout-minutes: 300
     strategy:
