@@ -234,8 +234,6 @@ jobs:
 
       - uses: pnpm/action-setup@v4
         if: steps.full.outputs.cache-hit != 'true'
-        with:
-          version: 9
       - uses: actions/setup-node@v4
         if: steps.full.outputs.cache-hit != 'true'
         with:
