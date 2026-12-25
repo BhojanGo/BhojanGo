@@ -17,7 +17,6 @@ import json
 import os
 import plistlib
 import re
-import struct
 import subprocess
 import time
 import urllib.error
@@ -167,11 +166,21 @@ def screencap(serial: str, path) -> None:
     if turned or _S["size"]:  # upright: once the size is known (its first picture is simctl's); an iPad held sideways: always
         v = _wda("GET", "/screenshot", timeout=30).get("value")
         if isinstance(v, str) and len(v) > 1000:
+            import io
+
+            from PIL import Image
             data = base64.b64decode(v)
-            w, h = struct.unpack(">II", data[16:24])  # the PNG header's width and height
+            im = Image.open(io.BytesIO(data))  # PNG or JPEG (WebDriverAgent's screenshotQuality)
+            w, h = im.size
             if (w, h) == tuple(_S["size"] or ()) or (turned and not _S["size"] and w > h):
-                Path(path).write_bytes(data)
+                if im.format == "PNG":
+                    Path(path).write_bytes(data)
+                else:
+                    im.convert("RGB").save(path, "PNG")
                 return
+            if not _S.get("said_size"):
+                _S["said_size"] = True
+                print(f"[ios] WebDriverAgent picture {w}x{h} {im.format}, screen {_S['size']}: simctl's used", flush=True)
     # simctl's picture is the screen as built (upright); an iPad held sideways would need turning: say so in the log
     if turned:
         print("[ios] WebDriverAgent gave no sideways picture: simctl's (upright) used", flush=True)
