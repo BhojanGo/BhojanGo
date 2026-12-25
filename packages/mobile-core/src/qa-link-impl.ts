@@ -8,6 +8,7 @@ import { useLocaleStore } from "./i18n";
 import { forceOffline } from "./reach";
 import { runQaLink } from "./qa-link-core";
 import { useSession } from "./session";
+import { walkLog } from "./walk-log";
 
 export interface QaLinkOptions {
   routes: Record<string, string>;
@@ -41,6 +42,8 @@ export function useQaLink(opts: QaLinkOptions): void {
     if (!ready || !link) return; // the start-up session check must finish first, or it could overwrite the link's session
     pending.current = null;
     const handle = (url: string) => {
+      // R64: what the link did, for the screen walk's log (qa and local builds only; never the token)
+      walkLog(`[qa-link] heard ${url.replace(/([?&](token|refresh)=)[^&]*/g, "$1-").slice(0, 120)}`);
       void runQaLink(url, process.env.EXPO_PUBLIC_APP_ENV, {
         routes: opts.routes,
         // R61: a link with a session stores it with the link's country as its market (the fixture's server); one without picks the
@@ -54,8 +57,8 @@ export function useQaLink(opts: QaLinkOptions): void {
         chooseKitchen: opts.chooseKitchen,
         setTip: (n) => useBag.getState().setTip(n),
         setOffline: forceOffline,
-        navigate: opts.navigate,
-      }).catch(() => undefined);
+        navigate: (route) => { walkLog(`[qa-link] navigate ${route} (${useSession.getState().status})`); opts.navigate(route); },
+      }).then((ok) => walkLog(`[qa-link] done ${ok}`), (e: unknown) => walkLog(`[qa-link] failed ${String(e).slice(0, 120)}`));
     };
     handle(link);
     // eslint-disable-next-line react-hooks/exhaustive-deps

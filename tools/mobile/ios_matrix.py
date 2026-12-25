@@ -443,6 +443,11 @@ def open_url(url: str) -> None:
     screen = re.search(r"screen=([\w-]+)", url)
     ids = sorted({n.get("resource-id") for n in dump().iter("node") if n.get("resource-id")})[:12]
     print(f"[ios] link {screen[1] if screen else '?'} by {how}: prompt {asked!r}; on screen {', '.join(ids)}", flush=True)
+    try:  # what the app's link handler said (QA builds log it: heard, navigate, done or failed)
+        said = [ln.split("[qa-link]", 1)[1].strip() for ln in _log_file().read_text(encoding="utf-8", errors="replace").splitlines() if "[qa-link]" in ln]
+        print("[ios] app: " + " | ".join(said[-4:]), flush=True)
+    except Exception:  # noqa: BLE001 - a diagnostic only
+        pass
 
 
 def _offline(on: bool) -> None:

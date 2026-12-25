@@ -255,10 +255,11 @@ jobs:
           lookup-only: true
       - id: list
         env:
+          APPS: ${{ inputs.apps }}
           HIT: '{"customer": "${{ steps.customer.outputs.cache-hit }}", "rider": "${{ steps.rider.outputs.cache-hit }}", "partner": "${{ steps.partner.outputs.cache-hit }}"}'
         run: |
           echo "build=$(echo "$HIT" | jq -c '{customer: "com.bhojango.app", rider: "com.bhojango.rider", partner: "com.bhojango.partner"} as $b
-            | [to_entries[] | select(.value != "true") | {app: .key, bundle: $b[.key]}]')" >> "$GITHUB_OUTPUT"
+            | [to_entries[] | select(.value != "true") | select(.key as $k | (env.APPS // "") | (. == "" or (split(",") | index($k)))) | {app: .key, bundle: $b[.key]}]')" >> "$GITHUB_OUTPUT"
           echo "$HIT"
 
   # R64: the apps the cache lacks, built one after the other in ONE macOS job (macOS arm64 runners are scarce: three build jobs
