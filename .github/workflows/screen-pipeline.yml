@@ -216,18 +216,53 @@ jobs:
   # R64: the three apps as iOS simulator builds (Release: the JavaScript is embedded, QA addresses baked in, no Metro), then a
   # smoke launch on an iPhone 16 simulator. macos-15 is free for a public repo. The built .app is cached by every source it is made
   # from; the compiled native code (derived data) by the native inputs, so a JavaScript-only change skips most of the compile.
+  # R64: which iOS apps need a build. A cheap Linux job looks the built apps up in the cache, so a run whose apps did not change
+  # never queues for a macOS runner just to hand a cached file over: the walks restore it themselves.
+  ios-cache:
+    name: iOS builds needed
+    if: inputs.platforms != 'android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.list.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: customer
+        uses: actions/cache/restore@v4
+        with:
+          path: .ios/customer.app.zip
+          key: qa-ios-app-v1-customer-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/customer/**', 'packages/**') }}
+          lookup-only: true
+      - id: rider
+        uses: actions/cache/restore@v4
+        with:
+          path: .ios/rider.app.zip
+          key: qa-ios-app-v1-rider-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/rider/**', 'packages/**') }}
+          lookup-only: true
+      - id: partner
+        uses: actions/cache/restore@v4
+        with:
+          path: .ios/partner.app.zip
+          key: qa-ios-app-v1-partner-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', 'apps/partner/**', 'packages/**') }}
+          lookup-only: true
+      - id: list
+        env:
+          HIT: '{"customer": "${{ steps.customer.outputs.cache-hit }}", "rider": "${{ steps.rider.outputs.cache-hit }}", "partner": "${{ steps.partner.outputs.cache-hit }}"}'
+        run: |
+          echo "build=$(echo "$HIT" | jq -c '{customer: "com.bhojango.app", rider: "com.bhojango.rider", partner: "com.bhojango.partner"} as $b
+            | [to_entries[] | select(.value != "true") | {app: .key, bundle: $b[.key]}]')" >> "$GITHUB_OUTPUT"
+          echo "$HIT"
+
   ios-app:
     name: iOS (${{ matrix.app }})
-    if: inputs.platforms != 'android'
+    needs: ios-cache
+    if: needs.ios-cache.outputs.build != '[]' && needs.ios-cache.outputs.build != ''
     runs-on: macos-26
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { app: customer, bundle: com.bhojango.app }
-          - { app: rider, bundle: com.bhojango.rider }
-          - { app: partner, bundle: com.bhojango.partner }
+        include: ${{ fromJSON(needs.ios-cache.outputs.build) }}
     env:
       APP: ${{ matrix.app }}
       BUNDLE: ${{ matrix.bundle }}
@@ -317,6 +352,7 @@ jobs:
           retention-days: 1
 
       - name: Smoke launch on an iPhone 16 simulator
+        if: steps.full.outputs.cache-hit != 'true'  # a cached app already launched when it was built (and the walk launches it)
         run: |
           set -eo pipefail
           mkdir -p smoke && ditto -x -k ".ios/$APP.app.zip" smoke
@@ -452,8 +488,8 @@ jobs:
   ios-capture:
     name: ${{ matrix.name }}
     # after the builds: GitHub runs 5 macOS jobs at a time, and walks waiting for a build that has no free runner would block it
-    needs: [plan, ios-app]
-    if: always() && needs.plan.result == 'success' && needs.plan.outputs.ios_jobs != '[]' && needs.plan.outputs.ios_jobs != ''
+    needs: [plan, ios-cache, ios-app]
+    if: always() && needs.plan.result == 'success' && needs.ios-cache.result == 'success' && needs.plan.outputs.ios_jobs != '[]' && needs.plan.outputs.ios_jobs != ''
     runs-on: macos-15
     timeout-minutes: 300
     strategy:
@@ -466,6 +502,12 @@ jobs:
       WDA_DERIVED: /Users/runner/wda
     steps:
       - uses: actions/checkout@v4
+
+      - name: The built app, if the cache has it (else ios_job.py waits for this run's build)
+        uses: actions/cache/restore@v4
+        with:
+          path: .ios/${{ matrix.app }}.app.zip
+          key: qa-ios-app-v1-${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml', 'tools/mobile/env-profile.sh', 'config/store.json', format('apps/{0}/**', matrix.app), 'packages/**') }}
 
       - name: Wait for a QA deploy in progress
         env:

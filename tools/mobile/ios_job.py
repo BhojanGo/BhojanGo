@@ -39,6 +39,14 @@ def run(*a: str, timeout: int = 600, check: bool = False) -> str:
 
 def wait_app(app: str, dest: Path, minutes: int = 90) -> Path:
     """This run's ios-<app> artifact (the zipped .app of the ios-app job), unzipped when it appears."""
+    cached = ROOT / ".ios" / f"{app}.app.zip"  # restored from the build cache by the workflow (no build ran this time)
+    if cached.exists():
+        dest.mkdir(parents=True, exist_ok=True)
+        run("ditto", "-x", "-k", str(cached), str(dest), check=True)
+        apps = sorted(dest.rglob("*.app"))
+        if apps:
+            say(f"{app}: the cached build")
+            return apps[0]
     repo, rid = os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_RUN_ID"]
     end = time.time() + minutes * 60
     while time.time() < end:
