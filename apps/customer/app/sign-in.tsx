@@ -37,7 +37,9 @@ import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SignInCollage } from "../components/SignInCollage";
 
 export default function SignIn() {
-  const wide = useWindowClass() !== "compact"; // R66: a tablet puts the tagline and photos beside the form
+  // R66: a tablet on its side puts the tagline and photos beside the form. R67: expanded only: on a medium window the tagline's
+  // column beside the form was a few letters wide at text 1.3 ("Rea l fo od."); there the form sits below the tagline
+  const wide = useWindowClass() === "expanded";
   const sendCode = useSession((s) => s.sendCode);
   // Spec 03: the countries are markets.json's; the phone country picks the server.
   const { country, pick } = useSignInCountry();
