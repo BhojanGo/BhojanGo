@@ -106,8 +106,9 @@ const s = StyleSheet.create({
   // R63: wide enough for the longest one-word label (Telugu "Payouts") at the dense 1.5x cap; two lines for the rest, never "ORDE…"
   rail: { width: size.column + space[2], backgroundColor: tone.rail, alignItems: "center", paddingVertical: space[5], gap: space[2] },
   item: { width: size.column, minHeight: touch.rider, paddingVertical: space[2], paddingHorizontal: space[1], borderRadius: radius.card, alignItems: "center", justifyContent: "center", gap: space[1] },
-  bar: { flexDirection: "row", backgroundColor: tone.rail, paddingHorizontal: space[2], paddingTop: space[2], paddingBottom: space[2], gap: space[1] },
-  tab: { flex: 1, width: undefined, minHeight: touch.primary },
+  // R67: on a phone each tab's label gets the tab's whole width ("Payouts" broke over two lines on the small phone at text 2.0)
+  bar: { flexDirection: "row", backgroundColor: tone.rail, paddingHorizontal: space[1], paddingTop: space[2], paddingBottom: space[2], gap: 0 },
+  tab: { flex: 1, width: undefined, minHeight: touch.primary, paddingHorizontal: 0 },
   applying: { flexDirection: "row", alignItems: "center", gap: space[4], backgroundColor: tone.rail, paddingHorizontal: space[4], paddingVertical: space[2] },
   back: { minHeight: touch.min, justifyContent: "center", paddingRight: space[2] },
   dot: { position: "absolute", top: 8, right: 14, width: size.dot, height: size.dot, borderRadius: space[1], backgroundColor: tone.chili },

@@ -419,11 +419,11 @@ export function TabBar({ items, current, onSelect, testID = "tab-bar" }: {
 }
 
 /**
- * The rail's width: wider at large text (up to a quarter), so a label like "Earnings" or "Account" keeps its word whole (R67: at
- * text 2.0 they broke as "Earni ngs"). Screens that share the window with the rail subtract this.
+ * The rail's width: wider at large text, as its labels grow (up to their 1.5x cap), so a label like "Earnings" or "Account" keeps
+ * its word whole (R67: at text 2.0 they broke as "Earni ngs"). Screens that share the window with the rail subtract this.
  */
 export function railWidth(): number {
-  return Math.round(size.navRail * Math.min(1.25, Math.max(1, fontScale(DENSE_FONT_SCALE))));
+  return Math.round(size.navRail * Math.max(1, fontScale(DENSE_FONT_SCALE)));
 }
 
 /** The colours of a NavRail: the customer's light rail and the rider's dark one. */
