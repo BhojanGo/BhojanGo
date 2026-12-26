@@ -236,7 +236,14 @@ jobs:
       SHARD: ${{ matrix.shard }}
       AFFECTED: ${{ needs.functional-plan.outputs.affected }}
     steps:
+      # a checkout that hangs (seen once: 8 minutes) is cut after 2 minutes and tried again
       - uses: actions/checkout@v4
+        id: checkout
+        timeout-minutes: 2
+        continue-on-error: true
+      - uses: actions/checkout@v4
+        if: ${{ steps.checkout.outcome != 'success' }}
+        timeout-minutes: 4
 
       - uses: actions/setup-python@v5
         with:
