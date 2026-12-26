@@ -72,3 +72,11 @@ def test_real_registry_is_split_without_loss():
     fns = shards.registry()
     parts = shards.assign(fns, 12)
     assert sum(len(p) for p in parts) == len(fns) and all(parts)
+
+
+def test_a_page_with_one_affected_function_runs_whole():
+    fns = [F("admin", "/finance", "prepare-approve", "admin"), F("admin", "/finance/statements/[id]", "breakdown", "r50"),
+           F("admin", "/finance/statements/[id]", "numbers", "admin"), F("web", "/help", "x", "web")]
+    got = shards.select(fns, aff.classify(["tools/sweep/functional/r50.py"]))
+    assert [f.id for f in got] == ["prepare-approve", "breakdown", "numbers"]  # the statements page rides with /finance
+    assert shards.select(fns, None) == fns

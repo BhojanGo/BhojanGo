@@ -41,7 +41,12 @@ def unit(f) -> str:  # type: ignore[no-untyped-def]
 
 
 def select(fns: list, sel: dict | None) -> list:
-    return [f for f in fns if sel is None or aff.matches(sel, f.app, f.route, f.run.__module__)]
+    """The affected functions, widened to whole pages (units): a function may need what an earlier one on its page made
+    (a statement the page's "prepare-approve" creates), so a page with one affected function runs in full."""
+    if sel is None:
+        return fns
+    hit = {unit(f) for f in fns if aff.matches(sel, f.app, f.route, f.run.__module__)}
+    return [f for f in fns if unit(f) in hit]
 
 
 def weights(fns: list) -> dict[str, float]:
