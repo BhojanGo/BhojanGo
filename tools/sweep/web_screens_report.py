@@ -42,18 +42,24 @@ def summary(rows: list[dict]) -> dict:
 
 
 def class_problems(rows: list[dict]) -> list[str]:
-    """R66: across widths, at zoom 100%: the size most of a page's text renders at grows from 360 to 768 and from 768 to 1440
-    (a tablet never reads the small phone's sizes, a desktop never the tablet's)."""
+    """R66: across widths, at zoom 100%: every type role a page renders (body, small, headings, and the page's base size) is larger
+    at 768 than at 360 and at 1440 than at 768 (a tablet never reads the small phone's sizes, a desktop never the tablet's).
+    Roles held at a floor (the admin console's 14 px minimum) may stay level; they never shrink."""
     by: dict[tuple, dict] = collections.defaultdict(dict)
     for r in rows:
         c = r.get("classes")
-        if c and c.get("font"):
-            by[(r["app"], r["screen"], r["who"], r["market"], r["lang"], r.get("scope") or "")][r["width"]] = c["font"]
+        if c and c.get("roles"):
+            by[(r["app"], r["screen"], r["who"], r["market"], r["lang"], r.get("scope") or "")][r["width"]] = c["roles"]
     out = []
     for k, w in sorted(by.items()):
         for lo, hi in ((360, 768), (768, 1440)):
-            if lo in w and hi in w and w[hi] <= w[lo]:
-                out.append(f"{k[0]} {k[1]} ({k[2]} {k[3]} {k[4]}): text {w[hi]} px at {hi} is not larger than {w[lo]} px at {lo}")
+            if lo not in w or hi not in w:
+                continue
+            for role in sorted(set(w[lo]) & set(w[hi])):
+                a, b = w[lo][role], w[hi][role]
+                floor = k[0] == "admin" and a <= 14.01 and role in ("small", "caption", "label")
+                if b < a - 0.01 or (b <= a + 0.01 and not floor):
+                    out.append(f"{k[0]} {k[1]} ({k[2]} {k[3]} {k[4]}): {role} {b} px at {hi} is not larger than {a} px at {lo}")
     return out
 
 

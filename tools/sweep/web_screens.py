@@ -412,7 +412,14 @@ CLASS_JS = r"""() => {
     const left = out.filter(o => o.x + o.w <= W * 0.55), right = out.filter(o => o.x >= W * 0.45);
     side = left.some(a => right.some(c => Math.min(a.y + a.h, c.y + c.h) > Math.max(a.y, c.y)));
   }
-  return {cls: W >= 840 ? 'expanded' : W >= 600 ? 'medium' : 'compact', font: top ? +top[0] : null, wide, side, texts: out.length,
+  // each type role's rendered size (its first visible element): compared role by role across widths in the report
+  const roles = {};
+  for (const r of ['display', 'h1', 'h2', 'h3', 'body-lg', 'body', 'label', 'small']) {
+    const el = [...document.querySelectorAll('.text-' + r)].find(e => e.getClientRects().length && !e.closest('[role=dialog]'));
+    if (el) roles[r] = parseFloat(getComputedStyle(el).fontSize);
+  }
+  roles.base = parseFloat(getComputedStyle(document.body).fontSize);
+  return {cls: W >= 840 ? 'expanded' : W >= 600 ? 'medium' : 'compact', font: top ? +top[0] : null, roles, wide, side, texts: out.length,
           widest: out.length ? Math.round(Math.max(...out.map(o => o.w)) / W * 100) / 100 : 0};
 }"""
 
