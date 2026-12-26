@@ -160,6 +160,12 @@ def _shown(it):
     return c if c[2] > c[0] and c[3] > c[1] else None
 
 
+def _sliver(b, dpi: int) -> bool:
+    """R67: a row scrolled almost out of its scroller shows a sliver at the edge (2 px of the licence row at the end of the
+    onboarding list, the next row a pixel over it by rounding): too little of it shows to overlap anything."""
+    return min(b[2] - b[0], b[3] - b[1]) < 4 * dpi / 160
+
+
 def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "static", allow_ellipsis: set[str] | None = None,
           must_show: list[str] | None = None, regions: list | None = None) -> list[dict]:
     """Findings for one dump. mode: "top" (a scroller at its start: headers and banners must not cover content), "end" (every scroller at
@@ -315,7 +321,7 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
             # R66: what each shows: a row scrolled past its scroller's edge reports its whole text box (a card's rating "over" the row
             # above it at the end of a list); only the parts inside the scroller can overlap
             ab, bb = _shown(a), _shown(b)
-            if ab is None or bb is None:
+            if ab is None or bb is None or _sliver(ab, dpi) or _sliver(bb, dpi):
                 continue
             ov = inter(ab, bb)
             small = min(area(ab), area(bb))
@@ -340,7 +346,7 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
                 continue  # a map or a photo under the controls that float over it
             # R66: what each shows inside its scroller (a field scrolled up under the sign-in band reports its whole box)
             ab_, bb_ = _shown(a), _shown(b)
-            if ab_ is None or bb_ is None:
+            if ab_ is None or bb_ is None or _sliver(ab_, dpi) or _sliver(bb_, dpi):
                 continue
             ov, small = inter(ab_, bb_), min(area(a.b), area(b.b))
             if small and ov / small >= 0.85 and max(area(a.b), area(b.b)) >= 2 * small:
