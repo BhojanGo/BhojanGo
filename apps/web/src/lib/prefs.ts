@@ -19,6 +19,7 @@ import { cache } from "react";
 
 import { flatCities, type FlatCity } from "@/components/discover/places";
 import { directory, type DirCountry, type Directory } from "./server";
+import { requestHost, siteOfHost } from "./siteHost";
 
 /** Cookies (a year, path /; the server reads them, so the first render is right). */
 export const COOKIE = {
@@ -149,7 +150,8 @@ export const getContext = cache(async (): Promise<Context> => {
   const locales = country?.locales ?? ["en-US"];
   const language = chooseLanguage(jar.get(COOKIE.language)?.value, locales);
   const [messages, fallback] = await Promise.all([loadMessages(language), loadMessages("en")]);
-  const variants = marketVariants(country?.code, language) ?? null;
+  // BhojanGo unreachable (no directory, so no country): the host's own country still picks the words ("Phone number" in the US)
+  const variants = marketVariants(country?.code ?? siteOfHost(requestHost(hdrs))?.code, language) ?? null;
   return {
     directory: dir,
     country,
