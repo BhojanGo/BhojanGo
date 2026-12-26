@@ -181,7 +181,7 @@ with sync_playwright() as p:
         expect(page.get_by_role("alert").filter(has_text=test_banner)).to_have_count(0)))
     # R66: the h3 token is fluid (17 px at a 360 px window, 21 px from 1440 px): the size this window width computes
     check("logo: the wordmark is the h3 token at this width", lambda: _ok(abs(page.get_by_test_id("logo-wordmark").evaluate(
-          "e => parseFloat(getComputedStyle(e).fontSize) - (17 + 4 * Math.min(1, Math.max(0, (innerWidth - 360) / 1080))))")) < 0.15))
+          "e => parseFloat(getComputedStyle(e).fontSize) - (17 + 4 * Math.min(1, Math.max(0, (innerWidth - 360) / 1080)))")) < 0.15))
     check("a11y login: no serious or critical accessibility issues (axe)", lambda: AXE.scan(page, "login"))
     second_step_checks(page, "admin@example.com")
     # R22 S8: the console's session is an httpOnly cookie on its own host; the page's storage holds no token.
