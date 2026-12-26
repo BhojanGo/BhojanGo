@@ -44,7 +44,7 @@ function AllCountries() {
           <label className="text-label">To<input data-testid="to" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={field} /></label>
         </div>
         {!valid ? <p role="alert" className="text-small text-chili">Pick a start day that is not after the end day.</p> : null}
-        <div tabIndex={0} role="region" aria-label="Table" className="table-scroll"><table data-testid="all-countries" className="table-stack w-full text-left text-small tabular-nums [&_td]:pr-2 [&_th]:pr-2">
+        <div tabIndex={0} role="region" aria-label="Table" className="table-scroll"><table data-testid="all-countries" className="table-stack table-stack-lg w-full text-left text-small tabular-nums [&_td]:pr-2 [&_th]:pr-2">
           <thead className="text-caption text-muted">
             <tr><th className="py-2">Country</th>{COLUMNS.map((c) => <th key={c.key} title={c.label}>{c.head ?? c.label}</th>)}<th>Fetched</th></tr>
           </thead>

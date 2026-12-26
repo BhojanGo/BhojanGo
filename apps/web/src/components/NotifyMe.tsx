@@ -67,17 +67,18 @@ export function NotifyMe({
     <section
       id={source === "suggest_city" ? "suggest" : undefined}
       aria-label={t("notify.title")}
-      className={dark ? "rounded-[20px] bg-[#111418] px-6 py-5 text-white md:flex md:items-center md:gap-4" : "rounded-[20px] border border-[#E2E7E8] bg-[#F4F6F6] p-6"}
+      // R66: the text beside the form only from 1024 px (at 768 the fields took the row and the text stood one word a line)
+      className={dark ? "rounded-[20px] bg-[#111418] px-6 py-5 text-white lg:flex lg:items-center lg:gap-4" : "rounded-[20px] border border-[#E2E7E8] bg-[#F4F6F6] p-6"}
     >
-      <p className={`m-0 text-h3 ${dark ? "md:flex-grow" : ""}`}>
+      <p className={`m-0 text-h3 ${dark ? "lg:flex-grow" : ""}`}>
         {title ?? (cityName ? t("notify.city_title", { city: cityName }) : t("notify.band_title"))}
       </p>
       {done ? (
-        <p role="status" className={`m-0 mt-3 font-bold md:mt-0 ${dark ? "text-[#E8A93C]" : "text-[#0B5D66]"}`}>
+        <p role="status" className={`m-0 mt-3 font-bold lg:mt-0 ${dark ? "text-[#E8A93C]" : "text-[#0B5D66]"}`}>
           {t("notify.done")}
         </p>
       ) : (
-        <form onSubmit={submit} className="mt-3 flex flex-col gap-2 md:mt-0">
+        <form onSubmit={submit} className="mt-3 flex flex-col gap-2 lg:mt-0">
           <div className="flex flex-col gap-2 sm:flex-row">
             {askCity && (
               <input required aria-label={t("notify.city")} placeholder={t("notify.city")} value={city} onChange={(e) => setCity(e.target.value)} className={`${field} sm:w-45`} />
