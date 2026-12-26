@@ -196,6 +196,7 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
 
   return (
     <View testID="tracking" style={[styles.screen, sideBySide && { flexDirection: "row" }]} onLayout={(e) => setBoxHeight(Math.round(e.nativeEvent.layout.height))}>
+      {/* R66: side by side, the map's credit clears the taskbar and Help sits over the map, not the status card */}
       <LiveMap
         pickup={pickup}
         dropoff={dropoff}
@@ -204,7 +205,7 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
         leg={finished ? null : status === "picked_up" ? "home" : "kitchen"}
         height={mapHeight}
         style={sideBySide ? { flex: 1 } : undefined}
-        coverBottom={sideBySide ? safeBottom : size.avatar} // R66: side by side, the map's credit clears the taskbar
+        coverBottom={sideBySide ? safeBottom : size.avatar}
         coverTop={floatTop + 44}
         labels={{ map: t("track.map"), kitchen: t("track.map_kitchen", { kitchen }), home: t("track.map_home"), rider: rider ? t("track.map_rider", { rider }) : t("track.your_rider") }}
       />
@@ -214,7 +215,7 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
         </Pressable>
       )}
       {delivered ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push(`/report/${id}`)} style={[styles.float, { top: floatTop, right: sideBySide ? size.pane + space[5] : space[5], width: undefined, paddingHorizontal: space[5] }]} // R66: side by side, over the map, not the status card>
+        <Pressable accessibilityRole="button" onPress={() => router.push(`/report/${id}`)} style={[styles.float, { top: floatTop, right: sideBySide ? size.pane + space[5] : space[5], width: undefined, paddingHorizontal: space[5] }]}>
           <Text style={type.label}>{t("track.help")}</Text>
         </Pressable>
       ) : null}

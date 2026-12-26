@@ -63,11 +63,11 @@ export function NotifyMe({
   const done = state === "done";
   const dark = variant === "band";
   const field = `h-12 min-w-0 rounded-full px-[18px] text-body outline-none ${dark ? "bg-[#1E2A2D] text-white placeholder:text-[#A9B8BA]" : "border border-[#E2E7E8] bg-white text-[#111418] placeholder:text-muted"}`;
+  // R66: the text beside the form only from 1024 px (at 768 the fields took the row and the text stood one word a line)
   return (
     <section
       id={source === "suggest_city" ? "suggest" : undefined}
       aria-label={t("notify.title")}
-      // R66: the text beside the form only from 1024 px (at 768 the fields took the row and the text stood one word a line)
       className={dark ? "rounded-[20px] bg-[#111418] px-6 py-5 text-white lg:flex lg:items-center lg:gap-4" : "rounded-[20px] border border-[#E2E7E8] bg-[#F4F6F6] p-6"}
     >
       <p className={`m-0 text-h3 ${dark ? "lg:flex-grow" : ""}`}>
