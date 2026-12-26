@@ -60,5 +60,5 @@ export function DispatchMap({ centre, riders, waiting, sos }: { centre: [number,
     }
   }, [ready, riders, waiting, sos]);
 
-  return <div ref={el} className="h-[460px] w-full overflow-hidden rounded-2xl" role="img" aria-label="Dispatch map" />;
+  return <div ref={el} className="min-h-[460px] w-full overflow-hidden rounded-2xl py-1.5" role="img" aria-label="Dispatch map" />;
 }

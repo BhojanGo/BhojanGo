@@ -3,7 +3,7 @@ slug: add-your-kitchen
 topic: kitchen-partners
 country: US
 title: How do I add my restaurant to BhojanGo?
-summary: Start your application on Add your restaurant with your restaurant's name, city, your mobile number, email and a password, finish five short steps and we switch you on.
+summary: Start your application on Add your restaurant with your restaurant's name, city, your phone number, email and a password, finish five short steps and we switch you on.
 popular: 0
 related: kitchen-documents, kitchen-tablet-app, kitchen-payouts-and-statements
 ---
@@ -12,7 +12,7 @@ Restaurant partners on BhojanGo pay 0% commission: you keep your menu price, and
 ## Apply
 
 1. Go to [Add your restaurant](/partner) and choose **Start your application**.
-2. Fill in **Restaurant name** (as customers will see it), **City**, **Your name**, **Mobile number**, **Email** and a **Password** of at least 10 characters. Add up to 5 cuisines if you like.
+2. Fill in **Restaurant name** (as customers will see it), **City**, **Your name**, **Phone number**, **Email** and a **Password** of at least 10 characters. Add up to 5 cuisines if you like.
 3. Choose **Create account and continue**. Your application opens on the same page, where you finish the steps below.
 
 Your restaurant can be in a city we already deliver in, or in one that is coming soon.

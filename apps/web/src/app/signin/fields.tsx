@@ -41,7 +41,7 @@ export const PasswordField = forwardRef<HTMLInputElement, {
           aria-invalid={invalid || undefined} aria-describedby={hint ? hintId : undefined}
           className={`${fieldBox} mt-0 pr-[88px]`} />
         <button type="button" onClick={() => setShown((s) => !s)} aria-pressed={shown} aria-controls={id}
-          className="absolute right-1 top-1/2 h-11 -translate-y-1/2 rounded-full px-4 text-label font-bold text-[#0B5D66] hover:bg-[#EFF6F6]">
+          className="absolute right-1 top-1/2 min-h-11 -translate-y-1/2 rounded-full px-4 text-label font-bold text-[#0B5D66] hover:bg-[#EFF6F6] py-1.5">
           {shown ? t("auth.hide") : t("auth.show")}
         </button>
       </span>

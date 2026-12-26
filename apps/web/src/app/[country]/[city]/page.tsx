@@ -152,7 +152,7 @@ async function LiveCity({ c, search }: { c: CityPage; search: Awaited<Query> }) 
             <h2 id="kitchens-title" className="m-0 text-h2">
               {cuisine ? t("city.cuisine_kitchens", { cuisine: cuisineName(t, cuisine), city: c.name }) : t("city.kitchens_title", { city: c.name })}
             </h2>
-            <form id="search" role="search" action={`${base}#kitchens`} className="flex h-12 scroll-mt-[140px] w-full items-center gap-[10px] rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-[18px] focus-within:border-[#0B5D66] md:w-[360px]">
+            <form id="search" role="search" action={`${base}#kitchens`} className="flex min-h-12 scroll-mt-[140px] w-full items-center gap-[10px] rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-[18px] focus-within:border-[#0B5D66] md:w-[360px] py-1.5">
               <Search size={18} color="#3D4A4E" />
               {cuisine && <input type="hidden" name="cuisine" value={cuisine} />}
               <label htmlFor="city-q" className="sr-only">{t("city.search_label")}</label>

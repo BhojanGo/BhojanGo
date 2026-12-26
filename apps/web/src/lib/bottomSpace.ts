@@ -49,7 +49,8 @@ export function useReserveBottom(ref: RefObject<HTMLElement | null>, active: boo
     const body = document.body;
     const before = body.style.paddingBottom;
     const measure = () => {
-      const shown = getComputedStyle(el).position === "fixed" && el.offsetParent !== null;
+      // R65: not offsetParent: it is always null for a fixed element, so the page never got its padding
+      const shown = getComputedStyle(el).position === "fixed" && el.getClientRects().length > 0;
       if (!shown) {
         body.style.paddingBottom = before;
         return;

@@ -217,7 +217,16 @@ CHECK_JS = r"""(o) => {
   const add = (rule, el, detail) => { count[rule] = (count[rule] || 0) + 1; if (count[rule] <= 4) out.push({rule, el: label(el), detail: detail || ''}); };
   const cs = el => getComputedStyle(el);
   const vis = el => el.checkVisibility({opacityProperty: true, visibilityProperty: true}) && (r => r.width > 0.5 && r.height > 0.5)(el.getBoundingClientRect());
-  const quiet = el => !!el.closest('[aria-hidden="true"],.sr-only,[hidden],[inert],nextjs-portal') || (r => r.width <= 1 || r.height <= 1)(el.getBoundingClientRect());
+  const clippedAway = el => { const r = el.getBoundingClientRect();
+    for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+      const s = getComputedStyle(a);
+      if (s.clip === 'rect(0px, 0px, 0px, 0px)' || /inset\(50%\)/.test(s.clipPath)) return true;
+      if (!/(hidden|clip)/.test(s.overflowX + s.overflowY)) continue;
+      const b = a.getBoundingClientRect();
+      if (b.width <= 2 || b.height <= 2 || r.right <= b.left || r.left >= b.right || r.bottom <= b.top || r.top >= b.bottom) return true;
+    }
+    return false; };
+  const quiet = el => !!el.closest('[aria-hidden="true"],.sr-only,[hidden],[inert],nextjs-portal') || (r => r.width <= 1 || r.height <= 1)(el.getBoundingClientRect()) || clippedAway(el);
   const clipX = s => s.overflowX === 'hidden' || s.overflowX === 'clip', clipY = s => s.overflowY === 'hidden' || s.overflowY === 'clip';
   const scrolls = s => /(auto|scroll)/.test(s.overflowX) || /(auto|scroll)/.test(s.overflowY);
   const pinned = el => { for (let a = el; a && a !== document.body && a !== document.documentElement; a = a.parentElement) { const p = cs(a).position; if (p === 'fixed' || p === 'sticky') return a; } return null; };
@@ -297,7 +306,12 @@ CHECK_JS = r"""(o) => {
   const sel = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=tab],[role=checkbox],[role=radio],[role=switch],[role=menuitem],[role=option],label:has(input[type=checkbox]),label:has(input[type=radio])';
   const targets = [...document.querySelectorAll(sel)].filter(e => !e.disabled && vis(e) && !quiet(e) && !(e.tagName === 'INPUT' && /checkbox|radio/.test(e.type) && e.closest('label')));
   const inSentence = e => { if (e.tagName !== 'A' || cs(e).display !== 'inline') return false; const p = e.parentElement; return p && (p.textContent || '').trim().length > (e.textContent || '').trim().length + 12; };
-  const rectsT = targets.map(e => [e, e.getBoundingClientRect()]);
+  // a control's hit area: its box and any absolutely placed part of it (a 32 px heart with a 44 px invisible ring)
+  const hit = e => { const r = e.getBoundingClientRect(); let l = r.left, t = r.top, ri = r.right, bo = r.bottom;
+    for (const d of e.querySelectorAll('*')) { const s = cs(d); if (s.position !== 'absolute' || s.pointerEvents === 'none') continue;
+      const q = d.getBoundingClientRect(); if (q.width < 1 || q.height < 1) continue; l = Math.min(l, q.left); t = Math.min(t, q.top); ri = Math.max(ri, q.right); bo = Math.max(bo, q.bottom); }
+    return {left: l, top: t, right: ri, bottom: bo, width: ri - l, height: bo - t}; };
+  const rectsT = targets.map(e => [e, hit(e)]);
   for (const [e, r] of rectsT) {
     if (r.width >= T - 0.5 && r.height >= T - 0.5) continue;
     if (inSentence(e)) continue;
@@ -308,7 +322,8 @@ CHECK_JS = r"""(o) => {
   }
 
   // covered: content under a pinned bar. Bars in the upper half judged at the top of the page, the others at its end.
-  const scrollerOf = () => { let best = document.scrollingElement, area = 0;
+  const scrollerOf = () => { const doc = document.scrollingElement; if (doc.scrollHeight > doc.clientHeight + 4) return doc;
+    let best = doc, area = 0;
     for (const e of document.querySelectorAll('main,div,section')) { const s = cs(e); if (!/(auto|scroll)/.test(s.overflowY) || e.scrollHeight <= e.clientHeight + 4) continue;
       const r = e.getBoundingClientRect(), a = r.width * r.height; if (a > area && a > 0.4 * W * H) { best = e; area = a; } }
     return best; };
@@ -343,8 +358,19 @@ CHECK_JS = r"""(o) => {
 }"""
 
 FOCUS_JS = r"""(el) => {
+  const clippedAway = el => { const r = el.getBoundingClientRect();
+    for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+      const s = getComputedStyle(a);
+      if (s.clip === 'rect(0px, 0px, 0px, 0px)' || /inset\(50%\)/.test(s.clipPath)) return true;
+      if (!/(hidden|clip)/.test(s.overflowX + s.overflowY)) continue;
+      const b = a.getBoundingClientRect();
+      if (b.width <= 2 || b.height <= 2 || r.right <= b.left || r.left >= b.right || r.bottom <= b.top || r.top >= b.bottom) return true;
+    }
+    return false; };
+  if (clippedAway(el)) return '';  // inside a collapsed or clipped panel: nobody can tap it (the keyboard walk judges focus there)
   const r = el.getBoundingClientRect(), H = innerHeight, W = document.documentElement.clientWidth;
-  if (r.top < -1 || r.bottom > H + 1 || r.left < -1 || r.right > W + 1) return `outside the window (${Math.round(r.top)}..${Math.round(r.bottom)} of ${H})`;
+  const tall = r.height > H - 2;  // a field taller than the window: its top must show
+  if (tall ? (r.top < -1 || r.top > H * 0.5) : (r.top < -1 || r.bottom > H + 1) || r.left < -1 || r.right > W + 1) return `outside the window (${Math.round(r.top)}..${Math.round(r.bottom)} of ${H})`;
   for (const [fx, fy] of [[0.5, 0.5], [0.1, 0.5], [0.9, 0.5]]) {
     const x = r.left + r.width * fx, y = r.top + r.height * fy;
     const top = document.elementFromPoint(x, y);
@@ -360,10 +386,21 @@ KEY_JS = r"""() => {
   const el = document.activeElement; if (!el || el === document.body || el === document.documentElement) return null;
   const r = el.getBoundingClientRect(), H = innerHeight, W = document.documentElement.clientWidth;
   const sig = el.tagName + '|' + (el.id || '') + '|' + (el.getAttribute('href') || '') + '|' + (el.getAttribute('aria-label') || el.innerText || el.value || '').trim().slice(0, 40) + '|' + Math.round(r.left) + ',' + Math.round(r.top + scrollY);
-  const snap = e => { const s = getComputedStyle(e); return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.boxShadow, s.borderColor, s.backgroundColor, s.textDecorationLine, s.color].join(';'); };
+  const one = e => { const s = getComputedStyle(e); return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.boxShadow, s.borderColor, s.backgroundColor, s.textDecorationLine, s.color].join(';'); };
+  const snap = e => [e, e.parentElement, e.parentElement && e.parentElement.parentElement].filter(Boolean).map(one).join('|');
   const on = snap(el); el.blur(); const off = snap(el); el.focus({preventScroll: true});
+  const clippedAway = el => { const r = el.getBoundingClientRect();
+    for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+      const s = getComputedStyle(a);
+      if (s.clip === 'rect(0px, 0px, 0px, 0px)' || /inset\(50%\)/.test(s.clipPath)) return true;
+      if (!/(hidden|clip)/.test(s.overflowX + s.overflowY)) continue;
+      const b = a.getBoundingClientRect();
+      if (b.width <= 2 || b.height <= 2 || r.right <= b.left || r.left >= b.right || r.bottom <= b.top || r.top >= b.bottom) return true;
+    }
+    return false; };
   let where = '';
   if (r.width < 1 || r.height < 1) where = 'not visible';
+  else if (clippedAway(el)) where = 'hidden from view (inside a collapsed or clipped panel)';
   else if (r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) where = 'off the window';
   else { const top = document.elementFromPoint(Math.min(W - 1, Math.max(0, r.left + r.width / 2)), Math.min(H - 1, Math.max(0, r.top + r.height / 2)));
     if (top && top !== el && !el.contains(top) && !top.contains(el) && /(fixed|sticky)/.test(getComputedStyle(top).position + getComputedStyle(top.parentElement || top).position)) where = 'covered by ' + top.tagName.toLowerCase(); }
@@ -371,8 +408,16 @@ KEY_JS = r"""() => {
   return {sig, ring: on !== off, where, name: el.tagName.toLowerCase() + (name ? ' "' + name + '"' : '')};
 }"""
 
-TABBABLE_JS = r"""() => [...document.querySelectorAll('a[href],button:not([disabled]),input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')]
-  .filter(e => e.checkVisibility({opacityProperty: true, visibilityProperty: true}) && !e.closest('[inert],[aria-hidden="true"]') && e.tabIndex >= 0 && (r => r.width > 1 && r.height > 1)(e.getBoundingClientRect())).length"""
+TABBABLE_JS = r"""() => { const clippedAway = el => { const r = el.getBoundingClientRect();
+    for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+      const s = getComputedStyle(a);
+      if (s.clip === 'rect(0px, 0px, 0px, 0px)' || /inset\(50%\)/.test(s.clipPath)) return true;
+      if (!/(hidden|clip)/.test(s.overflowX + s.overflowY)) continue;
+      const b = a.getBoundingClientRect();
+      if (b.width <= 2 || b.height <= 2 || r.right <= b.left || r.left >= b.right || r.bottom <= b.top || r.top >= b.bottom) return true;
+    }
+    return false; }; return [...document.querySelectorAll('a[href],button:not([disabled]),input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')]
+  .filter(e => e.checkVisibility({opacityProperty: true, visibilityProperty: true}) && !e.closest('[inert],[aria-hidden="true"]') && e.tabIndex >= 0 && (r => r.width > 1 && r.height > 1)(e.getBoundingClientRect()) && !clippedAway(e)).length; }"""
 
 
 # ── one worker: a browser, its contexts per user and language ───────────────────────────────────────────────────────
@@ -466,7 +511,7 @@ class Worker:
             problems += got["problems"]
             for e in errors[:2]:
                 problems.append({"rule": "errors", "el": "", "detail": e})
-            problems += self.words(got["text"], task)
+            problems += self.words(got["text"], {**task, "final": page.url.replace(base, "")})
             if task["deep"] and not task.get("down"):
                 problems += self.focus_inputs(page, vp, phone)
                 problems += self.keyboard(page)
@@ -520,9 +565,16 @@ class Worker:
                     page.wait_for_timeout(400)
             return []
         if act == "submit-empty":
-            form = page.locator("main form").first
-            btn = form.locator("button[type=submit], button:not([type])").first if form.count() else page.locator("main button").first
+            btn = page.locator("main form button[type=submit]:visible, main form button:not([type]):visible").first
+            if not btn.count():
+                btn = page.locator("main button:visible").filter(has_text=re.compile(r"continue|send|submit|sign|next|apply|save|start", re.I)).first
             try:
+                field = page.locator("main input:visible:not([type=hidden]):not([type=checkbox]):not([type=radio])").first
+                for typed in ("1", "1234567890"):  # a button that stays off until the field looks complete: a wrong but whole entry
+                    if not btn.is_disabled():
+                        break
+                    field.fill(typed)
+                    page.wait_for_timeout(200)
                 btn.click(timeout=4000)
                 page.wait_for_timeout(500)
             except Exception as e:  # noqa: BLE001
@@ -547,7 +599,9 @@ class Worker:
 
     def words(self, text: str, task: dict) -> list[dict]:
         found = []
-        country_page = task["app"] == "web" or (task["scope"] and task["screen"] not in ("finance-all-countries", "markets", "login", "login-errors"))
+        final = task.get("final") or ""
+        country_page = task["app"] == "web" or (bool(task["scope"]) and ("scope=" in final or re.match(r"^/markets/[A-Z]{2}", final) is not None)
+                                                 and task["screen"] not in ("finance-all-countries", "markets", "login", "login-errors"))
         names = self.d["names"]
         for p in self.text_problems(text, task["market"], country_page, names):
             rule, _, detail = p.partition(": ")
@@ -569,6 +623,7 @@ class Worker:
             try:
                 if phone:
                     page.set_viewport_size({"width": vp["width"], "height": int(vp["height"] * 0.55)})
+                f.evaluate("e => e.blur()")  # an autofocused field: focusing it again would not scroll
                 f.focus(timeout=2000)
                 page.wait_for_timeout(150)
                 why = f.evaluate(FOCUS_JS)
@@ -637,7 +692,14 @@ class Worker:
 
 
 # Designed exceptions, each with its reason (the apps' allow_ellipsis): (screen regex, rule, detail/element regex, why).
-ALLOW: list[tuple[str, str, str, str]] = []
+ALLOW: list[tuple[str, str, str, str]] = [
+    # (screen regex, rule, element/detail regex, why)
+    ("^cities$", "market", r"Boise / Idaho",
+     "the local stack serves every host as its first country (packages/ui/sites.js), so /cities lists the US cities "
+     "there; one country per host is checked on the real hosts by the QA hosts leg (web_hosts_qa.py, /cities)"),
+    ("^markets-country$", "market", r"licen[cs]e",
+     "the delivery-partner settings offer both spellings for the admin to choose the one the country's app uses"),
+]
 
 
 def allowed_by(task: dict, p: dict) -> bool:
@@ -669,6 +731,20 @@ def _run(task: dict) -> dict:
 
 
 # ── the parent: sessions, items to open, then the workers ───────────────────────────────────────────────────────────
+def payout_runs() -> None:
+    """Last week's payout run in each country, so a statement page exists (local and CI stacks only)."""
+    import framework as fw
+    try:
+        tok = fw.token("super")
+        for cc in ("US", "IN"):
+            weeks = fw.api("GET", f"/finance/payout-weeks?country={cc}", tok).get("weeks", [])
+            if weeks:
+                fw.api("POST", "/finance/payout-runs", tok, {"country": cc, "period_start": weeks[0]["start"],
+                                                             "period_end": weeks[0]["end"]})
+    except Exception as e:  # noqa: BLE001 - the statement page is then skipped, and says why
+        print("payout run:", str(e)[:160], flush=True)
+
+
 def prepare(tasks: list[dict]) -> dict:
     """Sign-ins (once), the items the pages with an id open, and each task's path."""
     import framework as fw
@@ -682,6 +758,8 @@ def prepare(tasks: list[dict]) -> dict:
             data["axe"] = p
             break
     need = {(t["app"], t["who"], t["market"]) for t in tasks}
+    if any(t["app"] == "admin" for t in tasks):
+        need.add(("admin", "super", "us"))  # the items behind the admin pages with an id are found as the super admin
     items = {m: {} for m in ("us", "in")}
     try:
         data["names"] = [r["name"] for r in fw.api("GET", "/restaurants?limit=100").get("items", [])]
@@ -716,6 +794,8 @@ def prepare(tasks: list[dict]) -> dict:
                     data["states"][key] = fw.sessions.get(browser, "admin", ROLES[who][0], fw.MARKET[m])
             except Exception as e:  # noqa: BLE001 - that user's screens then fail to open, with this reason
                 print("sign-in", key, str(e)[:200], flush=True)
+        if any(t["app"] == "admin" for t in tasks):
+            payout_runs()  # after the console sign-ins: one second-step code is never used twice
         # the items behind the pages with an id: from the pages themselves (as a visitor follows them)
         res: dict[tuple[str, str], str | None] = {}
         page = browser.new_page()
@@ -740,6 +820,8 @@ def prepare(tasks: list[dict]) -> dict:
             res[("help_topic", m)] = topic
             res[("help_article", m)] = first(page, fw.WEB + topic, f"a[href^='{topic}/']") if topic else None
             res[("help_a", m)] = first(page, fw.WEB + "/help", "a[href^='/help/a/']")
+            if not res[("help_a", m)] and res[("help_article", m)]:  # the same article by its short link
+                res[("help_a", m)] = "/help/a/" + res[("help_article", m)].rstrip("/").rsplit("/", 1)[-1]
             if not res[("help_a", m)]:
                 hb = fw.api("GET", f"/help?country={cc}")
                 slug = next((a.get("slug") for t in hb.get("topics", []) for a in t.get("articles", []) if a.get("slug")), None)
@@ -754,7 +836,10 @@ def prepare(tasks: list[dict]) -> dict:
             vol = next((r for r in rest if str(r.get("slug", "")).startswith("volume-")), None)
             res[("volume_rest", m)] = f"{CITY[m][0]}/{vol['slug']}" if vol else None
             closed = next((r for r in rest if r.get("is_open") is False or r.get("paused_until")), None)
-            res[("closed_rest", m)] = f"{CITY[m][0]}/{closed['slug']}" if closed else None
+            # volume.py seeds the last of its kitchens closed (no hours), whatever the list returns
+            key = "boi" if m == "us" else "hyd"
+            slug = closed["slug"] if closed else f"volume-{key}-{int(os.environ.get('VOLUME_KITCHENS', '24')):02d}"
+            res[("closed_rest", m)] = f"{CITY[m][0]}/{slug}"
             if admin_page:
                 res[("admin_city", m)] = first(admin_page, f"{fw.ADMIN}/markets/{cc}?scope={cc}", f"a[href^='/markets/{cc}/']")
                 res[("admin_statement", m)] = first(admin_page, f"{fw.ADMIN}/finance?scope={cc}", "a[href^='/finance/statements/']")

@@ -82,12 +82,12 @@ function ActiveOrderBar({ order, cover }: { order: Order; cover: string | null }
       <Link href={`/orders/${order.id}/track`} className="flex items-center gap-3 rounded-[16px] bg-[#111418] px-[14px] py-3 text-[#F2F5F5] hover:text-[#F2F5F5] md:gap-5 md:rounded-[20px] md:px-5 md:py-4">
         <OrderKitchenPhoto restaurantId={order.restaurant_id} known={cover} className="block h-10 w-10 shrink-0 overflow-hidden rounded-[10px] md:h-14 md:w-14 md:rounded-[14px]" />
         <span className="min-w-0 flex-grow">
-          <b className="line-clamp-2 block text-h3 md:line-clamp-none md:truncate">
+          <b className="block text-h3 [overflow-wrap:anywhere]">
             {t(onWay ? "home.order_on_way" : "home.order_preparing", { kitchen: order.restaurant_name })}
           </b>
           {/* phone: the minutes go here (the big ETA block is desktop only) */}
           {(sub || (minutes != null && minutes < 600)) && (
-            <span className="block truncate text-small text-[#A9B8BA]">
+            <span className="block text-small text-[#A9B8BA] [overflow-wrap:anywhere]">
               <span className="md:hidden">{[minutes != null && minutes < 600 ? t("home.order_minutes", { count: minutes }) : null, sub].filter(Boolean).join(" · ")}</span>
               <span className="hidden md:inline">{sub}</span>
             </span>
@@ -104,7 +104,7 @@ function ActiveOrderBar({ order, cover }: { order: Order; cover: string | null }
           <span className="hidden md:inline">{t("home.track_order")}</span>
         </span>
       </Link>
-      <div className="mt-[10px] hidden h-[6px] overflow-hidden rounded-full bg-[#E2E7E8] md:flex" role="progressbar" aria-label={t("home.active_order")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+      <div className="mt-[10px] hidden min-h-[6px] overflow-hidden rounded-full bg-[#E2E7E8] md:flex py-1.5" role="progressbar" aria-label={t("home.active_order")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
         <span className="bg-[#0B5D66]" style={{ width: `${progress * 100}%` }} />
       </div>
     </section>
@@ -170,8 +170,8 @@ function OrderAgain({ orders, covers, cityName }: { orders: Order[]; covers: Rec
               <OrderKitchenPhoto restaurantId={o.restaurant_id} known={covers[o.restaurant_id]}
                 className="block h-[52px] w-[52px] shrink-0 overflow-hidden rounded-[12px] md:h-[88px] md:w-[88px] md:rounded-[14px]" />
               <span className="min-w-0 flex-grow">
-                <b className="block truncate text-label">{o.restaurant_name}</b>
-                <span className="mt-[2px] hidden truncate text-small text-muted md:block">{items}</span>
+                <b className="block text-label [overflow-wrap:anywhere]">{o.restaurant_name}</b>
+                <span className="mt-[2px] hidden text-small text-muted md:block [overflow-wrap:anywhere]">{items}</span>
                 <span className="mt-[2px] block text-small tabular-nums text-muted">
                   <span className="hidden md:inline">{f.zone(o.time_zone).date(o.created_at)} · </span>
                   {f.money(o.total, o.currency)}

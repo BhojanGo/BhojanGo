@@ -202,7 +202,7 @@ function Simulator() {
               </label>
             ))}
           </fieldset>
-          <button type="submit" disabled={sim.isPending} className="mt-2 h-11 rounded-full bg-peacock font-bold text-white disabled:opacity-60">
+          <button type="submit" disabled={sim.isPending} className="mt-2 min-h-11 rounded-full bg-peacock font-bold text-white disabled:opacity-60 py-1.5">
             {sim.isPending ? "Pricing…" : "Price this cart"}
           </button>
           {sim.error ? <p role="alert" className="m-0 rounded-xl bg-danger-tint p-3 text-small text-danger-ink">{apiError(sim.error)}</p> : null}

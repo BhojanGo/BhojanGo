@@ -183,13 +183,13 @@ function FinancePage() {
           {can(me, "finance.edit", target) && weeks.data ? (
             <>
               <label className="text-label">Week{" "}
-                <select data-testid="payout-week" value={week?.start ?? ""} onChange={(e) => setPicked(e.target.value)} className="ml-1 h-10 rounded-lg border border-line bg-white px-2">
+                <select data-testid="payout-week" value={week?.start ?? ""} onChange={(e) => setPicked(e.target.value)} className="ml-1 min-h-10 rounded-lg border border-line bg-white px-2 py-1.5">
                   {weeks.data.weeks.map((w) => <option key={w.start} value={w.start}>{weekLabel(w.start, w.end)}{prepared.has(w.start) ? " · prepared" : ""}</option>)}
                 </select>
               </label>
               <button type="button" disabled={!week || prepared.has(week.start)}
                 onClick={() => week && void act(() => adminApi.post("/user/finance/payout-runs", { country: target, period_start: week.start, period_end: week.end }), "Run prepared: a second finance admin approves it.")}
-                className="h-10 rounded-full bg-peacock px-4 font-bold text-white disabled:bg-[#8FB3B7]">
+                className="min-h-10 rounded-full bg-peacock px-4 font-bold text-white disabled:bg-[#8FB3B7] py-1.5">
                 {week && prepared.has(week.start) ? "Already prepared" : "Prepare payouts"}
               </button>
             </>

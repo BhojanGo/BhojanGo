@@ -87,7 +87,7 @@ def main() -> int:
         check("switch-to-us (en-IN visitor stays)", pg.url.startswith(US + "/") and "qa.in." not in pg.url, pg.url)
         # each host's home and help at a phone and a desktop width: the screen checks, and the host's currency only
         for host, market in ((US, "us"), (IN, "in")):
-            for path in ("/", "/help"):
+            for path in ("/", "/help", "/cities"):  # /cities: one country per host, only provable on the real hosts
                 for w, h in ((390, 844), (1440, 900)):
                     c = b.new_context(locale="en-IN" if market == "in" else "en-US", user_agent=UA, viewport={"width": w, "height": h})
                     c.add_cookies([{"name": "bg_country_qa", "value": market.upper(), "url": host}])

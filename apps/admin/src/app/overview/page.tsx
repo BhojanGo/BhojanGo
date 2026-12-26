@@ -67,8 +67,8 @@ function AllCountries({ countries }: { countries: OCountry[] }) {
           <section key={c.code} className="flex flex-col gap-4 rounded-2xl bg-white p-6" aria-label={c.name}>
             <div className="flex flex-wrap items-center gap-3">
               <span className="rounded-md bg-peacock-tint px-2 py-1 text-caption text-peacock-dark">{c.code}</span>
-              <div className="min-w-[200px] flex-1"><div className="text-h3">{c.name}</div><div className="text-small text-muted">{c.currency} · {c.tax} · {c.payments} · main zone {c.timezone}</div></div>
-              <Link href={`/overview?scope=${c.code}`} className="h-10 rounded-full bg-peacock px-4 text-label leading-10 text-white">Open {c.code === "US" ? "US" : c.name}</Link>
+              <div className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]"><div className="text-h3">{c.name}</div><div className="text-small text-muted">{c.currency} · {c.tax} · {c.payments} · main zone {c.timezone}</div></div>
+              <Link href={`/overview?scope=${c.code}`} className="inline-flex min-h-10 items-center rounded-full bg-peacock px-4 py-1.5 text-label text-white">Open {c.code === "US" ? "US" : c.name}</Link>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <MiniStat label="Live orders" value={c.totals.live} />
@@ -122,7 +122,7 @@ function AllCountries({ countries }: { countries: OCountry[] }) {
 
 function MiniStat({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-xl bg-porcelain px-3 py-2.5">
+    <div className="min-w-0 rounded-xl bg-porcelain px-3 py-2.5 [overflow-wrap:anywhere]">
       <div className="text-small text-muted">{label}</div>
       <div className="text-h3 tabular-nums">{value}</div>
     </div>

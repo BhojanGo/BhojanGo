@@ -3,16 +3,16 @@ slug: sign-in-with-phone
 topic: account
 country: *
 title: How do I sign in with my phone number?
-summary: Enter your mobile number and we text you a 6-digit code. No password needed. A new number creates your account.
+summary: Enter your phone number and we text you a 6-digit code. No password needed. A new number creates your account.
 popular: 6
 related: sign-in-with-email-and-password, language-and-country, delete-account-and-your-data
 ---
-The quickest way into BhojanGo is your mobile number. There's no password to remember.
+The quickest way into BhojanGo is your phone number. There's no password to remember.
 
 ## Signing in
 
 1. Go to [Sign in](/signin), or open the BhojanGo app.
-2. Choose your country code and enter your mobile number.
+2. Choose your country code and enter your phone number.
 3. Tap **Send code**. We text you a 6-digit code.
 4. Enter the code and tap **Verify and continue**.
 
@@ -36,6 +36,6 @@ We'll never ask for your code on a call, and BhojanGo staff don't need it. If an
 
 ## Changing your number
 
-Your mobile number is how you sign in, so you can't change it yourself. Contact support and we'll help.
+Your phone number is how you sign in, so you can't change it yourself. Contact support and we'll help.
 
 > Restaurant partners and delivery partners sign in with their phone number too, in the BhojanGo Restaurant and BhojanGo Delivery apps.

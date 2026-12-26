@@ -124,7 +124,7 @@ function Dispatch({ scope, city }: { scope: string; city: string | null }) {
         {map.data ? (
           <DispatchMap centre={map.data.centre} riders={map.data.riders} sos={map.data.sos}
             waiting={waiting.filter((o) => o.pickup).map((o) => ({ id: o.id, code: o.code, lat: o.pickup![0], lng: o.pickup![1], label: o.restaurant_name }))} />
-        ) : <div className="h-[460px] rounded-2xl bg-white p-6 text-muted">{map.error ? "Can't load the map for this city." : "Loading the map…"}</div>}
+        ) : <div className="min-h-[460px] rounded-2xl bg-white p-6 text-muted py-1.5">{map.error ? "Can't load the map for this city." : "Loading the map…"}</div>}
         <p className="text-small text-muted">
           <span className="font-bold text-peacock">●</span> free · <span className="font-bold text-kesar">●</span> offered · <span className="font-bold">●</span> on a delivery · <span className="font-bold text-kesar">■</span> waiting for a delivery partner · <span className="font-bold text-chili">○</span> SOS
           {map.data ? ` · ${count(map.data.riders.length, "delivery partner")} online` : ""}
@@ -207,7 +207,7 @@ function Support({ scope, openId, setOpenId }: { scope: string; openId: string |
           ))}
         </section>
         <input aria-label="Find an order" placeholder="Order code (#A9D1C2) or customer's phone" value={q} onChange={(e) => setQ(e.target.value)}
-          className="h-11 w-full rounded-full border border-line-strong bg-white px-4 text-small" />
+          className="min-h-11 w-full rounded-full border border-line-strong bg-white px-4 text-small py-1.5" />
         <section className="rounded-2xl bg-white p-2" aria-label="Queue">
           <div className="px-3 py-2 text-label">{q.trim().length >= 3 ? `Found · ${found.data?.length ?? 0}` : `Needs attention · ${queue.data?.length ?? 0}`}</div>
           {(q.trim().length >= 3 ? found.data : queue.data)?.map((o) => (
@@ -280,7 +280,7 @@ function TicketCase({ t, onDone }: { t: OpsTicket; onDone: () => void }) {
               className="mt-1 block w-full rounded-lg border border-line p-2 font-normal" />
           </label>
           <button type="button" disabled={busy || text.trim().length < 3} onClick={resolve}
-            className="h-11 rounded-full bg-peacock px-5 font-bold text-white disabled:opacity-40">{busy ? "Saving…" : "Mark resolved"}</button>
+            className="min-h-11 rounded-full bg-peacock px-5 font-bold text-white disabled:opacity-40 py-1.5">{busy ? "Saving…" : "Mark resolved"}</button>
         </div>
       ) : <p className="text-small text-muted">You can see this ticket; city ops or support resolve it.</p>}
       {msg ? <p role="alert" className="text-label text-chili">{msg}</p> : null}
@@ -431,18 +431,18 @@ function OrderCase({ id }: { id: string }) {
       </fieldset>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-label">Reason
-          <select value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 block h-10 w-full rounded-lg border border-line px-2 font-normal">
+          <select value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 block min-h-10 w-full rounded-lg border border-line px-2 font-normal py-1.5">
             {REFUND_REASONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
           </select>
         </label>
         <label className="text-label">Note (on the restaurant&apos;s statement)
-          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} className="mt-1 block h-10 w-full rounded-lg border border-line px-2 font-normal" />
+          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} className="mt-1 block min-h-10 w-full rounded-lg border border-line px-2 font-normal py-1.5" />
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-3 rounded-xl bg-porcelain p-4 text-small">
         <span className="flex-1 tabular-nums">About <b>{money(estimate, order.currency, 2)}</b> plus its tax · charged to {fault === "kitchen" ? "the restaurant's payout" : "BhojanGo"} ({REFUND_REASONS.find((r) => r.value === reason)?.label.toLowerCase()})</span>
         <button type="button" disabled={!chosen.length || busy} onClick={refund}
-          className="h-11 rounded-full bg-peacock px-5 font-bold text-white disabled:opacity-40">{busy ? "Refunding…" : "Refund to original payment"}</button>
+          className="min-h-11 rounded-full bg-peacock px-5 font-bold text-white disabled:opacity-40 py-1.5">{busy ? "Refunding…" : "Refund to original payment"}</button>
       </div>
       </>}
       {msg ? <p role="status" className={`text-label ${msg.ok ? "text-peacock" : "text-chili"}`}>{msg.text}</p> : null}
@@ -480,7 +480,7 @@ function OperationsPage() {
           <div role="alert" className="space-y-2 rounded-2xl bg-white p-6">
             <p className="m-0 font-bold">The orders didn&apos;t load.</p>
             <p className="m-0 text-small text-muted">{apiMessage(live.error)}</p>
-            <button type="button" onClick={() => void live.refetch()} className="h-10 rounded-full border border-line px-4 font-bold text-peacock">Try again</button>
+            <button type="button" onClick={() => void live.refetch()} className="min-h-10 rounded-full border border-line px-4 font-bold text-peacock py-1.5">Try again</button>
           </div>
         ) : <OrdersTable orders={live.data ?? []} attention={tab === "attention"} onOpen={(id) => { setOpenId(id); go("support"); }} />
       ) : null}

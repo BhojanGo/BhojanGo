@@ -44,7 +44,7 @@ export function HeroAction() {
       href="#apply"
       data-testid="partner-start"
       onClick={() => window.setTimeout(() => document.getElementById("apply-title")?.focus(), 350)}
-      className="inline-flex h-14 items-center justify-center rounded-pill bg-peacock px-7 text-label text-white hover:bg-peacock-deep hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-peacock"
+      className="inline-flex min-h-14 items-center justify-center rounded-pill bg-peacock px-7 text-label text-white hover:bg-peacock-deep hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-peacock py-1.5"
     >
       {label}
     </a>
@@ -291,7 +291,7 @@ function SignUpForm({ terms, visitorCity, onCreated }: { terms: Terms; visitorCi
           <Field id={`${id}-phone`} label={t("kitchen_join.phone")} hint={t("kitchen_join.phone_hint")} error={err("phone")}>
             {(a) => (
               <div className="mt-1 flex">
-                <span aria-label={t("kitchen_join.phone_code", { code: terms.phone_code })} className="flex h-12 items-center rounded-l-card border-[1.5px] border-r-0 border-line-strong bg-porcelain px-3 text-body tabular-nums text-muted">
+                <span aria-label={t("kitchen_join.phone_code", { code: terms.phone_code })} className="flex min-h-12 items-center rounded-l-card border-[1.5px] border-r-0 border-line-strong bg-porcelain px-3 text-body tabular-nums text-muted py-1.5">
                   {terms.phone_code}
                 </span>
                 <input {...a} name="phone" type="tel" inputMode="tel" autoComplete="tel-national" value={f.phone} onChange={(e) => set("phone", typePhone(f.phone, e.target.value, terms.country))}
@@ -522,7 +522,7 @@ function MyApplication({ taxRegimes, created }: PanelProps & { created: string |
         <p className="m-0 mt-3 max-w-[640px] text-body text-muted">
           {live ? t("kitchen_join.app_live_body", { phone: user?.phone ? formatPhone(user.phone) : who }) : t("kitchen_join.app_paused_body")}
         </p>
-        {!live && <Link href="/help" className="mt-4 inline-flex h-12 items-center rounded-pill bg-peacock px-6 text-label text-white hover:text-white">{t("footer.help")}</Link>}
+        {!live && <Link href="/help" className="mt-4 inline-flex min-h-12 items-center rounded-pill bg-peacock px-6 text-label text-white hover:text-white py-1.5">{t("footer.help")}</Link>}
       </div>
     );
   }

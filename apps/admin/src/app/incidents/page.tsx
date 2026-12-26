@@ -50,7 +50,7 @@ function Confirm({ title, children, yes, busy, onYes, onCancel, testId }: {
       {children}
       <label className="block text-small font-bold">Reason (kept in the log)
         <input aria-label="Reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder="What happened, in a few words"
-          className="mt-1 block h-10 w-full rounded-lg border border-line bg-white px-2 font-normal" />
+          className="mt-1 block min-h-10 w-full rounded-lg border border-line bg-white px-2 font-normal py-1.5" />
       </label>
       <div className="flex gap-2">
         <button type="button" disabled={busy || reason.trim().length < 5} onClick={() => onYes(reason.trim())} className={danger}>{yes}</button>
@@ -328,14 +328,18 @@ function Refunds({ scope }: { scope: string }) {
 function Messages({ scope }: { scope: string }) {
   const { data: me } = useAdminMe();
   const { data: markets } = useMarkets();
-  const { city: scopeCity } = parseScope(scope);
+  const { country: scopeCountry, city: scopeCity } = parseScope(scope);
   // R18: who gets it comes only from "To": a city the admin looks after (from Markets), or a bulk refund's customers.
-  const cities = (markets ?? []).flatMap((c) => c.regions.flatMap((r) => r.cities))
+  // R65: only the cities of the country in the scope bar (a US scope never lists Indian cities).
+  const cities = (markets ?? []).filter((c) => scopeCountry === "ALL" || c.code === scopeCountry)
+    .flatMap((c) => c.regions.flatMap((r) => r.cities))
     .filter((c) => can(me, "customers.message", c.code));
+  const cityCodes = new Set(cities.map((c) => c.code));
   const templates = useQuery({ queryKey: ["incidents", "templates"], queryFn: async () => (await adminApi.get<Template[]>("/user/incidents/messages/templates")).data,
     enabled: cities.length > 0 });
   const refunds = useQuery({ queryKey: ["incidents", "refunds"], queryFn: async () => (await adminApi.get<BulkRefund[]>("/user/incidents/refunds")).data });
-  const done = (refunds.data ?? []).filter((b) => b.refunded > 0 && can(me, "customers.message", b.market_city));
+  const done = (refunds.data ?? []).filter((b) => b.refunded > 0 && can(me, "customers.message", b.market_city)
+    && (scopeCountry === "ALL" || cityCodes.has(b.market_city)));
   const [to, setTo] = useState("");
   const [template, setTemplate] = useState("area_paused");
   const [time, setTime] = useState("");

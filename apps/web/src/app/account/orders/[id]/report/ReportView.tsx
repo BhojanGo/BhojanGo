@@ -80,7 +80,7 @@ export function ReportView({ id }: { id: string }) {
         </h1>
         <p className="mt-3 text-body-lg">{done.message}</p>
         {done.outcome === "ticket" && <p className="mt-2 tabular-nums text-muted">{t("account.report.ticket_note", { amount: f.money(done.limit, done.currency) })}</p>}
-        <Link href={back} className="mt-6 inline-flex h-12 items-center rounded-full bg-[#0B5D66] px-6 font-bold text-white hover:bg-[#083F46] hover:text-white">
+        <Link href={back} className="mt-6 inline-flex min-h-12 items-center rounded-full bg-[#0B5D66] px-6 font-bold text-white hover:bg-[#083F46] hover:text-white py-1.5">
           {t("account.report.back_to_order")}
         </Link>
       </section>
@@ -158,14 +158,14 @@ export function ReportView({ id }: { id: string }) {
         <div>
           <p className="m-0 text-label">{t("account.report.photo")}</p>
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <label className="inline-flex h-11 cursor-pointer items-center rounded-full border-[1.5px] border-[#C9D3D4] bg-white px-5 text-label text-[#111418] focus-within:ring-2 focus-within:ring-[#0B5D66] hover:border-[#0B5D66]">
+            <label className="inline-flex min-h-11 cursor-pointer items-center rounded-full border-[1.5px] border-[#C9D3D4] bg-white px-5 text-label text-[#111418] focus-within:ring-2 focus-within:ring-[#0B5D66] hover:border-[#0B5D66] py-1.5">
               <input key={photo ? "set" : "empty"} type="file" accept="image/jpeg,image/png,image/webp" data-testid="report-photo"
                 onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} className="sr-only" />
               {t("account.report.photo_add")}
             </label>
             {photo && (
               <span className="flex min-w-0 items-center gap-2 text-small">
-                <span className="max-w-[220px] truncate">{photo.name}</span>
+                <span className="max-w-[220px] [overflow-wrap:anywhere]">{photo.name}</span>
                 <button type="button" onClick={() => setPhoto(null)} className="min-h-[44px] font-bold text-[#0B5D66]">{t("account.report.photo_remove")}</button>
               </span>
             )}
@@ -178,7 +178,7 @@ export function ReportView({ id }: { id: string }) {
           type="submit"
           disabled={busy || !chosen || !reason}
           aria-describedby={!chosen || !reason ? "report-need" : undefined}
-          className="flex h-[52px] w-full items-center justify-center rounded-full bg-[#0B5D66] px-7 font-bold text-white hover:bg-[#083F46] disabled:opacity-50 md:w-auto"
+          className="flex min-h-[52px] w-full items-center justify-center rounded-full bg-[#0B5D66] px-7 font-bold text-white hover:bg-[#083F46] disabled:opacity-50 md:w-auto py-1.5"
         >
           {busy ? t("account.report.sending") : t("account.report.send")}
         </button>
@@ -208,7 +208,7 @@ function SupportChat({ orderId }: { orderId: string }) {
   if (!open) {
     return (
       <button type="button" data-testid="chat-support" onClick={() => setOpen(true)}
-        className="inline-flex h-12 items-center rounded-pill bg-peacock px-6 text-label font-bold text-white hover:bg-peacock-deep">
+        className="inline-flex min-h-12 items-center rounded-pill bg-peacock px-6 text-label font-bold text-white hover:bg-peacock-deep py-1.5">
         {t("account.report.chat_support")}
       </button>
     );
@@ -237,7 +237,7 @@ function SupportChat({ orderId }: { orderId: string }) {
       </label>
       {error && <p role="alert" className="m-0 text-small text-[#B3261E]">{error}</p>}
       <button type="submit" disabled={busy || message.trim().length < 10} data-testid="support-send"
-        className="inline-flex h-12 items-center rounded-pill bg-peacock px-6 text-label font-bold text-white disabled:opacity-50">
+        className="inline-flex min-h-12 items-center rounded-pill bg-peacock px-6 text-label font-bold text-white disabled:opacity-50 py-1.5">
         {busy ? t("helpcentre.form_sending") : t("helpcentre.form_send")}
       </button>
     </form>

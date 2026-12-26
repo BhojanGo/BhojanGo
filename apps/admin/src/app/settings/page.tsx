@@ -55,7 +55,7 @@ function SettingsPage() {
         ) : list.isError ? (
           <div role="alert" className="space-y-2">
             <p className="m-0 font-bold">The admins didn&apos;t load.</p>
-            <button type="button" onClick={() => void list.refetch()} className="h-10 rounded-full border border-line px-4 font-bold text-peacock">Try again</button>
+            <button type="button" onClick={() => void list.refetch()} className="min-h-10 rounded-full border border-line px-4 font-bold text-peacock py-1.5">Try again</button>
           </div>
         ) : !list.data?.length ? (
           <p className="m-0 text-small text-muted">No admins in this scope yet.{mayGrant ? " Grant a role below." : ""}</p>
@@ -81,10 +81,10 @@ function SettingsPage() {
             void act(() => adminApi.post("/user/admin/role-assignments", { email, role, scope: where || "*" }), `Granted ${ROLE_LABELS[role]} to ${email}.`);
           }}>
             <label className="text-label">Email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 block h-10 w-64 rounded-lg border border-line px-2 font-normal" /></label>
-            <label className="text-label">Role<select value={role} onChange={(e) => setRole(e.target.value)} className="mt-1 block h-10 rounded-lg border border-line px-2 font-normal">
+            <label className="text-label">Role<select value={role} onChange={(e) => setRole(e.target.value)} className="mt-1 block min-h-10 rounded-lg border border-line px-2 font-normal py-1.5">
               {Object.entries(ROLE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
             <label className="text-label">Where<input placeholder="IN, IN-TG or IN-TG-HYD" value={where} onChange={(e) => setWhere(e.target.value.toUpperCase())} className="mt-1 block h-10 w-44 rounded-lg border border-line px-2 font-normal" /></label>
-            <button type="submit" className="h-10 rounded-full bg-peacock px-4 font-bold text-white">Grant</button>
+            <button type="submit" className="min-h-10 rounded-full bg-peacock px-4 font-bold text-white py-1.5">Grant</button>
           </form>
         ) : <p className="text-small text-muted">Granting roles needs a country manager or super admin.</p>}
         {msg ? <p role="status" className={`text-label ${msg.ok ? "text-peacock" : "text-chili"}`}>{msg.text}</p> : null}

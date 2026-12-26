@@ -93,7 +93,7 @@ export function KitchenDocuments({ country }: { country: CountrySummary }) {
           </label>
         )}
         {editable && (
-          <button type="button" disabled={busy} onClick={() => void save()} className="h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={() => void save()} className="min-h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50 py-1.5">
             Save documents
           </button>
         )}
@@ -123,7 +123,7 @@ export function KitchenDocuments({ country }: { country: CountrySummary }) {
                 <button type="button" aria-label={`Move ${d.title.en || "document"} down`} disabled={i === docs.length - 1} onClick={() => move(i, 1)}
                   className="h-10 w-10 rounded-full border border-line text-muted disabled:opacity-40">↓</button>
                 <button type="button" onClick={() => { setDocs(docs.filter((_, j) => j !== i)); setDone(false); }}
-                  className="h-10 rounded-full px-3 text-label text-danger-ink">Remove</button>
+                  className="min-h-10 rounded-full px-3 text-label text-danger-ink py-1.5">Remove</button>
               </div>
             )}
           </li>
@@ -131,7 +131,7 @@ export function KitchenDocuments({ country }: { country: CountrySummary }) {
       </ol>
       {editable && docs.length < 12 && (
         <button type="button" onClick={() => { setLang("en"); setDocs([...docs, { key: `doc_${docs.length + 1}`, title: {}, why: {} }]); setDone(false); }}
-          className="mt-3 h-10 rounded-full border border-line px-4 text-label text-peacock">
+          className="mt-3 min-h-10 rounded-full border border-line px-4 text-label text-peacock py-1.5">
           Add a document
         </button>
       )}

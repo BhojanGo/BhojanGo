@@ -57,7 +57,7 @@ export function FairBill({
             return [
               // R38: two columns. The label (it may wrap) with who gets it under it; the amount never wraps.
               <tr key={`${ln.code}-${i}`} data-testid="bill-line">
-                <td className={`py-[4px] pr-3 align-top ${compact ? "text-small" : ""}`}>
+                <td className={`py-[4px] pr-3 align-top [overflow-wrap:anywhere] ${compact ? "text-small" : ""}`}>
                   <span className="block">{billLabel(ln, t, distance)}</span>
                   <span className="block text-small text-muted" data-testid="bill-payee">{payeeLabel(ln, t, lines)}</span>
                 </td>
@@ -67,7 +67,7 @@ export function FairBill({
               // R31: what each bill line carries of a tax (GST on the delivery fee, on the platform fee...)
               ...taxShares(ln).map(([code, amt]) => (
                 <tr key={`${ln.code}-${i}-${code}`} data-testid="tax-share">
-                  <td className="py-0 pl-3 pr-3 text-small text-muted">
+                  <td className="py-0 pl-3 pr-3 text-small text-muted [overflow-wrap:anywhere]">
                     {t("bill.tax_on", { rate: ln.detail?.rate_percent ?? "", line: t(`bill.line_${code}`) })}
                   </td>
                   <td className="whitespace-nowrap py-0 text-right text-small text-muted">{money(amt, currency, formatLocale, EXACT)}</td>
@@ -114,7 +114,7 @@ export function MoneyBar({ shares, t, formatLocale }: { shares: Shares | null | 
         {split.map((p) => (
           <li key={p.payee} data-payee={p.payee} data-percent={p.percent} className="flex items-center gap-[6px]">
             <span className="h-[10px] w-[10px] shrink-0" style={{ background: look[p.payee].color }} />
-            <span data-testid="payee-label" className="min-w-0 flex-grow truncate whitespace-nowrap">{look[p.payee].label}</span>
+            <span data-testid="payee-label" className="min-w-0 flex-grow [overflow-wrap:anywhere]">{look[p.payee].label}</span>
             <b className="shrink-0 font-semibold tabular-nums text-[#111418]">{pct.format(p.percent / 100)}</b>
           </li>
         ))}

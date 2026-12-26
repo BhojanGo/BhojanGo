@@ -242,9 +242,9 @@ export default function AdminLoginPage() {
               </ul>
               <div className="flex flex-wrap gap-3">
                 <button type="button" onClick={() => void navigator.clipboard?.writeText(done.recovery_codes?.join("\n") ?? "")}
-                  className="h-11 rounded-full border-[1.5px] border-line-strong px-5 font-bold hover:bg-peacock-wash">Copy</button>
+                  className="min-h-11 rounded-full border-[1.5px] border-line-strong px-5 font-bold hover:bg-peacock-wash py-1.5">Copy</button>
                 <button type="button" onClick={downloadCodes}
-                  className="h-11 rounded-full border-[1.5px] border-line-strong px-5 font-bold hover:bg-peacock-wash">Download .txt</button>
+                  className="min-h-11 rounded-full border-[1.5px] border-line-strong px-5 font-bold hover:bg-peacock-wash py-1.5">Download .txt</button>
               </div>
               <label className="flex items-start gap-3 text-body">
                 <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="mt-1 h-5 w-5 accent-peacock" />

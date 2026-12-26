@@ -143,7 +143,7 @@ function ContactForm({ topic }: { topic?: HelpTopic }) {
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 sm:col-span-2">
         <button type="submit" disabled={busy || !ok}
-          className="h-12 rounded-pill bg-peacock px-6 text-label font-bold text-white hover:bg-peacock-deep disabled:opacity-40">
+          className="min-h-12 rounded-pill bg-peacock px-6 text-label font-bold text-white hover:bg-peacock-deep disabled:opacity-40 py-1.5">
           {busy ? t("helpcentre.form_sending") : t("helpcentre.form_send")}
         </button>
         <Link href="/signin?next=/help%23contact" className="min-h-[44px] content-center text-label font-bold text-peacock">{t("helpcentre.sign_in_orders")}</Link>
@@ -200,7 +200,7 @@ function SignedIn({ topic, customer }: { topic?: HelpTopic; customer: boolean })
                     className={`flex min-h-[72px] cursor-pointer items-center gap-3 rounded-card border-[1.5px] p-3.5 ${on ? "border-peacock bg-peacock-mist" : "border-line hover:bg-porcelain"}`}>
                     <input type="radio" name="help-order" value={o.id} checked={on} onChange={() => setPicked(o.id)} className="h-5 w-5 accent-peacock" />
                     <span className="min-w-0">
-                      <span className="block truncate text-label font-bold text-kohl">{o.restaurant_name}</span>
+                      <span className="block text-label font-bold text-kohl [overflow-wrap:anywhere]">{o.restaurant_name}</span>
                       <span className="block text-small text-muted tabular-nums">
                         {orderCode(o.id)} · {z.date(at)} · {f.bill(o.total, o.currency)} · {t(customerStatusKey(o.status, (o as { fulfillment?: string | null }).fulfillment))}
                       </span>
@@ -214,11 +214,11 @@ function SignedIn({ topic, customer }: { topic?: HelpTopic; customer: boolean })
       ) : null}
       <div className="flex flex-wrap gap-3">
         {order && order.status === "delivered" ? (
-          <Link href={`/account/orders/${order.id}/report`} className="inline-flex h-12 items-center rounded-pill bg-peacock px-6 text-label font-bold text-white hover:bg-peacock-deep">
+          <Link href={`/account/orders/${order.id}/report`} className="inline-flex min-h-12 items-center rounded-pill bg-peacock px-6 text-label font-bold text-white hover:bg-peacock-deep py-1.5">
             {t("helpcentre.report_problem")}
           </Link>
         ) : order && isActive(order.status) ? (
-          <Link href={`/orders/${order.id}/track`} className="inline-flex h-12 items-center rounded-pill bg-peacock px-6 text-label font-bold text-white hover:bg-peacock-deep">
+          <Link href={`/orders/${order.id}/track`} className="inline-flex min-h-12 items-center rounded-pill bg-peacock px-6 text-label font-bold text-white hover:bg-peacock-deep py-1.5">
             {t("helpcentre.track_order")}
           </Link>
         ) : null}
@@ -269,10 +269,10 @@ function MessageForm({ topic, order, onBack }: { topic?: HelpTopic; order: Order
       </label>
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={busy || message.trim().length < 10}
-          className="h-12 rounded-pill bg-peacock px-6 text-label font-bold text-white hover:bg-peacock-deep disabled:opacity-40">
+          className="min-h-12 rounded-pill bg-peacock px-6 text-label font-bold text-white hover:bg-peacock-deep disabled:opacity-40 py-1.5">
           {busy ? t("helpcentre.form_sending") : t("helpcentre.form_send")}
         </button>
-        <button type="button" onClick={onBack} className="h-12 rounded-pill px-4 text-label font-bold text-peacock hover:bg-peacock-mist">{t("common.back")}</button>
+        <button type="button" onClick={onBack} className="min-h-12 rounded-pill px-4 text-label font-bold text-peacock hover:bg-peacock-mist py-1.5">{t("common.back")}</button>
       </div>
       {error ? <p role="alert" className="text-small text-chili">{error}</p> : null}
     </form>

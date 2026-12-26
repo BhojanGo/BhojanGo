@@ -18,8 +18,8 @@ export async function HelpUnavailable() {
       <h2 className="text-h3 text-kohl">{t("helpcentre.error_title")}</h2>
       <p className="mt-2 text-body text-muted">{t("helpcentre.error_body")}</p>
       <div className="mt-4 flex flex-wrap gap-3">
-        <Link href="/help" className="inline-flex h-11 items-center rounded-pill bg-peacock px-5 text-label font-bold text-white">{t("common.retry")}</Link>
-        <a href="#contact" className="inline-flex h-11 items-center rounded-pill border-[1.5px] border-line-strong px-5 text-label font-bold text-kohl">{t("helpcentre.contact_us")}</a>
+        <Link href="/help" className="inline-flex min-h-11 items-center rounded-pill bg-peacock px-5 text-label font-bold text-white py-1.5">{t("common.retry")}</Link>
+        <a href="#contact" className="inline-flex min-h-11 items-center rounded-pill border-[1.5px] border-line-strong px-5 text-label font-bold text-kohl py-1.5">{t("helpcentre.contact_us")}</a>
       </div>
     </div>
   );

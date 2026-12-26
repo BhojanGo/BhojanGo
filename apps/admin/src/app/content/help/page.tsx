@@ -66,14 +66,14 @@ function HelpList() {
           </p>
         </div>
         {mayWrite ? (
-          <Link href="/content/help/new" className="inline-flex h-11 items-center rounded-full bg-peacock px-5 font-bold text-white">New article</Link>
+          <Link href="/content/help/new" className="inline-flex min-h-11 items-center rounded-full bg-peacock px-5 font-bold text-white py-1.5">New article</Link>
         ) : null}
       </div>
 
       <section aria-label="Filters" className="grid gap-3 rounded-2xl bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
         <label className="text-label lg:col-span-1">Search
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title or slug"
-            className="mt-1 block h-10 w-full rounded-lg border border-line px-2 font-normal" />
+            className="mt-1 block min-h-10 w-full rounded-lg border border-line px-2 font-normal py-1.5" />
         </label>
         <label className="text-label">Country
           <select value={f.country} onChange={(e) => set("country", e.target.value)} className={select}>
@@ -114,7 +114,7 @@ function HelpList() {
         ) : list.isError ? (
           <div role="alert" className="space-y-2 p-6">
             <p className="m-0 font-bold">The articles didn&apos;t load.</p>
-            <button type="button" onClick={() => void list.refetch()} className="h-10 rounded-full border border-line px-4 font-bold text-peacock">Try again</button>
+            <button type="button" onClick={() => void list.refetch()} className="min-h-10 rounded-full border border-line px-4 font-bold text-peacock py-1.5">Try again</button>
           </div>
         ) : !list.data?.length ? (
           <div className="space-y-2 p-6">

@@ -64,7 +64,7 @@ export function FoodPermit({ country }: { country: CountrySummary }) {
                     const v = e.target.value === "yes" ? true : e.target.value === "no" ? false : null;
                     void save(r.code, () => marketsApi.updateRegion(r.code, { settings: { [SETTING]: v } }), `${r.name}: saved.`);
                   }}
-                  className="h-10 rounded-full border border-line px-3">
+                  className="min-h-10 rounded-full border border-line px-3 py-1.5">
                   <option value="inherit">Same as {country.name} ({on ? "required" : "not required"})</option>
                   <option value="yes">Required</option>
                   <option value="no">Not required</option>

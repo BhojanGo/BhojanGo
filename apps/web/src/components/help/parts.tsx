@@ -68,7 +68,7 @@ export function Breadcrumbs({ label, items }: { label: string; items: { href?: s
             {it.href ? (
               <Link href={it.href} className="rounded font-semibold text-peacock hover:underline">{it.text}</Link>
             ) : (
-              <span aria-current="page" className="truncate">{it.text}</span>
+              <span aria-current="page" className="[overflow-wrap:anywhere]">{it.text}</span>
             )}
           </li>
         ))}
@@ -107,7 +107,7 @@ export function ArticleGrid({ items }: { items: HelpCard[] }) {
             className="group flex h-full items-center gap-4 rounded-card border border-line bg-white px-5 py-4 hover:border-peacock focus-visible:border-peacock">
             <span className="min-w-0 flex-grow">
               <span className="block text-label font-bold text-kohl group-hover:text-peacock-deep">{a.title}</span>
-              <span className="mt-1 line-clamp-2 block text-small text-muted">{a.summary}</span>
+              <span className="mt-1 block text-small text-muted [overflow-wrap:anywhere]">{a.summary}</span>
             </span>
             <ChevronRight className="shrink-0 text-muted" />
           </Link>

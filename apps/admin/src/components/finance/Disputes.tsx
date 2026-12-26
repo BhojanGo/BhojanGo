@@ -122,9 +122,9 @@ export function Disputes({ country }: { country: string }) {
                 placeholder="What happened, in plain words (the bank reads this)" className="w-full rounded-xl border border-line bg-white p-3" />
               <input aria-label="Evidence file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block text-small" />
               <div className="flex flex-wrap gap-2">
-                <button type="submit" disabled={busy || (!note.trim() && !file)} className="h-10 rounded-full border border-line-strong bg-white px-4 font-bold text-peacock disabled:opacity-40">Add evidence</button>
+                <button type="submit" disabled={busy || (!note.trim() && !file)} className="min-h-10 rounded-full border border-line-strong bg-white px-4 font-bold text-peacock disabled:opacity-40 py-1.5">Add evidence</button>
                 <button type="button" disabled={busy || d.evidence.length === 0} onClick={() => void act(() => adminApi.post(`/user/finance/disputes/${d.id}/submit`), "Evidence sent to the bank.")}
-                  className="h-10 rounded-full bg-peacock px-4 font-bold text-white disabled:opacity-40">Send evidence to the bank</button>
+                  className="min-h-10 rounded-full bg-peacock px-4 font-bold text-white disabled:opacity-40 py-1.5">Send evidence to the bank</button>
               </div>
             </form>
           ) : null}

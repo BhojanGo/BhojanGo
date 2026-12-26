@@ -63,7 +63,7 @@ export function OfferCeiling({ level, code, name, currency, settings, parents }:
         <h2 className="m-0 flex-1 text-h3">Restaurant offer ceiling</h2>
         {editable ? (
           <button type="button" disabled={busy || !changed} onClick={() => void save()}
-            className="h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50">Save offer ceiling</button>
+            className="min-h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50 py-1.5">Save offer ceiling</button>
         ) : null}
       </div>
       <p className="mt-1 text-small text-muted">

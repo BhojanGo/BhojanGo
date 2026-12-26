@@ -172,6 +172,17 @@ export interface RiderDoc {
 
 export const DOC_LABELS: Record<string, string> = { licence: "Driving licence", insurance: "Vehicle insurance", background_check: "Background check" };
 
+/** A delivery partner's document named in the words of its country (a US partner sends a driver's license). */
+export function docLabel(kind: string, country: string | null | undefined): string {
+  if (kind === "licence" && country === "US") return "Driver's license";
+  return DOC_LABELS[kind] ?? kind;
+}
+
+/** The kitchen's food licence column, named by market: India's FSSAI licence, a US health permit. */
+export function foodLicenceLabel(country: string | null | undefined): string {
+  return country === "US" ? "Food permit" : country === "IN" ? "Food licence" : "Food licence or permit";
+}
+
 // ── rules ────────────────────────────────────────────────────────────────────
 
 export interface Rule {

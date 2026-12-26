@@ -28,7 +28,7 @@ export default async function HelpNotFound() {
               </li>
             ))}
           </ul>
-          <Link href="/help" className="inline-flex h-12 items-center rounded-pill bg-peacock px-6 text-label font-bold text-white">{t("helpcentre.back_to_help")}</Link>
+          <Link href="/help" className="inline-flex min-h-12 items-center rounded-pill bg-peacock px-6 text-label font-bold text-white py-1.5">{t("helpcentre.back_to_help")}</Link>
         </div>
       </PageWidth>
     </div>

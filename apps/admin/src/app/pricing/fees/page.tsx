@@ -324,10 +324,10 @@ function FeeRow({ row, sym, unit, level, scope, canEdit, canClear, onDone }: {
       </td>
       <td className="stack-actions p-3 text-right">
         {canEdit && !editing && row.pending.length === 0 ? (
-          <button type="button" onClick={() => setEditing(true)} className="text-label text-peacock">{row.own ? "Change" : "Set here"}</button>
+          <button type="button" onClick={() => setEditing(true)} className="inline-flex min-h-8 items-center px-2 text-label text-peacock">{row.own ? "Change" : "Set here"}</button>
         ) : null}
         {canClear && row.own && !editing ? (
-          <button type="button" disabled={busy} onClick={() => void clear()} className="ml-3 text-label text-danger">Clear (inherit)</button>
+          <button type="button" disabled={busy} onClick={() => void clear()} className="ml-2 inline-flex min-h-8 items-center px-2 text-label text-danger">Clear (inherit)</button>
         ) : null}
       </td>
     </tr>

@@ -136,7 +136,7 @@ export function CodeForm({ phone, country, next, hasPlace }: { phone: string; co
       </p>
       {wrong && <WrongCountryNotice site={wrong} />}
       {error && <p role="alert" className="m-0 mt-3 text-label text-[#8C1D18]">{error}</p>}
-      <button type="submit" disabled={code.length !== 6 || busy} className="mt-6 h-14 w-full rounded-full bg-[#0B5D66] px-[22px] text-label text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7]">
+      <button type="submit" disabled={code.length !== 6 || busy} className="mt-6 min-h-14 w-full rounded-full bg-[#0B5D66] px-[22px] text-label text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
         {busy ? t("signin.verifying") : t("signin.verify")}
       </button>
       <p className="m-0 mt-5 rounded-2xl bg-[#EFF6F6] px-4 py-3 text-small text-[#083F46]">{t("signin.never_ask")}</p>

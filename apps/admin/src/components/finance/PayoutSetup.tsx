@@ -101,7 +101,7 @@ export function PayoutSetupPanel({ kind, id, name }: { kind: PayeeKind; id: stri
     return (
       <section role="alert" aria-label={`Payouts · ${name}`} className="space-y-2 rounded-2xl bg-white p-6">
         <p className="m-0 text-small">{apiMessage(q.error) === "Something went wrong. Try again." ? "The payout set-up didn't load." : apiMessage(q.error)}</p>
-        <button type="button" onClick={() => void q.refetch()} className="h-10 rounded-full border border-line px-4 font-bold text-peacock">Try again</button>
+        <button type="button" onClick={() => void q.refetch()} className="min-h-10 rounded-full border border-line px-4 font-bold text-peacock py-1.5">Try again</button>
       </section>
     );
   }
@@ -130,13 +130,13 @@ export function PayoutSetupPanel({ kind, id, name }: { kind: PayeeKind; id: stri
       <div className="flex flex-wrap gap-2">
         {d.state !== "ready" && d.hosted_onboarding ? (
           <>
-            <button type="button" disabled={link.busy} onClick={() => void link.make(false)} className="h-10 rounded-full bg-peacock px-4 font-bold text-white disabled:opacity-40">Copy set-up link</button>
-            <button type="button" disabled={link.busy} onClick={() => void link.make(true)} className="h-10 rounded-full border border-line-strong px-4 font-bold disabled:opacity-40">Send it to them</button>
+            <button type="button" disabled={link.busy} onClick={() => void link.make(false)} className="min-h-10 rounded-full bg-peacock px-4 font-bold text-white disabled:opacity-40 py-1.5">Copy set-up link</button>
+            <button type="button" disabled={link.busy} onClick={() => void link.make(true)} className="min-h-10 rounded-full border border-line-strong px-4 font-bold disabled:opacity-40 py-1.5">Send it to them</button>
           </>
         ) : null}
         {d.account && d.state !== "ready" ? (
           <button type="button" disabled={q.isFetching} onClick={() => (refresh ? void q.refetch() : setRefresh(true))}
-            className="h-10 rounded-full border border-line-strong px-4 font-bold text-peacock disabled:opacity-40">{q.isFetching ? "Checking…" : "Check with the provider"}</button>
+            className="min-h-10 rounded-full border border-line-strong px-4 font-bold text-peacock disabled:opacity-40 py-1.5">{q.isFetching ? "Checking…" : "Check with the provider"}</button>
         ) : null}
       </div>
       <LinkMessage msg={link.msg} />

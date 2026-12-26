@@ -59,3 +59,30 @@
     display: none;
   }
 }
+
+/* R65: the map's own controls (zoom, attribution) by the screen rules: 44 px buttons on a phone, and the attribution
+   wraps inside the map at large text instead of running off the screen. */
+@media (max-width: 767.98px) {
+  .maplibregl-ctrl-group button {
+    width: 44px;
+    height: 44px;
+  }
+}
+.maplibregl-ctrl-attrib {
+  max-width: calc(100% - 20px);
+}
+.maplibregl-ctrl-attrib-inner {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* R65: the phone tab bar never covers what has focus: it steps aside while a field is being typed in (the keyboard is
+   up), and a control reached with Tab scrolls clear of it. */
+@media (max-width: 767.98px) {
+  body:has(:is(input, textarea, select):focus) nav[data-tabbar] {
+    display: none;
+  }
+  html:has(nav[data-tabbar]) {
+    scroll-padding-bottom: calc(4rem + 16px + env(safe-area-inset-bottom));
+  }
+}

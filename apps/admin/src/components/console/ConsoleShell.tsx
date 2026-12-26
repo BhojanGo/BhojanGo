@@ -132,7 +132,7 @@ export function ConsoleShell({
 
   return (
     <div className="flex min-h-screen flex-col bg-porcelain font-sans text-kohl">
-      <header className="flex items-center gap-x-2 bg-white sm:gap-x-4 px-4 py-3 md:px-8 lg:px-12">
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-2 bg-white sm:gap-x-4 px-4 py-3 md:px-8 lg:px-12">
         <button type="button" onClick={() => setMenu(true)} aria-expanded={menu} aria-controls="admin-sections" aria-label="Menu"
           className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-kohl hover:bg-porcelain lg:hidden">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
@@ -140,9 +140,9 @@ export function ConsoleShell({
         <Logo size={30} suffix="admin" />
         <div className="ml-auto flex min-w-0 items-center gap-2.5 text-small">
           <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-peacock-tint sm:flex text-small text-peacock-dark">{initials}</span>
-          <span data-testid="who" className="hidden truncate md:inline">{whoLine(user?.full_name, me?.assignments)}</span>
+          <span data-testid="who" className="hidden [overflow-wrap:anywhere] md:inline">{whoLine(user?.full_name, me?.assignments)}</span>
           <button type="button" onClick={() => { void logout(); router.replace("/login"); }}
-            className="h-9 shrink-0 whitespace-nowrap rounded-full px-3 font-semibold text-peacock hover:bg-peacock-wash md:ml-2">Sign out</button>
+            className="min-h-11 shrink-0 rounded-full px-3 font-semibold text-peacock hover:bg-peacock-wash md:ml-2 md:min-h-9">Sign out</button>
         </div>
       </header>
 

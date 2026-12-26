@@ -240,7 +240,7 @@ function Privacy() {
         <button type="button" onClick={exportData} disabled={busy !== null} className={`${ghost} h-12`}>
           {busy === "export" ? t("account.privacy.downloading") : t("account.privacy.download")}
         </button>
-        <button type="button" onClick={() => setConfirming(true)} disabled={busy !== null} className="flex h-12 items-center rounded-full border-[1.5px] border-[#F1C9C4] px-5 font-bold text-[#B3261E] hover:bg-[#FCE8E6] disabled:opacity-60">
+        <button type="button" onClick={() => setConfirming(true)} disabled={busy !== null} className="flex min-h-12 items-center rounded-full border-[1.5px] border-[#F1C9C4] px-5 font-bold text-[#B3261E] hover:bg-[#FCE8E6] disabled:opacity-60 py-1.5">
           {t("account.privacy.delete")}
         </button>
       </div>
@@ -256,7 +256,7 @@ function Privacy() {
               <button ref={cancelRef} type="button" onClick={() => setConfirming(false)} disabled={busy === "delete"} className={ghost}>
                 {t("common.cancel")}
               </button>
-              <button type="button" onClick={deleteAccount} disabled={busy === "delete"} className="flex h-11 items-center rounded-full bg-[#B3261E] px-5 font-bold text-white hover:bg-[#8C1D18] disabled:opacity-60">
+              <button type="button" onClick={deleteAccount} disabled={busy === "delete"} className="flex min-h-11 items-center rounded-full bg-[#B3261E] px-5 font-bold text-white hover:bg-[#8C1D18] disabled:opacity-60 py-1.5">
                 {busy === "delete" ? t("account.privacy.deleting") : t("account.privacy.confirm")}
               </button>
             </div>

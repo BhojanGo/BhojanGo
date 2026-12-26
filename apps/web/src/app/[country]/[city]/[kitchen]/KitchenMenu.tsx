@@ -94,7 +94,7 @@ export function HowSwitch({ restaurantId, deliveryLabel, pickupLabel, lockPickup
     const off = v === "delivery" && lockPickup;
     return (
       <button key={v} type="button" role="radio" aria-checked={on} disabled={off} data-testid={`how-${v}`} onClick={() => setHow(v)}
-        className={`flex h-10 min-w-0 flex-1 items-center justify-center truncate rounded-full px-2 text-label sm:px-4 ${on ? "bg-white text-[#111418] shadow-[0_2px_8px_rgba(17,20,24,0.12)]" : "text-muted"} disabled:cursor-not-allowed disabled:opacity-45`}>
+        className={`flex min-h-10 min-w-0 flex-1 items-center justify-center rounded-full px-2 py-1 text-center [overflow-wrap:anywhere] text-label sm:px-4 ${on ? "bg-white text-[#111418] shadow-[0_2px_8px_rgba(17,20,24,0.12)]" : "text-muted"} disabled:cursor-not-allowed disabled:opacity-45`}>
         {label}
       </button>
     );
@@ -209,7 +209,7 @@ export function KitchenMenu({ restaurant, categories, deliverTo, closed, closedL
               );
             })}
           </nav>
-          <label className="hidden h-10 w-[180px] shrink-0 items-center gap-2 rounded-full bg-[#F4F6F6] px-4 text-small text-muted focus-within:ring-2 focus-within:ring-[#0B5D66] md:flex lg:w-[200px]">
+          <label className="hidden min-h-10 w-[180px] shrink-0 items-center gap-2 rounded-full bg-[#F4F6F6] px-4 text-small text-muted focus-within:ring-2 focus-within:ring-[#0B5D66] md:flex lg:w-[200px] py-1.5">
             <Search size={16} color="#3D4A4E" />
             <span className="sr-only">{t("kitchen.search_menu")}</span>
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("kitchen.search_menu")} className="min-w-0 flex-grow bg-transparent text-[#111418] outline-none placeholder:text-muted" />
@@ -245,9 +245,9 @@ export function KitchenMenu({ restaurant, categories, deliverTo, closed, closedL
               // A dish photo only when the kitchen has one; otherwise a clean text row.
               const pic = photo(i.image_url, 400);
               const control = off ? (
-                  <span className="flex h-10 items-center whitespace-nowrap rounded-full border-[1.5px] border-[#C9D3D4] bg-white px-4 text-label text-muted">{later ? t("kitchen.later") : t("kitchen.sold_out")}</span>
+                  <span className="flex min-h-10 items-center rounded-full border-[1.5px] border-[#C9D3D4] bg-white px-4 text-label text-muted py-1.5">{later ? t("kitchen.later") : t("kitchen.sold_out")}</span>
                 ) : n > 0 ? (
-                  <span data-testid="dish-stepper" className="flex h-10 items-center gap-1 rounded-full bg-[#0B5D66] px-1 font-bold text-white shadow-[0_6px_16px_rgba(11,93,102,0.3)]">
+                  <span data-testid="dish-stepper" className="flex min-h-10 items-center gap-1 rounded-full bg-[#0B5D66] px-1 font-bold text-white shadow-[0_6px_16px_rgba(11,93,102,0.3)] py-1.5">
                     <button type="button" aria-label={t("kitchen.one_less", { name: i.name })} onClick={() => minus(i)} className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-[#083F46]"><Minus color="#FFFFFF" /></button>
                     <span aria-live="polite" className="min-w-[14px] text-center tabular-nums">{n}</span>
                     <button type="button" aria-label={t("kitchen.one_more", { name: i.name })} disabled={closed} title={closed ? blocked ?? undefined : undefined} onClick={() => plus(i)} className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-[#083F46] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"><Plus color="#FFFFFF" /></button>
@@ -431,12 +431,12 @@ function Customise({ item, currency, onClose, onAdd }: { item: Item; currency: s
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-4 border-t border-[#E2E7E8] px-5 py-[18px] md:px-7">
-          <span className="flex h-14 items-center gap-1 rounded-full border-[1.5px] border-[#C9D3D4] px-2">
+          <span className="flex min-h-14 items-center gap-1 rounded-full border-[1.5px] border-[#C9D3D4] px-2 py-1.5">
             <button type="button" aria-label={t("kitchen.less")} onClick={() => setQty((n) => Math.max(1, n - 1))} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-[#F4F6F6]"><Minus /></button>
             <b aria-live="polite" className="w-5 text-center text-h3 tabular-nums">{qty}</b>
             <button type="button" aria-label={t("kitchen.more_qty")} onClick={() => setQty((n) => Math.min(20, n + 1))} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-[#F4F6F6]"><Plus /></button>
           </span>
-          <button type="button" disabled={!valid} onClick={add} className="h-14 flex-grow rounded-full bg-[#0B5D66] px-5 text-label tabular-nums text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7]">
+          <button type="button" disabled={!valid} onClick={add} className="min-h-14 flex-grow rounded-full bg-[#0B5D66] px-5 text-label tabular-nums text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
             {t("kitchen.add_to_bag", { price: fmt(unit * qty) })}
           </button>
         </div>
@@ -455,8 +455,8 @@ function NewBag({ from, dish, onKeep, onStart }: { from: string; dish: string; o
         <h2 id={titleId} className="m-0 text-h2">{t("kitchen.new_bag_title")}</h2>
         <p className="mt-2 text-body text-muted">{t("kitchen.new_bag_body", { kitchen: from, dish })}</p>
         <div className="mt-6 flex gap-3">
-          <button type="button" autoFocus onClick={onKeep} className="h-12 flex-1 rounded-full border-[1.5px] border-[#C9D3D4] font-bold">{t("kitchen.keep_bag")}</button>
-          <button type="button" onClick={onStart} className="h-12 flex-1 rounded-full bg-[#0B5D66] font-bold text-white hover:bg-[#083F46]">{t("kitchen.start_new_bag")}</button>
+          <button type="button" autoFocus onClick={onKeep} className="min-h-12 flex-1 rounded-full border-[1.5px] border-[#C9D3D4] font-bold py-1.5">{t("kitchen.keep_bag")}</button>
+          <button type="button" onClick={onStart} className="min-h-12 flex-1 rounded-full bg-[#0B5D66] font-bold text-white hover:bg-[#083F46] py-1.5">{t("kitchen.start_new_bag")}</button>
         </div>
       </div>
     </div>
@@ -497,7 +497,7 @@ function BagPanel({ quote, signedIn, hasAddress, kitchenId, blocked = null }: { 
           <li key={l.key} className="flex items-start gap-[10px]">
             <span className="min-w-0 flex-grow">
               {t("kitchen.line", { count: l.quantity, name: l.name })}
-              {l.summary && <span className="block truncate text-small text-muted">{l.summary}</span>}
+              {l.summary && <span className="block text-small text-muted [overflow-wrap:anywhere]">{l.summary}</span>}
             </span>
             <span className="flex shrink-0 items-center gap-1">
               <button type="button" aria-label={t("kitchen.one_less", { name: l.name })} onClick={() => setQuantity(l.key, l.quantity - 1)} className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E2E7E8] hover:bg-[#F4F6F6]"><Minus size={12} /></button>
@@ -532,11 +532,11 @@ function BagPanel({ quote, signedIn, hasAddress, kitchenId, blocked = null }: { 
         )}
       </div>
       {blocked ? (
-        <button type="button" disabled data-testid="checkout-blocked" className="mt-4 flex h-14 w-full cursor-not-allowed items-center justify-center rounded-full bg-[#E2E7E8] px-[22px] text-label text-[#4A5459]">
+        <button type="button" disabled data-testid="checkout-blocked" className="mt-4 flex min-h-14 w-full cursor-not-allowed items-center justify-center rounded-full bg-[#E2E7E8] px-[22px] text-label text-[#4A5459] py-1.5">
           {blocked}
         </button>
       ) : (
-        <Link href="/checkout" className="mt-4 flex h-14 w-full items-center justify-center rounded-full bg-[#0B5D66] px-[22px] text-label text-white hover:bg-[#083F46] hover:text-white">
+        <Link href="/checkout" className="mt-4 flex min-h-14 w-full items-center justify-center rounded-full bg-[#0B5D66] px-[22px] text-label text-white hover:bg-[#083F46] hover:text-white py-1.5">
           {t("kitchen.go_to_checkout")}
         </Link>
       )}
@@ -564,10 +564,10 @@ function BagBar({ quote, children }: { quote: string | null; children: ReactNode
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="fixed inset-x-4 bottom-4 z-40 flex h-14 items-center justify-between gap-3 rounded-full bg-[#0B5D66] px-[22px] text-label text-white shadow-[0_10px_30px_rgba(11,93,102,0.35)] hover:bg-[#083F46] md:inset-x-auto md:left-1/2 md:w-[560px] md:-translate-x-1/2 lg:hidden"
+        className="fixed inset-x-4 bottom-4 z-40 flex min-h-14 items-center justify-between gap-3 rounded-full py-2 bg-[#0B5D66] px-[22px] text-label text-white shadow-[0_10px_30px_rgba(11,93,102,0.35)] hover:bg-[#083F46] md:inset-x-auto md:left-1/2 md:w-[560px] md:-translate-x-1/2 lg:hidden"
       >
         <span>{t("kitchen.view_bag")}</span>
-        <span className="min-w-0 truncate tabular-nums">{t("kitchen.bar_summary", { count, total: f.money(quote ?? foodSubtotal(lines), restaurant.currency) })}</span>
+        <span className="min-w-0 tabular-nums [overflow-wrap:anywhere]">{t("kitchen.bar_summary", { count, total: f.money(quote ?? foodSubtotal(lines), restaurant.currency) })}</span>
       </button>
       {open && <BagSheet onClose={() => setOpen(false)}>{children}</BagSheet>}
     </>

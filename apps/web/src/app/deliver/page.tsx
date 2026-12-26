@@ -58,10 +58,10 @@ export default async function Deliver({ searchParams }: { searchParams: Promise<
             <h1 className="m-0 mt-3 text-h1 [overflow-wrap:anywhere] sm:text-display">{t("deliver_page.title")}</h1>
             <p className="m-0 mt-4 max-w-[560px] text-body-lg text-muted">{t("deliver_page.lead")}</p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <a href="#get-started" className="inline-flex h-[52px] items-center rounded-full bg-peacock px-7 text-label text-white hover:bg-peacock-deep hover:text-white">
+              <a href="#get-started" className="inline-flex min-h-[52px] items-center rounded-full bg-peacock px-7 text-label text-white hover:bg-peacock-deep hover:text-white py-1.5">
                 {t("deliver_page.get_started")}
               </a>
-              <a href="#pay" className="inline-flex h-[52px] items-center rounded-full border-[1.5px] border-line-strong bg-white px-6 text-label text-kohl hover:border-peacock hover:text-kohl">
+              <a href="#pay" className="inline-flex min-h-[52px] items-center rounded-full border-[1.5px] border-line-strong bg-white px-6 text-label text-kohl hover:border-peacock hover:text-kohl py-1.5">
                 {t("deliver_page.how_pay_works")}
               </a>
             </div>
@@ -102,7 +102,7 @@ export default async function Deliver({ searchParams }: { searchParams: Promise<
         {terms === "error" ? (
           <div role="alert" className="mt-6 rounded-[20px] border border-line bg-white p-6">
             <p className="m-0 text-body">{t("deliver_page.pay_error", { city: cityName })}</p>
-            <a href={`/deliver${code ? `?city=${code}` : ""}#pay`} className="mt-3 inline-flex h-11 items-center rounded-full border-[1.5px] border-peacock px-5 text-label text-peacock">
+            <a href={`/deliver${code ? `?city=${code}` : ""}#pay`} className="mt-3 inline-flex min-h-11 items-center rounded-full border-[1.5px] border-peacock px-5 text-label text-peacock py-1.5">
               {t("deliver_page.try_again")}
             </a>
           </div>

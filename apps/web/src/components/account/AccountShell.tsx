@@ -51,7 +51,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
             {initial}
           </span>
           <span className="min-w-0">
-            <b className="block truncate text-h3">{user.full_name}</b>
+            <b className="block text-h3 [overflow-wrap:anywhere]">{user.full_name}</b>
             {user.phone && <span className="text-small text-muted">{formatPhone(user.phone)}</span>}
           </span>
         </div>
@@ -80,7 +80,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
               router.push("/");
               router.refresh();
             }}
-            className="flex h-10 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-label text-muted md:mt-4 md:h-12"
+            className="flex min-h-10 shrink-0 items-center rounded-full px-4 text-label text-muted md:mt-4 md:h-12 py-1.5"
           >
             {t("account.nav.sign_out")}
           </button>

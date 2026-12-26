@@ -87,7 +87,7 @@ function NewCountry() {
       <div className="flex items-center gap-3">
         <h2 className="m-0 flex-1 text-h3">Add a country</h2>
         {!open && (
-          <button type="button" onClick={() => setOpen(true)} className="h-10 rounded-full bg-peacock px-4 text-label text-white">
+          <button type="button" onClick={() => setOpen(true)} className="min-h-10 rounded-full bg-peacock px-4 text-label text-white py-1.5">
             New country
           </button>
         )}
@@ -175,11 +175,11 @@ function NewCountry() {
             <button
               type="submit"
               disabled={busy || f.payment_providers.length === 0}
-              className="h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50"
+              className="min-h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50 py-1.5"
             >
               Create country
             </button>
-            <button type="button" onClick={() => setOpen(false)} className="h-10 rounded-full px-3 text-label text-muted">
+            <button type="button" onClick={() => setOpen(false)} className="min-h-10 rounded-full px-3 text-label text-muted py-1.5">
               Cancel
             </button>
           </div>
@@ -239,7 +239,7 @@ export default function AllCountriesPage() {
                   <div className="text-h2">{c.name}</div>
                   <div className="text-small text-muted">{countrySubtitle(c)}</div>
                 </div>
-                <Link href={`/markets/${c.code}`} className="flex h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-peacock px-5 text-label text-white hover:bg-peacock-dark">
+                <Link href={`/markets/${c.code}`} className="flex min-h-11 shrink-0 items-center rounded-full bg-peacock px-5 text-label text-white hover:bg-peacock-dark py-1.5">
                   Open<span className="sr-only"> {c.name}</span>
                 </Link>
               </div>

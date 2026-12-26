@@ -37,7 +37,7 @@ You must be at least 18 years old to create an account or place an order. If you
 
 ### Signing in
 
-You can sign in with your mobile number and a one-time code we send by text message, with an email address and password, or with Google or Apple. Message and data rates may apply to texts. Keep access to your phone and email secure: anyone who receives your code or knows your password can use your account. Tell us right away at support@bhojango.com if you think someone else has used your account.
+You can sign in with your phone number and a one-time code we send by text message, with an email address and password, or with Google or Apple. Message and data rates may apply to texts. Keep access to your phone and email secure: anyone who receives your code or knows your password can use your account. Tell us right away at support@bhojango.com if you think someone else has used your account.
 
 One account has one role. A number used to order food cannot also be used for a restaurant partner or delivery partner account; please use a separate number for those.
 

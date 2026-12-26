@@ -48,7 +48,7 @@ export async function Landing() {
           </div>
           {(hero || bill) && (
             <div className="relative h-[420px] min-w-0 md:h-[520px]">
-              <div className="absolute right-0 top-0 h-[340px] w-full overflow-hidden rounded-[36px] bg-[#F6E7CC] md:h-[480px] md:max-w-[480px] md:rounded-[48px]">
+              <div className="absolute right-0 top-0 min-h-[340px] w-full overflow-hidden rounded-[36px] bg-[#F6E7CC] md:h-[480px] md:max-w-[480px] md:rounded-[48px] py-1.5">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local WebP sizes from the photo library */}
                 {hero && <img src={hero} alt="" data-testid="landing-hero" className="block h-full w-full object-cover" />}
               </div>

@@ -236,7 +236,7 @@ export function GetStarted({ countries, country, cities, city, apps, rules }: { 
       )}
 
       <label htmlFor={ids.phone} className="mt-4 block text-label">{t("deliver_page.gs_phone")}</label>
-      <span className="mt-2 flex h-14 items-center overflow-hidden rounded-[14px] border-[1.5px] border-[#3A4D50] bg-[#14201F] text-body-lg focus-within:border-kesar-bright focus-within:ring-2 focus-within:ring-kesar-bright/30">
+      <span className="mt-2 flex min-h-14 items-center overflow-hidden rounded-[14px] border-[1.5px] border-[#3A4D50] bg-[#14201F] text-body-lg focus-within:border-kesar-bright focus-within:ring-2 focus-within:ring-kesar-bright/30 py-1.5">
         <span className="relative flex h-full shrink-0 items-center gap-[6px] border-r border-[#3A4D50] px-[14px] font-bold">
           {phoneCountry?.phone_code}
           {countries.length > 1 && <Chevron color="#C4D0D2" />}
@@ -319,7 +319,7 @@ function Done({ name, phone, country, apps, onOther }: { name: string; phone: st
         )}
         <div className="flex flex-1 flex-col gap-3">
           {stores.map((s) => (
-            <a key={s.href} href={s.href} rel="noopener noreferrer" className="inline-flex h-12 items-center justify-center rounded-full bg-kohl px-5 text-label text-white hover:text-white">
+            <a key={s.href} href={s.href} rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-full bg-kohl px-5 text-label text-white hover:text-white py-1.5">
               {s.label}
             </a>
           ))}

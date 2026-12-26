@@ -127,6 +127,10 @@ async def volume(database_url: str) -> str:
                     "food_permit_status = t.food_permit_status, paused_reason = NULL "
                     "FROM restaurants t WHERE t.id = :t AND r.id = :r"), {"r": rid, "t": tmpl_id.id})
                 made["kitchens"] += 1
+            # The last one is closed (not open, no hours): the website's closed-restaurant page has one to show.
+            closed = S.sid("restaurant", f"volume-{m['key']}-{KITCHENS:02d}")
+            await conn.execute(text("DELETE FROM store_hours WHERE restaurant_id = :r"), {"r": closed})
+            await conn.execute(text("UPDATE restaurants SET is_open = false WHERE id = :r"), {"r": closed})
             for i in range(APPLICANTS):
                 person = c["people"][(i + 1) % len(c["people"])]
                 email = f"volume.applicant{i + 1}.{m['key']}@example.com"

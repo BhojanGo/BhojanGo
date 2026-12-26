@@ -61,12 +61,12 @@ function Waiting({ c, className }: { c: DirCity; className?: string }) {
 function CityChip({ c }: { c: DirCity }) {
   const t = useT();
   return c.status === "live" ? (
-    <Link href={c.path} className="flex h-11 items-center gap-2 rounded-full border border-[#DDEBEC] bg-[#EFF6F6] px-4 font-bold text-[#083F46] hover:text-[#083F46]">
+    <Link href={c.path} className="flex min-h-11 items-center gap-2 rounded-full border border-[#DDEBEC] bg-[#EFF6F6] px-4 font-bold text-[#083F46] hover:text-[#083F46] py-1.5">
       <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#0B5D66]" />
       {c.name}
     </Link>
   ) : (
-    <Link href={c.path} className="flex h-11 items-center gap-2 rounded-full border border-dashed border-[#C9D3D4] px-4 font-semibold text-muted hover:text-[#111418]">
+    <Link href={c.path} className="flex min-h-11 items-center gap-2 rounded-full border border-dashed border-[#C9D3D4] px-4 font-semibold text-muted hover:text-[#111418] py-1.5">
       {c.name} · {t("common.soon")}
       <Waiting c={c} className="text-small text-[#7A4F0E]" />
     </Link>
@@ -172,7 +172,7 @@ function CityCard({ c, region, cover, country, choosing }: { c: DirCity; region:
         <span data-testid="city-status" className={`mt-1 block text-label ${live ? "text-[#0B5D66]" : "text-[#7A4F0E]"}`}>{status}</span>
         {notify && (
           // under the text at every size, so a long city name keeps the card's width (4 columns at 1280)
-          <span className="mt-2 inline-flex h-10 items-center rounded-full border-[1.5px] border-[#C9D3D4] bg-white px-4 text-label text-[#111418]">
+          <span className="mt-2 inline-flex min-h-10 items-center rounded-full border-[1.5px] border-[#C9D3D4] bg-white px-4 text-label text-[#111418] py-1.5">
             {t("notify.button")}
           </span>
         )}

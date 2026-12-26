@@ -15,7 +15,7 @@ import { FoodPermits } from "@/components/partners/FoodPermits";
 import { MenuHistory } from "@/components/partners/MenuHistory";
 import { applicationDocs, collected, marketDocs } from "@/lib/kitchenDocs";
 import { can, useAdminMe, useMarkets, WHO_CAN } from "@/lib/markets";
-import { ago, apiMessage, DOC_LABELS, money, useScope, type Kitchen, type RiderDoc } from "@/lib/ops";
+import { ago, apiMessage, docLabel, foodLicenceLabel, money, useScope, type Kitchen, type RiderDoc } from "@/lib/ops";
 
 const TABS = [
   { key: "kitchens", label: "Restaurants" },
@@ -94,22 +94,22 @@ function KitchenCommission({ kitchen }: { kitchen: Kitchen }) {
       {pending && can(me, "rules.approve", scope) && pending.requested_by !== me?.user_id ? (
         <div className="flex gap-2">
           <button type="button" disabled={busy} onClick={() => void run(() => adminApi.post(`/user/rules/commission/tier-changes/${pending.id}/approve`, {}), `Tier changed to ${pending.to}.`)}
-            className="h-10 rounded-full bg-peacock px-4 font-bold text-white">Approve tier {pending.to}</button>
+            className="min-h-10 rounded-full bg-peacock px-4 font-bold text-white py-1.5">Approve tier {pending.to}</button>
           <button type="button" disabled={busy} onClick={() => void run(() => adminApi.post(`/user/rules/commission/tier-changes/${pending.id}/reject`, {}), "Tier change turned down.")}
-            className="h-10 rounded-full border border-line-strong px-4 font-bold text-chili">Turn down</button>
+            className="min-h-10 rounded-full border border-line-strong px-4 font-bold text-chili py-1.5">Turn down</button>
         </div>
       ) : pending ? <p data-testid="who-approves" className="text-small text-muted">{WHO_CAN["rules.approve"]}</p> : null}
       {!pending && can(me, "rules.edit", scope) ? (
         <div className="flex flex-wrap items-end gap-2 text-small">
           <label className="font-bold">Change tier to
-            <select aria-label="New tier" value={tier} onChange={(e) => setTier(e.target.value)} className="mt-1 block h-10 rounded-lg border border-line px-2 font-normal">
+            <select aria-label="New tier" value={tier} onChange={(e) => setTier(e.target.value)} className="mt-1 block min-h-10 rounded-lg border border-line px-2 font-normal py-1.5">
               {["A", "B", "C"].filter((t) => t !== d.tier).map((t) => <option key={t}>{t}</option>)}
             </select>
           </label>
-          <input aria-label="Why (kept in the audit log)" placeholder="Why (kept in the audit log)" value={note} onChange={(e) => setNote(e.target.value)} className="h-10 flex-1 rounded-full border border-line px-4" />
+          <input aria-label="Why (kept in the audit log)" placeholder="Why (kept in the audit log)" value={note} onChange={(e) => setNote(e.target.value)} className="min-h-10 flex-1 rounded-full border border-line px-4 py-1.5" />
           <button type="button" disabled={busy || note.trim().length < 3}
             onClick={() => void run(() => adminApi.post(`/user/rules/commission/restaurants/${kitchen.id}/tier`, { tier, note: note.trim() }), "Sent for approval: a second admin approves tier changes.")}
-            className="h-10 rounded-full border border-line-strong px-4 font-bold disabled:opacity-40">Ask for tier {tier}</button>
+            className="min-h-10 rounded-full border border-line-strong px-4 font-bold disabled:opacity-40 py-1.5">Ask for tier {tier}</button>
         </div>
       ) : null}
       {msg ? <p role="status" className={`text-label ${msg.ok ? "text-peacock" : "text-chili"}`}>{msg.text}</p> : null}
@@ -124,6 +124,7 @@ async function openFile(key: string) {
 
 function Kitchens({ scope }: { scope: string }) {
   const cities = useCityNames(scope);
+  const licenceLabel = foodLicenceLabel(parseScope(scope).country);
   const [q, setQ] = useState("");
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["kitchens", cities.map((c) => c.name).join(",")],
@@ -136,13 +137,13 @@ function Kitchens({ scope }: { scope: string }) {
   const opened = list.find((k) => k.id === open) ?? null;
   return (
     <section className="space-y-3">
-      <input aria-label="Search restaurants" placeholder="Search restaurants" value={q} onChange={(e) => setQ(e.target.value)} className="h-11 w-full max-w-80 rounded-full border border-line-strong bg-white px-4 text-small" />
+      <input aria-label="Search restaurants" placeholder="Search restaurants" value={q} onChange={(e) => setQ(e.target.value)} className="min-h-11 w-full max-w-80 rounded-full border border-line-strong bg-white px-4 text-small py-1.5" />
       {isLoading ? (
         <ul aria-busy="true" className="space-y-2 rounded-2xl bg-white p-4">{[0, 1, 2, 3].map((i) => <li key={i} className="h-10 animate-pulse rounded-lg bg-porcelain" />)}</ul>
       ) : isError ? (
         <div role="alert" className="space-y-2 rounded-2xl bg-white p-6">
           <p className="m-0 font-bold">The restaurants didn&apos;t load.</p>
-          <button type="button" onClick={() => void refetch()} className="h-10 rounded-full border border-line px-4 font-bold text-peacock">Try again</button>
+          <button type="button" onClick={() => void refetch()} className="min-h-10 rounded-full border border-line px-4 font-bold text-peacock py-1.5">Try again</button>
         </div>
       ) : !list.length ? (
         <div className="space-y-1 rounded-2xl bg-white p-6">
@@ -152,14 +153,14 @@ function Kitchens({ scope }: { scope: string }) {
       ) : (
         <div className="table-scroll rounded-2xl">
           <table className="table-stack w-full text-left text-small [--stack-inset:1rem]">
-            <thead className="text-caption text-muted"><tr><th className="px-4 py-3">Restaurant</th><th>City</th><th>Cuisine</th><th>Rating</th><th>Food licence</th><th>Open</th></tr></thead>
+            <thead className="text-caption text-muted"><tr><th className="px-4 py-3">Restaurant</th><th>City</th><th>Cuisine</th><th>Rating</th><th>{licenceLabel}</th><th>Open</th></tr></thead>
             <tbody className="divide-y divide-line">
               {list.map((k) => (
                 <tr key={k.id} onClick={() => setOpen(k.id)} className={`cursor-pointer ${open === k.id ? "bg-peacock-tint" : "hover:bg-porcelain"}`}>
                   <td className="stack-title px-4 py-3 font-bold"><button type="button" aria-pressed={open === k.id} className="min-h-11 text-left font-bold md:min-h-0">{k.name}</button></td>
                   <td data-label="City">{k.city}</td><td data-label="Cuisine" className="text-muted">{k.cuisine_types.join(", ")}</td>
                   <td data-label="Rating" className="tabular-nums">{k.rating ? `★ ${Number(k.rating).toFixed(1)}` : "—"}</td>
-                  <td data-label="Food licence" className="text-muted tabular-nums">{k.fssai_expires_on ? `until ${k.fssai_expires_on}` : "—"}</td>
+                  <td data-label={licenceLabel} className="text-muted tabular-nums">{k.fssai_expires_on ? `until ${k.fssai_expires_on}` : "—"}</td>
                   <td data-label="Open" className="md:pr-4">{k.is_open === false ? "Paused" : "Yes"}</td>
                 </tr>
               ))}
@@ -256,9 +257,9 @@ function Applications({ scope }: { scope: string }) {
             <div className="flex flex-wrap items-center gap-3">
               <button type="button" onClick={() => void decide(open, true)} disabled={app.data.done < app.data.total - 1}
                 title={app.data.done < app.data.total - 1 ? "Every step before going live must be done" : undefined}
-                className="h-11 rounded-full bg-peacock px-5 font-bold text-white disabled:opacity-40">Approve and go live</button>
-              <input aria-label="Reason for turning down" placeholder="Reason (kept with the application)" value={reason} onChange={(e) => setReason(e.target.value)} className="h-11 flex-1 rounded-full border border-line px-4 text-small" />
-              <button type="button" disabled={reason.trim().length < 3} onClick={() => void decide(open, false)} className="h-11 rounded-full border border-line-strong px-5 font-bold text-chili disabled:opacity-40">Turn down</button>
+                className="min-h-11 rounded-full bg-peacock px-5 font-bold text-white disabled:opacity-40 py-1.5">Approve and go live</button>
+              <input aria-label="Reason for turning down" placeholder="Reason (kept with the application)" value={reason} onChange={(e) => setReason(e.target.value)} className="min-h-11 flex-1 rounded-full border border-line px-4 text-small py-1.5" />
+              <button type="button" disabled={reason.trim().length < 3} onClick={() => void decide(open, false)} className="min-h-11 rounded-full border border-line-strong px-5 font-bold text-chili disabled:opacity-40 py-1.5">Turn down</button>
             </div>
           ) : <p data-testid="who-approves" className="m-0 text-small text-muted">{WHO_CAN["partners.edit"]}</p>}
           {msg ? <p role="status" className="text-label text-peacock">{msg}</p> : null}
@@ -285,7 +286,7 @@ function Riders({ scope }: { scope: string }) {
     setMsg(null);
     try {
       await adminApi.post(`/user/riders/documents/${d.id}/review`, { decision, note: notes[d.id] || null });
-      setMsg(`${DOC_LABELS[d.kind] ?? d.kind} for ${d.rider_name} ${decision === "approve" ? "approved" : "sent back"}.`);
+      setMsg(`${docLabel(d.kind, d.country)} for ${d.rider_name} ${decision === "approve" ? "approved" : "sent back"}.`);
       await qc.invalidateQueries({ queryKey: ["rider-docs"] });
     } catch (e) {
       setMsg(apiMessage(e));
@@ -299,22 +300,22 @@ function Riders({ scope }: { scope: string }) {
       {docs.isError ? (
         <div role="alert" className="space-y-2 rounded-2xl bg-white p-6">
           <p className="m-0 font-bold">The documents didn&apos;t load.</p>
-          <button type="button" onClick={() => void docs.refetch()} className="h-10 rounded-full border border-line px-4 font-bold text-peacock">Try again</button>
+          <button type="button" onClick={() => void docs.refetch()} className="min-h-10 rounded-full border border-line px-4 font-bold text-peacock py-1.5">Try again</button>
         </div>
       ) : null}
       {docs.data && docs.data.length === 0 ? <p className="rounded-2xl bg-white p-6 text-muted">Nothing to review. Documents delivery partners send from BhojanGo Delivery show here.</p> : null}
       {(docs.data ?? []).map((d) => (
         <div key={d.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4 text-small">
-          <div className="min-w-[220px] flex-1"><b>{d.rider_name}</b> <span className="text-muted">· {d.rider_phone ? `${formatPhone(d.rider_phone)} · ` : ""}{d.country}</span>
-            <div>{DOC_LABELS[d.kind] ?? d.kind} · sent {ago(d.submitted_at)}</div></div>
+          <div className="min-w-0 flex-1 basis-56 [overflow-wrap:anywhere]"><b>{d.rider_name}</b> <span className="text-muted">· {d.rider_phone ? `${formatPhone(d.rider_phone)} · ` : ""}{d.country}</span>
+            <div>{docLabel(d.kind, d.country)} · sent {ago(d.submitted_at)}</div></div>
           {d.file_key ? <button type="button" className="font-bold text-peacock" onClick={() => void openFile(d.file_key!)}>View</button> : <span className="text-muted">our check</span>}
           <button type="button" aria-expanded={payouts === d.id} onClick={() => setPayouts(payouts === d.id ? null : d.id)} className="font-bold text-peacock">Payouts</button>
           {can(me, "riders.edit", d.country) ? (
             <>
               <input aria-label={`Note for ${d.rider_name}`} placeholder="What to fix (if sending back)" value={notes[d.id] ?? ""}
                 onChange={(e) => setNotes((n) => ({ ...n, [d.id]: e.target.value }))} className="h-10 w-64 rounded-full border border-line px-3" />
-              <button type="button" onClick={() => void review(d, "reject")} disabled={!notes[d.id]} className="h-10 rounded-full border border-line-strong px-4 font-bold text-chili disabled:opacity-40">Send back</button>
-              <button type="button" onClick={() => void review(d, "approve")} className="h-10 rounded-full bg-peacock px-4 font-bold text-white">Approve</button>
+              <button type="button" onClick={() => void review(d, "reject")} disabled={!notes[d.id]} className="min-h-10 rounded-full border border-line-strong px-4 font-bold text-chili disabled:opacity-40 py-1.5">Send back</button>
+              <button type="button" onClick={() => void review(d, "approve")} className="min-h-10 rounded-full bg-peacock px-4 font-bold text-white py-1.5">Approve</button>
             </>
           ) : <span data-testid="who-approves" className="text-muted">{WHO_CAN["riders.edit"]}</span>}
           {payouts === d.id ? <div className="basis-full"><PayoutSetupPanel kind="rider" id={d.rider_id} name={d.rider_name} /></div> : null}

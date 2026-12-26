@@ -78,7 +78,7 @@ function NewDraft({ countries, onCreated }: { countries: { code: string; name: s
         {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
       <label className="text-label">Language<select value={language} onChange={(e) => setLanguage(e.target.value)} className={`${field} h-11`}>
         {langs.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}</select></label>
-      <button type="submit" disabled={busy} className="h-11 rounded-full bg-peacock px-5 text-label font-bold text-white disabled:opacity-60" data-testid="legal-new-draft">
+      <button type="submit" disabled={busy} className="min-h-11 rounded-full bg-peacock px-5 text-label font-bold text-white disabled:opacity-60 py-1.5" data-testid="legal-new-draft">
         {busy ? "Starting…" : "Start a draft"}
       </button>
       <p className="w-full text-small text-muted">A new draft starts as a copy of the version that is live now, so you only change what changes.</p>
@@ -165,11 +165,11 @@ function Editor({ id, nextVersion, onClose }: { id: string; nextVersion: number;
             ) : <div className="mt-2 max-h-[720px] overflow-y-auto rounded-xl border border-line p-5"><MarkdownPreview source={f.body} /></div>}
           </div>
           <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
-            <button type="button" disabled={busy} onClick={() => setConfirming(true)} className="h-11 rounded-full bg-peacock px-5 text-label font-bold text-white disabled:opacity-60" data-testid="legal-publish">
+            <button type="button" disabled={busy} onClick={() => setConfirming(true)} className="min-h-11 rounded-full bg-peacock px-5 text-label font-bold text-white disabled:opacity-60 py-1.5" data-testid="legal-publish">
               Publish as version {nextVersion}
             </button>
             <button type="submit" disabled={busy} className={ghost} data-testid="legal-save">Save draft</button>
-            <button type="button" disabled={busy} className="ml-auto h-11 rounded-full px-4 text-label font-semibold text-chili hover:bg-[#FCEDEC]"
+            <button type="button" disabled={busy} className="ml-auto min-h-11 rounded-full px-4 text-label font-semibold text-chili hover:bg-[#FCEDEC] py-1.5"
               onClick={() => {
                 if (window.confirm("Discard this draft? Its changes are lost; the live version stays as it is.")) {
                   void run(() => adminApi.delete(`/user/admin/legal/documents/${id}`), "Draft discarded.", onClose);
@@ -181,7 +181,7 @@ function Editor({ id, nextVersion, onClose }: { id: string; nextVersion: number;
               <p id="publish-q" className="m-0 text-body font-semibold">Publish version {nextVersion} of {kindLabel(d.kind)} for {d.country} ({d.language.toUpperCase()})?</p>
               <p className="m-0 mt-1 text-small text-muted">It replaces the live version for everyone at once. The replaced version stays in the public version history, and signed-in people are told once that the document changed.</p>
               <div className="mt-3 flex gap-2">
-                <button type="button" disabled={busy} className="h-11 rounded-full bg-peacock px-5 text-label font-bold text-white disabled:opacity-60" data-testid="legal-publish-confirm"
+                <button type="button" disabled={busy} className="min-h-11 rounded-full bg-peacock px-5 text-label font-bold text-white disabled:opacity-60 py-1.5" data-testid="legal-publish-confirm"
                   onClick={() => void run(async () => { await save(); await adminApi.post(`/user/admin/legal/documents/${id}/publish`); }, `Published version ${nextVersion}.`)}>
                   {busy ? "Publishing…" : "Yes, publish"}
                 </button>

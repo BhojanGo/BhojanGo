@@ -59,7 +59,7 @@ export function HeroDish({ country }: { country: CountrySummary }) {
               type="button"
               disabled={busy || !saved}
               onClick={() => void save(null)}
-              className="h-10 rounded-full px-3 text-label text-muted disabled:opacity-50"
+              className="min-h-10 rounded-full px-3 text-label text-muted disabled:opacity-50 py-1.5"
             >
               Use the default
             </button>
@@ -67,7 +67,7 @@ export function HeroDish({ country }: { country: CountrySummary }) {
               type="button"
               disabled={busy || !picked || picked === saved}
               onClick={() => void save(picked)}
-              className="h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50"
+              className="min-h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50 py-1.5"
             >
               Save hero dish
             </button>

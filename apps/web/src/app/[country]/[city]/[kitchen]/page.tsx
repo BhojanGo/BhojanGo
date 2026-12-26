@@ -221,7 +221,7 @@ export default async function KitchenPage({ params }: { params: Params }) {
           {boxes.map((b, i) => (
             <div key={b.label} className={`px-[18px] py-[14px] ${i ? "border-l border-[#E2E7E8]" : ""}`}>
               <span className="text-small text-muted">{b.label}</span>
-              <b className="mt-[2px] block truncate text-label">{b.value}</b>
+              <b className="mt-[2px] block text-label [overflow-wrap:anywhere]">{b.value}</b>
             </div>
           ))}
         </div>

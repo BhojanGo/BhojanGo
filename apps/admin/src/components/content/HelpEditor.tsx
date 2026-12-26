@@ -264,15 +264,15 @@ export function HelpEditor({ article, prefill }: { article: HelpArticle | null; 
           {editable ? (
             <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white/95 px-4 py-3 shadow-float backdrop-blur">
               <button type="button" onClick={onPublish} disabled={!!busy || !ready || (!dirty && article?.status === "published" && !article.draft)}
-                className="h-11 rounded-full bg-peacock px-5 font-bold text-white disabled:opacity-40" data-testid="help-publish">
+                className="min-h-11 rounded-full bg-peacock px-5 font-bold text-white disabled:opacity-40 py-1.5" data-testid="help-publish">
                 {busy === "publish" ? "Publishing…" : article?.status === "published" ? "Publish changes" : "Publish"}
               </button>
               <button type="button" onClick={onSave} disabled={!!busy || !ready || (!isNew && !dirty)}
-                className="h-11 rounded-full border border-line-strong bg-white px-5 font-bold text-kohl disabled:opacity-40" data-testid="help-save">
+                className="min-h-11 rounded-full border border-line-strong bg-white px-5 font-bold text-kohl disabled:opacity-40 py-1.5" data-testid="help-save">
                 {busy === "save" ? "Saving…" : "Save draft"}
               </button>
               {article?.status === "published" ? (
-                <button type="button" onClick={onUnpublish} disabled={!!busy} className="h-11 rounded-full px-4 font-bold text-chili hover:bg-danger-tint">
+                <button type="button" onClick={onUnpublish} disabled={!!busy} className="min-h-11 rounded-full px-4 font-bold text-chili hover:bg-danger-tint py-1.5">
                   {busy === "unpublish" ? "Unpublishing…" : "Unpublish"}
                 </button>
               ) : null}

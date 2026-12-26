@@ -11,7 +11,7 @@
 // the country's first live city.
 
 import {
-  chooseLanguage, createTranslator, dateLocale, detectCountry, formatLocale, languagesFor, resolveLocation,
+  chooseLanguage, createTranslator, dateLocale, detectCountry, formatLocale, languagesFor, marketVariants, resolveLocation,
   type CountrySource, type LocationEvidence, type Messages, type ResolvedLocation,
 } from "@bhojango/i18n";
 import { cookies, headers } from "next/headers";
@@ -111,6 +111,8 @@ export interface Context {
   dateLocale: string;
   messages: Messages;
   fallback: Messages;
+  /** R65: the country's own words inside a language ("Phone number" in the US; market-variants.json), as the apps. */
+  variants: Record<string, string> | null;
   t: ReturnType<typeof createTranslator>;
 }
 
@@ -147,6 +149,7 @@ export const getContext = cache(async (): Promise<Context> => {
   const locales = country?.locales ?? ["en-US"];
   const language = chooseLanguage(jar.get(COOKIE.language)?.value, locales);
   const [messages, fallback] = await Promise.all([loadMessages(language), loadMessages("en")]);
+  const variants = marketVariants(country?.code, language) ?? null;
   return {
     directory: dir,
     country,
@@ -160,6 +163,7 @@ export const getContext = cache(async (): Promise<Context> => {
     dateLocale: dateLocale(language, formatLocale(locales)),
     messages,
     fallback,
-    t: createTranslator(language, messages, fallback),
+    variants,
+    t: createTranslator(language, messages, fallback, variants ?? undefined),
   };
 });

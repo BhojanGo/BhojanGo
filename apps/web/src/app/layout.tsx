@@ -62,6 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             country,
             messages: ctx.messages,
             fallback: ctx.fallback,
+            variants: ctx.variants,
           }}
         >
           <TestSiteBanner text={ctx.t("common.test_site_banner")} />

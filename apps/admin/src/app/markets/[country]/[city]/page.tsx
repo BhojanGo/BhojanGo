@@ -211,7 +211,7 @@ export default function CityPage() {
           <div className="mb-2 flex items-center justify-between">
             <h2 className="m-0 text-h3">Zones · {city.zones.length}</h2>
             {canEdit && (
-              <button type="button" onClick={startDraw} disabled={mode !== "view"} className="h-10 rounded-full bg-peacock px-4 text-label text-white disabled:opacity-50">
+              <button type="button" onClick={startDraw} disabled={mode !== "view"} className="min-h-10 rounded-full bg-peacock px-4 text-label text-white disabled:opacity-50 py-1.5">
                 + Draw zone
               </button>
             )}
@@ -250,7 +250,7 @@ export default function CityPage() {
 
           {mode === "view" && selected && canEdit && (
             <div className="absolute right-4 top-4 z-[500] flex gap-2">
-              <button type="button" onClick={() => startEdit(selected)} className="h-10 rounded-full bg-white px-4 text-label text-kohl shadow-[0_4px_14px_rgba(17,20,24,0.1)]">
+              <button type="button" onClick={() => startEdit(selected)} className="min-h-10 rounded-full bg-white px-4 text-label text-kohl shadow-[0_4px_14px_rgba(17,20,24,0.1)] py-1.5">
                 Edit shape
               </button>
             </div>
@@ -313,7 +313,7 @@ export default function CityPage() {
                 <input type="number" min="0" step="1" value={newZone.min_order} onChange={(e) => setNewZone({ ...newZone, min_order: e.target.value })} className="mt-1 block w-full rounded-lg border border-line px-3 py-2 text-small text-kohl" />
               </label>
               <p className="m-0 text-small text-muted">New zones start as drafts: customers don&apos;t see them until you make them live.</p>
-              <button type="submit" disabled={run.isPending} className="h-11 rounded-full bg-peacock font-bold text-white">
+              <button type="submit" disabled={run.isPending} className="min-h-11 rounded-full bg-peacock font-bold text-white py-1.5">
                 Create zone
               </button>
             </form>
@@ -400,7 +400,7 @@ function ZonePanel({
       )}
 
       {canEdit && zone.status === "draft" && (
-        <button type="button" disabled={busy} onClick={() => act(() => marketsApi.updateZone(zone.id, { status: "live" }))} className="h-11 rounded-full bg-peacock font-bold text-white">
+        <button type="button" disabled={busy} onClick={() => act(() => marketsApi.updateZone(zone.id, { status: "live" }))} className="min-h-11 rounded-full bg-peacock font-bold text-white py-1.5">
           Make live
         </button>
       )}
@@ -410,12 +410,12 @@ function ZonePanel({
         </button>
       )}
       {canPause && zone.status === "paused" && (
-        <button type="button" disabled={busy} onClick={() => act(() => marketsApi.resumeZone(zone.id))} className="h-11 rounded-full bg-peacock font-bold text-white">
+        <button type="button" disabled={busy} onClick={() => act(() => marketsApi.resumeZone(zone.id))} className="min-h-11 rounded-full bg-peacock font-bold text-white py-1.5">
           Resume deliveries
         </button>
       )}
       {canPause && (zone.status === "live" || zone.status === "beta") && !pausing && (
-        <button type="button" onClick={() => setPausing(true)} className="h-11 rounded-full border-[1.5px] border-[#C9D3D4] bg-white font-bold text-kohl">
+        <button type="button" onClick={() => setPausing(true)} className="min-h-11 rounded-full border-[1.5px] border-[#C9D3D4] bg-white font-bold text-kohl py-1.5">
           Pause this zone…
         </button>
       )}
@@ -440,8 +440,8 @@ function ZonePanel({
             <input type="datetime-local" value={pause.until} onChange={(e) => setPause({ ...pause, until: e.target.value })} className="mt-1 block w-full rounded-lg border border-line px-2 py-1 text-small text-kohl" />
           </label>
           <div className="flex gap-2">
-            <button type="submit" disabled={busy} className="h-10 flex-grow rounded-full bg-kohl font-bold text-white">Pause</button>
-            <button type="button" onClick={() => setPausing(false)} className="h-10 px-3 text-label text-muted">Cancel</button>
+            <button type="submit" disabled={busy} className="min-h-10 flex-grow rounded-full bg-kohl font-bold text-white py-1.5">Pause</button>
+            <button type="button" onClick={() => setPausing(false)} className="min-h-10 px-3 text-label text-muted py-1.5">Cancel</button>
           </div>
         </form>
       )}

@@ -56,7 +56,7 @@ export function PhoneForm({ countries, initial, next }: { countries: Country[]; 
     <form onSubmit={send} noValidate>
       <div className="mt-6">
         <label htmlFor={inputId} className="block text-label">{t("signin.mobile")}</label>
-        <span className="mt-2 flex h-14 items-center overflow-hidden rounded-[14px] border-2 border-[#0B5D66] text-body-lg focus-within:ring-2 focus-within:ring-[#0B5D66]/30">
+        <span className="mt-2 flex min-h-14 items-center overflow-hidden rounded-[14px] border-2 border-[#0B5D66] text-body-lg focus-within:ring-2 focus-within:ring-[#0B5D66]/30 py-1.5">
           <span className="relative flex h-full shrink-0 items-center gap-[6px] border-r border-[#E2E7E8] px-[14px] font-bold">
             {country && <span className="rounded-[5px] bg-[#111418] px-[5px] py-[2px] text-caption text-white">{country.code}</span>}
             {country?.phone_code}
@@ -87,7 +87,7 @@ export function PhoneForm({ countries, initial, next }: { countries: Country[]; 
       </div>
       {wrong && <WrongCountryNotice site={wrong} />}
       {error && <p role="alert" className="m-0 mt-3 text-label text-[#8C1D18]">{error}</p>}
-      <button type="submit" disabled={!ok || busy} className="mt-5 h-14 w-full rounded-full bg-[#0B5D66] px-[22px] text-label text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7]">
+      <button type="submit" disabled={!ok || busy} className="mt-5 min-h-14 w-full rounded-full bg-[#0B5D66] px-[22px] text-label text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
         {busy ? t("signin.sending") : t("signin.send_code")}
       </button>
     </form>

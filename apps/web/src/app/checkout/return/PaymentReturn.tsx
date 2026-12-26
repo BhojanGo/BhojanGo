@@ -68,12 +68,12 @@ export function PaymentReturn() {
         <h1 className="text-h2">{title}</h1>
         <p role={failed ? "alert" : "status"} className="mt-2 text-body text-muted">{body}</p>
         {(failed || !orderId) && (
-          <Link href="/checkout" className="mt-6 inline-flex h-12 items-center rounded-full bg-[#0B5D66] px-6 font-bold text-white hover:text-white">
+          <Link href="/checkout" className="mt-6 inline-flex min-h-12 items-center rounded-full bg-[#0B5D66] px-6 font-bold text-white hover:text-white py-1.5">
             {t("checkout.back_to_checkout")}
           </Link>
         )}
         {slow && orderId && (
-          <Link href={`/orders/${orderId}/track`} className="mt-6 inline-flex h-12 items-center rounded-full bg-[#0B5D66] px-6 font-bold text-white hover:text-white">
+          <Link href={`/orders/${orderId}/track`} className="mt-6 inline-flex min-h-12 items-center rounded-full bg-[#0B5D66] px-6 font-bold text-white hover:text-white py-1.5">
             {t("checkout.view_order")}
           </Link>
         )}

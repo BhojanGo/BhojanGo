@@ -70,7 +70,7 @@ export function DeliveryPartners({ country }: { country: CountrySummary }) {
         <h2 className="m-0 flex-1 text-h3">Delivery partners</h2>
         {editable && (
           <button type="button" disabled={busy || f.vehicles.length === 0} onClick={() => void save()}
-            className="h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50">
+            className="min-h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50 py-1.5">
             Save
           </button>
         )}

@@ -102,7 +102,7 @@ function AreaPicker({ point, onPoint }: { point: Point | null; onPoint: (p: Poin
       <span className="text-label text-muted">{t("account.addresses.location")}</span>
       <p className="text-small text-muted">{t("account.addresses.location_hint")}</p>
       <div className="relative mt-2">
-        <label className="flex h-11 items-center gap-2 rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-4 focus-within:border-[#0B5D66]">
+        <label className="flex min-h-11 items-center gap-2 rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-4 focus-within:border-[#0B5D66] py-1.5">
           <Pin size={16} color="#0B5D66" />
           <span className="sr-only">{t("account.addresses.search_area")}</span>
           <input
@@ -127,7 +127,7 @@ function AreaPicker({ point, onPoint }: { point: Point | null; onPoint: (p: Poin
                       ...(a.kind === "street" ? { street: a.street, postal_code: a.postal_code } : {}) });
                     setQ("");
                   }}
-                  className="flex h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left font-semibold text-[#111418] hover:bg-[#EFF6F6]"
+                  className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left font-semibold text-[#111418] hover:bg-[#EFF6F6] py-1.5"
                 >
                   <Pin size={16} color="#3D4A4E" />
                   {a.label}
@@ -295,7 +295,7 @@ export function Addresses() {
           {items.map((a) => (
             <div key={a.id} className={`flex flex-col rounded-2xl p-4 ${a.is_default ? "bg-[#EFF6F6] shadow-[inset_0_0_0_1.5px_#0B5D66]" : "border border-[#E2E7E8]"}`}>
               <div className="flex items-baseline justify-between gap-2">
-                <b className="truncate">{a.label || a.street}</b>
+                <b className="[overflow-wrap:anywhere]">{a.label || a.street}</b>
                 {a.is_default ? (
                   <span className="shrink-0 text-caption text-[#083F46]">{t("account.addresses.default")}</span>
                 ) : (
