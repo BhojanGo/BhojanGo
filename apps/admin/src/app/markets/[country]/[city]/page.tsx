@@ -30,14 +30,19 @@ type LngLat = [number, number];
 const STATUSES: MarketStatus[] = ["draft", "soon", "beta", "live", "paused"];
 const PALETTE = ["#0B5D66", "#5BA3AA", "#D4932A", "#2E7D86", "#7FB7BD", "#B5762A"];
 
-function zoneLine(z: Zone, currency: string, timeZone: string | null): string {
+/** R65: a zone's area in the country's own unit (sq mi where distances are in miles). */
+function area(km2: number | string, unit: string): string {
+  return unit === "mi" ? `${(Number(km2) * 0.386102).toFixed(2)} sq mi` : `${km2} km²`;
+}
+
+function zoneLine(z: Zone, currency: string, timeZone: string | null, unit: string): string {
   const min = z.min_order ? `min ${moneySymbol(currency)}${Number(z.min_order).toFixed(0)}` : "no minimum";
   if (z.status === "paused") {
     const until = z.paused_until ? ` · until ${clockIn(z.paused_until, timeZone)}` : "";
     return `Paused · ${z.pause_reason ?? "no reason given"}${until}`;
   }
   if (z.status === "draft") return "Draft · not visible to customers";
-  return `${z.status === "beta" ? "Beta" : "Live"} · ${min} · ${z.area_km2} km²`;
+  return `${z.status === "beta" ? "Beta" : "Live"} · ${min} · ${area(z.area_km2, unit)}`;
 }
 
 function ErrorNote({ message, onClose }: { message: string; onClose: () => void }) {
@@ -223,15 +228,15 @@ export default function CityPage() {
               type="button"
               aria-pressed={z.id === selectedId}
               onClick={() => mode === "view" && setSelectedId(z.id === selectedId ? null : z.id)}
-              className={`flex items-center gap-3 rounded-xl border-[1.5px] p-3 text-left text-kohl ${z.id === selectedId ? "border-peacock bg-peacock-wash" : "border-transparent"}`}
+              className={`flex min-w-0 items-center gap-3 rounded-xl border-[1.5px] p-3 text-left text-kohl ${z.id === selectedId ? "border-peacock bg-peacock-wash" : "border-transparent"}`}
             >
               <span
                 className="h-3.5 w-3.5 shrink-0 rounded"
                 style={z.status === "draft" ? { border: "2px dashed #3D4A4E" } : { background: z.color }}
               />
-              <span className="flex-grow">
+              <span className="min-w-0 flex-grow">
                 <b className="block">{z.name}</b>
-                <span className={`text-small ${z.status === "paused" ? "text-kesar-ink" : "text-muted"}`}>{zoneLine(z, city.country.currency, (tz?.value as string | undefined) ?? null)}</span>
+                <span className={`text-small ${z.status === "paused" ? "text-kesar-ink" : "text-muted"}`}>{zoneLine(z, city.country.currency, (tz?.value as string | undefined) ?? null, city.country.distance_unit)}</span>
               </span>
             </button>
           ))}
@@ -374,7 +379,7 @@ function ZonePanel({
         <dt className="text-muted">Min order</dt>
         <dd className="m-0 text-right font-bold">{zone.min_order ? `${sym}${Number(zone.min_order).toFixed(0)}` : "None"}</dd>
         <dt className="text-muted">Area</dt>
-        <dd className="m-0 text-right font-bold">{zone.area_km2} km²</dd>
+        <dd className="m-0 text-right font-bold">{area(zone.area_km2, city.country.distance_unit)}</dd>
         {zone.status === "paused" && (
           <>
             <dt className="text-muted">Paused for</dt>

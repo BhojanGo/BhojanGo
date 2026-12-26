@@ -15,6 +15,9 @@ import uuid
 
 from framework import MARKET, OTP, WEB, T, api, fn, forget, ok, token
 
+# the phone field: "Mobile number" in India, "Phone number" in the US (packages/i18n/market-variants.json)
+PHONE_FIELD = re.compile(r"^(Mobile|Phone) number$")
+
 W = "web"
 C = "/checkout"
 
@@ -76,7 +79,7 @@ def _(t: T) -> str:
     p.get_by_label("Your name").fill("R48 Owner")
     p.get_by_label("City").select_option(index=1)
     stamp = str(int(time.time()))
-    p.get_by_role("textbox", name="Mobile number").fill(("2085552" + stamp[-3:]) if t.user == "us" else ("97" + stamp[-8:]))
+    p.get_by_role("textbox", name=PHONE_FIELD).fill(("2085552" + stamp[-3:]) if t.user == "us" else ("97" + stamp[-8:]))
     email = f"r48.reload.{stamp}@example.com"
     p.get_by_label("Email").fill(email)
     p.get_by_label("Password", exact=True).fill("R48-partner-password-2026")

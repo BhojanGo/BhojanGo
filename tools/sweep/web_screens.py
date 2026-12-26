@@ -72,7 +72,7 @@ WEB = [
     ("restaurant", "/[country]/[city]/[kitchen]", "city", "{rest}", ""),
     ("restaurant-long-names", "/[country]/[city]/[kitchen]", "city", "@volume_rest", ""),
     ("restaurant-closed", "/[country]/[city]/[kitchen]", "city", "@closed_rest", ""),
-    ("dish-options", "/[country]/[city]/[kitchen]", "city", "{rest}", "dish"),
+    ("dish-options", "/[country]/[city]/[kitchen]", "city", "{choices_rest}", "dish"),
     ("cart", "/[country]/[city]/[kitchen]", "cust", "{rest}", "bag"),
     ("checkout", "/checkout", "cust", "/checkout", "bag-filled"),
     ("checkout-empty", "/checkout", "cust", "/checkout", ""),
@@ -150,6 +150,8 @@ ROLES = {"super": ("admin@example.com", ["US", "IN"]), "cm_us": ("cm.us@example.
 
 CITY = {"us": ("/us/boise", "US-ID-BOI", "/us"), "in": ("/in/hyderabad", "IN-TG-HYD", "/in")}
 REST = {"us": "/us/boise/boise-bowl-co-hyde-park", "in": "/in/hyderabad/spice-route-kitchen-madhapur"}
+# a kitchen with dishes that have choices (sizes, add-ons): the US seed kitchen has none, a demo one does (tools/seed/demo_data.py)
+CHOICES_REST = {"us": "/us/boise/ridgeline-pizza-kitchen-west-boise", "in": REST["in"]}
 PHONE = {"us": "%2B12085550105", "in": "%2B919000000101"}
 
 
@@ -460,6 +462,7 @@ TABBABLE_JS = r"""() => { const modal = [...document.querySelectorAll('[aria-mod
       if (b.width <= 2 || b.height <= 2 || r.right <= b.left || r.left >= b.right || r.bottom <= b.top || r.top >= b.bottom) return true;
     }
     return false; }; return [...document.querySelectorAll('a[href],button:not([disabled]),input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')]
+  .filter(e => !e.matches(':disabled'))  // inside a <fieldset disabled> too (a read-only role's form)
   .filter(e => !modal || modal.contains(e))  // an open modal dialog keeps Tab inside it
   .filter(e => e.checkVisibility({opacityProperty: true, visibilityProperty: true}) && !e.closest('[inert],[aria-hidden="true"]') && e.tabIndex >= 0 && (r => r.width > 1 && r.height > 1)(e.getBoundingClientRect()) && !clippedAway(e))
   .filter((e, i, all) => !(e.type === 'radio' && e.name) || all.findIndex(o => o.type === 'radio' && o.name === e.name && o.form === e.form) === i)
@@ -711,6 +714,7 @@ class Worker:
             seen: set[str] = set()
             where = 0
             presses = 0
+            stop, last = "out of key presses", ""
             while presses < min(total, 70) + 2 + 60:  # 60 more for the parts of date and time fields
                 presses += 1
                 if len(seen) > min(total, 70) + 2:
@@ -719,13 +723,16 @@ class Worker:
                 k = page.evaluate(KEY_JS)
                 if k is None:
                     if seq:
+                        stop = "focus left the page's controls"
                         break  # past the last control (back to the page)
                     continue
                 if seq and k["sig"] == seq[-1]:
                     continue  # the parts of one field (a date's day, month and year)
                 if k["sig"] in seen:
+                    stop = f"came back to {k['name']}"
                     break  # round again
                 seen.add(k["sig"])
+                last = k["name"]
                 seq.append(k["sig"])
                 if k["where"] and where < 3:
                     where += 1
@@ -735,7 +742,7 @@ class Worker:
             if total and not seq:
                 found.append({"rule": "keyboard", "el": "", "detail": f"Tab reaches none of the {total} controls"})
             elif total <= 70 and len(seq) < total * 0.8 - 1:
-                found.append({"rule": "keyboard", "el": "", "detail": f"Tab reaches {len(seq)} of {total} controls (a trap or controls out of reach)"})
+                found.append({"rule": "keyboard", "el": "", "detail": f"Tab reaches {len(seq)} of {total} controls (a trap or controls out of reach): after {last}, {stop}"})
         except Exception as e:  # noqa: BLE001
             found.append({"rule": "keyboard", "el": "", "detail": f"could not walk with Tab: {str(e)[:100]}"})
         finally:
@@ -938,7 +945,7 @@ def path_for(task: dict, data: dict) -> tuple[str | None, str]:
                 return None, act
             p = p.replace("{" + k + "}", it[k])
     sc = task["scope"]
-    return (p.replace("{city}", CITY[m][0]).replace("{rest}", REST[m]).replace("{country}", CITY[m][2])
+    return (p.replace("{city}", CITY[m][0]).replace("{choices_rest}", CHOICES_REST[m]).replace("{rest}", REST[m]).replace("{country}", CITY[m][2])
             .replace("{phone}", PHONE[m]).replace("{scope}", sc).replace("{country_code}", sc[:2] if sc else "US")), act
 
 
