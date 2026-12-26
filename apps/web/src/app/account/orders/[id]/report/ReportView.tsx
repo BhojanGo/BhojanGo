@@ -30,6 +30,14 @@ async function uploadPhoto(file: File): Promise<string> {
 }
 
 
+/** R66: a focused field wholly inside the window, a little clear of its foot (see the note field below). */
+function keepInWindow(el: HTMLElement) {
+  requestAnimationFrame(() => {
+    const over = el.getBoundingClientRect().bottom - window.innerHeight;
+    if (over > 0) window.scrollBy({ top: over + 24, behavior: "instant" });
+  });
+}
+
 export function ReportView({ id }: { id: string }) {
   const t = useT();
   const f = useFormat();
@@ -150,10 +158,10 @@ export function ReportView({ id }: { id: string }) {
         </div>
         <label className="block text-label">
           {t("account.report.more")}
-          {/* R66: the browser leaves a field it can partly see where it is on focus: brought wholly into view (Tamil at 1440 x 900
-              left the last 2px under the window's edge) */}
+          {/* R66: the browser scrolls a focused field only as far as its own idea of the viewport, 2px past the window's foot here
+              (Tamil at 1440 x 900): measured against the window and scrolled the rest of the way */}
           <textarea value={note} maxLength={300} rows={3} onChange={(e) => setNote(e.target.value)}
-            onFocus={(e) => e.currentTarget.scrollIntoView({ block: "nearest", behavior: "instant" })}
+            onFocus={(e) => keepInWindow(e.currentTarget)}
             className="mt-1 block w-full scroll-my-6 resize-y rounded-xl border-[1.5px] border-[#C9D3D4] bg-white px-3 py-3 font-normal text-[#111418] focus:border-[#0B5D66] focus:outline-none" />
         </label>
         {/* The browser's own file control says "Choose File / No file chosen" in its language,
