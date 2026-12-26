@@ -22,7 +22,7 @@ function classes() {
 
 test("the scale: each role's range, weights, tracking", () => {
   assert.deepEqual(fontSizeRanges, {
-    display: [36, 52], h1: [28, 36], h2: [22, 28], h3: [17, 20], "body-lg": [16, 18], body: [15, 16], label: [14, 15], small: [13, 14], caption: [12, 12],
+    display: [34, 56], h1: [28, 40], h2: [22, 30], h3: [17, 21], "body-lg": [16, 19], body: [15, 17], label: [14, 16], small: [13, 15], caption: [12, 13],
   });
   assert.deepEqual(Object.fromEntries(Object.entries(typeScale).map(([r, t]) => [r, t.weight])), {
     display: "700", h1: "700", h2: "700", h3: "600", "body-lg": "400", body: "400", label: "600", small: "400", caption: "700",
@@ -77,4 +77,22 @@ test("admin: no role under 14 px at any width", () => {
   for (const role of Object.keys(typeScale)) {
     for (const w of [360, 768, 1024, 1280, 1440]) assert.ok(px(c[`.text-${role}`].fontSize, w) >= 14 - 1e-9, `${role} at ${w}: ${px(c[`.text-${role}`].fontSize, w)}`);
   }
+});
+
+test("R66: spacing steps and named sizes are fluid: their usual size at 360 px, fluidSpace times it at 1440 px", () => {
+  const { fluidSpace, sizes } = require("../tokens");
+  const sp = preset.theme.spacing;
+  assert.equal(sp[0], "0px");
+  assert.equal(sp.px, "1px");
+  for (const n of [1, 4, 6, 10, 16, 64]) {
+    assert.ok(Math.abs(px(sp[String(n)], 360) - n * 4) < 0.05, `step ${n} at 360`);
+    assert.ok(Math.abs(px(sp[String(n)], 1440) - n * 4 * fluidSpace) < 0.05, `step ${n} at 1440`);
+    assert.ok(px(sp[String(n)], 768) > n * 4 && px(sp[String(n)], 768) < n * 4 * fluidSpace, `step ${n} at 768 between`);
+  }
+  for (const [k, [lo, hi]] of Object.entries(sizes)) {
+    const css = preset.theme.extend.width[k];
+    assert.ok(Math.abs(px(css, 360) - lo) < 0.05 && Math.abs(px(css, 1440) - hi) < 0.05, `w-${k}`);
+    assert.equal(preset.theme.extend.minHeight[k], css);
+  }
+  assert.ok(sizes.tap[0] >= 44, "a tap target is at least 44 px");
 });

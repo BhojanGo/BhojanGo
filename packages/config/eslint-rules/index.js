@@ -120,6 +120,68 @@ const noRawFontSize = {
   },
 };
 
+// bhojango/no-raw-size (R66): widths and heights come from the tokens, so every box grows with the screen: Tailwind's
+// spacing steps (w-10, h-12: fluid in the preset), the named sizes (w-icon, min-h-tap, max-w-form, basis-card: tokens.js
+// sizes) and percentages / viewport units. Fails on:
+//   - arbitrary lengths: w-[300px], min-h-[44px], max-w-[40rem], basis-[280px], size-[26px] (any variant prefix);
+//   - inline styles: width: 300, height: "52px", maxWidth: 640 (strings with %, vw, vh, auto, calc(% …) are fine);
+//   - width / height / min- / max- declarations in px or rem in CSS files.
+// An arbitrary value with a percentage or a viewport unit (max-w-[calc(100%-2rem)], h-[60dvh]) is a layout rule, not a size.
+const SIZE_UTIL = /^-?(?:min-|max-)?(?:w|h|size|basis)-\[([^\]]+)\]$/;
+const FIXED_LEN = /^-?\d*\.?\d+(?:px|rem|em)$/;
+const RELATIVE = /%|vw|vh|dvh|svh|lvh|vmin|vmax|var\(|theme\(|auto|fit-content|min-content|max-content/;
+const CSS_SIZE = /(?:^|[\s;{"'])(?:min-|max-)?(?:width|height)\s*:\s*-?\d*\.?\d+(?:px|rem|em)\b/i;
+const STYLE_KEYS = new Set(["width", "height", "minWidth", "maxWidth", "minHeight", "maxHeight", "flexBasis"]);
+
+/** Raw widths and heights in a class string or a CSS line. */
+function scanSizes(value) {
+  const found = [];
+  for (const raw of value.split(/[\s"'`]+/)) {
+    if (!raw.includes("-[")) continue;
+    const m = SIZE_UTIL.exec(utility(raw));
+    if (m && !RELATIVE.test(m[1]) && /\d(?:px|rem|em)/.test(m[1])) found.push(raw);
+  }
+  if (CSS_SIZE.test(value)) found.push("width/height in css");
+  return found;
+}
+
+/** @type {import("eslint").Rule.RuleModule} */
+const noRawSize = {
+  meta: {
+    type: "problem",
+    docs: { description: "Widths and heights come from the spacing steps, the named sizes (w-icon, min-h-tap, max-w-form) or percentages." },
+    schema: [],
+    messages: {
+      cls: "Raw size '{{cls}}': use a spacing step (w-10), a named size (w-icon, min-h-tap, max-w-form, basis-card …) or a percentage.",
+      style: "Inline {{key}} {{value}}: use a size class (named size or spacing step) or a percentage.",
+    },
+  },
+  create(context) {
+    function checkString(node, value) {
+      for (const cls of scanSizes(value)) context.report({ node, messageId: "cls", data: { cls } });
+    }
+    return {
+      Literal(node) {
+        if (typeof node.value !== "string") return;
+        if (node.parent && node.parent.type === "Property" && node.parent.key === node) return;
+        if (node.parent && node.parent.type === "ImportDeclaration") return;
+        checkString(node, node.value);
+      },
+      TemplateElement(node) {
+        checkString(node, node.value.cooked ?? node.value.raw);
+      },
+      Property(node) {
+        const key = keyName(node.key);
+        if (!key || !STYLE_KEYS.has(key)) return;
+        const v = node.value;
+        const raw = v.type === "Literal" ? v.value : null;
+        if (typeof raw === "number" && raw !== 0 && raw !== 1) context.report({ node: v, messageId: "style", data: { key, value: String(raw) } });
+        else if (typeof raw === "string" && FIXED_LEN.test(raw.trim())) context.report({ node: v, messageId: "style", data: { key, value: raw } });
+      },
+    };
+  },
+};
+
 // CSS files: each line becomes a string statement on the same line, so line
 // numbers match and no-raw-font-size reads the declarations.
 const css = {
@@ -139,7 +201,7 @@ const css = {
 
 const plugin = {
   meta: { name: "bhojango", version: "1.0.0" },
-  rules: { "no-raw-font-size": noRawFontSize },
+  rules: { "no-raw-font-size": noRawFontSize, "no-raw-size": noRawSize },
   processors: { css },
 };
 
@@ -152,14 +214,14 @@ const typeScaleLint = [
     files: ["**/*.{js,jsx,mjs,cjs,ts,tsx}"],
     ignores: ["**/*.css/**"],
     plugins: { bhojango: plugin },
-    rules: { "bhojango/no-raw-font-size": "error" },
+    rules: { "bhojango/no-raw-font-size": "error", "bhojango/no-raw-size": "error" },
   },
   { files: ["**/*.css"], plugins: { bhojango: plugin }, processor: "bhojango/css" },
   {
     files: ["**/*.css/**"],
     plugins: { bhojango: plugin },
-    rules: { "bhojango/no-raw-font-size": "error" },
+    rules: { "bhojango/no-raw-font-size": "error", "bhojango/no-raw-size": "error" },
   },
 ];
 
-module.exports = { plugin, typeScaleLint, scanString, TOKENS };
+module.exports = { plugin, typeScaleLint, scanString, scanSizes, TOKENS };

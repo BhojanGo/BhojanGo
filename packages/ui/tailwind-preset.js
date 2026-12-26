@@ -1,5 +1,5 @@
 // Tailwind preset from the design tokens: `presets: [require("@bhojango/ui/tailwind-preset")]`.
-const { color, dark, radius, shadow, font, fluid, typeScale, layout } = require("./tokens");
+const { color, dark, radius, shadow, font, fluid, typeScale, layout, fluidSpace, sizes } = require("./tokens");
 
 // Inter is self-hosted (apps/*/src/app/fonts.ts imports @fontsource-variable/inter,
 // whose @font-face family is "Inter Variable"); "Inter Fallback" is a local face
@@ -112,9 +112,24 @@ function layoutPlugin({ addComponents }) {
   });
 }
 
+// R66: Tailwind's spacing steps (0.5 … 96, 1 step = 4 px), each fluid from its usual size at 360 px to fluidSpace times it at
+// 1440 px: padding, margins, gaps, and the w-/h- steps all grow with the screen. 0 and px stay as they are.
+const STEPS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 72, 80, 96];
+const spacing = { 0: "0px", px: "1px", ...Object.fromEntries(STEPS.map((n) => [String(n), fluidSize(n * 4, n * 4 * (n >= 1 ? fluidSpace : 1))])) };
+// Named sizes (tokens.js sizes): w-icon, h-tap, min-h-tap-lg, max-w-form, basis-card …
+const named = Object.fromEntries(Object.entries(sizes).map(([k, [lo, hi]]) => [k, fluidSize(lo, hi)]));
+
 module.exports = {
   theme: {
+    spacing,
     extend: {
+      width: named,
+      height: named,
+      minWidth: named,
+      minHeight: named,
+      maxHeight: named,
+      size: named,
+      flexBasis: named,
       colors: {
         peacock: { DEFAULT: color.peacock, deep: color.peacockDeep, tint: color.peacockTint, mist: color.peacockMist },
         kohl: color.kohl,
@@ -133,7 +148,7 @@ module.exports = {
         display: text,
         sans: text,
       },
-      maxWidth: { content: `${layout.page.maxWidth}px`, page: `${layout.page.maxWidth + 2 * layout.page.gutter.desktop}px` },
+      maxWidth: { ...named, content: `${layout.page.maxWidth}px`, page: `${layout.page.maxWidth + 2 * layout.page.gutter.desktop}px` },
     },
   },
   plugins: [typeScalePlugin, layoutPlugin],

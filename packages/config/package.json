@@ -15,7 +15,7 @@
     "./eslint-rules": "./eslint-rules/index.js"
   },
   "scripts": {
-    "test": "node --test test/no-raw-font-size.test.js"
+    "test": "node --test test/no-raw-font-size.test.js test/no-raw-size.test.js"
   },
   "devDependencies": {
     "@typescript-eslint/eslint-plugin": "^7.8.0",

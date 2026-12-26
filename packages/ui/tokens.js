@@ -80,22 +80,60 @@ const font = {
 
 // The type scale (Round 8): the ONLY font sizes allowed on the web, admin and the
 // apps. Sizes are fluid: `min` px at a 360 px wide viewport, `max` px at 1440 px,
-// linear in between (CSS clamp() on the web; the screen's shorter side in dp in
-// the apps). Weights: display/h1/h2 700, h3/label 600, body-lg/body/small 400,
+// linear in between (CSS clamp() on the web). The apps have their own curve, 360 to 840 dp
+// (packages/mobile-core/src/ui/type.ts). Weights: display/h1/h2 700, h3/label 600, body-lg/body/small 400,
 // caption 700. Tracking in px (display -0.8, h1 -0.4), caption 0.06em uppercase.
 // caption is for uppercase labels and badges only; nothing readable under 13.
 // Web: Tailwind classes text-display ... text-caption (tailwind-preset.js).
 const fluid = { minWidth: 360, maxWidth: 1440 };
 const typeScale = {
-  display: { min: 36, max: 52, weight: "700", lineHeight: 1.1, tracking: -0.8 },
-  h1: { min: 28, max: 36, weight: "700", lineHeight: 1.15, tracking: -0.4 },
-  h2: { min: 22, max: 28, weight: "700", lineHeight: 1.2, tracking: 0 },
-  h3: { min: 17, max: 20, weight: "600", lineHeight: 1.3, tracking: 0 },
-  "body-lg": { min: 16, max: 18, weight: "400", lineHeight: 1.5, tracking: 0 },
-  body: { min: 15, max: 16, weight: "400", lineHeight: 1.5, tracking: 0 },
-  label: { min: 14, max: 15, weight: "600", lineHeight: 1.4, tracking: 0 },
-  small: { min: 13, max: 14, weight: "400", lineHeight: 1.45, tracking: 0 },
-  caption: { min: 12, max: 12, weight: "700", lineHeight: 1.3, tracking: 0, trackingEm: 0.06, uppercase: true },
+  // R66: wider ranges so a phone, a tablet and a desktop each read a size of their own (body 15 → 17, headings 22 → 30 as the apps).
+  display: { min: 34, max: 56, weight: "700", lineHeight: 1.1, tracking: -0.8 },
+  h1: { min: 28, max: 40, weight: "700", lineHeight: 1.15, tracking: -0.4 },
+  h2: { min: 22, max: 30, weight: "700", lineHeight: 1.2, tracking: 0 },
+  h3: { min: 17, max: 21, weight: "600", lineHeight: 1.3, tracking: 0 },
+  "body-lg": { min: 16, max: 19, weight: "400", lineHeight: 1.5, tracking: 0 },
+  body: { min: 15, max: 17, weight: "400", lineHeight: 1.5, tracking: 0 },
+  label: { min: 14, max: 16, weight: "600", lineHeight: 1.4, tracking: 0 },
+  small: { min: 13, max: 15, weight: "400", lineHeight: 1.45, tracking: 0 },
+  caption: { min: 12, max: 13, weight: "700", lineHeight: 1.3, tracking: 0, trackingEm: 0.06, uppercase: true },
+};
+
+// R66: spacing and sizes on the same curve. Every Tailwind spacing step (p-4, gap-6, w-10, h-12 …) is its usual size at a
+// 360 px viewport and `fluidSpace` times that at 1440 px, linear between (tailwind-preset.js). Named sizes (w-icon,
+// min-h-tap, max-w-form …) are [min px at 360, max px at 1440]: the only widths and heights a page may write besides the
+// spacing steps and percentages (eslint bhojango/no-raw-size).
+const fluidSpace = 1.25;
+const sizes = {
+  hair: [2, 2],
+  dot: [8, 10],
+  "icon-xs": [14, 16],
+  "icon-sm": [16, 20],
+  icon: [20, 24],
+  "icon-lg": [28, 36],
+  "icon-xl": [40, 56],
+  badge: [22, 26],
+  tap: [44, 48], // any control's target
+  "tap-lg": [52, 56], // a primary button, a search field
+  "tap-xl": [56, 64],
+  avatar: [40, 48],
+  "avatar-lg": [56, 72],
+  thumb: [64, 88],
+  "thumb-lg": [72, 104],
+  art: [96, 132],
+  photo: [120, 200],
+  "photo-lg": [180, 320],
+  hero: [240, 480],
+  column: [104, 140], // a table column (an amount, a status)
+  "column-lg": [160, 240], // a wide table column (a name)
+  "chip-min": [80, 104],
+  menu: [180, 240], // a dropdown's width
+  rail: [220, 280], // a side rail
+  card: [260, 340], // the narrowest card in a grid
+  pane: [320, 420], // the narrower pane of two (a cart beside a menu)
+  dialog: [320, 560],
+  form: [440, 560], // a form's measure
+  measure: [640, 760], // a text page's measure
 };
 
 /** A role's size in px at a viewport (or screen) width: min at 360, max at 1440, linear between. */
@@ -139,4 +177,4 @@ const layout = {
   page: { maxWidth: 1200, gutter: { phone: 16, tablet: 32, desktop: 48 } },
 };
 
-module.exports = { color, dark, space, radius, touch, font, fluid, typeScale, fontSizeAt, fontSizeRanges, minReadable, type, shadow, layout };
+module.exports = { color, dark, space, radius, touch, font, fluid, typeScale, fontSizeAt, fontSizeRanges, minReadable, type, shadow, layout, fluidSpace, sizes };
