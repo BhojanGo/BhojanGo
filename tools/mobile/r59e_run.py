@@ -225,17 +225,23 @@ class Run:
         if box:
             m.sh(self.S, self.swipe_cmd(up, box, frac))
 
-    def scrolled(self, a: ET.Element, b: ET.Element) -> bool:
+    def scrolled(self, a: ET.Element, b: ET.Element, which: int = 0) -> bool:
         """Did the app's main scroller move between two dumps? Compares the vertical place of the nodes both dumps have inside the
         biggest scrollable node (a ticking timer or a sideways carousel is not a scroll; comparing whole dumps called them one)."""
         def tops(root):
             # R61: only the scroller's own content. The scroller node itself and buttons floating over it (Back, Save) never move,
             # and when they were the only nodes both dumps shared, a long scroll was judged "no movement": the end was called early.
-            best, area = None, -1
-            for n in root.iter("node"):
+            # R66: the pane being scrolled (`which`, as scroller_box counts them): the bill pane beside the form was judged by the form,
+            # which no longer moved, so its total was never reached (the 8" fold on its side at text 2.0)
+            nodes = sorted((n for n in root.iter("node") if n.get("scrollable") == "true" and n.get("package") == self.pkg and lc.bounds(n)),
+                           key=lambda n: lc.area(lc.bounds(n)), reverse=True)
+            panes: list = []
+            for n in nodes:
                 b_ = lc.bounds(n)
-                if n.get("scrollable") == "true" and b_ and n.get("package") == self.pkg and lc.area(b_) > area:
-                    best, area = n, lc.area(b_)
+                if panes and (lc.area(b_) < self.W * self.H / 10 or any(lc.inter(b_, lc.bounds(p)) > 0 for p in panes)):
+                    continue
+                panes.append(n)
+            best = panes[which] if which < len(panes) else (panes[0] if panes else None)
             if best is None:
                 return {}
             out = {}
@@ -364,18 +370,28 @@ class Run:
             say("phone digits did not take")
             m.screencap(S, self.out_dir() / f"{a.app}_signin-failed_{a.device}_f{a.font}_{a.market}_{a.lang}.png")
             return False
-        m.sh(S, "input keyevent 4")  # close the keyboard: at a large text size it covers the button
-        time.sleep(1)
+        if self.keyboard_up():  # R66: BACK only while the keyboard shows (with none up, BACK left the form and the phone came back empty)
+            m.sh(S, "input keyevent 4")  # close the keyboard: at a large text size it covers the button
+            time.sleep(1)
         if m.find(self.dump(), rid="^phone$") is None:  # BACK went further than the keyboard
             m.sh(S, f"am start -n {self.pkg}/.MainActivity")
             time.sleep(2)
+        n = m.find(self.dump(), rid="^phone$")
+        if n is not None and re.sub(r"\D", "", n.get("text", "")) != re.sub(r"\D", "", phone):  # the digits were lost: type them again
+            self.show("^phone$", tries=9, look_up=3)
+            m.type_into(S, "^phone$", phone)
+            if self.keyboard_up():
+                m.sh(S, "input keyevent 4")
+                time.sleep(1)
         self.show("^send-code$") or self.show("Send code")
         if not (m.tap(S, rid="^send-code$", wait=5) or m.tap(S, text="^Send code$", wait=5)):
             say("send-code button not found")
             m.screencap(S, self.out_dir() / f"{a.app}_signin-failed_{a.device}_f{a.font}_{a.market}_{a.lang}.png")
             say("on screen:", ", ".join(sorted({(n.get("resource-id") or "").split("/")[-1] + ("[off]" if n.get("enabled") == "false" else "") for n in self.dump().iter("node") if n.get("resource-id")}))[:600])
             return False
-        if m.wait_for(S, rid="^(code|verify|code-screen)$", seconds=75) is None and m.wait_for(S, text="6-digit", seconds=20) is None:
+        # R66: by id only: the text "6-digit" is on the sign-in form too ("We'll text you a 6-digit code"), so a Send that did not
+        # take was taken for the code screen and the sign-in form snapped as "code"
+        if m.wait_for(S, rid="^(code|code-boxes|code-screen)$", seconds=95) is None:
             say("code screen never showed")
             return False
         time.sleep(1.5)
@@ -654,7 +670,7 @@ class Run:
                 time.sleep(.5)
                 nxt = self.dump()
                 seen.append(nxt)
-                moved = self.scrolled(end_root, nxt)
+                moved = self.scrolled(end_root, nxt, which)
                 end_root = nxt
                 if moved:
                     part += 1

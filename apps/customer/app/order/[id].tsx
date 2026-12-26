@@ -29,6 +29,7 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
   // R58: the screen's real height (under the QA banner and the system bars), not the window's: the map's foot, with its
   // credit, must sit just above the sheet, not behind it.
   const [boxHeight, setBoxHeight] = useState(0);
+  const [cardWidth, setCardWidth] = useState(0); // side by side: Help sits over the map, clear of the status card as drawn
   const screen = boxHeight || windowHeight;
   // Under the test banner this top inset is 0 (the banner has the status bar); in production it is the status bar.
   const insets = useSafeAreaInsets();
@@ -215,11 +216,11 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
         </Pressable>
       )}
       {delivered ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push(`/report/${id}`)} style={[styles.float, { top: floatTop, right: sideBySide ? size.pane + space[5] : space[5], width: undefined, paddingHorizontal: space[5] }]}>
+        <Pressable accessibilityRole="button" onPress={() => router.push(`/report/${id}`)} style={[styles.float, { top: floatTop, right: sideBySide ? (cardWidth || size.pane) + space[5] : space[5], width: undefined, paddingHorizontal: space[5] }]}>
           <Text style={type.label}>{t("track.help")}</Text>
         </Pressable>
       ) : null}
-      <ScrollView style={sideBySide ? styles.card : styles.sheet} contentContainerStyle={{ padding: space[6], paddingHorizontal: space[5], paddingBottom: space[6] + safeBottom, gap: space[5] }} accessibilityLabel={t("track.status")}>
+      <ScrollView style={sideBySide ? styles.card : styles.sheet} onLayout={(e) => setCardWidth(Math.round(e.nativeEvent.layout.width))} contentContainerStyle={{ padding: space[6], paddingHorizontal: space[5], paddingBottom: space[6] + safeBottom, gap: space[5] }} accessibilityLabel={t("track.status")}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: space[3] }}>
           <View style={{ flex: 1 }}>
             <Text testID="track-headline" style={[type.label, { color: color.muted }]}>{headline}</Text>

@@ -67,7 +67,7 @@ export default function Search() {
   const count = restaurants.length + dishes.length;
   return (
     <Screen tab style={{ flex: 1, backgroundColor: color.porcelain }}>
-      <View style={{ padding: space[5], gap: space[4] }}>
+      <View style={[{ padding: space[5], gap: space[4] }, measure(size.content)]}>
         <Txt variant="h2" accessibilityRole="header">{t("tabs.search")}</Txt>
         <Input testID="search-input" shape="pill" placeholder={t("app.home.search_hint")} value={q} onChangeText={setQ} autoFocus
           accessibilityLabel={t("common.search_label")} />

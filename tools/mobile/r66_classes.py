@@ -20,6 +20,7 @@ from pathlib import Path
 
 BOUNDS = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
 WIDE_SHARE = 0.75  # a content row wider than this share of an expanded window, with nothing beside it, is a stretched phone row
+MEASURE_DP = 780  # ... unless it keeps to a page's measure (size.content tops out at 760 dp): a column that narrow is a measure, not a stretch
 WIDE_ROWS = 3  # ... and this many such rows make the screen a stretched phone layout
 BAND = (0.12, 0.88)  # content is judged between the top bar and the bottom bar (vertical centre in this band of the window)
 
@@ -68,7 +69,7 @@ def metrics(root: ET.Element, W: int, H: int, dpi: int, pkg: str) -> dict:
             counts[h] = counts.get(h, 0) + 1
         top = max(counts.values())
         line = statistics.median(h for h, c in counts.items() if c == top)
-    wide = [b for b, _t in texts if (b[2] - b[0]) > WIDE_SHARE * W]
+    wide = [b for b, _t in texts if (b[2] - b[0]) > max(WIDE_SHARE * W, MEASURE_DP * dp)]
     widest = max(((b[2] - b[0]) / W for b, _t in texts), default=0.0)
     # Two columns: two text nodes, each at least a quarter of the window wide... or any two side by side whose horizontal spans don't
     # overlap and whose vertical spans do (a list beside a detail, a menu beside its cart, a grid row of cards).
