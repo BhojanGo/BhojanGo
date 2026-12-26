@@ -49,7 +49,10 @@ function hourRows(h: Hours, day: (d: number) => string, hm: Clock, closed: strin
 export default function MenuScreen() {
   const { cash, menuCash, clock, date } = useFormat();
   const { t: tr } = useI18n();
-  const { narrow, roomy } = useLayout();
+  const { narrow: phone, roomy, cls } = useLayout();
+  // R67: beside the side rail a medium window at large text is a phone's width: the items table squeezed the dish names to a
+  // letter a line (the foldable at text 2.0), so the menu takes the phone's list there
+  const narrow = phone || (cls === "medium" && fontScale() >= 1.5);
   // a phone, a small tablet, or large text (R66: at 1.5x+ the store column beside the menu is too narrow for "Edit hours"): the menu
   // first, the store panels below
   const stacked = !roomy || fontScale() >= 1.5;

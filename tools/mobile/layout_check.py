@@ -231,7 +231,9 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
                 pb = bounds(par)
                 # R66: a row that straddles its scroller's edge: uiautomator cuts the row's box at the edge but not its text's, so the
                 # text looks past its row. That cut is the scroll edge (judged by the end-of-scroll and never-whole checks), not a clip.
-                at_edge = t.sb is not None and (t.b[3] > t.sb[3] + 2 or t.b[1] < t.sb[1] - 2 or pb[3] >= t.sb[3] - 2 or pb[1] <= t.sb[1] + 2)
+                # R67: the same across a sideways scroller (a category chip cut at the chip row's right edge)
+                at_edge = t.sb is not None and (t.b[3] > t.sb[3] + 2 or t.b[1] < t.sb[1] - 2 or pb[3] >= t.sb[3] - 2 or pb[1] <= t.sb[1] + 2
+                                                or (t.b[2] > t.sb[2] + 2 and pb[2] >= t.sb[2] - 2) or (t.b[0] < t.sb[0] - 2 and pb[0] <= t.sb[0] + 2))
                 if pb and area(pb) and (t.b[2] > pb[2] + 2 or t.b[3] > pb[3] + 2 or t.b[0] < pb[0] - 2) and par.get("package") not in SYSTEM_PKGS \
                         and area(pb) < width * height * 0.9 and not at_edge:
                     add("clipped", t, "runs past its container")

@@ -32,6 +32,16 @@ def rules(findings):
 
 
 class Layout(unittest.TestCase):
+    def test_a_chip_cut_at_a_sideways_scrollers_edge_is_not_clipped(self):
+        # R67: the third category chip straddles the chip row's right edge: its button is cut there, its text is not
+        chip = node((800, 1021, 900, 1163), desc="", clickable=True, kids=node((800, 1033, 1000, 1149), "Snacks · 4"))
+        row = node((100, 1013, 900, 1170), scrollable=True, kids=node((100, 1021, 760, 1163), "Bakery · 4", clickable=True) + chip)
+        self.assertNotIn("clipped", rules(lc.check(tree(row), W, H, DPI, mode="static")))
+        # a chip whose text runs past its own button inside the row (not at the edge) is still clipped
+        chip = node((500, 1021, 600, 1163), desc="", clickable=True, kids=node((500, 1033, 700, 1149), "Snacks · 4"))
+        row = node((100, 1013, 900, 1170), scrollable=True, kids=chip)
+        self.assertIn("clipped", rules(lc.check(tree(row), W, H, DPI, mode="static")))
+
     def test_a_row_scrolled_to_a_sliver_does_not_overlap_the_next(self):
         # R67: at the end of a list the row above shows 2 px at the scroller's top, the next row starts a pixel inside it
         rows = node((0, 187, W, 189), desc="Driver's license, Verified", clickable=True) + node((0, 188, W, 344), desc="Payout account, Set up", clickable=True)
