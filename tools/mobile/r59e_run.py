@@ -140,7 +140,7 @@ class Run:
         m.sh(self.S, f'am start -a android.intent.action.VIEW -d "{self.cfg["scheme"]}:///{route}" {self.pkg}')
         self.wait_settled(wait + 4, since=before, least=0.8) if self.fast() else time.sleep(wait)
 
-    def show(self, rid: str, tries: int = 6) -> bool:
+    def show(self, rid: str, tries: int = 6, look_up: int = 0) -> bool:
         """Scroll until the node is fully inside the app window (a half-visible field is tapped at the wrong place).
         R61: a fixed band at the top (the partner sign-in's brand band at 2.0) covers a field scrolled past it: the visible top is
         below that band, and a field above it is brought back with a swipe the other way (the walk only ever swiped one way)."""
@@ -155,15 +155,26 @@ class Run:
                      and i.b[3] < vt + (vb - vt) * .5]
             vt = max([vt, *[b_ + int(self.dpi / 160 * 40) for b_ in bands]])  # the band's own padding below its words
             down = False
+            # R66: swipe on the scroller itself: a tablet form beside a photo column leaves the window's middle empty, and a swipe there
+            # moved nothing (the customer form on the 8" tablet on its side stayed at its foot, the phone field never came back)
+            scrollers = [lc.bounds(c) for c in root.iter("node") if c.get("scrollable") == "true" and lc.bounds(c)]
+            xs = [self.W // 2]
             if n is not None:
                 b = lc.bounds(n)
                 if b and b[1] >= vt and b[3] <= vb - 20 and b[3] > b[1]:
                     return True
                 down = bool(b) and b[1] < vt  # above the visible part: bring it down
-            if down:
-                m.sh(self.S, f"input swipe {self.W // 2} {int(self.H * .45)} {self.W // 2} {int(self.H * .7)} 250")
+                if b:
+                    xs = [(b[0] + b[2]) // 2]
             else:
-                m.sh(self.S, f"input swipe {self.W // 2} {int(self.H * .75)} {self.W // 2} {int(self.H * .45)} 250")
+                # not in the dump: a form left at its foot (look_up) has its field above, so look up first, then down; every scroller
+                down = _ < look_up
+                xs = [(sb[0] + sb[2]) // 2 for sb in scrollers] or xs
+            for x in xs:
+                if down:
+                    m.sh(self.S, f"input swipe {x} {int(self.H * .45)} {x} {int(self.H * .7)} 250")
+                else:
+                    m.sh(self.S, f"input swipe {x} {int(self.H * .75)} {x} {int(self.H * .45)} 250")
             time.sleep(.5 if self.fast() else .8)
         return False
 
@@ -342,7 +353,7 @@ class Run:
             m.tap(S, rid="^way-phone$", wait=4)
             time.sleep(1.5)
         m.sh(S, "am force-stop com.android.chrome")  # a stray tap on Terms opens Chrome's first-run screen over the app
-        self.show("^phone$")
+        self.show("^phone$", tries=9, look_up=3)
         for _ in range(6):
             if m.find(self.dump(), rid=f"phone-country-{CC[a.market]}$") is not None:
                 break
