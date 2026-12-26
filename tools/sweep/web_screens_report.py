@@ -1,0 +1,139 @@
+"""R65: the website and admin screen legs' report: every shard's web-screens-*.json merged into web-screens.md and
+web-screens.json, plus contact sheets (one per page: a row per user/country/language, a column per width and zoom).
+
+    python tools/sweep/web_screens_report.py <dir with the shards' folders or files> <out dir> [--sheets]
+
+Needs Pillow for the sheets. Exit 1 when any check has a problem.
+"""
+from __future__ import annotations
+
+import collections
+import glob
+import json
+import os
+import sys
+
+
+def load(src: str) -> list[dict]:
+    rows: list[dict] = []
+    for p in sorted(glob.glob(os.path.join(src, "**", "web-screens-*.json"), recursive=True)):
+        with open(p, encoding="utf-8") as f:
+            for r in json.load(f):
+                r["_dir"] = os.path.dirname(p)
+                rows.append(r)
+    return rows
+
+
+def summary(rows: list[dict]) -> dict:
+    out = {}
+    for app in ("web", "admin"):
+        rs = [r for r in rows if r["app"] == app]
+        pw: dict[tuple, bool] = {}
+        for r in rs:
+            if r["result"] == "SKIP":
+                continue
+            k = (r["screen"], r["width"])
+            pw[k] = pw.get(k, True) and r["result"] == "OK"
+        out[app] = {"checks": len(rs), "ok": sum(r["result"] == "OK" for r in rs),
+                    "problem": sum(r["result"] == "PROBLEM" for r in rs), "skip": sum(r["result"] == "SKIP" for r in rs),
+                    "page_widths_ok": sum(pw.values()), "page_widths_problem": sum(not v for v in pw.values()),
+                    "screens": len({r["screen"] for r in rs})}
+    return out
+
+
+def write_md(rows: list[dict], out: str) -> str:
+    s = summary(rows)
+    lines = ["# Website and admin screens (R65)", ""]
+    lines += ["| | Screens | Pages x widths OK | with problems | Checks OK | with problems | skipped |", "|---|---|---|---|---|---|---|"]
+    for app, name in (("web", "Website"), ("admin", "Admin console")):
+        a = s[app]
+        lines.append(f"| {name} | {a['screens']} | {a['page_widths_ok']} | {a['page_widths_problem']} | {a['ok']} | {a['problem']} | {a['skip']} |")
+    rules = collections.Counter(p["rule"] for r in rows for p in r.get("problems", []))
+    if rules:
+        lines += ["", "## Problems by rule", "", "| Rule | Checks |", "|---|---|"] + [f"| {k} | {v} |" for k, v in rules.most_common()]
+    by = collections.defaultdict(list)
+    for r in rows:
+        for p in r.get("problems", []):
+            by[(r["app"], r["screen"], p["rule"], p.get("el", ""), p["detail"][:90])].append(r)
+    if by:
+        lines += ["", "## Every problem (where it shows)", "", "| App | Screen | Rule | Element | Detail | Where (who country lang scope width zoom) |",
+                  "|---|---|---|---|---|---|"]
+        for (app, scr, rule, el, det), rs in sorted(by.items(), key=lambda kv: (kv[0][0], kv[0][1], kv[0][2])):
+            where = sorted({f"{r['who']} {r['market']} {r['lang']} {r.get('scope') or ''} {r['width']} z{r['zoom']}".replace("  ", " ") for r in rs})
+            more = f" (+{len(where) - 6} more)" if len(where) > 6 else ""
+            lines.append(f"| {app} | {scr} | {rule} | {el.replace('|', '/')[:60]} | {det.replace('|', '/')} | {', '.join(where[:6])}{more} |")
+    allowed = collections.Counter((r["screen"], p["rule"], p["detail"][:60]) for r in rows for p in r.get("allowed", []))
+    if allowed:
+        lines += ["", "## Allowed by design (ALLOW in web_screens.py)", ""] + [f"- {a} {b}: {c} ({n})" for (a, b, c), n in allowed.most_common()]
+    skips = sorted({(r["app"], r["screen"], r.get("why", "")) for r in rows if r["result"] == "SKIP"})
+    if skips:
+        lines += ["", "## Skipped", ""] + [f"- {a} {b}: {c}" for a, b, c in skips]
+    md = "\n".join(lines) + "\n"
+    with open(os.path.join(out, "web-screens.md"), "w", encoding="utf-8") as f:
+        f.write(md)
+    return md
+
+
+def sheets(rows: list[dict], out: str) -> int:
+    from PIL import Image, ImageDraw
+
+    os.makedirs(os.path.join(out, "sheets"), exist_ok=True)
+    groups = collections.defaultdict(list)
+    for r in rows:
+        if r.get("shot"):
+            groups[(r["app"], r["screen"], bool(r.get("down")))].append(r)
+    n = 0
+    TH = 520  # thumbnail height (the top of the page)
+    for (app, screen, down), rs in groups.items():
+        cols = sorted({(r["width"], r["zoom"]) for r in rs})
+        keyf = lambda r: (r["who"], r["market"], r["lang"], r.get("scope") or "")  # noqa: E731
+        rws = sorted({keyf(r) for r in rs})
+        widths = {c: max(110, int(c[0] / (c[1] if c[0] >= 768 else 1) * 0.25)) for c in cols}
+        W = sum(widths.values()) + 10 * (len(cols) + 1) + 150
+        H = (TH + 34) * len(rws) + 30
+        sheet = Image.new("RGB", (W, H), "white")
+        d = ImageDraw.Draw(sheet)
+        x = 160
+        for c in cols:
+            d.text((x, 6), f"{c[0]} z{c[1] * 100}%", fill="black")
+            x += widths[c] + 10
+        for i, k in enumerate(rws):
+            y = 30 + i * (TH + 34)
+            d.text((6, y + 4), " ".join(v for v in k if v), fill="black")
+            x = 160
+            for c in cols:
+                r = next((r for r in rs if keyf(r) == k and (r["width"], r["zoom"]) == c), None)
+                if r:
+                    try:
+                        im = Image.open(os.path.join(r["_dir"], r["shot"])).convert("RGB")
+                        scale = widths[c] / im.width
+                        im = im.resize((widths[c], max(1, int(im.height * scale))))
+                        im = im.crop((0, 0, widths[c], min(im.height, TH)))
+                        sheet.paste(im, (x, y + 20))
+                    except Exception:  # noqa: BLE001
+                        d.text((x, y + 40), "no picture", fill="red")
+                    color = "red" if r["result"] == "PROBLEM" else "green"
+                    d.rectangle([x - 2, y + 18, x + widths[c] + 1, y + 20 + TH + 1], outline=color, width=3)
+                    if r["result"] == "PROBLEM":
+                        d.text((x, y + 2), r["problems"][0]["rule"][:18], fill="red")
+                x += widths[c] + 10
+        sheet.save(os.path.join(out, "sheets", f"{app}-{screen}{'-down' if down else ''}.jpg"), quality=70)
+        n += 1
+    return n
+
+
+def main() -> int:
+    src, out = sys.argv[1], sys.argv[2]
+    os.makedirs(out, exist_ok=True)
+    rows = load(src)
+    md = write_md(rows, out)
+    with open(os.path.join(out, "web-screens.json"), "w", encoding="utf-8") as f:
+        json.dump([{k: v for k, v in r.items() if k != "_dir"} for r in rows], f, ensure_ascii=False)
+    if "--sheets" in sys.argv:
+        print(f"{sheets(rows, out)} sheets")
+    print(md[:1500])
+    return 1 if any(r["result"] == "PROBLEM" for r in rows) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
