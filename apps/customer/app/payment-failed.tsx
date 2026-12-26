@@ -3,7 +3,7 @@
 // second line), and a status that doesn't load (or no order: opened by a link) shows
 // no load error, only the way back to the bag (and "Try again" when there is an order).
 import { Text,
-  appEnv, Button, color, errorMessage, num, radius, Screen, Sheet, space, textFont, Txt, type, useI18n, size } from "@bhojango/mobile-core";
+  appEnv, Button, color, errorMessage, num, radius, Screen, Sheet, space, textFont, Txt, type, useI18n, size, measure } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -78,7 +78,7 @@ export default function PaymentFailed() {
 
   return (
     <Screen style={styles.screen}>
-      <View style={styles.sheet}>
+      <View style={[styles.sheet, measure(size.content)]}>
         <View style={styles.icon}><Icon name="alert" size={size.iconLg} stroke={color.chili} /></View>
         <Txt variant="h1" accessibilityRole="header">{t("app.payment_failed.title")}</Txt>
         <Txt testID="payment-failed-message" style={{ color: color.muted }}>

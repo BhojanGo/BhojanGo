@@ -3,7 +3,7 @@
 // where the phone is ("Use my location", asked only when tapped); the country
 // is the pin's (Markets). Then the street, city, state, postal code, a name
 // (Home, Work) and delivery notes for the rider.
-import { Text, Button, color, Input, LoadError, radius, Screen, space, type, useI18n, touch, useStickyBar, useKeyboardOpen, size } from "@bhojango/mobile-core";
+import { Text, Button, color, Input, LoadError, radius, Screen, space, type, useI18n, touch, useStickyBar, useKeyboardOpen, size, measure } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Switch, View } from "react-native";
@@ -149,7 +149,9 @@ function AddressForm({ address }: { address: Address | null }) {
       </ScrollView>
       {typing ? null : (
         <View onLayout={bar.onLayout} style={[{ position: "absolute", left: 0, right: 0, bottom: 0 }, { padding: space[5], paddingBottom: bar.padBottom(space[5]), backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line }]}>
-          <Button testID="save-address" title={t("common.save")} size="lg" block loading={busy} onPress={save} />
+          <View style={measure(size.form)}>
+            <Button testID="save-address" title={t("common.save")} size="lg" block loading={busy} onPress={save} />
+          </View>
         </View>
       )}
     </>

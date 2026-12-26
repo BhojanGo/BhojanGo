@@ -96,7 +96,7 @@ export default function Code() {
         )}
       </ScrollView>
       {compact ? null : (
-        <View style={{ padding: space[5] }}>
+        <View style={[{ padding: space[5] }, measure(size.form)]}>
           <Button testID="verify" title={t("signin.verify")} size="lg" block loading={busy} disabled={code.length !== 6} onPress={() => submit()} />
         </View>
       )}

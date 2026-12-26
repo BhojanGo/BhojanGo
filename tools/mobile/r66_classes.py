@@ -127,7 +127,10 @@ def cross_check(root: Path) -> tuple[list[str], list[str]]:
             # 1.6x of each device's own text line (one line on both)
             def one_line(d, t):
                 return not d.get("line_dp") or d["lines"][t] <= 1.6 * d["line_dp"]
-            common = sorted(t for t in set((base or {}).get("lines", {})) & set(m.get("lines", {})) if one_line(base, t) and one_line(m, t))
+            common = sorted(t for t in set((base or {}).get("lines", {})) & set(m.get("lines", {})) if one_line(base, t) and one_line(m, t)
+                            # R66: the curve never shrinks text: a string a third shorter than on the small phone wrapped there (a
+                            # screen of headings and one-off lines has a tall "line", so the 1.6x test let two-line strings through)
+                            and base["lines"][t] and m["lines"][t] / base["lines"][t] >= 0.75)
             if base and len(common) >= 3:  # the same strings on both: each one's line height, the median ratio
                 ratio = statistics.median(m["lines"][t] / base["lines"][t] for t in common if base["lines"][t])
                 if ratio <= 1.02:
