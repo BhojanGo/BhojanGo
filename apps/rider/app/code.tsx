@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   sent: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space[2] },
   boxes: { flexDirection: "row", gap: space[2], marginTop: space[2] },
   box: {
-    flex: 1, minHeight: 60, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, backgroundColor: night.surface,
+    flex: 1, minHeight: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, backgroundColor: night.surface,
     alignItems: "center", justifyContent: "center",
   },
   boxActive: { borderColor: night.kesar, borderWidth: 2 },

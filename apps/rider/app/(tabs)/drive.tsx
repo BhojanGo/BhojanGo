@@ -20,7 +20,7 @@ import { MapCredit, RouteMap } from "../../lib/map";
 import { PushOffCard } from "../../lib/pushOff";
 import { resumeTarget } from "../../lib/resume";
 import { useFormat, useLive, useLiveRider, useOnboarding, useWeek, type Offer } from "../../lib/rider";
-import { night, radius, space, ui } from "../../lib/theme";
+import { night, radius, space, ui, size } from "../../lib/theme";
 
 /** The background location disclosure shows by itself once per app run (going online); the banner reopens it. */
 let disclosedThisRun = false;
@@ -456,7 +456,7 @@ function Ring({ left, total }: { left: number; total: number }) {
   const { t } = useI18n();
   const c = 2 * Math.PI * 29;
   return (
-    <Svg width={68} height={68} viewBox="0 0 68 68" accessibilityLabel={t("rider.offer.seconds_left", { count: left })}>
+    <Svg width={size.thumb} height={size.thumb} viewBox="0 0 68 68" accessibilityLabel={t("rider.offer.seconds_left", { count: left })}>
       <Circle cx={34} cy={34} r={29} fill="none" stroke={night.line} strokeWidth={6} />
       <Circle cx={34} cy={34} r={29} fill="none" stroke={night.kesar} strokeWidth={6} strokeLinecap="round"
         strokeDasharray={`${(c * left) / total} ${c}`} transform="rotate(-90 34 34)" />
@@ -468,16 +468,16 @@ function Ring({ left, total }: { left: number; total: number }) {
 const styles = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center", gap: space[3] },
   top: { position: "absolute", left: 16, right: 16, top: 16, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: space[2] },
-  dot: { width: 9, height: 9, borderRadius: radius.pill },
+  dot: { width: size.dot, height: size.dot, borderRadius: radius.pill },
   panel: { padding: space[6], gap: space[3] },
   bg: { padding: space[4], borderRadius: radius.card, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg },
   offer: { paddingTop: space[6], paddingHorizontal: space[6], paddingBottom: space[6], gap: space[5] },
   pay: { color: night.text, marginTop: space[2] },
   statMid: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: night.divider },
   stop: { flexDirection: "row", gap: space[4] },
-  stopDot: { marginTop: space[1], width: 12, height: 12 },
+  stopDot: { marginTop: space[1], width: size.dotLg, height: size.dotLg },
   pass: {
-    width: 112, height: 64, borderRadius: radius.pill, borderWidth: 1.5, borderColor: night.lineStrong,
+    width: size.thumbLg, height: touch.rider, borderRadius: radius.pill, borderWidth: 1.5, borderColor: night.lineStrong,
     alignItems: "center", justifyContent: "center",
   },
 });

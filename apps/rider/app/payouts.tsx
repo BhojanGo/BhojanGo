@@ -186,7 +186,7 @@ export default function Payouts() {
 }
 
 const styles = StyleSheet.create({
-  input: { minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, paddingHorizontal: space[4],
+  input: { minHeight: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, paddingHorizontal: space[4],
     color: night.text, backgroundColor: night.surface },
   head: { flexDirection: "row", alignItems: "center", gap: space[1], paddingHorizontal: space[2], paddingTop: space[2] },
   back: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },

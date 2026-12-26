@@ -1,6 +1,6 @@
 // The rider app's dark theme: the `dark` tokens plus the few extra shades the
 // rider screens on the design board use (docs/design/screens/Rider*.html).
-import { color, dark, displayFont, radius, space, textFont, textStyles, touch } from "@bhojango/mobile-core";
+import { color, dark, displayFont, radius, size, space, textFont, textStyles, touch } from "@bhojango/mobile-core";
 import { StyleSheet, type TextStyle, type ViewStyle } from "react-native";
 
 export const night = {
@@ -21,7 +21,7 @@ export const night = {
   chili: color.chili,
 };
 
-export { displayFont, radius, space, textFont };
+export { displayFont, radius, size, space, textFont, touch };
 
 type ViewKey = "screen" | "pill" | "sheet" | "cta" | "outline" | "stats" | "stat";
 type TextKey = "muted" | "body" | "note" | "bold" | "pillText" | "ctaText" | "statValue" | "statLabel" | "caption" | "display" | "h1" | "h2";

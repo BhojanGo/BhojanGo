@@ -7,7 +7,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon, type IconName } from "../../lib/icons";
 import { startTracking, stopTracking, trackingHere } from "../../lib/location";
-import { night, space, ui } from "../../lib/theme";
+import { night, space, ui, size } from "../../lib/theme";
 
 /** Was this phone sharing its location when deleting started (to restart it if the server says no)? */
 let wasSharing = false;
@@ -42,7 +42,7 @@ export default function Account() {
                 <Text style={ui.bold}>{r.title}</Text>
                 <Text style={ui.muted}>{r.detail}</Text>
               </View>
-              <Icon name="chevronRight" size={18} />
+              <Icon name="chevronRight" size={size.iconSm} />
             </Pressable>
           ))}
         </View>

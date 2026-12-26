@@ -58,7 +58,7 @@ export default function Sos() {
           </Text>
         </View>
       ) : (
-        <Pressable testID="sos-alert" accessibilityRole="button" onPress={alertTeam} disabled={busy} style={[ui.outline, { minHeight: 64, borderColor: night.sosBorder }]}>
+        <Pressable testID="sos-alert" accessibilityRole="button" onPress={alertTeam} disabled={busy} style={[ui.outline, { minHeight: touch.rider, borderColor: night.sosBorder }]}>
           <Icon name="alert" stroke={night.sosText} />
           <Text style={[type.h3, { color: night.sosText, flexShrink: 1, textAlign: "center" }]}>{busy ? t("rider.sos.sending") : t("rider.sos.alert")}</Text>
         </Pressable>
@@ -71,6 +71,6 @@ export default function Sos() {
 
 const styles = StyleSheet.create({
   close: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },
-  call: { minHeight: 72, borderRadius: radius.pill, backgroundColor: night.chili, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[3] },
+  call: { minHeight: touch.rider, borderRadius: radius.pill, backgroundColor: night.chili, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[3] },
   sent: { flexDirection: "row", gap: space[3], padding: space[4], borderRadius: radius.card, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg, alignItems: "center" },
 });

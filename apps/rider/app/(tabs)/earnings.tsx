@@ -7,7 +7,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "reac
 
 import { Icon } from "../../lib/icons";
 import { useFormat, useWeek, type Week } from "../../lib/rider";
-import { night, radius, space, ui } from "../../lib/theme";
+import { night, radius, space, ui, size } from "../../lib/theme";
 
 type DateFn = ReturnType<typeof useFormat>["date"];
 
@@ -61,7 +61,7 @@ export default function Earnings() {
           <Pressable testID="past-weeks" accessibilityRole="button" accessibilityLabel={t("rider.earnings.week_label", { range: range(w, date) })}
             onPress={() => router.push("/payouts")} style={styles.week}>
             <Text style={ui.bold}>{range(w, date)}</Text>
-            <Icon name="chevronDown" size={14} width={2.4} />
+            <Icon name="chevronDown" size={size.iconXs} weight={2.4} />
           </Pressable>
         </View>
         <View style={{ paddingHorizontal: space[5], paddingTop: space[6] }}>
@@ -96,7 +96,7 @@ export default function Earnings() {
                   {/* R55: whole units on one line (a full amount wrapped as "52.5 0"); the chart's label reads the full amounts */}
                   <Text testID={`bar-${d.date}`} numberOfLines={1} maxFontSizeMultiplier={DENSE_FONT_SCALE}
                     style={[type.caption, num, { color: today ? night.text : night.muted }]}>{future ? "–" : cashShort(v, cur)}</Text>
-                  <View style={{ width: "100%", borderRadius: space[2], height: future || v === 0 ? 4 : Math.max(8, (v / max) * 110),
+                  <View style={{ width: "100%", borderRadius: space[2], height: future || v === 0 ? size.tick : Math.max(size.dot, (v / max) * size.thumbLg),
                     backgroundColor: today ? night.kesar : future ? night.raised : night.line }} />
                 </View>
               );
@@ -112,7 +112,7 @@ export default function Earnings() {
         </View>
 
         <View testID="floor-card" style={[styles.box, styles.floor]}>
-          <Icon name="shield" size={24} stroke={night.link} />
+          <Icon name="shield" size={size.iconMd} stroke={night.link} />
           <Text style={[ui.note, { flex: 1 }]}>
             {floor == null ? (
               <Text>{t("rider.earnings.floor_none")}</Text>
@@ -179,12 +179,12 @@ const styles = StyleSheet.create({
   mid: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: night.line },
   midStacked: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: night.line, paddingVertical: space[3] },
   chart: { padding: space[5], borderRadius: radius.card, backgroundColor: night.surface },
-  bars: { height: 132, flexDirection: "row", gap: space[2], alignItems: "flex-end" }, // fixed-ok: a chart bar, no text
+  bars: { height: size.artLg, flexDirection: "row", gap: space[2], alignItems: "flex-end" }, // fixed-ok: a chart bar, no text
   barCol: { flex: 1, alignItems: "center", gap: space[2] },
   dayLabel: { flex: 1, textAlign: "center", color: night.muted },
   floor: { padding: space[4], borderRadius: radius.card, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg, flexDirection: "row", gap: space[3], alignItems: "center" },
   line: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: space[3], gap: space[3] },
   lineBorder: { borderBottomWidth: 1, borderBottomColor: night.raised },
   footer: { paddingHorizontal: space[5], paddingTop: space[3], paddingBottom: space[4], flexDirection: "row", gap: space[3], borderTopWidth: 1, borderTopColor: night.raised, backgroundColor: night.ground },
-  payout: { flex: 1, minHeight: 64, paddingHorizontal: space[4], paddingVertical: space[2], gap: space[1], borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, alignItems: "center", justifyContent: "center", backgroundColor: night.ground },
+  payout: { flex: 1, minHeight: touch.rider, paddingHorizontal: space[4], paddingVertical: space[2], gap: space[1], borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, alignItems: "center", justifyContent: "center", backgroundColor: night.ground },
 });
