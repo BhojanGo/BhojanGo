@@ -1,6 +1,6 @@
 // Building blocks the account screens share: the top bar with a back button,
 // section cards, labelled rows, menu rows, stars and a status line.
-import { Text, color, radius, space, textStyles, type, useI18n, touch } from "@bhojango/mobile-core";
+import { Text, color, radius, space, textStyles, type, useI18n, touch, size } from "@bhojango/mobile-core";
 import { router, type Href } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
@@ -54,12 +54,12 @@ export function MenuRow({ label, value, icon, href, testID, last }: {
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={value ? `${label}, ${value}` : label} onPress={() => router.push(href)}
       style={({ pressed }) => [ui.menu, last && { borderBottomWidth: 0 }, pressed && { opacity: 0.7 }]}>
-      <View style={ui.menuIcon}><Icon name={icon} size={20} stroke={color.peacockDeep} /></View>
+      <View style={ui.menuIcon}><Icon name={icon} size={size.icon} stroke={color.peacockDeep} /></View>
       <View style={{ flex: 1 }}>
         <Text style={[type.label, { color: color.kohl }]}>{label}</Text>
         {value ? <Text style={ui.small}>{value}</Text> : null}
       </View>
-      <Icon name="arrow" size={18} stroke={color.muted} />
+      <Icon name="arrow" size={size.iconSm} stroke={color.muted} />
     </Pressable>
   );
 }
@@ -108,8 +108,8 @@ export const ui: Readonly<Record<ViewKey, ViewStyle> & Record<TextKey, TextStyle
   back: { width: touch.min, height: touch.min, borderRadius: radius.pill, backgroundColor: color.white, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: color.white, borderRadius: radius.card, padding: space[4], gap: space[3] },
   row: { flexDirection: "row", alignItems: "center", gap: space[3], paddingVertical: space[3], borderBottomWidth: 1, borderBottomColor: color.line },
-  menu: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 60, paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: color.line },
-  menuIcon: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: color.peacockTint, alignItems: "center", justifyContent: "center" },
+  menu: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: touch.primary, paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: color.line },
+  menuIcon: { width: size.avatar, height: size.avatar, borderRadius: radius.pill, backgroundColor: color.peacockTint, alignItems: "center", justifyContent: "center" },
 }), {
   h2: ["h3", { color: color.kohl }],
   muted: ["small", { color: color.muted }],

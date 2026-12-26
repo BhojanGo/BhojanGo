@@ -1,5 +1,5 @@
 // CustomerOTP.html: six boxes, filled from the SMS where the phone allows.
-import { Text, Button, codeSendErrorText, color, errorMessage, formatPhoneUnbroken, radius, Screen, space, textFont, TextLink, Txt, type, useI18n, useSession, touch, useScrollToAnchorOnKeyboard } from "@bhojango/mobile-core";
+import { Text, Button, codeSendErrorText, color, errorMessage, formatPhoneUnbroken, radius, Screen, space, textFont, TextLink, Txt, type, useI18n, useSession, touch, useScrollToAnchorOnKeyboard, size } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -84,7 +84,7 @@ export default function Code() {
           style={styles.hidden}
         />
         <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
-          <Icon name="message" size={18} stroke={color.muted} />
+          <Icon name="message" size={size.iconSm} stroke={color.muted} />
           <Txt variant="small" style={{ color: color.muted }}>{t("signin.sms_autofill")}</Txt>
         </View>
         {error ? <Text style={[type.label, { color: color.chili }]}>{error}</Text> : null}
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   sent: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space[2] },
   boxes: { flexDirection: "row", gap: space[2], marginTop: space[2] },
   box: {
-    flex: 1, minHeight: 60, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong,
+    flex: 1, minHeight: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong,
     alignItems: "center", justifyContent: "center",
   },
   boxActive: { borderColor: color.peacock, borderWidth: 2 },

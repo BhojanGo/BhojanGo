@@ -1,6 +1,6 @@
 // The personal home's parts (the website's HomeFeed / PersonalHome): the
 // active-order bar, Order again, the cuisine row and the offers near you.
-import { Text, color, CONTROL_FONT_SCALE, cuisineName, dark, errorMessage, num, radius, space, touch, Txt, type, useI18n } from "@bhojango/mobile-core";
+import { Text, color, CONTROL_FONT_SCALE, cuisineName, dark, errorMessage, num, radius, space, touch, Txt, type, useI18n, size } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
@@ -40,7 +40,7 @@ export function ActiveOrderBar({ order, cover }: { order: Order; cover: string |
       onPress={() => router.push(`/order/${order.id}`)}
       style={{ marginHorizontal: space[5], marginTop: space[4], borderRadius: radius.card, backgroundColor: color.kohl, padding: space[3], flexDirection: "row", alignItems: "center", gap: space[3] }}
     >
-      <Thumb name={order.restaurant_name} uri={cover} size={44} />
+      <Thumb name={order.restaurant_name} uri={cover} size={size.avatar} />
       <View style={{ flex: 1 }}>
         <Text style={[type.label, { color: dark.text }]}>{title}</Text>
         {sub ? <Text testID="active-order-sub" style={[type.small, { color: dark.muted, marginTop: space[1] }]}>{sub}</Text> : null}
@@ -126,10 +126,10 @@ export function CuisineRow({ tiles, selected, onSelect }: { tiles: CuisineTileDa
           const on = selected === c.name;
           return (
             <Pressable key={c.name} testID={`cuisine-${c.name}`} accessibilityRole="button" accessibilityState={{ selected: on }}
-              accessibilityLabel={cuisineName(t, c.name)} onPress={() => onSelect(on ? null : c.name)} style={{ minWidth: 76, maxWidth: 148, alignItems: "center" }}>
-              <View style={{ width: 72, height: 72, borderRadius: space[8] + space[1], borderWidth: 3, borderColor: on ? color.peacock : color.white, overflow: "hidden", backgroundColor: color.peacockTint, alignItems: "center", justifyContent: "center" }}>
-                <Photo uri={photo(c.photo, 400)} style={{ width: 66, height: 66 }}
-                  fallback={<BrandTile width={66} height={66} rounded={33} />} />
+              accessibilityLabel={cuisineName(t, c.name)} onPress={() => onSelect(on ? null : c.name)} style={{ minWidth: size.chipMin, maxWidth: size.columnLg, alignItems: "center" }}>
+              <View style={{ width: size.cuisine, height: size.cuisine, borderRadius: space[8] + space[1], borderWidth: 3, borderColor: on ? color.peacock : color.white, overflow: "hidden", backgroundColor: color.peacockTint, alignItems: "center", justifyContent: "center" }}>
+                <Photo uri={photo(c.photo, 400)} style={{ width: size.cuisinePhoto, height: size.cuisinePhoto }}
+                  fallback={<BrandTile width={size.cuisinePhoto} height={size.cuisinePhoto} rounded={33} />} />
               </View>
               {/* R63: the tile grows with its name (a sideways row), two lines at most: "North Indi…" was cut at 76 dp */}
               <Text numberOfLines={2} maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[type.label, { marginTop: space[2], textAlign: "center", color: on ? color.peacockDeep : color.kohl }]}>{cuisineName(t, c.name)}</Text>
@@ -160,7 +160,7 @@ export function OfferRow({ offers, currency, covers }: { offers: Offer[]; curren
           return (
             <Pressable key={o.id} testID={`offer-${o.id}`} accessibilityRole="button" disabled={!kitchenId}
               onPress={() => kitchenId && router.push(`/restaurant/${kitchenId}`)}
-              style={{ width: 280, minHeight: 132, flexDirection: "row", borderRadius: radius.card, overflow: "hidden", backgroundColor: OFFER_TINTS[i % 3] }}>
+              style={{ width: size.card, minHeight: size.art, flexDirection: "row", borderRadius: radius.card, overflow: "hidden", backgroundColor: OFFER_TINTS[i % 3] }}>
               <View style={{ flex: 1, padding: space[4], justifyContent: "center", marginRight: cover ? OFFER_PHOTO_WIDTH : 0 }}>
                 <Text style={[type.h3, { color: color.kohl }]}>{offerTitle(o, t, money, currency)}</Text>
                 <Text style={[type.small, { color: dark.line, marginTop: space[1] }]}>{offerSubtitle(o, t, money, currency)}</Text>

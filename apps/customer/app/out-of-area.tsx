@@ -17,8 +17,7 @@ import { Text,
   typePhone,
   unwrap,
   useCountry,
-  useI18n, touch,
-} from "@bhojango/mobile-core";
+  useI18n, touch, size } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -56,11 +55,11 @@ export default function OutOfArea() {
   return (
     <Screen testID="out-of-area-screen" style={{ flex: 1, backgroundColor: color.porcelain }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], padding: space[5] }}>
-        <Icon name="pin" size={20} stroke={color.peacock} />
+        <Icon name="pin" size={size.icon} stroke={color.peacock} />
         <Text style={type.label}>{place && point ? (point.label || t("app.home.current_location")) : ""}</Text>
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, padding: space[5], justifyContent: "center", gap: space[4] }} keyboardShouldPersistTaps="handled">
-        <Icon name="map" size={56} stroke={color.peacock} />
+        <Icon name="map" size={size.avatarLg} stroke={color.peacock} />
         <Txt variant="h1" accessibilityRole="header">
           {place ? t("app.out_of_area.title", { place }) : t("app.out_of_area.title_here")}
         </Txt>

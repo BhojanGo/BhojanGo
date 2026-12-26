@@ -5,7 +5,7 @@
 // "Pickup · 5% fee"); every dish has a visible "+" (on its photo's corner, or round), which becomes
 // "− 1 +" once added. Too far: "Too far to deliver · Pickup available" (locked to Pickup), or no adds at
 // all; closed: "Closed · opens 11:00 am", browse only.
-import { Text, color, LoadError, radius, Screen, Segmented, space, Txt, type, useBag, useI18n, type BagLine, touch } from "@bhojango/mobile-core";
+import { Text, color, LoadError, radius, Screen, Segmented, space, Txt, type, useBag, useI18n, type BagLine, touch, size } from "@bhojango/mobile-core";
 import { useEffect } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, View } from "react-native";
@@ -84,7 +84,7 @@ export default function RestaurantScreen() {
         contentContainerStyle={{ paddingBottom: space[12] * 2.5 + bottom }}
         ListHeaderComponent={
           <View>
-            <KitchenCover name={r.name} cover={kitchenPhoto(r)} height={220} width={1600} />
+            <KitchenCover name={r.name} cover={kitchenPhoto(r)} height={size.photoLg} resolution={1600} />
             <View style={styles.head}>
               <Txt variant="h1" accessibilityRole="header">{r.name}</Txt>
               <Text testID="kitchen-meta" style={[type.label, { color: color.kohl }]}>{meta}</Text>
@@ -172,7 +172,7 @@ function DishRow({ item, restaurant, currency, blocked, lines, otherCart }: {
         onPress={less} hitSlop={6} style={styles.stepBtn}>
         <Text style={[type.h3, { color: color.peacock }]}>−</Text>
       </Pressable>
-      <Text testID={`dish-qty-${item.id}`} style={[type.label, { color: color.kohl, minWidth: 18, textAlign: "center" }]}>{qty}</Text>
+      <Text testID={`dish-qty-${item.id}`} style={[type.label, { color: color.kohl, minWidth: size.iconXs, textAlign: "center" }]}>{qty}</Text>
       <Pressable testID={`dish-plus-${item.id}`} accessibilityRole="button" accessibilityLabel={t("kitchen.add_dish", { name: item.name })}
         onPress={add} hitSlop={6} style={styles.stepBtn}>
         <Text style={[type.h3, { color: color.peacock }]}>+</Text>
@@ -232,8 +232,8 @@ const styles = StyleSheet.create({
     marginHorizontal: space[5], marginBottom: space[3], padding: space[4], borderRadius: radius.card, backgroundColor: color.white,
     flexDirection: "row", gap: space[3], alignItems: "center",
   },
-  dishPhotoWrap: { width: 112, height: 104 },
-  dishPhoto: { width: 112, height: 104, borderRadius: radius.card },
+  dishPhotoWrap: { width: size.artLg, height: size.art },
+  dishPhoto: { width: size.artLg, height: size.art, borderRadius: radius.card },
   // R36: the "+" (or "− 1 +") sits on the photo's bottom-right corner
   onPhoto: { position: "absolute", right: -6, bottom: -6 },
   stepper: {
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   bagBar: {
-    position: "absolute", left: space[5], right: space[5], bottom: space[6], minHeight: 56, paddingVertical: space[2], borderRadius: radius.pill,
+    position: "absolute", left: space[5], right: space[5], bottom: space[6], minHeight: touch.primary, paddingVertical: space[2], borderRadius: radius.pill,
     backgroundColor: color.peacock, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3], paddingHorizontal: space[6],
   },
 });

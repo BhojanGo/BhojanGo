@@ -16,7 +16,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { mergeChat } from "./chatMerge";
 import { useI18n } from "./i18n";
 import { api, liveSocket } from "./session";
-import { color, dark, radius, space } from "./ui/theme";
+import { color, dark, radius, space, size, touch } from "./ui/theme";
 import { field, type } from "./ui/type";
 import { Text } from "./ui/text";
 
@@ -305,7 +305,7 @@ export function QuickChat({ orderId, tone = "light", render }: {
           ) : (
           <>
           {chat.blocked ? <Text testID="chat-blocked-note" style={[type.small, { color: c.muted }]}>{t("app.chat.blocked_note", { name })}</Text> : null}
-          <ScrollView ref={list as never} style={{ maxHeight: 260 }} contentContainerStyle={{ gap: space[2], paddingVertical: space[3] }}
+          <ScrollView ref={list as never} style={{ maxHeight: size.map }} contentContainerStyle={{ gap: space[2], paddingVertical: space[3] }}
             onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}>
             {chat.messages.length === 0 ? (
               <Text style={[type.small, { color: c.muted }]}>{t("app.chat.empty")}</Text>
@@ -359,9 +359,9 @@ export function QuickChat({ orderId, tone = "light", render }: {
 }
 
 const s = StyleSheet.create({
-  round: { minHeight: 48, paddingHorizontal: space[5], borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  round: { minHeight: touch.min, paddingHorizontal: space[5], borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   badge: {
-    position: "absolute", top: -4, right: -4, minWidth: 20, height: 20, borderRadius: space[3], paddingHorizontal: space[1],
+    position: "absolute", top: -4, right: -4, minWidth: size.badge, height: size.icon, borderRadius: space[3], paddingHorizontal: space[1],
     backgroundColor: color.chili, alignItems: "center", justifyContent: "center",
   },
   scrim: { flex: 1, backgroundColor: color.scrim },
@@ -369,8 +369,8 @@ const s = StyleSheet.create({
   bubble: { maxWidth: "80%", paddingHorizontal: space[4], paddingVertical: space[3], borderRadius: space[5] },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space[2], paddingVertical: space[1] },
   chip: { paddingHorizontal: space[4], paddingVertical: space[3], borderRadius: radius.pill },
-  input: { flex: 1, minHeight: 48, borderRadius: radius.pill, borderWidth: 1.5, paddingHorizontal: space[4] },
-  send: { minHeight: 48, paddingHorizontal: space[5], borderRadius: radius.pill, backgroundColor: color.peacock, alignItems: "center", justifyContent: "center" },
-  ghost: { minHeight: 48, paddingHorizontal: space[5], borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  input: { flex: 1, minHeight: touch.min, borderRadius: radius.pill, borderWidth: 1.5, paddingHorizontal: space[4] },
+  send: { minHeight: touch.min, paddingHorizontal: space[5], borderRadius: radius.pill, backgroundColor: color.peacock, alignItems: "center", justifyContent: "center" },
+  ghost: { minHeight: touch.min, paddingHorizontal: space[5], borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   quote: { borderLeftWidth: 3, paddingLeft: space[3], paddingVertical: space[1] },
 });

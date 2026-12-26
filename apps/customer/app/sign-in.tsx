@@ -28,8 +28,7 @@ import { Text,
   useI18n,
   useSignInCountry,
   useSession,
-  useScrollToAnchorOnKeyboard,
-} from "@bhojango/mobile-core";
+  useScrollToAnchorOnKeyboard, size, touch } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import "../lib/signin-position";
 import { useState } from "react";
@@ -83,7 +82,7 @@ export default function SignIn() {
       <View style={{ flex: 1 }}>{/* R64: the app root pads itself for the keyboard on iOS too (WithKeyboardInset) */}
         {/* R61: the brand row and language pill stay put; only the form scrolls (the keyboard used to slide them half under the top) */}
         <View style={styles.brand}>
-          <LogoMark size={34} />
+          <LogoMark size={size.iconLg} />
           <Text style={[type.h2, styles.word, { flex: 1 }]}>{t("common.brand")}</Text>
           <LanguagePill />
         </View>
@@ -147,7 +146,7 @@ const styles = StyleSheet.create({
   label: { color: color.kohl, marginTop: space[2] },
   phone: { flexDirection: "row", gap: space[2] },
   number: {
-    flex: 1, minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4],
+    flex: 1, minHeight: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4],
     letterSpacing: 0.5, color: color.kohl,
   },
 });

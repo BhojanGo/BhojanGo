@@ -70,15 +70,15 @@ export function BrandTile({ width, height, rounded = 0 }: { width?: number | `${
 }
 
 /** A kitchen's picture (pass kitchenPhoto(k)), else the branded tile. */
-export function KitchenCover({ name, cover, height, rounded = 0, width = 800 }: {
+export function KitchenCover({ name, cover, height, rounded = 0, resolution = 800 }: {
   name: string;
   cover: string | null | undefined;
   height: number;
   rounded?: number;
-  width?: 400 | 800 | 1600;
+  resolution?: 400 | 800 | 1600;
 }) {
   const tile = <BrandTile height={height} rounded={rounded} />;
-  return <Photo uri={photo(cover, width)} label={name} style={{ height, borderRadius: rounded }} fallback={tile} testID="kitchen-photo" />;
+  return <Photo uri={photo(cover, resolution)} label={name} style={{ height, borderRadius: rounded }} fallback={tile} testID="kitchen-photo" />;
 }
 
 /** A small square photo for rows (order again, favourites); the branded tile when there is none. */

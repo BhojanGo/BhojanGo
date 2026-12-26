@@ -3,7 +3,7 @@
 // Live from realtime's /ws/track/{order}: a snapshot, then rider assigned,
 // location + ETA and status changes (a slow poll as a safety net). The map is
 // MapLibre over OpenFreeMap's free tiles (components/LiveMap.tsx).
-import { Text, api, cancelReasonKey, color, inZone, laterOrder, liveSocket, LoadError, loadFailure, nextLiveStatus, QuickChat, radius, shownStatus, space, StatusPill, textFont, trackingSteps, Txt, type, unwrap, useI18n, touch } from "@bhojango/mobile-core";
+import { Text, api, cancelReasonKey, color, inZone, laterOrder, liveSocket, LoadError, loadFailure, nextLiveStatus, QuickChat, radius, shownStatus, space, StatusPill, textFont, trackingSteps, Txt, type, unwrap, useI18n, touch, size } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
@@ -231,7 +231,7 @@ export default function Tracking() {
           </View>
           <View style={{ alignItems: "flex-end", gap: space[1] }}>
             {leftText ? <Text testID="distance-left" style={[type.label, { color: color.kohl }]}>{arriving ? leftText : t("track.away", { left: leftText })}</Text> : null}
-            {live.slow && !assigned ? <Text testID="slow-search" style={[type.small, { color: color.chili, maxWidth: 220, textAlign: "right" }]}>{t("track.s_slow_search")}</Text> : null}
+            {live.slow && !assigned ? <Text testID="slow-search" style={[type.small, { color: color.chili, maxWidth: size.rail, textAlign: "right" }]}>{t("track.s_slow_search")}</Text> : null}
             {/* R55: no separate "Finding a delivery partner" line: the steps say "Waiting for delivery partner" */}
           </View>
         </View>
@@ -327,7 +327,7 @@ export default function Tracking() {
 }
 
 const styles = StyleSheet.create({
-  report: { minHeight: 48, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: "center", justifyContent: "center", paddingHorizontal: space[4] },
+  report: { minHeight: touch.min, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: "center", justifyContent: "center", paddingHorizontal: space[4] },
   pinRow: {
     flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], borderRadius: radius.card,
     backgroundColor: color.peacockMist,
@@ -342,13 +342,13 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
     shadowColor: color.kohl, shadowOpacity: 0.08, shadowRadius: 40, elevation: 12,
   },
-  track: { height: 8, borderRadius: radius.pill, backgroundColor: color.divider },
-  fill: { height: 8, borderRadius: radius.pill, backgroundColor: color.peacock },
-  knob: { position: "absolute", top: -6, width: 20, height: 20, marginLeft: -space[2], borderRadius: radius.pill, backgroundColor: color.kesar, borderWidth: 3, borderColor: color.white },
+  track: { height: size.dot, borderRadius: radius.pill, backgroundColor: color.divider },
+  fill: { height: size.dot, borderRadius: radius.pill, backgroundColor: color.peacock },
+  knob: { position: "absolute", top: -6, width: size.icon, height: size.icon, marginLeft: -space[2], borderRadius: radius.pill, backgroundColor: color.kesar, borderWidth: 3, borderColor: color.white },
   steps: { marginTop: space[4], gap: space[3] },
-  stepRow: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 24 },
-  dot: { width: 12, height: 12, borderRadius: radius.pill, backgroundColor: color.divider },
+  stepRow: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: size.iconMd },
+  dot: { width: size.dotLg, height: size.dotLg, borderRadius: radius.pill, backgroundColor: color.divider },
   dotDone: { backgroundColor: color.peacock },
-  dotNow: { backgroundColor: color.kesar, borderWidth: 3, borderColor: color.white, width: 16, height: 16, marginLeft: -space[1], marginRight: -space[1] },
-  avatar: { width: 52, height: 52, borderRadius: radius.pill, backgroundColor: color.peacockTint, alignItems: "center", justifyContent: "center" },
+  dotNow: { backgroundColor: color.kesar, borderWidth: 3, borderColor: color.white, width: size.iconXs, height: size.iconXs, marginLeft: -space[1], marginRight: -space[1] },
+  avatar: { width: size.avatarLg, height: size.avatarLg, borderRadius: radius.pill, backgroundColor: color.peacockTint, alignItems: "center", justifyContent: "center" },
 });

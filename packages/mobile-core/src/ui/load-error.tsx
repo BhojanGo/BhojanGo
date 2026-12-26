@@ -16,7 +16,7 @@ import { createAutoRetry, createFirstLoad, loadFailure, worthRetrying, type Load
 import { useReach } from "../reach";
 import { Button, T } from "./components";
 import { SafeAreaView } from "./safe-area";
-import { color, dark, radius, space } from "./theme";
+import { color, dark, radius, space, size } from "./theme";
 
 export interface LoadErrorProps {
   /** What the load threw (decides the reason line: no connection, too slow, our servers, or the API's own message). */
@@ -101,7 +101,7 @@ export function LoadError({ error, onRetry, tone = "light", title, fill, inline,
     <View testID={testID} accessibilityRole="alert" accessibilityLiveRegion="polite"
       style={[styles.box, onDark ? styles.dark : styles.light, fill && styles.fill, style]}>
       <View style={[styles.icon, { backgroundColor: onDark ? dark.raised : color.peacockTint }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <Svg width={28} height={28} viewBox="0 0 24 24" fill="none" stroke={onDark ? dark.link : color.peacock} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+        <Svg width={size.iconLg} height={size.iconLg} viewBox="0 0 24 24" fill="none" stroke={onDark ? dark.link : color.peacock} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <Path d="M2 8.8a15 15 0 0 1 4.2-2.6M9.9 5.1A15 15 0 0 1 22 8.8M5 12.6a10 10 0 0 1 4.3-2.3M14.6 10.6A10 10 0 0 1 19 12.6M8.5 16.4a5 5 0 0 1 7 0M12 20h.01M3 3l18 18" />
         </Svg>
       </View>
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   light: { backgroundColor: color.white },
   dark: { backgroundColor: dark.surface },
   fill: { flex: 1, justifyContent: "center", backgroundColor: "transparent", borderRadius: 0 },
-  icon: { width: 56, height: 56, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  icon: { width: size.avatarLg, height: size.avatarLg, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   center: { textAlign: "center" },
-  button: { alignSelf: "center", minWidth: 160, marginTop: space[2] },
+  button: { alignSelf: "center", minWidth: size.columnLg, marginTop: space[2] },
 });

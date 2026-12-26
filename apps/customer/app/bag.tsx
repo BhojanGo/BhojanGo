@@ -1,7 +1,6 @@
 // CustomerCheckout.html: your bag, the tip, the fair bill (from a quote), pay.
 import { Text,
-  addressLine, api, ApiError, apiErrorText, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, Screen, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch, useStickyBar,
-} from "@bhojango/mobile-core";
+  addressLine, api, ApiError, apiErrorText, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, Screen, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch, useStickyBar, size } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
@@ -332,7 +331,7 @@ export default function Bag() {
         <Icon name="back" />
       </Pressable>
       {/* R54 (the r53 review: the cart's header said only "Your cart" and its first row the city): whose food it is */}
-      <View style={{ flexGrow: 1, flexBasis: 160, minWidth: 0 }}>
+      <View style={{ flexGrow: 1, flexBasis: size.columnLg, minWidth: 0 }}>
         <Text style={[type.small, { color: color.muted }]}>{t("kitchen.your_bag")}</Text>
         <Txt testID="bag-restaurant" variant="h2" accessibilityRole="header">{bag.restaurantName ?? rest?.name ?? t("kitchen.your_bag")}</Txt>
       </View>
@@ -383,7 +382,7 @@ export default function Bag() {
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space[2] }}>
               <Text style={[type.small, { color: color.muted }]}>{t("checkout.deliver_to")}</Text>
               <Pressable testID="change-address" accessibilityRole="button" accessibilityLabel={`${t("checkout.change")} · ${t("checkout.deliver_to")}`}
-                style={{ minHeight: 48, minWidth: 48, paddingHorizontal: space[2], alignItems: "center", justifyContent: "center" }} onPress={() => router.push("/where")}>
+                style={{ minHeight: touch.min, minWidth: touch.min, paddingHorizontal: space[2], alignItems: "center", justifyContent: "center" }} onPress={() => router.push("/where")}>
                 <Text style={[type.label, { color: color.peacock }]}>{t("checkout.change")}</Text>
               </Pressable>
             </View>
@@ -498,8 +497,8 @@ export default function Bag() {
 
 const styles = StyleSheet.create({
   minimum: { gap: space[2], padding: space[4], borderRadius: radius.card, backgroundColor: color.white, borderWidth: 1, borderColor: color.line },
-  minTrack: { height: 8, borderRadius: space[1], backgroundColor: color.porcelain, overflow: "hidden" },
-  minFill: { height: 8, borderRadius: space[1], backgroundColor: color.peacock },
+  minTrack: { height: size.dot, borderRadius: space[1], backgroundColor: color.porcelain, overflow: "hidden" },
+  minFill: { height: size.dot, borderRadius: space[1], backgroundColor: color.peacock },
   screen: { flex: 1, backgroundColor: color.porcelain },
   empty: { alignItems: "center", justifyContent: "center", gap: space[4], paddingHorizontal: space[6] },
   top: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[1], paddingLeft: space[2], paddingRight: space[5], paddingTop: space[3], paddingBottom: space[2] },
@@ -511,5 +510,5 @@ const styles = StyleSheet.create({
   line: { flexDirection: "row", justifyContent: "space-between", gap: space[3] },
   footer: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[6], gap: space[2] },
   method: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: touch.min, paddingHorizontal: space[1] },
-  methodTag: { minHeight: 28, paddingHorizontal: space[2], borderRadius: radius.chip, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.white, justifyContent: "center" },
+  methodTag: { minHeight: size.iconLg, paddingHorizontal: space[2], borderRadius: radius.chip, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.white, justifyContent: "center" },
 });

@@ -1,7 +1,7 @@
 // The mobile component gallery (P16): every design-system component on a
 // phone, for design review. Open it at bhojango://gallery (not linked in the app).
 // R59: development builds only (__DEV__): a release build, QA or production, sends the link home.
-import { appEnv, Button, Card, Chip, color, dark, FairBill, Input, LanguagePicker, LogoMark, phonePlaceholder, PlateImage, radius, Segmented, Sheet, space, StatusPill, TabBar, TestBanner, Txt, useCountry, useI18n } from "@bhojango/mobile-core";
+import { appEnv, Button, Card, Chip, color, dark, FairBill, Input, LanguagePicker, LogoMark, phonePlaceholder, PlateImage, radius, Segmented, Sheet, space, StatusPill, TabBar, TestBanner, Txt, useCountry, useI18n, size } from "@bhojango/mobile-core";
 import { Redirect } from "expo-router";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
@@ -21,7 +21,7 @@ const BILL = [
 function icon(d: string) {
   return function TabIcon(c: string) {
     return (
-      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={2} strokeLinecap="round">
+      <Svg width={size.icon} height={size.icon} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={2} strokeLinecap="round">
         <Path d={d} />
       </Svg>
     );
@@ -45,7 +45,7 @@ function Gallery() {
   return (
     <ScrollView style={{ backgroundColor: color.porcelain }} contentContainerStyle={{ padding: space[5], gap: space[8], paddingBottom: space[12] + space[4] }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space[3], marginTop: space[8] }}>
-        <LogoMark size={40} />
+        <LogoMark size={size.avatar} />
         <Txt variant="h2">Design system</Txt>
       </View>
 
@@ -53,7 +53,7 @@ function Gallery() {
         <Txt variant="h2">Colour</Txt>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
           {[...Object.values(color), ...Object.values(dark)].map((v, i) => (
-            <View key={i} style={{ width: 40, height: 40, borderRadius: radius.chip, backgroundColor: v, borderWidth: 1, borderColor: color.line }} />
+            <View key={i} style={{ width: size.avatar, height: size.avatar, borderRadius: radius.chip, backgroundColor: v, borderWidth: 1, borderColor: color.line }} />
           ))}
         </View>
       </View>

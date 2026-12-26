@@ -1,8 +1,7 @@
 // CustomerMenu.html: customise a dish (size cards, segmented choices, add-ons), then add to bag.
 // The dish's own photo on top when it has one; otherwise no photo frame at all.
 import { Text,
-  color, defaultPicks, num, type OptionGroup, type Pick, radius, Segmented, space, Txt, type, useBag, useI18n, touch, useStickyBar,
-} from "@bhojango/mobile-core";
+  color, defaultPicks, num, type OptionGroup, type Pick, radius, Segmented, space, Txt, type, useBag, useI18n, touch, useStickyBar, size } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -53,7 +52,7 @@ export default function Item() {
   return (
     <View style={{ flex: 1, backgroundColor: pic ? color.plate : color.porcelain }}>
       {/* fixed-ok: the dish photo */}
-      {pic ? <Photo uri={pic} label={item.name} style={{ height: 284 }} testID="item-photo" onFail={() => setFailedPhoto(item.image_url)} /> : null}
+      {pic ? <Photo uri={pic} label={item.name} style={{ height: size.hero }} testID="item-photo" onFail={() => setFailedPhoto(item.image_url)} /> : null}
       <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}>
         <Icon name="back" />
       </Pressable>
@@ -108,7 +107,7 @@ export default function Item() {
                       onPress={() => toggle(g, o.name)} style={styles.addon}>
                       <Text style={[type.body, { flex: 1 }]}>{o.name}</Text>
                       <Text style={[type.label, num]}>+{money(o.price, currency)}</Text>
-                      <View style={[styles.check, on && styles.checkOn]}>{on ? <Icon name="check" size={16} stroke={color.white} /> : null}</View>
+                      <View style={[styles.check, on && styles.checkOn]}>{on ? <Icon name="check" size={size.iconXs} stroke={color.white} /> : null}</View>
                     </Pressable>
                   );
                 })
@@ -121,7 +120,7 @@ export default function Item() {
             <Pressable accessibilityRole="button" accessibilityLabel={t("kitchen.less")} onPress={() => setQty((q) => Math.max(1, q - 1))} style={styles.step}>
               <Text style={type.h2}>−</Text>
             </Pressable>
-            <Text style={[type.label, num, { minWidth: 16, textAlign: "center" }]}>{qty}</Text>
+            <Text style={[type.label, num, { minWidth: size.iconXs, textAlign: "center" }]}>{qty}</Text>
             <Pressable accessibilityRole="button" accessibilityLabel={t("kitchen.more_qty")} onPress={() => setQty((q) => Math.min(20, q + 1))} style={styles.step}>
               <Text style={[type.h2, { color: color.peacock }]}>+</Text>
             </Pressable>
@@ -162,14 +161,14 @@ const styles = StyleSheet.create({
   cards: { flexDirection: "row", gap: space[3] },
   card: { flex: 1, padding: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: color.line, gap: space[1] },
   cardOn: { borderWidth: 2, borderColor: color.peacock, backgroundColor: color.peacockMist },
-  addon: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 48, borderBottomWidth: 1, borderBottomColor: color.divider },
-  check: { width: 22, height: 22, borderRadius: space[2], borderWidth: 1.5, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
+  addon: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: touch.min, borderBottomWidth: 1, borderBottomColor: color.divider },
+  check: { width: size.icon, height: size.icon, borderRadius: space[2], borderWidth: 1.5, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
   checkOn: { backgroundColor: color.peacock, borderColor: color.peacock },
   footer: { flexDirection: "row", gap: space[3], alignItems: "center", paddingHorizontal: space[5], paddingTop: space[3], paddingBottom: space[6] },
-  stepper: { flexDirection: "row", alignItems: "center", borderRadius: radius.pill, backgroundColor: color.porcelain, minHeight: 56 },
-  step: { width: 48, height: 56, alignItems: "center", justifyContent: "center" },
+  stepper: { flexDirection: "row", alignItems: "center", borderRadius: radius.pill, backgroundColor: color.porcelain, minHeight: touch.primary },
+  step: { width: touch.min, height: touch.primary, alignItems: "center", justifyContent: "center" },
   addBtn: {
-    flex: 1, minHeight: 56, paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.peacock, flexDirection: "row",
+    flex: 1, minHeight: touch.primary, paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.peacock, flexDirection: "row",
     alignItems: "center", justifyContent: "center", paddingHorizontal: space[6],
   },
 });

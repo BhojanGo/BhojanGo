@@ -8,8 +8,7 @@
 // "<City>, ID"); anything else only "Set your delivery location" (it opens Change
 // city). Never a city we guessed, never a city we don't serve.
 import { CONTROL_FONT_SCALE, Text,
-  Button, color, cuisineName, LanguagePill, LoadError, radius, Screen, space, Txt, type, useBag, useCountry, useI18n, useSession, touch,
-} from "@bhojango/mobile-core";
+  Button, color, cuisineName, LanguagePill, LoadError, radius, Screen, space, Txt, type, useBag, useCountry, useI18n, useSession, touch, size } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, PixelRatio, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
@@ -78,7 +77,7 @@ export default function Home() {
           <LanguagePill />
           <View style={{ flexDirection: "row", gap: space[2] }}>
             <Pressable testID="open-favourites" accessibilityRole="button" accessibilityLabel={t("header.favourites")} onPress={() => router.push("/favourites")} style={styles.avatar}>
-              <HeartIcon on={false} size={20} />
+              <HeartIcon on={false} size={size.icon} />
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={t("common.your_account")} onPress={() => router.push("/account")} style={styles.avatar}>
               <Text style={type.label} maxFontSizeMultiplier={CONTROL_FONT_SCALE}>{initials(user?.full_name)}</Text>
@@ -87,7 +86,7 @@ export default function Home() {
         </View>
 
         <View testID="location-line" style={styles.where}>
-          <Icon name="pin" size={18} stroke={color.peacock} />
+          <Icon name="pin" size={size.iconSm} stroke={color.peacock} />
           {city ? (
             <>
               <Text testID="location-city" longText numberOfLines={1} ellipsizeMode="tail" style={[type.label, { color: color.kohl, flexShrink: 1 }]}>{city}</Text>
@@ -115,7 +114,7 @@ export default function Home() {
         </View>
 
         <Pressable testID="home-search" accessibilityRole="search" accessibilityLabel={t("common.search_label")} onPress={() => router.push("/search")} style={styles.search}>
-          <Icon name="search" size={18} stroke={color.muted} />
+          <Icon name="search" size={size.iconSm} stroke={color.muted} />
           {/* R63: two lines when a language needs them (Tamil was cut to "…"); the bar grows, never cuts */}
           <Text numberOfLines={2} maxFontSizeMultiplier={HINT_FONT_SCALE} style={[type.small, { color: color.muted, flex: 1 }]}>{t("app.home.search_hint")}</Text>
         </Pressable>
@@ -166,7 +165,7 @@ export default function Home() {
       </ScrollView>
       {bagCount > 0 ? (
         <Pressable testID="bag-pill" accessibilityRole="button" accessibilityLabel={t("common.bag_count", { count: bagCount })} onPress={() => router.push("/bag")} style={[styles.bagPill, { bottom: above }]}>
-          <Icon name="cart" size={18} stroke={color.white} />
+          <Icon name="cart" size={size.iconSm} stroke={color.white} />
           <Text maxFontSizeMultiplier={1.5} style={[type.label, { color: color.white }]}>{t("common.bag_count", { count: bagCount })}</Text>
         </Pressable>
       ) : null}
@@ -183,10 +182,10 @@ function Loading({ near }: { near?: string | null }) {
       {[0, 1].map((i) => (
         <View key={i} style={{ backgroundColor: color.white, borderRadius: radius.card, overflow: "hidden" }}>
           {/* fixed-ok: a loading placeholder block */}
-          <View style={{ height: 172, backgroundColor: color.divider }} />
+          <View style={{ height: size.photoLg, backgroundColor: color.divider }} />
           <View style={{ padding: space[4], gap: space[2] }}>
-            <View style={{ height: 18, width: "60%", borderRadius: space[2], backgroundColor: color.divider }} />
-            <View style={{ height: 12, width: "80%", borderRadius: space[2], backgroundColor: color.divider }} />
+            <View style={{ height: size.iconSm, width: "60%", borderRadius: space[2], backgroundColor: color.divider }} />
+            <View style={{ height: size.dotLg, width: "80%", borderRadius: space[2], backgroundColor: color.divider }} />
           </View>
         </View>
       ))}
@@ -213,7 +212,7 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   search: {
-    marginHorizontal: space[5], marginTop: space[4], minHeight: 48, paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.white,
+    marginHorizontal: space[5], marginTop: space[4], minHeight: touch.min, paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.white,
     flexDirection: "row", alignItems: "center", gap: space[2], paddingHorizontal: space[4],
     borderWidth: 1, borderColor: color.line, // a hairline, not an Android elevation box
   },
