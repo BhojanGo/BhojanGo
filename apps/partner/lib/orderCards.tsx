@@ -101,7 +101,7 @@ export function NewCard({ order: o, first, defaultPrep, act, big = false }: { or
           <PickupBadge order={o} />
         </View>
         {left != null ? (
-          <View testID="accept-timer" style={stack ? { flexDirection: "row", alignItems: "baseline", gap: space[2] } : { alignItems: "flex-end" }}
+          <View testID="accept-timer" style={stack ? { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: space[2] } : { alignItems: "flex-end" }}
             accessibilityLabel={left > 0 ? tr("partner.orders.left_to_accept", { min: tr("common.n_minutes", { count: Math.floor(left / 60) }), sec: tr("common.n_seconds", { count: left % 60 }) }) : tr("partner.orders.accept_now")}>
             <Text style={[big ? k.huge : k.timer, num]}>{acceptText(left, tr)}</Text>
             {left > 0 ? <Text style={k.caption}>{tr("partner.orders.to_accept")}</Text> : null}
