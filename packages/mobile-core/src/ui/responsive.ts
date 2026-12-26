@@ -95,3 +95,11 @@ export const SIZE_RANGE = Object.freeze({
 } as const);
 export type SizeName = keyof typeof SIZE_RANGE;
 export const size = fluidTokens(SIZE_RANGE);
+
+/**
+ * The style of a measure: a form or a text page keeps this width (default size.content) and sits in the middle of a wide
+ * screen. For a ScrollView's contentContainerStyle, so the page keeps its measure without another wrapper.
+ */
+export function measure(width?: number): { width: "100%"; maxWidth: number; alignSelf: "center" } {
+  return { width: "100%", maxWidth: width ?? size.content, alignSelf: "center" };
+}

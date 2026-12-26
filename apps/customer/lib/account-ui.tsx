@@ -1,6 +1,6 @@
 // Building blocks the account screens share: the top bar with a back button,
 // section cards, labelled rows, menu rows, stars and a status line.
-import { Text, color, radius, space, textStyles, type, useI18n, touch, size } from "@bhojango/mobile-core";
+import { Text, color, radius, space, textStyles, type, useI18n, touch, size, measure } from "@bhojango/mobile-core";
 import { router, type Href } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
@@ -103,7 +103,8 @@ type TextKey = "h2" | "muted" | "small" | "error" | "ok" | "eyebrow";
 /** The account screens' shared styles (text in the type scale, in the language's face). */
 export const ui: Readonly<Record<ViewKey, ViewStyle> & Record<TextKey, TextStyle>> = textStyles(StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.porcelain },
-  scroll: { padding: space[5], gap: space[4], paddingBottom: space[8] * 2 },
+  // R66: a form page keeps its measure and sits in the middle of a wide screen
+  scroll: { padding: space[5], gap: space[4], paddingBottom: space[8] * 2, ...measure(size.form) },
   bar: { flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[5], paddingVertical: space[3] },
   back: { width: touch.min, height: touch.min, borderRadius: radius.pill, backgroundColor: color.white, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: color.white, borderRadius: radius.card, padding: space[4], gap: space[3] },

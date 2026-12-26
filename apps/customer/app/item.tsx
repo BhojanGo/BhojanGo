@@ -1,7 +1,7 @@
 // CustomerMenu.html: customise a dish (size cards, segmented choices, add-ons), then add to bag.
 // The dish's own photo on top when it has one; otherwise no photo frame at all.
 import { Text,
-  color, defaultPicks, num, type OptionGroup, type Pick, radius, Segmented, space, Txt, type, useBag, useI18n, touch, useStickyBar, size } from "@bhojango/mobile-core";
+  color, defaultPicks, num, type OptionGroup, type Pick, radius, Segmented, space, Txt, type, useBag, useI18n, touch, useStickyBar, size, useWindowClass } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -14,6 +14,7 @@ import { photo, Photo } from "../lib/plate";
 import { useAvailability, useMenu } from "../lib/restaurants";
 
 export default function Item() {
+  const wide = useWindowClass() !== "compact"; // R66: a tablet: the dish's picture beside the options
   const { t, money } = useI18n();
   const bar = useStickyBar();
   const { restaurantId, itemId } = useLocalSearchParams<{ restaurantId: string; itemId: string }>();
@@ -52,14 +53,14 @@ export default function Item() {
   return (
     <View style={{ flex: 1, backgroundColor: pic ? color.plate : color.porcelain }}>
       {/* fixed-ok: the dish photo */}
-      {pic ? <Photo uri={pic} label={item.name} style={{ height: size.hero }} testID="item-photo" onFail={() => setFailedPhoto(item.image_url)} /> : null}
+      {pic ? <Photo uri={pic} label={item.name} style={wide ? styles.photoSide : { height: size.hero }} testID="item-photo" onFail={() => setFailedPhoto(item.image_url)} /> : null}
       <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}>
         <Icon name="back" />
       </Pressable>
-      <View style={{ position: "absolute", right: 16, top: 16 }}>
+      <View style={{ position: "absolute", right: wide ? size.form + space[4] : space[4], top: space[4] }}>
         <FavouriteHeart kind="item" id={item.id} name={item.name} size={touch.min} testID="item-heart" />
       </View>
-      <View testID="item" style={[styles.sheet, !pic && styles.sheetTop]} accessibilityLabel={t("app.item.customise", { name: item.name })}>
+      <View testID="item" style={[styles.sheet, !pic && styles.sheetTop, wide && styles.sheetSide]} accessibilityLabel={t("app.item.customise", { name: item.name })}>
         <ScrollView contentContainerStyle={{ padding: space[5], paddingTop: space[6], gap: space[5] }}>
           <View>
             <Text style={[type.small, { color: color.muted }]}>{menu.restaurant.name}</Text>
@@ -151,12 +152,15 @@ export default function Item() {
 
 const styles = StyleSheet.create({
   back: {
-    position: "absolute", left: 16, top: 16, width: touch.min, height: touch.min, borderRadius: radius.pill, backgroundColor: color.white,
+    position: "absolute", left: space[4], top: space[4], width: touch.min, height: touch.min, borderRadius: radius.pill, backgroundColor: color.white,
     alignItems: "center", justifyContent: "center",
   },
-  sheet: { position: "absolute", left: 0, right: 0, top: 256, bottom: 0, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, backgroundColor: color.white },
+  sheet: { position: "absolute", left: 0, right: 0, top: size.hero - size.iconLg, bottom: 0, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, backgroundColor: color.white },
   // No photo: the sheet starts under the back button (no empty frame above it).
-  sheetTop: { top: 72 },
+  sheetTop: { top: touch.min + space[6] },
+  // R66: wide screens: the picture fills the left, the options sit in a panel on the right
+  photoSide: { position: "absolute", left: 0, top: 0, bottom: 0, right: size.form },
+  sheetSide: { left: undefined, top: 0, width: size.form, borderTopLeftRadius: 0, borderTopRightRadius: 0 },
   legend: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginBottom: space[2] },
   cards: { flexDirection: "row", gap: space[3] },
   card: { flex: 1, padding: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: color.line, gap: space[1] },

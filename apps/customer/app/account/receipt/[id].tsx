@@ -16,9 +16,8 @@ import { RateOrder } from "../../../lib/account-rating";
 import { ScreenBar, Section, Status, ui } from "../../../lib/account-ui";
 import { okToReplaceBag } from "../../../lib/newBag";
 
-/** The receipt of a past order. `embedded`: the detail pane beside the orders list (no back bar, no screen padding). */
+/** The receipt of a past order, inside a <Screen> (the route) or a pane (`embedded`: beside the orders list, no back bar). */
 export function ReceiptView({ id, embedded = false }: { id: string; embedded?: boolean }) {
-  const Shell = (embedded ? View : Screen) as typeof Screen;
   const { t, bill: paise, date, time } = useI18n();
   const { countries } = useCountry();
   const [data, setData] = useState<{ order: Order; bill: Bill | null } | null | "error">(null);
@@ -36,12 +35,12 @@ export function ReceiptView({ id, embedded = false }: { id: string; embedded?: b
   const code = orderCode(id);
   if (data === null || data === "error") {
     return (
-      <Shell style={ui.screen}>
+      <View style={ui.screen}>
         {embedded ? null : <ScreenBar title={code} fallback="/orders" />}
         <View style={{ padding: space[5] }}>
           <Status loading={data === null} error={data === "error" ? t("account.receipt.not_found") : null} onRetry={() => { setData(null); load(); }} />
         </View>
-      </Shell>
+      </View>
     );
   }
 
@@ -97,7 +96,7 @@ export function ReceiptView({ id, embedded = false }: { id: string; embedded?: b
   }
 
   return (
-    <Shell style={ui.screen}>
+    <View style={ui.screen}>
       {embedded ? null : <ScreenBar title={code} fallback="/orders" testID="receipt-title" />}
       <ScrollView testID="receipt" contentContainerStyle={[ui.scroll, embedded ? null : measure()]}>
         <View accessible accessibilityLabel={t("account.receipt.label", { code })} style={{ gap: space[1] }}>
@@ -197,11 +196,11 @@ export function ReceiptView({ id, embedded = false }: { id: string; embedded?: b
           </Section>
         ) : null}
       </ScrollView>
-    </Shell>
+    </View>
   );
 }
 
 export default function Receipt() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <ReceiptView id={id} />;
+  return <Screen style={ui.screen}><ReceiptView id={id} /></Screen>;
 }

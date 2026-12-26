@@ -26,8 +26,6 @@ import { useDiscover } from "../../lib/restaurants";
 import { partOfDay, useWhere } from "../../lib/where";
 import { TabEnd, useTabBarOffsets, useTabBarSpace } from "../../lib/tabbar";
 
-const BAG_PILL = 48;
-
 // R59G: the one-line search hint must be fully readable on a 360 dp phone at 1.0, 1.3 and 2.0: 14 sp, capped at 1.15x.
 const HINT_FONT_SCALE = 1.15;
 
@@ -66,7 +64,7 @@ export default function Home() {
   const first = (user?.full_name ?? "").trim().split(/\s+/)[0];
   const pod = partOfDay(greetingZone(market?.timezone, country?.timezone)); // the delivery address's clock
   // The bag pill floats just above the tab bar: when it shows, the scroll leaves room for it too.
-  const bottom = useTabBarSpace(bagCount > 0 ? [BAG_PILL] : []);
+  const bottom = useTabBarSpace(bagCount > 0 ? [touch.min] : []);
   const { above } = useTabBarOffsets();
   // A live city (GET /markets/locate: the drop point is inside an open zone): "<City>, <ST>".
   const st = market?.region_short_code || market?.country_code;
@@ -235,7 +233,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[5], paddingTop: space[5], paddingBottom: space[3], flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: space[3],
   },
   bagPill: {
-    position: "absolute", right: space[5], height: BAG_PILL, paddingHorizontal: space[5], borderRadius: radius.pill, // fixed-ok: the clearance above it is computed from BAG_PILL; its one label is capped at 1.5x
+    position: "absolute", right: space[5], minHeight: touch.min, paddingHorizontal: space[5], borderRadius: radius.pill, // its one label is capped at 1.5x
     backgroundColor: color.peacock, flexDirection: "row", alignItems: "center", gap: space[2],
   },
 });

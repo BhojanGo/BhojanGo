@@ -1,5 +1,5 @@
 // CustomerOTP.html: six boxes, filled from the SMS where the phone allows.
-import { Text, Button, codeSendErrorText, color, errorMessage, formatPhoneUnbroken, radius, Screen, space, textFont, TextLink, Txt, type, useI18n, useSession, touch, useScrollToAnchorOnKeyboard, size } from "@bhojango/mobile-core";
+import { Text, Button, codeSendErrorText, color, errorMessage, formatPhoneUnbroken, radius, Screen, space, textFont, TextLink, Txt, type, useI18n, useSession, touch, useScrollToAnchorOnKeyboard, size, measure } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -46,7 +46,7 @@ export default function Code() {
       <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}>
         <Icon name="back" />
       </Pressable>
-      <ScrollView ref={scrollRef} onLayout={onScrollLayout} style={{ flex: 1 }} contentContainerStyle={[styles.body, compact && { gap: space[2] }]} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} onLayout={onScrollLayout} style={{ flex: 1 }} contentContainerStyle={[styles.body, compact && { gap: space[2] }, measure(size.form)]} keyboardShouldPersistTaps="handled">
         {/* R64: with the keyboard up the boxes and Verify always show; the title and this line scroll away whole when short of room */}
         <View collapsable={false} ref={keepRef("title")}>
           <Txt variant="h1" accessibilityRole="header" maxFontSizeMultiplier={compact ? 1.5 : undefined}>{t("signin.code_heading")}</Txt>

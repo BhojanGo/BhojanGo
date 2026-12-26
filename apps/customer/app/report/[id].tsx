@@ -2,7 +2,7 @@
 // Up to the city's limit it's refunded at once to the original payment;
 // above it, support looks at it and gets back to you.
 import { Text,
-  api, ApiError, Button, color, type CoreSchemas, field, LoadError, radius, Screen, space, textStyles, type, unwrap, useFirstLoad, useI18n, touch, useStickyBar, size } from "@bhojango/mobile-core";
+  api, ApiError, Button, color, type CoreSchemas, field, LoadError, radius, Screen, space, textStyles, type, unwrap, useFirstLoad, useI18n, touch, useStickyBar, size, measure } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -99,7 +99,7 @@ export default function Report() {
       ) : order.payment_in_dispute ? (
         // R51: the customer's bank is deciding about this payment: no refund (and no second one) from us meanwhile
         // R55 (the r54 review): say what a dispute means, and offer support instead of a dead end
-        <ScrollView contentContainerStyle={{ padding: space[5], gap: space[4] }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[{ padding: space[5], gap: space[4] }, measure(size.form)]} keyboardShouldPersistTaps="handled">
           <View testID="report-in-dispute" style={[s.card, { backgroundColor: color.peacockMist }]}>
             <Text accessibilityRole="header" style={s.h2}>{t("account.report.dispute_title")}</Text>
             <Text style={[type.body, { color: color.peacockDeep }]}>{t("account.report.dispute_body")}</Text>
@@ -108,7 +108,7 @@ export default function Report() {
         </ScrollView>
       ) : (
       <>
-      <ScrollView contentContainerStyle={{ padding: space[5], gap: space[5], paddingBottom: bar.clearance }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[{ padding: space[5], gap: space[5], paddingBottom: bar.clearance }, measure(size.form)]} keyboardShouldPersistTaps="handled">
         <View style={s.card}>
           <Text style={s.h2}>{t("account.report.which_items")}</Text>
           {items.map((i) => {

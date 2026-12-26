@@ -2,7 +2,7 @@
 // (the same /discover answer as home). R36: once something is typed the cuisine row goes, and
 // /discover/search answers with "Restaurants" (name, cuisine, tag) and "Dishes" (dish names: "curry" finds
 // every kitchen's curries), each dish with its kitchen, price and an add button.
-import { Text, api, color, Input, LoadError, radius, Screen, space, Txt, type, unwrap, useBag, useI18n, type CoreSchemas, touch, size } from "@bhojango/mobile-core";
+import { Text, api, color, Input, LoadError, radius, Screen, space, Txt, type, unwrap, useBag, useI18n, type CoreSchemas, touch, size, measure } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, SectionList, View } from "react-native";
@@ -83,7 +83,7 @@ export default function Search() {
             <CuisineRow tiles={tiles} selected={cuisine} onSelect={setCuisine} />
           </View>
         )}
-        contentContainerStyle={{ paddingHorizontal: space[5], gap: space[3], paddingBottom: bottom }}
+        contentContainerStyle={[{ paddingHorizontal: space[5], gap: space[3], paddingBottom: bottom }, measure(size.content)]}
         renderSectionHeader={({ section }) => section.title ? (
           <Txt testID={`search-${section.key}`} variant="h3" accessibilityRole="header" style={{ paddingTop: space[2] }}>{section.title}</Txt>
         ) : null}
