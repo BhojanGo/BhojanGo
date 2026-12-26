@@ -214,7 +214,7 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
         </Pressable>
       )}
       {delivered ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push(`/report/${id}`)} style={[styles.float, { top: floatTop, right: space[5], width: undefined, paddingHorizontal: space[5] }]}>
+        <Pressable accessibilityRole="button" onPress={() => router.push(`/report/${id}`)} style={[styles.float, { top: floatTop, right: sideBySide ? size.pane + space[5] : space[5], width: undefined, paddingHorizontal: space[5] }]} // R66: side by side, over the map, not the status card>
           <Text style={type.label}>{t("track.help")}</Text>
         </Pressable>
       ) : null}

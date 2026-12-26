@@ -151,6 +151,15 @@ def is_sticky(it: Item) -> bool:
     return it.text or it.tappable or bool(it.el.get("content-desc")) or bool(BAR_IDS.search(it.rid))
 
 
+def _shown(it):
+    """An item's box cut to its nearest scroller (what the screen can show of it); None when nothing of it shows."""
+    b = it.b
+    if it.sb is None:
+        return b
+    c = (max(b[0], it.sb[0]), max(b[1], it.sb[1]), min(b[2], it.sb[2]), min(b[3], it.sb[3]))
+    return c if c[2] > c[0] and c[3] > c[1] else None
+
+
 def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "static", allow_ellipsis: set[str] | None = None,
           must_show: list[str] | None = None, regions: list | None = None) -> list[dict]:
     """Findings for one dump. mode: "top" (a scroller at its start: headers and banners must not cover content), "end" (every scroller at
@@ -254,8 +263,15 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
                 continue
             if not (o.text or o.tappable or BAR_IDS.search(o.rid)):
                 continue
-            ov = inter(t.b, o.b)
-            if area(o.b) and ov / area(o.b) > 0.95:
+            ob = o.b
+            if o.sb is not None and not (t.sb is not None and t.sb == o.sb):
+                # R66: a row of a list scrolled under its scroller's top edge reports its whole text box, above the list too: only what
+                # the scroller shows can be drawn over a field outside it (the search field above a two-column list on a foldable)
+                ob = (max(ob[0], o.sb[0]), max(ob[1], o.sb[1]), min(ob[2], o.sb[2]), min(ob[3], o.sb[3]))
+                if ob[2] <= ob[0] or ob[3] <= ob[1]:
+                    continue
+            ov = inter(t.b, ob)
+            if area(ob) and ov / area(ob) > 0.95:
                 continue  # a control inside the field itself (the password field's Show button)
             if area(t.b) and ov / area(t.b) > COVER_MIN:
                 add("input-covered", t, f"{ov * 100 // area(t.b)}% under {label(o.el)}")
@@ -293,9 +309,14 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
             if (a.b[0] >= b.b[0] - 2 and a.b[1] >= b.b[1] - 2 and a.b[2] <= b.b[2] + 2 and a.b[3] <= b.b[3] + 2) or \
                (b.b[0] >= a.b[0] - 2 and b.b[1] >= a.b[1] - 2 and b.b[2] <= a.b[2] + 2 and b.b[3] <= a.b[3] + 2):
                 continue  # one sits inside the other (a heart on a card's photo): nested by design
-            ov = inter(a.b, b.b)
-            small = min(area(a.b), area(b.b))
-            if small and ov / small >= 0.85 and max(area(a.b), area(b.b)) >= 3 * small:
+            # R66: what each shows: a row scrolled past its scroller's edge reports its whole text box (a card's rating "over" the row
+            # above it at the end of a list); only the parts inside the scroller can overlap
+            ab, bb = _shown(a), _shown(b)
+            if ab is None or bb is None:
+                continue
+            ov = inter(ab, bb)
+            small = min(area(ab), area(bb))
+            if small and ov / small >= 0.85 and max(area(ab), area(bb)) >= 3 * small:
                 continue  # R60: a small control inside a much bigger box, its touch area a few pixels over the edge (Show in the password field)
             if small and ov / small > OVERLAP_MIN and ov > 16:
                 # a sticky over scrolling content is "covered"/"hidden", not "overlap"
