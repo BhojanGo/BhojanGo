@@ -133,7 +133,6 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
     .filter((x): x is string => !!x);
   // every place inside the part of the map that is seen: not under the pills, the sheet or a pane
   const fit = pts.length > 0 && allInside(uncovered(view, height, width, { top, right: coverRight, bottom: covered, left: 0 }), pts);
-  const dbg = `map-dbg-${view ? view.map((v) => v.toFixed(4)).join(",") : "none"}-${pts.map((p) => p.map((v) => v.toFixed(4)).join(",")).join(";")}-${viewKey}`;
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
       <Map key={viewKey} style={{ flex: 1 }} mapStyle={STYLE} attribution={false} logo={false} compass={false} touchRotate={false} touchPitch={false}
@@ -162,7 +161,6 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
           </Marker>
         ) : null}
       </Map>
-      <View testID={dbg} collapsable={false} pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: size.hair, height: size.hair }} />
       <View testID={mapShowsId(shown, route, fit)} collapsable={false} pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: size.hair, height: size.hair }} />
       {credit === "map" ? (
         <MapCredit style={{ position: "absolute", right: 16 + coverRight, bottom: covered + foot + 8, maxWidth: "80%", textAlign: "right" }} />

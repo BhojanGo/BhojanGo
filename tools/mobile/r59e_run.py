@@ -40,6 +40,7 @@ IOS = os.environ.get("R64_PLATFORM") == "ios"
 ROOT = Path(r"C:\Users\srini\OneDrive\Documents\BhojanGo\Claude outputs\review\r59\screens")
 INVENTORY = json.loads((Path(__file__).parent / "screens.json").read_text(encoding="utf-8"))["apps"]
 CC = {"us": "US", "in": "IN"}
+MAP_IDS = ("route-map", "track-map", "live-map", "map-shows")  # R67: a map on the screen: swipes stay off it
 GEO = {"us": (43.6150, -116.2023), "in": (17.4350, 78.4100)}  # Boise downtown, Hyderabad (Jubilee Hills): where the seed kitchens deliver
 
 
@@ -486,7 +487,13 @@ class Run:
                 time.sleep(.8)
                 break
         if to_top and any(n.get("scrollable") == "true" for n in root.iter("node") if n.get("package") == self.pkg):
-            m.sh(self.S, "; sleep 0.25; ".join([f"input swipe {self.W // 2} {int(self.H * .2)} {self.W // 2} {int(self.H * .9)} 90"] * 4))  # one adb call, not four
+            x, y0, y1 = self.W // 2, int(self.H * .2), int(self.H * .9)
+            # R67: on a screen with a map (the rider's offer, the customer's tracking) the swipes at the window's middle landed on the
+            # map and flung it: the route was dragged out of view before every capture. There they start inside the scroller.
+            box = self.scroller_box(root) if any(n.get("resource-id", "").split("/")[-1].startswith(MAP_IDS) for n in root.iter("node")) else None
+            if box:
+                x, y0, y1 = (box[0] + box[2]) // 2, box[1] + max(4, (box[3] - box[1]) // 20), box[3] - max(4, (box[3] - box[1]) // 20)
+            m.sh(self.S, "; sleep 0.25; ".join([f"input swipe {x} {y0} {x} {y1} 90"] * 4))  # one adb call, not four
             # let the fling settle: a capture mid-scroll is not the screen as it opens
             root = self.wait_settled(1.2, least=.4) if self.fast() else (time.sleep(1.2) or root)
             self._swiped = True
