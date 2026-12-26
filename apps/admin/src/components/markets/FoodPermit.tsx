@@ -47,7 +47,7 @@ export function FoodPermit({ country }: { country: CountrySummary }) {
           data-testid="food-permit-country"
           onClick={() => void save("country", () => marketsApi.updateCountry(country.code, { settings: { [SETTING]: !on } }),
             !on ? `${country.name} now asks for a food permit.` : `${country.name} no longer asks for a food permit.`)}
-          className={`h-10 rounded-full px-4 font-bold disabled:opacity-50 ${on ? "bg-peacock text-white" : "border border-line-strong text-ink"}`}>
+          className={`py-1 min-h-10 rounded-full px-4 font-bold disabled:opacity-50 ${on ? "bg-peacock text-white" : "border border-line-strong text-ink"}`}>
           {on ? "Required" : "Not required"}
         </button>
       </div>
@@ -64,7 +64,7 @@ export function FoodPermit({ country }: { country: CountrySummary }) {
                     const v = e.target.value === "yes" ? true : e.target.value === "no" ? false : null;
                     void save(r.code, () => marketsApi.updateRegion(r.code, { settings: { [SETTING]: v } }), `${r.name}: saved.`);
                   }}
-                  className="h-10 rounded-full border border-line px-3">
+                  className="min-h-10 rounded-full border border-line px-3 py-1.5">
                   <option value="inherit">Same as {country.name} ({on ? "required" : "not required"})</option>
                   <option value="yes">Required</option>
                   <option value="no">Not required</option>

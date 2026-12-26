@@ -30,14 +30,19 @@ type LngLat = [number, number];
 const STATUSES: MarketStatus[] = ["draft", "soon", "beta", "live", "paused"];
 const PALETTE = ["#0B5D66", "#5BA3AA", "#D4932A", "#2E7D86", "#7FB7BD", "#B5762A"];
 
-function zoneLine(z: Zone, currency: string, timeZone: string | null): string {
+/** R65: a zone's area in the country's own unit (sq mi where distances are in miles). */
+function area(km2: number | string, unit: string): string {
+  return unit === "mi" ? `${(Number(km2) * 0.386102).toFixed(2)} sq mi` : `${km2} km²`;
+}
+
+function zoneLine(z: Zone, currency: string, timeZone: string | null, unit: string): string {
   const min = z.min_order ? `min ${moneySymbol(currency)}${Number(z.min_order).toFixed(0)}` : "no minimum";
   if (z.status === "paused") {
     const until = z.paused_until ? ` · until ${clockIn(z.paused_until, timeZone)}` : "";
     return `Paused · ${z.pause_reason ?? "no reason given"}${until}`;
   }
   if (z.status === "draft") return "Draft · not visible to customers";
-  return `${z.status === "beta" ? "Beta" : "Live"} · ${min} · ${z.area_km2} km²`;
+  return `${z.status === "beta" ? "Beta" : "Live"} · ${min} · ${area(z.area_km2, unit)}`;
 }
 
 function ErrorNote({ message, onClose }: { message: string; onClose: () => void }) {
@@ -133,7 +138,7 @@ export default function CityPage() {
                 aria-checked={city.status === s}
                 disabled={!canEdit || run.isPending}
                 onClick={() => city.status !== s && act(() => marketsApi.updateCity(code, { status: s }))}
-                className={`h-10 shrink-0 whitespace-nowrap rounded-full px-4 capitalize ${city.status === s ? "bg-peacock font-bold text-white" : "font-semibold text-muted"} disabled:cursor-not-allowed`}
+                className={`py-1 min-h-10 shrink-0 rounded-full px-4 capitalize ${city.status === s ? "bg-peacock font-bold text-white" : "font-semibold text-muted"} disabled:cursor-not-allowed`}
               >
                 {s}
               </button>
@@ -150,7 +155,7 @@ export default function CityPage() {
         </div>
       )}
 
-      <div className="grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
+      <div className="grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]">
         <div className="rounded-2xl border border-line bg-white p-6">
           <div className="text-label text-muted">Service hours and time zone</div>
           {editingHours ? (
@@ -167,7 +172,7 @@ export default function CityPage() {
               {/* R27: the city's own time zone: kitchen and delivery hours, order times and receipts are on its clock. */}
               <label className="text-small text-muted">Time zone<input required value={hours.timezone} placeholder="America/Boise" data-testid="city-timezone"
                 onChange={(e) => setHours({ ...hours, timezone: e.target.value })} className="mt-1 block w-44 rounded-lg border border-line px-2 py-1 text-small text-kohl" /></label>
-              <button type="submit" className="h-9 rounded-full bg-peacock px-4 text-label text-white">Save</button>
+              <button type="submit" className="min-h-9 rounded-full bg-peacock px-4 text-label text-white py-1.5">Save</button>
               <button type="button" onClick={() => setEditingHours(false)} className="h-9 px-2 text-label text-muted">Cancel</button>
             </form>
           ) : (
@@ -207,11 +212,11 @@ export default function CityPage() {
         parents={[{ name: city.country.name, settings: city.country.settings }, { name: city.region.name, settings: city.region.settings }]} />
 
       <div className="flex flex-wrap gap-6">
-        <section aria-label="Zones" className="flex flex-[4_1_300px] flex-col gap-1 rounded-2xl border border-line bg-white p-6">
+        <section aria-label="Zones" className="flex min-w-0 flex-[4_1_min(300px,100%)] flex-col gap-1 rounded-2xl border border-line bg-white p-4 md:p-6">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="m-0 text-h3">Zones · {city.zones.length}</h2>
             {canEdit && (
-              <button type="button" onClick={startDraw} disabled={mode !== "view"} className="h-10 rounded-full bg-peacock px-4 text-label text-white disabled:opacity-50">
+              <button type="button" onClick={startDraw} disabled={mode !== "view"} className="min-h-10 rounded-full bg-peacock px-4 text-label text-white disabled:opacity-50 py-1.5">
                 + Draw zone
               </button>
             )}
@@ -223,15 +228,15 @@ export default function CityPage() {
               type="button"
               aria-pressed={z.id === selectedId}
               onClick={() => mode === "view" && setSelectedId(z.id === selectedId ? null : z.id)}
-              className={`flex items-center gap-3 rounded-xl border-[1.5px] p-3 text-left text-kohl ${z.id === selectedId ? "border-peacock bg-peacock-wash" : "border-transparent"}`}
+              className={`flex min-w-0 items-center gap-3 rounded-xl border-[1.5px] p-3 text-left text-kohl ${z.id === selectedId ? "border-peacock bg-peacock-wash" : "border-transparent"}`}
             >
               <span
                 className="h-3.5 w-3.5 shrink-0 rounded"
                 style={z.status === "draft" ? { border: "2px dashed #3D4A4E" } : { background: z.color }}
               />
-              <span className="flex-grow">
+              <span className="min-w-0 flex-grow">
                 <b className="block">{z.name}</b>
-                <span className={`text-small ${z.status === "paused" ? "text-kesar-ink" : "text-muted"}`}>{zoneLine(z, city.country.currency, (tz?.value as string | undefined) ?? null)}</span>
+                <span className={`text-small ${z.status === "paused" ? "text-kesar-ink" : "text-muted"}`}>{zoneLine(z, city.country.currency, (tz?.value as string | undefined) ?? null, city.country.distance_unit)}</span>
               </span>
             </button>
           ))}
@@ -250,7 +255,7 @@ export default function CityPage() {
 
           {mode === "view" && selected && canEdit && (
             <div className="absolute right-4 top-4 z-[500] flex gap-2">
-              <button type="button" onClick={() => startEdit(selected)} className="h-10 rounded-full bg-white px-4 text-label text-kohl shadow-[0_4px_14px_rgba(17,20,24,0.1)]">
+              <button type="button" onClick={() => startEdit(selected)} className="min-h-10 rounded-full bg-white px-4 text-label text-kohl shadow-[0_4px_14px_rgba(17,20,24,0.1)] py-1.5">
                 Edit shape
               </button>
             </div>
@@ -265,10 +270,10 @@ export default function CityPage() {
               </span>
               {mode === "draw" && (
                 <>
-                  <button type="button" disabled={!draft.length} onClick={() => setDraft(draft.slice(0, -1))} className="h-9 rounded-full px-3 font-semibold text-muted disabled:opacity-40">
+                  <button type="button" disabled={!draft.length} onClick={() => setDraft(draft.slice(0, -1))} className="min-h-9 rounded-full px-3 font-semibold text-muted disabled:opacity-40 py-1.5">
                     Undo
                   </button>
-                  <button type="button" disabled={draft.length < 3} onClick={() => setNaming(true)} className="h-9 rounded-full bg-peacock px-4 font-bold text-white disabled:opacity-40">
+                  <button type="button" disabled={draft.length < 3} onClick={() => setNaming(true)} className="min-h-9 rounded-full bg-peacock px-4 font-bold text-white disabled:opacity-40 py-1.5">
                     Finish shape
                   </button>
                 </>
@@ -277,12 +282,12 @@ export default function CityPage() {
                 <button
                   type="button"
                   onClick={() => act(() => marketsApi.updateZone(selected.id, { polygon: closed(draft) }), cancelMap)}
-                  className="h-9 rounded-full bg-peacock px-4 font-bold text-white"
+                  className="min-h-9 rounded-full bg-peacock px-4 font-bold text-white py-1.5"
                 >
                   Save shape
                 </button>
               )}
-              <button type="button" onClick={cancelMap} className="h-9 rounded-full px-3 font-semibold text-muted">
+              <button type="button" onClick={cancelMap} className="min-h-9 rounded-full px-3 font-semibold text-muted py-1.5">
                 Cancel
               </button>
             </div>
@@ -313,7 +318,7 @@ export default function CityPage() {
                 <input type="number" min="0" step="1" value={newZone.min_order} onChange={(e) => setNewZone({ ...newZone, min_order: e.target.value })} className="mt-1 block w-full rounded-lg border border-line px-3 py-2 text-small text-kohl" />
               </label>
               <p className="m-0 text-small text-muted">New zones start as drafts: customers don&apos;t see them until you make them live.</p>
-              <button type="submit" disabled={run.isPending} className="h-11 rounded-full bg-peacock font-bold text-white">
+              <button type="submit" disabled={run.isPending} className="min-h-11 rounded-full bg-peacock font-bold text-white py-1.5">
                 Create zone
               </button>
             </form>
@@ -374,7 +379,7 @@ function ZonePanel({
         <dt className="text-muted">Min order</dt>
         <dd className="m-0 text-right font-bold">{zone.min_order ? `${sym}${Number(zone.min_order).toFixed(0)}` : "None"}</dd>
         <dt className="text-muted">Area</dt>
-        <dd className="m-0 text-right font-bold">{zone.area_km2} km²</dd>
+        <dd className="m-0 text-right font-bold">{area(zone.area_km2, city.country.distance_unit)}</dd>
         {zone.status === "paused" && (
           <>
             <dt className="text-muted">Paused for</dt>
@@ -400,7 +405,7 @@ function ZonePanel({
       )}
 
       {canEdit && zone.status === "draft" && (
-        <button type="button" disabled={busy} onClick={() => act(() => marketsApi.updateZone(zone.id, { status: "live" }))} className="h-11 rounded-full bg-peacock font-bold text-white">
+        <button type="button" disabled={busy} onClick={() => act(() => marketsApi.updateZone(zone.id, { status: "live" }))} className="min-h-11 rounded-full bg-peacock font-bold text-white py-1.5">
           Make live
         </button>
       )}
@@ -410,12 +415,12 @@ function ZonePanel({
         </button>
       )}
       {canPause && zone.status === "paused" && (
-        <button type="button" disabled={busy} onClick={() => act(() => marketsApi.resumeZone(zone.id))} className="h-11 rounded-full bg-peacock font-bold text-white">
+        <button type="button" disabled={busy} onClick={() => act(() => marketsApi.resumeZone(zone.id))} className="min-h-11 rounded-full bg-peacock font-bold text-white py-1.5">
           Resume deliveries
         </button>
       )}
       {canPause && (zone.status === "live" || zone.status === "beta") && !pausing && (
-        <button type="button" onClick={() => setPausing(true)} className="h-11 rounded-full border-[1.5px] border-[#C9D3D4] bg-white font-bold text-kohl">
+        <button type="button" onClick={() => setPausing(true)} className="min-h-11 rounded-full border-[1.5px] border-[#C9D3D4] bg-white font-bold text-kohl py-1.5">
           Pause this zone…
         </button>
       )}
@@ -440,8 +445,8 @@ function ZonePanel({
             <input type="datetime-local" value={pause.until} onChange={(e) => setPause({ ...pause, until: e.target.value })} className="mt-1 block w-full rounded-lg border border-line px-2 py-1 text-small text-kohl" />
           </label>
           <div className="flex gap-2">
-            <button type="submit" disabled={busy} className="h-10 flex-grow rounded-full bg-kohl font-bold text-white">Pause</button>
-            <button type="button" onClick={() => setPausing(false)} className="h-10 px-3 text-label text-muted">Cancel</button>
+            <button type="submit" disabled={busy} className="min-h-10 flex-grow rounded-full bg-kohl font-bold text-white py-1.5">Pause</button>
+            <button type="button" onClick={() => setPausing(false)} className="min-h-10 px-3 text-label text-muted py-1.5">Cancel</button>
           </div>
         </form>
       )}

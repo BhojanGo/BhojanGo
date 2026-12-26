@@ -68,7 +68,7 @@ export function Breadcrumbs({ label, items }: { label: string; items: { href?: s
             {it.href ? (
               <Link href={it.href} className="rounded font-semibold text-peacock hover:underline">{it.text}</Link>
             ) : (
-              <span aria-current="page" className="truncate">{it.text}</span>
+              <span aria-current="page" className="[overflow-wrap:anywhere]">{it.text}</span>
             )}
           </li>
         ))}
@@ -100,14 +100,14 @@ export function ArticleList({ items, dense }: { items: HelpCard[]; dense?: boole
 /** Articles as cards in a grid (popular articles). */
 export function ArticleGrid({ items }: { items: HelpCard[] }) {
   return (
-    <ul className="grid gap-3 md:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
       {items.map((a) => (
         <li key={a.slug}>
           <Link href={articleHref(a)}
             className="group flex h-full items-center gap-4 rounded-card border border-line bg-white px-5 py-4 hover:border-peacock focus-visible:border-peacock">
             <span className="min-w-0 flex-grow">
               <span className="block text-label font-bold text-kohl group-hover:text-peacock-deep">{a.title}</span>
-              <span className="mt-1 line-clamp-2 block text-small text-muted">{a.summary}</span>
+              <span className="mt-1 block text-small text-muted [overflow-wrap:anywhere]">{a.summary}</span>
             </span>
             <ChevronRight className="shrink-0 text-muted" />
           </Link>

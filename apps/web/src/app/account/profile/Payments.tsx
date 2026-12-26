@@ -64,7 +64,7 @@ function AddCard({ onDone, onCancel }: { onDone: () => void; onCancel: () => voi
     <form onSubmit={save} aria-labelledby="add-card" className="mt-4 rounded-2xl border border-[#E2E7E8] bg-[#FAFBFB] p-4 md:p-5">
       <h3 id="add-card" className="font-bold">{t("account.payments.add_title")}</h3>
       <p className="mt-1 text-small text-muted">{t("account.payments.add_note")}</p>
-      <div className="mt-3 grid gap-3 sm:grid-cols-4">
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-4">
         <label className="text-label text-muted">
           {t("account.payments.brand")}
           <select value={brand} onChange={(e) => setBrand(e.target.value)} className={input}>

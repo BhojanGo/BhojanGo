@@ -23,9 +23,9 @@ export default function Credits() {
             <ul className="space-y-3">
               {list.map((c) => (
                 <li key={c.slug}>
-                  <a href={c.source} className="font-semibold text-peacock hover:underline" rel="noopener noreferrer">{c.title || c.slug}</a>
+                  <a href={c.source} className="font-semibold text-peacock underline" rel="noopener noreferrer">{c.title || c.slug}</a>
                   {" by "}{c.creator}{", "}
-                  <a href={c.licenseUrl} className="text-peacock hover:underline" rel="noopener noreferrer license">{c.license}</a>
+                  <a href={c.licenseUrl} className="text-peacock underline" rel="noopener noreferrer license">{c.license}</a>
                   {c.changes ? <span className="text-muted"> ({c.changes.toLowerCase()} by BhojanGo)</span> : null}
                 </li>
               ))}
@@ -37,9 +37,9 @@ export default function Credits() {
           title: "Data",
           body: (
             <p>
-              <a href="https://db-ip.com" className="font-semibold text-peacock hover:underline" rel="noopener noreferrer">IP Geolocation by DB-IP</a>
+              <a href="https://db-ip.com" className="font-semibold text-peacock underline" rel="noopener noreferrer">IP Geolocation by DB-IP</a>
               {" ("}
-              <a href="https://creativecommons.org/licenses/by/4.0/" className="text-peacock hover:underline" rel="noopener noreferrer license">CC BY 4.0</a>
+              <a href="https://creativecommons.org/licenses/by/4.0/" className="text-peacock underline" rel="noopener noreferrer license">CC BY 4.0</a>
               {"): the “near you” hint on the home page, never stored."}
             </p>
           ),

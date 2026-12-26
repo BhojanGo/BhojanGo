@@ -9,6 +9,20 @@
   @apply text-small;
 }
 
+/* R65: the map's zoom buttons are 44 px on a phone, and the attribution wraps inside the map at large text. */
+@media (max-width: 767.98px) {
+  .leaflet-bar a {
+    width: 44px !important;
+    height: 44px !important;
+    line-height: 44px !important;
+  }
+}
+.leaflet-control-attribution {
+  max-width: calc(100vw - 40px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 @layer components {
   /*
    * Wide tables (R9): they scroll sideways inside their card, and a soft shadow
@@ -46,14 +60,14 @@
       padding-inline: var(--stack-inset, 0);
     }
     .table-stack td {
-      @apply flex items-baseline justify-between gap-3 p-0 py-0.5 text-left;
+      @apply flex flex-wrap items-baseline justify-between gap-x-3 p-0 py-0.5 text-left;
     }
     .table-stack td[data-label]::before {
       content: attr(data-label);
       @apply shrink-0 font-semibold text-muted;
     }
     .table-stack td[data-label] > * {
-      @apply text-right;
+      @apply min-w-0 text-right [overflow-wrap:anywhere];
     }
     .table-stack td.stack-title {
       @apply block pb-1;
@@ -68,4 +82,40 @@
       @apply h-11 px-5;
     }
   }
+}
+
+/* R65: every field shows where the keyboard is. Many fields are drawn with outline-none; this ring (Peacock with a
+   white halo, visible on light and dark panels) outranks it, since it names the element as well as the state. */
+:is(input, textarea, select):focus-visible {
+  outline: 2px solid #0B5D66;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 4px #fff;
+}
+
+/* R65: a field brought into view with the keyboard stops above a sticky action bar (the help editor's Publish bar; sticky from 768 px, on a phone it sits after the form). */
+@media (min-width: 768px) { html:has([data-sticky-actions]) {
+  scroll-padding-bottom: 168px;
+} }
+
+/* R65: a word longer than its line (a city name in a large heading at 200% text) breaks instead of running off the
+   screen; headings also let their box shrink to the screen. */
+body {
+  overflow-wrap: break-word;
+}
+:is(h1, h2, h3, h4) {
+  overflow-wrap: anywhere;
+}
+
+/* R65: a field is never wider than its container (a select sizes itself to its longest option). */
+:is(select, input, textarea, label) {
+  max-width: 100%;
+}
+/* a label around a wide field may shrink in a row (its field then fits); a visually hidden radio or checkbox sits
+   inside its label, so focusing it with Tab scrolls the label into view */
+/* a fieldset is as wide as its widest line by default (min-content): it shrinks like any box instead */
+:is(label, fieldset) {
+  min-width: 0;
+}
+label:has(> input.sr-only) {
+  position: relative;
 }

@@ -58,7 +58,7 @@ export function LegalEntity({ country }: { country: CountrySummary }) {
         <h2 className="m-0 flex-1 text-h3">Legal entity</h2>
         {editable ? (
           <button type="button" disabled={busy || !changed} onClick={() => void save()}
-            className="h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50">Save legal entity</button>
+            className="min-h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50 py-1.5">Save legal entity</button>
         ) : null}
       </div>
       <p className="mt-1 text-small text-muted">Who operates BhojanGo in {country.name}: shown on the Terms and Privacy pages, the website footer, receipts, emails and Finance.</p>
@@ -67,12 +67,12 @@ export function LegalEntity({ country }: { country: CountrySummary }) {
           Required before launch: {missing.map((k) => LABELS[k]?.label ?? k).join(", ")}.
         </p>
       ) : null}
-      <div className="mt-4 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
+      <div className="mt-4 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))]">
         {keys.map((k) => (
           <label key={k} className="text-small font-bold">{LABELS[k].label}
             <input aria-label={LABELS[k].label} type={LABELS[k].type ?? "text"} value={values[k]} disabled={!editable || busy}
               onChange={(e) => setValues((v) => ({ ...v, [k]: e.target.value }))} placeholder={missing.includes(k) ? "Required before launch" : undefined}
-              className="mt-1 block h-10 w-full rounded-lg border border-line px-2 font-normal" />
+              className="mt-1 block min-h-10 w-full rounded-lg border border-line px-2 font-normal py-1.5" />
             {LABELS[k].hint ? <span className="mt-1 block font-normal text-muted">{LABELS[k].hint}</span> : null}
           </label>
         ))}

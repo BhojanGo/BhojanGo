@@ -21,7 +21,7 @@ export function LogoMark({ size = 40, tone = "teal", title = "BhojanGo" }: { siz
  */
 export function Logo({ size = 32, suffix, tone = "teal" }: { size?: number; suffix?: string; tone?: "teal" | "white" }) {
   return (
-    <span className="inline-flex items-center" style={{ gap: Math.round(size * (12 / 52)) }}>
+    <span className="inline-flex flex-wrap items-center" style={{ gap: Math.round(size * (12 / 52)) }}>
       <LogoMark size={size} tone={tone} />
       <span data-testid="logo-wordmark" className={`text-h3 font-bold leading-none tracking-[-0.6px] ${tone === "white" ? "text-white" : "text-kohl"}`}>BhojanGo</span>
       {suffix && <span className="text-label tracking-normal text-muted" style={{ marginLeft: Math.round(size * 0.15) }}>{suffix}</span>}

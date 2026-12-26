@@ -135,7 +135,7 @@ export function CityPicker({ states, value, onChange }: {
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-10 items-center gap-2 rounded-pill border border-line-strong bg-white px-4 text-label"
+        className="flex min-h-10 items-center gap-2 rounded-pill border border-line-strong bg-white px-4 text-label py-1.5"
       >
         {current ? current.name : "All cities"}
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
@@ -150,7 +150,7 @@ export function CityPicker({ states, value, onChange }: {
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search cities"
             aria-controls={listId}
-            className="h-10 w-full rounded-pill bg-porcelain px-4 text-small outline-none"
+            className="min-h-10 w-full rounded-pill bg-porcelain px-4 text-small outline-none py-1.5"
           />
           <ul id={listId} role="listbox" aria-label="Cities" className="mt-2 max-h-72 overflow-y-auto">
             <li role="option" aria-selected={!value}>

@@ -85,7 +85,7 @@ export function PayoutProvider({ country }: { country: CountrySummary }) {
           <button
             type="submit"
             disabled={busy || picked === country.payout_provider}
-            className="h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50"
+            className="min-h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50 py-1.5"
           >
             Save payout provider
           </button>
@@ -105,7 +105,7 @@ export function PayoutProvider({ country }: { country: CountrySummary }) {
               className="mt-1 block w-full rounded-lg border border-line px-3 py-2 text-small text-kohl" />
           </label>
           <button type="submit" disabled={busy || !zone.trim() || zone.trim() === payZone}
-            className="h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50">
+            className="min-h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50 py-1.5">
             Save payout time zone
           </button>
         </form>

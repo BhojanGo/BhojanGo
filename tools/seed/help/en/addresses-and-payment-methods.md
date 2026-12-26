@@ -42,4 +42,4 @@ In **Notifications** you choose how we reach you, by push, SMS or email, for:
 
 ## Changing your phone number or email
 
-Your mobile number and email are how you sign in, so you can't change them yourself. Contact support and we'll help.
+Your phone number and email are how you sign in, so you can't change them yourself. Contact support and we'll help.

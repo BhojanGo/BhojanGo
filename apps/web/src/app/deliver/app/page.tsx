@@ -41,7 +41,7 @@ export default async function DeliveryApp({ searchParams }: { searchParams: Prom
         ) : stores.length ? (
           <div className="mt-8 flex flex-col gap-3 sm:flex-row" data-testid="app-stores">
             {stores.map((s) => (
-              <a key={s.href} href={s.href} rel="noopener noreferrer" className="inline-flex h-14 items-center justify-center rounded-full bg-kohl px-7 text-label text-white hover:text-white">
+              <a key={s.href} href={s.href} rel="noopener noreferrer" className="inline-flex min-h-14 items-center justify-center rounded-full bg-kohl px-7 text-label text-white hover:text-white py-1.5">
                 {s.label}
               </a>
             ))}

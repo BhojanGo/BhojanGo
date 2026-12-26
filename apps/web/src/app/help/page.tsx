@@ -55,7 +55,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ q
           <>
             <section aria-labelledby="topics" className="space-y-5">
               <h2 id="topics" className="text-h2 text-kohl">{t("helpcentre.topics_title")}</h2>
-              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {TOPICS.map((topic) => (
                   <li key={topic}>
                     <Link href={`/help/${topic}`} data-testid={`topic-${topic}`}

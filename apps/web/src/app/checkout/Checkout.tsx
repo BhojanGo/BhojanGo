@@ -270,7 +270,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
       <div role="alert" data-testid="checkout-cart-failed" className="mx-auto max-w-md px-5 py-20 text-center">
         <h1 className="text-h1">{t("checkout.cart_failed_title")}</h1>
         <p className="mt-2 text-muted">{t("checkout.cart_failed_body")}</p>
-        <button type="button" onClick={() => window.location.reload()} className="mt-6 inline-flex h-12 items-center rounded-full bg-[#0B5D66] px-6 font-bold text-white">{t("common.retry")}</button>
+        <button type="button" onClick={() => window.location.reload()} className="mt-6 inline-flex min-h-12 items-center rounded-full bg-[#0B5D66] px-6 font-bold text-white py-1.5">{t("common.retry")}</button>
       </div>
     );
   }
@@ -280,7 +280,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
       <div className="mx-auto max-w-md px-5 py-20 text-center">
         <h1 className="text-h1">{t("checkout.empty_title")}</h1>
         <p className="mt-2 text-muted">{t("checkout.empty_body")}</p>
-        <Link href="/" className="mt-6 inline-flex h-12 items-center rounded-full bg-[#0B5D66] px-6 font-bold text-white hover:text-white">{t("checkout.find_food")}</Link>
+        <Link href="/" className="mt-6 inline-flex min-h-12 items-center rounded-full bg-[#0B5D66] px-6 font-bold text-white hover:text-white py-1.5">{t("checkout.find_food")}</Link>
       </div>
     );
   }
@@ -431,9 +431,9 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
   ) : null;
 
   const payButton = q && held === 0 ? (
-    <button type="button" onClick={() => setNonce((n) => n + 1)} className="h-[60px] w-full rounded-full bg-[#0B5D66] text-h3 text-white">{t("checkout.fresh_price")}</button>
+    <button type="button" onClick={() => setNonce((n) => n + 1)} className="min-h-[60px] w-full rounded-full bg-[#0B5D66] text-h3 text-white py-1.5">{t("checkout.fresh_price")}</button>
   ) : (
-    <button type="button" disabled={!canPay} onClick={() => void pay()} aria-busy={busy} className="h-[60px] w-full rounded-full bg-[#0B5D66] text-h3 tabular-nums text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7]">
+    <button type="button" disabled={!canPay} onClick={() => void pay()} aria-busy={busy} className="min-h-[60px] w-full rounded-full bg-[#0B5D66] text-h3 tabular-nums text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
       {busy ? t("checkout.paying") : payLabel}
     </button>
   );
@@ -542,7 +542,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
               {usingPlace && (
                 <label className="mt-3 block">
                   <span className="sr-only">{t("checkout.street")}</span>
-                  <input value={street} onChange={(e) => setStreet(e.target.value)} placeholder={t("checkout.street")} autoComplete="address-line1" className="h-12 w-full rounded-[14px] border border-[#C9D3D4] px-[14px] text-body outline-none focus:border-[#0B5D66]" />
+                  <input value={street} onChange={(e) => setStreet(e.target.value)} placeholder={t("checkout.street")} autoComplete="address-line1" className="min-h-12 w-full rounded-[14px] border border-[#C9D3D4] px-[14px] text-body outline-none focus:border-[#0B5D66] py-1.5" />
                 </label>
               )}
               {needsZip && (
@@ -550,14 +550,14 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
                   <span className="sr-only">{t("checkout.zip")}</span>
                   <input value={zip} onChange={(e) => setZip(e.target.value.replace(/[^\d-]/g, "").slice(0, 10))} placeholder={t("checkout.zip")} inputMode="numeric"
                     autoComplete="postal-code" data-testid="checkout-zip" aria-invalid={zip.length > 0 && !zipOk}
-                    className="h-12 w-full rounded-[14px] border border-[#C9D3D4] px-[14px] text-body outline-none focus:border-[#0B5D66] aria-[invalid=true]:border-chili" />
+                    className="min-h-12 w-full rounded-[14px] border border-[#C9D3D4] px-[14px] text-body outline-none focus:border-[#0B5D66] aria-[invalid=true]:border-chili py-1.5" />
                   {zip.length > 0 && !zipOk ? <span className="mt-1 block text-small text-chili">{t("checkout.zip_invalid")}</span> : null}
                 </label>
               )}
               {deliverTo && (
                 <label className="mt-3 hidden md:block">
                   <span className="sr-only">{t("checkout.rider_note")}</span>
-                  <input value={riderNote} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t("checkout.rider_note")} className="h-12 w-full rounded-[14px] border border-[#C9D3D4] px-[14px] text-body outline-none focus:border-[#0B5D66]" />
+                  <input value={riderNote} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t("checkout.rider_note")} className="min-h-12 w-full rounded-[14px] border border-[#C9D3D4] px-[14px] text-body outline-none focus:border-[#0B5D66] py-1.5" />
                 </label>
               )}
             </div>
@@ -582,16 +582,16 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
               {[0, ...presets].map((n) => {
                 const on = !other && bag.tip === n;
                 return (
-                  <button key={n} type="button" role="radio" aria-checked={on} onClick={() => { setTipTouched(true); setOther(false); bag.setTip(n); }} className={`h-11 rounded-full px-4 text-label tabular-nums md:h-[50px] md:px-5 ${on ? "bg-[#111418] text-white" : "border-[1.5px] border-[#C9D3D4] bg-white"}`}>
+                  <button key={n} type="button" role="radio" aria-checked={on} onClick={() => { setTipTouched(true); setOther(false); bag.setTip(n); }} className={`py-1 min-h-11 rounded-full px-4 text-label tabular-nums md:h-[50px] md:px-5 ${on ? "bg-[#111418] text-white" : "border-[1.5px] border-[#C9D3D4] bg-white"}`}>
                     {n === 0 ? t("checkout.tip_none") : money(n)}
                   </button>
                 );
               })}
-              <button type="button" role="radio" aria-checked={other} onClick={() => { setTipTouched(true); setOther(true); }} className={`h-11 rounded-full px-4 text-label md:h-[50px] md:px-5 ${other ? "bg-[#111418] text-white" : "border-[1.5px] border-[#C9D3D4] bg-white"}`}>
+              <button type="button" role="radio" aria-checked={other} onClick={() => { setTipTouched(true); setOther(true); }} className={`py-1 min-h-11 rounded-full px-4 text-label md:h-[50px] md:px-5 ${other ? "bg-[#111418] text-white" : "border-[1.5px] border-[#C9D3D4] bg-white"}`}>
                 {t("checkout.tip_other")}
               </button>
               {other && (
-                <label className="flex h-11 items-center gap-2 rounded-full border-[1.5px] border-[#0B5D66] px-4 md:h-[50px]">
+                <label className="flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-[#0B5D66] px-4 md:h-[50px] py-1.5">
                   <span className="sr-only">{t("checkout.tip_amount")}</span>
                   <input type="number" min={0} step="any" inputMode="decimal" autoFocus value={bag.tip || ""} onChange={(e) => bag.setTip(Math.max(0, Number(e.target.value) || 0))} placeholder={t("checkout.tip_amount")} className="w-24 bg-transparent text-label outline-none" />
                 </label>
@@ -625,7 +625,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
           {deliverTo && !pickup && (
             <label className="md:hidden">
               <span className="sr-only">{t("checkout.rider_note")}</span>
-              <input value={riderNote} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t("checkout.rider_note")} className="h-12 w-full rounded-[14px] border border-[#C9D3D4] px-[14px] text-body outline-none focus:border-[#0B5D66]" />
+              <input value={riderNote} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t("checkout.rider_note")} className="min-h-12 w-full rounded-[14px] border border-[#C9D3D4] px-[14px] text-body outline-none focus:border-[#0B5D66] py-1.5" />
             </label>
           )}
         </div>
@@ -724,7 +724,7 @@ function Modal({ title, onClose, children, footer }: { title: string; onClose: (
         className="flex max-h-[calc(100dvh-12px)] w-full flex-col rounded-t-[28px] bg-white md:max-h-[calc(100dvh-48px)] md:w-[480px] md:rounded-[28px]">
         <div className="flex shrink-0 items-center gap-3 px-6 pb-3 pt-5">
           <h2 id={id} className="m-0 flex-grow text-h2">{title}</h2>
-          <button type="button" aria-label={t("common.close")} onClick={onClose} className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full"><Close color="#3D4A4E" /></button>
+          <button type="button" aria-label={t("common.close")} onClick={onClose} className="-mr-2 grid grid-cols-1 h-11 w-11 shrink-0 place-items-center rounded-full"><Close color="#3D4A4E" /></button>
         </div>
         <div data-testid="dialog-body" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-4">{children}</div>
         {footer ? <div className="shrink-0 border-t border-[#E2E7E8] px-6 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">{footer}</div> : null}
@@ -740,8 +740,8 @@ function FakePay({ amount, onClose, onOutcome }: { amount: string; onClose: () =
     <Modal title={t("checkout.test_title")} onClose={onClose}>
       <p className="m-0 text-body text-muted">{t("checkout.test_body")}</p>
       <div className="mt-6 flex gap-3">
-        <button type="button" onClick={() => onOutcome("failed")} className="h-12 flex-1 rounded-full border-[1.5px] border-[#C9D3D4] font-bold">{t("checkout.test_decline")}</button>
-        <button type="button" autoFocus onClick={() => onOutcome("succeeded")} className="h-12 flex-[2] rounded-full bg-[#0B5D66] text-label tabular-nums text-white">{t("checkout.test_approve", { amount })}</button>
+        <button type="button" onClick={() => onOutcome("failed")} className="min-h-12 flex-1 rounded-full border-[1.5px] border-[#C9D3D4] font-bold py-1.5">{t("checkout.test_decline")}</button>
+        <button type="button" autoFocus onClick={() => onOutcome("succeeded")} className="min-h-12 flex-[2] rounded-full bg-[#0B5D66] text-label tabular-nums text-white py-1.5">{t("checkout.test_approve", { amount })}</button>
       </div>
     </Modal>
   );
@@ -796,7 +796,7 @@ function StripePay({ checkout, returnUrl, amount, onClose, onPaid }: { checkout:
     <Modal title={t("checkout.stripe_title")} onClose={busy ? () => undefined : onClose} footer={
       <>
         {error && <p role="alert" className="m-0 mb-3 text-label text-[#8C1D18]">{error}</p>}
-        <button type="button" disabled={!ready || busy || !complete} onClick={() => void confirm()} className="h-14 w-full rounded-full bg-[#0B5D66] text-label tabular-nums text-white disabled:bg-[#8FB3B7]">
+        <button type="button" disabled={!ready || busy || !complete} onClick={() => void confirm()} className="min-h-14 w-full rounded-full bg-[#0B5D66] text-label tabular-nums text-white disabled:bg-[#8FB3B7] py-1.5">
           {busy ? t("checkout.paying") : t("checkout.pay_amount", { amount })}
         </button>
         <p className="mb-0 mt-2 flex items-start justify-center gap-1.5 text-center text-small text-muted">
@@ -813,7 +813,7 @@ function StripePay({ checkout, returnUrl, amount, onClose, onPaid }: { checkout:
       {failed ? (
         <div role="alert" className="py-4 text-center">
           <p className="m-0 text-body">{t("checkout.stripe_unavailable")}</p>
-          <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-4 h-12 rounded-full border-[1.5px] border-[#C9D3D4] px-6 font-bold">{t("common.retry")}</button>
+          <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-4 min-h-12 rounded-full border-[1.5px] border-[#C9D3D4] px-6 font-bold py-1.5">{t("common.retry")}</button>
         </div>
       ) : (
         <div ref={box} data-testid="stripe-payment-element" className={ready ? "min-h-[120px]" : "h-0 overflow-hidden"} />

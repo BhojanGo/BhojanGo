@@ -65,7 +65,7 @@ export async function NotInArea({ place }: { place: Place }) {
             <ul className="m-0 mt-3 flex list-none flex-wrap gap-2 p-0">
               {nearest.map((c) => (
                 <li key={c.code}>
-                  <Link href={c.path} className="flex h-11 items-center gap-2 rounded-full border border-[#DDEBEC] bg-[#EFF6F6] px-4 font-bold text-[#083F46] hover:text-[#083F46]">
+                  <Link href={c.path} className="flex min-h-11 items-center gap-2 rounded-full border border-[#DDEBEC] bg-[#EFF6F6] px-4 font-bold text-[#083F46] hover:text-[#083F46] py-1.5">
                     <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#0B5D66]" />
                     {c.name}
                     <span className="font-semibold text-muted">· {away(c)}</span>

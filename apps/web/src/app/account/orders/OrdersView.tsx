@@ -56,7 +56,7 @@ export function StatusPill({ status, fulfillment }: { status: string; fulfillmen
     : status === "cancelled"
       ? "bg-[#FCE8E6] text-[#8C1D18]"
       : "bg-[#DDEBEC] text-[#083F46]";
-  return <span className={`inline-flex h-[26px] shrink-0 items-center whitespace-nowrap rounded-full px-[10px] text-caption ${cls}`}>{t(customerStatusKey(status, fulfillment))}</span>;
+  return <span className={`inline-flex py-1 min-h-[26px] shrink-0 items-center rounded-full px-[10px] text-caption ${cls}`}>{t(customerStatusKey(status, fulfillment))}</span>;
 }
 
 function OrderRow({ o, selected, onPick }: { o: Order; selected: boolean; onPick: () => void }) {
@@ -77,8 +77,8 @@ function OrderRow({ o, selected, onPick }: { o: Order; selected: boolean; onPick
     >
       <Thumb src={photo(kitchenPhoto(kitchen), 400)} className="h-16 w-16 shrink-0 rounded-xl" />
       <span className="min-w-0 flex-grow">
-        <span className="flex justify-between gap-2">
-          <b className="truncate text-label">{o.restaurant_name}</b>
+        <span className="flex flex-wrap justify-between gap-x-2">
+          <b className="text-label [overflow-wrap:anywhere]">{o.restaurant_name}</b>
           <b className="shrink-0 text-label tabular-nums">{f.bill(paidCents(o) / 100, o.currency)}</b>
         </span>
         {/* R28: what was actually paid after refunds, and how much came back */}
@@ -87,11 +87,11 @@ function OrderRow({ o, selected, onPick }: { o: Order; selected: boolean; onPick
             {t("account.orders.refunded", { amount: f.bill(Number(o.refunded), o.currency) })}
           </span>
         )}
-        <span className="mt-[2px] block truncate text-small text-muted">{summary}</span>
+        <span className="mt-[2px] block text-small text-muted [overflow-wrap:anywhere]">{summary}</span>
         {/* R27: the order code is never cut ("#7..." at phone width); the status moves under it when short of room */}
         <span className="mt-[6px] flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-small text-muted">
           <span className="min-w-0">
-            <span className="whitespace-nowrap">{z.date(at)}, {z.time(at)}</span> · <span data-testid="order-code" className="whitespace-nowrap tabular-nums">{orderCode(o.id)}</span>
+            <span>{z.date(at)}, {z.time(at)}</span> · <span data-testid="order-code" className="whitespace-nowrap tabular-nums">{orderCode(o.id)}</span>
           </span>
           <StatusPill status={o.status} fulfillment={(o as { fulfillment?: string | null }).fulfillment} />
         </span>
@@ -162,7 +162,7 @@ export function OrdersView() {
           <h1 className="text-h1">{t("account.orders.title")}</h1>
           {!loading && !list.error && <span className="text-small text-muted">{t("account.orders.count", { count: list.total })}</span>}
         </div>
-        <label className="mt-4 flex h-11 items-center gap-[10px] rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-4 text-small focus-within:border-[#0B5D66]">
+        <label className="mt-4 flex min-h-11 items-center gap-[10px] rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-4 text-small focus-within:border-[#0B5D66] py-1.5">
           <Search size={16} color="#3D4A4E" />
           <span className="sr-only">{t("account.orders.search")}</span>
           <input
@@ -181,7 +181,7 @@ export function OrdersView() {
               type="button"
               aria-pressed={status === s}
               onClick={() => setStatus(s)}
-              className={`flex h-10 shrink-0 items-center rounded-full px-4 text-label ${status === s ? "bg-[#111418] text-white" : "border border-[#C9D3D4] text-[#111418]"}`}
+              className={`flex min-h-11 shrink-0 items-center rounded-full px-4 py-1 text-label md:min-h-10 ${status === s ? "bg-[#111418] text-white" : "border border-[#C9D3D4] text-[#111418]"}`}
             >
               {t(`account.orders.${s}`)}
             </button>
@@ -190,14 +190,14 @@ export function OrdersView() {
         <div className="mt-3 flex flex-wrap items-end gap-3 text-small text-muted">
           <label className="flex flex-col gap-1 font-bold">
             {t("account.orders.from")}
-            <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="h-10 rounded-xl border border-[#C9D3D4] px-3 text-small text-[#111418]" />
+            <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="min-h-11 rounded-xl border border-[#C9D3D4] px-3 py-1.5 text-small text-[#111418] md:min-h-10" />
           </label>
           <label className="flex flex-col gap-1 font-bold">
             {t("account.orders.to")}
-            <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="h-10 rounded-xl border border-[#C9D3D4] px-3 text-small text-[#111418]" />
+            <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="min-h-11 rounded-xl border border-[#C9D3D4] px-3 py-1.5 text-small text-[#111418] md:min-h-10" />
           </label>
           {(from || to) && (
-            <button type="button" onClick={() => { setFrom(""); setTo(""); }} className="h-10 font-bold text-[#0B5D66]">
+            <button type="button" onClick={() => { setFrom(""); setTo(""); }} className="min-h-10 font-bold text-[#0B5D66] py-1.5">
               {t("account.orders.clear_dates")}
             </button>
           )}

@@ -55,11 +55,11 @@ function SettingsCards({ country }: { country: CountrySummary }) {
     <section aria-label={`${country.name} settings`} className="rounded-2xl border border-line bg-white p-6">
       <h2 className="m-0 text-h3">{country.name} settings</h2>
       <p className="mt-1 text-small text-muted">States inherit these, cities inherit from their state; either can override.</p>
-      <div className="mt-4 grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+      <div className="mt-4 grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))]">
         {cards.map((c) => (
           <div key={c.title} className="rounded-xl border border-line-soft p-4">
             <div className="text-label text-muted">{c.title}</div>
-            <div className="mt-1 font-bold">{c.value}</div>
+            <div className="mt-1 font-bold [overflow-wrap:anywhere]">{c.value}</div>
           </div>
         ))}
       </div>
@@ -99,7 +99,7 @@ function CountryView() {
 
           <section aria-label="States and cities" className="rounded-2xl border border-line bg-white p-6">
             <h2 className="m-0 mb-2 text-h3">States and cities</h2>
-            <div className="table-scroll">
+            <div tabIndex={0} role="region" aria-label="Table" className="table-scroll">
               <table className="w-full min-w-[640px] border-collapse text-small tabular-nums">
                 <thead>
                   <tr className="text-left text-caption text-muted">
@@ -257,7 +257,7 @@ function AddCity({ country }: { country: CountrySummary }) {
       <div className="flex items-center gap-3">
         <h2 className="m-0 flex-1 text-h3">Add a city</h2>
         {!open && (
-          <button type="button" onClick={() => setOpen(true)} className="h-10 rounded-full bg-peacock px-4 text-label text-white">
+          <button type="button" onClick={() => setOpen(true)} className="min-h-10 rounded-full bg-peacock px-4 text-label text-white py-1.5">
             New city
           </button>
         )}
@@ -268,7 +268,7 @@ function AddCity({ country }: { country: CountrySummary }) {
       </p>
       {open && (
         <form
-          className="mt-4 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]"
+          className="mt-4 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))]"
           onSubmit={(e) => {
             e.preventDefault();
             void submit();
@@ -343,10 +343,10 @@ function AddCity({ country }: { country: CountrySummary }) {
             <input value={f.timezone} placeholder={country.timezone} onChange={(e) => setF({ ...f, timezone: e.target.value })} className={field} />
           </label>
           <div className="flex items-end gap-2">
-            <button type="submit" disabled={busy} className="h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50">
+            <button type="submit" disabled={busy} className="min-h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50 py-1.5">
               Create city
             </button>
-            <button type="button" onClick={() => setOpen(false)} className="h-10 rounded-full px-3 text-label text-muted">
+            <button type="button" onClick={() => setOpen(false)} className="min-h-10 rounded-full px-3 text-label text-muted py-1.5">
               Cancel
             </button>
           </div>
@@ -374,8 +374,8 @@ function DemandCard({ countryCode }: { countryCode: string }) {
       {cities.length === 0 && suggested.length === 0 ? (
         <p className="mt-3 text-small text-muted">No sign-ups yet.</p>
       ) : (
-        <div className="mt-3 grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
-          <div className="table-scroll"><table className="w-full border-collapse text-small tabular-nums">
+        <div className="mt-3 grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))]">
+          <div tabIndex={0} role="region" aria-label="Table" className="table-scroll"><table className="w-full border-collapse text-small tabular-nums">
             <thead>
               <tr className="text-left text-caption text-muted">
                 <th className="py-2 font-bold">City</th>

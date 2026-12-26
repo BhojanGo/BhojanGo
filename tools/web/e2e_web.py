@@ -68,6 +68,9 @@ from font_sizes import collect as font_sizes_on, problems as font_problems  # no
 sys.path[:0] = [os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "a11y"), "/a11y"]
 from axe_check import Axe  # noqa: E402
 
+# the phone field: "Mobile number" in India, "Phone number" in the US (packages/i18n/market-variants.json)
+PHONE_FIELD = re.compile(r"^(Mobile|Phone) number$")
+
 AXE = Axe("web")
 
 # Seed data (tools/seed/data.py). The website never names these; the test may.
@@ -221,7 +224,7 @@ def sign_in(page, phone: str, country: str | None = None) -> None:  # type: igno
     """/signin -> /signin/code with the seed's fixed OTP (the page must already be /signin)."""
     if country:
         page.get_by_label("Country code").select_option(country)
-    page.get_by_role("textbox", name="Mobile number").fill(phone)
+    page.get_by_role("textbox", name=PHONE_FIELD).fill(phone)
     page.get_by_role("button", name="Send code").click()
     url_is(page, r"/signin/code\?")
     page.get_by_role("textbox", name="Digit 1").fill(OTP)  # pasting fills all six boxes
@@ -762,7 +765,7 @@ with sync_playwright() as p:
         expect(page.get_by_label("Country code")).to_have_value("IN")))
     shot(page, "09-signin")
     a11y(page, "signin-phone")
-    page.get_by_role("textbox", name="Mobile number").fill(HYD_PHONE)
+    page.get_by_role("textbox", name=PHONE_FIELD).fill(HYD_PHONE)
     page.get_by_role("button", name="Send code").click()
     url_is(page, r"/signin/code\?")
     check("sign in: six boxes for the code", lambda: (
@@ -1245,7 +1248,7 @@ with sync_playwright() as p:
     form.get_by_label("Restaurant name").fill("Lata's Kitchen")
     form.get_by_label("City").select_option("IN-TG-HYD")
     form.get_by_label("Your name").fill("Lata Menon")
-    form.get_by_label("Mobile number").fill(f"90002{n}")
+    form.get_by_label(PHONE_FIELD).fill(f"90002{n}")
     form.get_by_label("Email").fill(email)
     form.get_by_label("Password", exact=True).fill("short")
     form.get_by_role("checkbox").check()
@@ -1394,7 +1397,7 @@ with sync_playwright() as p:
     url_is(us, r"/signin\?")
     # R22: the code screen shows the number in its country's format ("+1 (208) 555-0101").
     us.get_by_label("Country code").select_option("US")
-    us.get_by_role("textbox", name="Mobile number").fill(US_PHONE)
+    us.get_by_role("textbox", name=PHONE_FIELD).fill(US_PHONE)
     us.get_by_role("button", name="Send code").click()
     url_is(us, r"/signin/code\?")
     check("sign in (US): the code was sent to +1 (208) 555-0101", lambda:
@@ -1540,7 +1543,7 @@ with sync_playwright() as p:
             form.get_by_text("Motorcycle", exact=True).click()
             expect(form.get_by_test_id("gs-vehicle-motorcycle")).to_be_checked()
             form.get_by_label("Country code").select_option("IN")
-            form.get_by_label("Mobile number").fill(f"90000{random.randint(10000, 99999)}")
+            form.get_by_label(PHONE_FIELD).fill(f"90000{random.randint(10000, 99999)}")
             form.get_by_label("City you'll deliver in").select_option("IN-TG-HYD")
             form.get_by_role("button", name="Send code").click()
             dl.get_by_label("6-digit code").fill(OTP)
@@ -1827,7 +1830,7 @@ with sync_playwright() as p:
         for width in (1440, 390):
             pg.set_viewport_size({"width": width, "height": 900})
             pg.goto(f"{base}/signin", wait_until="networkidle")
-            box = pg.get_by_role("textbox", name="Mobile number")
+            box = pg.get_by_role("textbox", name=PHONE_FIELD)
 
             def phone_box() -> None:
                 expect(box).to_have_attribute("placeholder", placeholder)
@@ -1951,7 +1954,7 @@ with sync_playwright() as p:
         for width in (1440, 390):
             pg.set_viewport_size({"width": width, "height": 900})
             pg.goto(f"{base}/signin", wait_until="networkidle")
-            box = pg.get_by_role("textbox", name="Mobile number")
+            box = pg.get_by_role("textbox", name=PHONE_FIELD)
 
             def typed(box=box, steps=steps, digits=digits) -> None:  # type: ignore[no-untyped-def]
                 box.fill("")
@@ -2038,9 +2041,9 @@ with sync_playwright() as p:
         form.get_by_label("Restaurant name").fill(rname)
         form.get_by_label("City").select_option(city_code)
         form.get_by_label("Your name").fill("Alex Rivera" if market == "us" else "Lata Menon")
-        form.get_by_label("Mobile number").press_sequentially(rphone)
+        form.get_by_label(PHONE_FIELD).press_sequentially(rphone)
         check(f"R39 restaurant sign-up {market}: the phone is grouped as it is typed",
-              lambda form=form, shown_prefix=shown_prefix: expect(form.get_by_label("Mobile number")).to_have_value(re.compile("^" + re.escape(shown_prefix))))
+              lambda form=form, shown_prefix=shown_prefix: expect(form.get_by_label(PHONE_FIELD)).to_have_value(re.compile("^" + re.escape(shown_prefix))))
         form.get_by_label("Email").fill(email)
         form.get_by_label("Password", exact=True).fill("a long enough password")
         form.get_by_role("checkbox").check()

@@ -34,7 +34,9 @@ sys.path[:0] = [os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "/g
 from target_guard import ensure_safe_api  # noqa: E402
 from totp_signin import admin_console_second_step  # noqa: E402
 
-ensure_safe_api("http://core-api:8001")
+# the phone field: "Mobile number" in India, "Phone number" in the US (packages/i18n/market-variants.json)
+PHONE_FIELD = re.compile(r"^(Mobile|Phone) number$")
+
 WEB, ADMIN = "http://localhost:3000", "http://localhost:3001"
 FORWARD = {3000: ("web", 3000), 3001: ("admin", 3000), 8001: ("core-api", 8001), 8004: ("realtime", 8004)}
 OTP = "123456"
@@ -257,6 +259,7 @@ def setup(page) -> None:  # type: ignore[no-untyped-def]
 
 
 def main() -> int:
+    ensure_safe_api("http://core-api:8001")  # R65: here, not at import (web_screens.py imports text_problems with core-api down)
     for port, target in FORWARD.items():
         forward(port, target)
     rows: list[dict] = []
@@ -336,7 +339,7 @@ def sign_in(page, app: str, market: str, phone: str) -> bool:  # type: ignore[no
     for _ in range(3):  # sign-in is limited per minute
         page.goto(f"{WEB}/signin", wait_until="networkidle")
         page.get_by_label("Country code").select_option("US" if market == "us" else "IN")
-        page.get_by_role("textbox", name="Mobile number").fill(phone)
+        page.get_by_role("textbox", name=PHONE_FIELD).fill(phone)
         page.get_by_role("button", name="Send code").click()
         try:
             page.wait_for_url(re.compile(r"/signin/code\?"), timeout=15000)

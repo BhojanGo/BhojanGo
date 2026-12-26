@@ -41,7 +41,7 @@ interface Detail { document: DocFull; history: { at: string; action: string; act
 const when = (iso: string | null | undefined) =>
   iso ? new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—";
 const field = "mt-1 block w-full rounded-lg border border-line bg-white px-3 font-normal text-kohl";
-const ghost = "h-11 rounded-full border border-line-strong bg-white px-4 text-label font-semibold text-kohl hover:border-peacock";
+const ghost = "min-h-11 rounded-full border border-line-strong bg-white px-4 text-label font-semibold text-kohl hover:border-peacock py-1.5";
 
 function Status({ d }: { d: Doc }) {
   const [label, cls] = d.status === "draft" ? ["Draft", "bg-[#FBF4E6] text-[#7A4E0E]"]
@@ -72,13 +72,13 @@ function NewDraft({ countries, onCreated }: { countries: { code: string; name: s
         setBusy(false);
       }
     }}>
-      <label className="text-label">Document<select value={kind} onChange={(e) => setKind(e.target.value as Kind)} className={`${field} h-11`}>
+      <label className="text-label">Document<select value={kind} onChange={(e) => setKind(e.target.value as Kind)} className={`${field} min-h-11`}>
         {KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}</select></label>
-      <label className="text-label">Country<select value={country} onChange={(e) => { setCountry(e.target.value); setLanguage("en"); }} className={`${field} h-11`}>
+      <label className="text-label">Country<select value={country} onChange={(e) => { setCountry(e.target.value); setLanguage("en"); }} className={`${field} min-h-11`}>
         {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
-      <label className="text-label">Language<select value={language} onChange={(e) => setLanguage(e.target.value)} className={`${field} h-11`}>
+      <label className="text-label">Language<select value={language} onChange={(e) => setLanguage(e.target.value)} className={`${field} min-h-11`}>
         {langs.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}</select></label>
-      <button type="submit" disabled={busy} className="h-11 rounded-full bg-peacock px-5 text-label font-bold text-white disabled:opacity-60" data-testid="legal-new-draft">
+      <button type="submit" disabled={busy} className="min-h-11 rounded-full bg-peacock px-5 text-label font-bold text-white disabled:opacity-60 py-1.5" data-testid="legal-new-draft">
         {busy ? "Starting…" : "Start a draft"}
       </button>
       <p className="w-full text-small text-muted">A new draft starts as a copy of the version that is live now, so you only change what changes.</p>
@@ -139,11 +139,11 @@ function Editor({ id, nextVersion, onClose }: { id: string; nextVersion: number;
 
       {editing ? (
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void run(save, "Draft saved."); }}>
-          <div className="grid gap-4 md:grid-cols-[1fr_200px]">
-            <label className="text-label">Title<input required maxLength={200} value={f.title} onChange={(e) => setForm({ ...f, title: e.target.value })} className={`${field} h-11`} /></label>
-            <label className="text-label">In effect from<input type="date" value={f.effective_date} onChange={(e) => setForm({ ...f, effective_date: e.target.value })} className={`${field} h-11`} /></label>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_200px]">
+            <label className="text-label">Title<input required maxLength={200} value={f.title} onChange={(e) => setForm({ ...f, title: e.target.value })} className={`${field} min-h-11`} /></label>
+            <label className="text-label">In effect from<input type="date" value={f.effective_date} onChange={(e) => setForm({ ...f, effective_date: e.target.value })} className={`${field} min-h-11`} /></label>
           </div>
-          <label className="block text-label">What changed (shown in the version history)<input maxLength={500} value={f.summary} onChange={(e) => setForm({ ...f, summary: e.target.value })} className={`${field} h-11`} placeholder="For example: clearer refund times" /></label>
+          <label className="block text-label">What changed (shown in the version history)<input maxLength={500} value={f.summary} onChange={(e) => setForm({ ...f, summary: e.target.value })} className={`${field} min-h-11`} placeholder="For example: clearer refund times" /></label>
           <label className="block text-label">Key points (one per line, up to 12; shown in a box at the top)
             <textarea rows={6} value={f.points} onChange={(e) => setForm({ ...f, points: e.target.value })} className={`${field} py-2`} data-testid="legal-points" />
           </label>
@@ -151,7 +151,7 @@ function Editor({ id, nextVersion, onClose }: { id: string; nextVersion: number;
             <div role="tablist" aria-label="Body" className="flex gap-1">
               {(["write", "preview"] as const).map((t) => (
                 <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-                  className={`h-10 rounded-full px-4 text-label ${tab === t ? "bg-kohl font-bold text-white" : "font-semibold text-kohl hover:bg-porcelain"}`}>
+                  className={`py-1 min-h-10 rounded-full px-4 text-label ${tab === t ? "bg-kohl font-bold text-white" : "font-semibold text-kohl hover:bg-porcelain"}`}>
                   {t === "write" ? "Write (Markdown)" : "Preview"}
                 </button>
               ))}
@@ -165,11 +165,11 @@ function Editor({ id, nextVersion, onClose }: { id: string; nextVersion: number;
             ) : <div className="mt-2 max-h-[720px] overflow-y-auto rounded-xl border border-line p-5"><MarkdownPreview source={f.body} /></div>}
           </div>
           <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
-            <button type="button" disabled={busy} onClick={() => setConfirming(true)} className="h-11 rounded-full bg-peacock px-5 text-label font-bold text-white disabled:opacity-60" data-testid="legal-publish">
+            <button type="button" disabled={busy} onClick={() => setConfirming(true)} className="min-h-11 rounded-full bg-peacock px-5 text-label font-bold text-white disabled:opacity-60 py-1.5" data-testid="legal-publish">
               Publish as version {nextVersion}
             </button>
             <button type="submit" disabled={busy} className={ghost} data-testid="legal-save">Save draft</button>
-            <button type="button" disabled={busy} className="ml-auto h-11 rounded-full px-4 text-label font-semibold text-chili hover:bg-[#FCEDEC]"
+            <button type="button" disabled={busy} className="ml-auto min-h-11 rounded-full px-4 text-label font-semibold text-chili hover:bg-[#FCEDEC] py-1.5"
               onClick={() => {
                 if (window.confirm("Discard this draft? Its changes are lost; the live version stays as it is.")) {
                   void run(() => adminApi.delete(`/user/admin/legal/documents/${id}`), "Draft discarded.", onClose);
@@ -181,7 +181,7 @@ function Editor({ id, nextVersion, onClose }: { id: string; nextVersion: number;
               <p id="publish-q" className="m-0 text-body font-semibold">Publish version {nextVersion} of {kindLabel(d.kind)} for {d.country} ({d.language.toUpperCase()})?</p>
               <p className="m-0 mt-1 text-small text-muted">It replaces the live version for everyone at once. The replaced version stays in the public version history, and signed-in people are told once that the document changed.</p>
               <div className="mt-3 flex gap-2">
-                <button type="button" disabled={busy} className="h-11 rounded-full bg-peacock px-5 text-label font-bold text-white disabled:opacity-60" data-testid="legal-publish-confirm"
+                <button type="button" disabled={busy} className="min-h-11 rounded-full bg-peacock px-5 text-label font-bold text-white disabled:opacity-60 py-1.5" data-testid="legal-publish-confirm"
                   onClick={() => void run(async () => { await save(); await adminApi.post(`/user/admin/legal/documents/${id}/publish`); }, `Published version ${nextVersion}.`)}>
                   {busy ? "Publishing…" : "Yes, publish"}
                 </button>
@@ -265,7 +265,7 @@ function LegalPage() {
           <section className="min-w-0 space-y-3 rounded-2xl bg-white p-5 sm:p-6" aria-label="Documents">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <h2 className="m-0 text-h3">Documents {country !== "ALL" ? `in ${markets?.find((c) => c.code === country)?.name ?? country}` : "in every country"}</h2>
-              <label className="text-label">Show<select value={kind} onChange={(e) => setKind(e.target.value as Kind | "")} className={`${field} h-10`}>
+              <label className="text-label">Show<select value={kind} onChange={(e) => setKind(e.target.value as Kind | "")} className={`${field} min-h-11 md:min-h-10`}>
                 <option value="">Every document</option>{KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}</select></label>
             </div>
             {list.isLoading ? <p className="text-body text-muted" aria-busy="true">Loading documents…</p> : null}
@@ -285,7 +285,7 @@ function LegalPage() {
                       <td>{when(d.updated_at)}</td>
                       <td className="text-right">
                         <Link href={`/content/legal?${new URLSearchParams({ ...(scope !== "*" ? { scope } : {}), doc: d.id }).toString()}`}
-                          className="inline-flex h-9 items-center rounded-full border border-line-strong px-3 text-label font-semibold text-kohl hover:border-peacock">
+                          className="inline-flex min-h-9 items-center rounded-full border border-line-strong px-3 text-label font-semibold text-kohl hover:border-peacock py-1.5">
                           {d.status === "draft" && d.can_edit ? "Edit" : "Open"}
                         </Link>
                       </td>

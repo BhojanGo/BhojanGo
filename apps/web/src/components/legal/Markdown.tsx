@@ -46,7 +46,7 @@ export function Markdown({ blocks }: { blocks: Block[] }) {
           case "hr": return <hr key={i} className="my-8 border-line" />;
           case "table":
             return (
-              <div key={i} className="mt-5 overflow-hidden rounded-card border border-line">
+              <div key={i} className="mt-5 overflow-x-auto rounded-card border border-line">
                 <table className="w-full border-collapse text-left text-body">
                   <thead className="bg-porcelain">
                     <tr>{b.head.map((c, j) => <th key={j} scope="col" className="px-3 py-2.5 align-top text-label font-bold text-kohl md:px-4"><Inlines tokens={c} /></th>)}</tr>

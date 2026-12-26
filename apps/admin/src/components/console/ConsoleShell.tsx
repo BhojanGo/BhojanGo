@@ -110,7 +110,7 @@ export function ConsoleShell({
     const href = s.href === "/markets" ? s.href : scope ? `${s.href}?scope=${scope}` : s.href;
     return (
       <Link key={s.href} href={href} onClick={() => setMenu(false)} aria-current={s.label === section ? "page" : undefined}
-        className={`flex h-11 shrink-0 items-center rounded-xl px-4 text-label ${s.label === section ? "bg-peacock-tint font-bold text-peacock-dark" : "font-semibold text-kohl hover:bg-porcelain"}`}>
+        className={`flex py-1 min-h-11 shrink-0 items-center rounded-xl px-4 text-label ${s.label === section ? "bg-peacock-tint font-bold text-peacock-dark" : "font-semibold text-kohl hover:bg-porcelain"}`}>
         {s.label}
       </Link>
     );
@@ -122,7 +122,7 @@ export function ConsoleShell({
         <span className="px-4 pb-1 text-caption text-muted">{g.label}</span>
         {items.map((s) => (
           <Link key={s.href} href={s.href} onClick={() => setMenu(false)} aria-current={s.label === section ? "page" : undefined}
-            className={`flex h-11 shrink-0 items-center rounded-xl px-4 text-label ${s.label === section ? "bg-peacock-tint font-bold text-peacock-dark" : "font-semibold text-kohl hover:bg-porcelain"}`}>
+            className={`flex py-1 min-h-11 shrink-0 items-center rounded-xl px-4 text-label ${s.label === section ? "bg-peacock-tint font-bold text-peacock-dark" : "font-semibold text-kohl hover:bg-porcelain"}`}>
             {s.label}
           </Link>
         ))}
@@ -132,7 +132,7 @@ export function ConsoleShell({
 
   return (
     <div className="flex min-h-screen flex-col bg-porcelain font-sans text-kohl">
-      <header className="flex items-center gap-x-2 bg-white sm:gap-x-4 px-4 py-3 md:px-8 lg:px-12">
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-2 bg-white sm:gap-x-4 px-4 py-3 md:px-8 lg:px-12">
         <button type="button" onClick={() => setMenu(true)} aria-expanded={menu} aria-controls="admin-sections" aria-label="Menu"
           className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-kohl hover:bg-porcelain lg:hidden">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
@@ -140,22 +140,22 @@ export function ConsoleShell({
         <Logo size={30} suffix="admin" />
         <div className="ml-auto flex min-w-0 items-center gap-2.5 text-small">
           <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-peacock-tint sm:flex text-small text-peacock-dark">{initials}</span>
-          <span data-testid="who" className="hidden truncate md:inline">{whoLine(user?.full_name, me?.assignments)}</span>
+          <span data-testid="who" className="hidden [overflow-wrap:anywhere] md:inline">{whoLine(user?.full_name, me?.assignments)}</span>
           <button type="button" onClick={() => { void logout(); router.replace("/login"); }}
-            className="h-9 shrink-0 whitespace-nowrap rounded-full px-3 font-semibold text-peacock hover:bg-peacock-wash md:ml-2">Sign out</button>
+            className="min-h-11 shrink-0 rounded-full px-3 font-semibold text-peacock hover:bg-peacock-wash md:ml-2 md:min-h-9">Sign out</button>
         </div>
       </header>
 
       {hideScope ? null : <nav aria-label="Country" className="flex items-center gap-1 overflow-x-auto border-b border-line bg-white px-4 md:px-8 lg:px-12">
         {isGlobal && (
           <Link href={scopeHref ? scopeHref("*") : "/markets"} aria-current={country === "ALL" ? "page" : undefined}
-            className={`box-border flex h-[52px] shrink-0 items-center whitespace-nowrap border-b-[3px] px-4 text-label ${country === "ALL" ? "border-peacock font-bold text-peacock-dark" : "border-transparent font-semibold text-muted"}`}>
+            className={`box-border flex py-1 min-h-[52px] shrink-0 items-center border-b-[3px] px-4 text-label ${country === "ALL" ? "border-peacock font-bold text-peacock-dark" : "border-transparent font-semibold text-muted"}`}>
             All countries
           </Link>
         )}
         {countries?.map((c) => (
           <Link key={c.code} href={toCountry(c.code)} aria-current={c.code === country ? "page" : undefined}
-            className={`box-border flex h-[52px] shrink-0 items-center gap-2 whitespace-nowrap border-b-[3px] px-4 text-label ${c.code === country ? "border-peacock font-bold text-peacock-dark" : "border-transparent font-semibold text-muted"}`}>
+            className={`box-border flex py-1 min-h-[52px] shrink-0 items-center gap-2 border-b-[3px] px-4 text-label ${c.code === country ? "border-peacock font-bold text-peacock-dark" : "border-transparent font-semibold text-muted"}`}>
             <span className={`rounded-md px-1.5 py-0.5 text-caption ${c.code === country ? "bg-peacock-tint text-peacock-dark" : "bg-line-soft text-kohl"}`}>{c.code}</span>
             {c.name}
           </Link>
@@ -168,7 +168,7 @@ export function ConsoleShell({
           {showStates && <span className="mr-1 text-label text-muted">State</span>}
           {showStates && (
             <Link href={toCountry(current.code)} aria-current={!region && !city ? "true" : undefined}
-              className={`flex h-9 items-center rounded-full px-3.5 text-label ${!region && !city ? "bg-kohl font-bold text-white" : "border border-line bg-white font-semibold text-kohl"}`}>
+              className={`flex py-1 min-h-9 items-center rounded-full px-3.5 text-label ${!region && !city ? "bg-kohl font-bold text-white" : "border border-line bg-white font-semibold text-kohl"}`}>
               All states
             </Link>
           )}
@@ -176,12 +176,12 @@ export function ConsoleShell({
             const on = region === r.code;
             return (
               <Link key={r.code} href={toRegion(r.code)} aria-current={on ? "true" : undefined}
-                className={`flex h-9 items-center gap-2 rounded-full px-3.5 text-label ${on ? "bg-kohl font-bold text-white" : "border border-line bg-white font-semibold text-kohl"}`}>
+                className={`flex py-1 min-h-9 items-center gap-2 rounded-full px-3.5 text-label ${on ? "bg-kohl font-bold text-white" : "border border-line bg-white font-semibold text-kohl"}`}>
                 {r.name} <span className={`text-small ${on ? "text-[#A9B8BA]" : "text-muted"}`}>{r.cities.length}</span>
               </Link>
             );
           })}
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
             <span className="text-label text-muted">City</span>
             <CityPicker country={current} value={city ?? null} onChange={(code) => router.push(toCity(current.code, code))} />
           </div>
@@ -213,7 +213,7 @@ export function ConsoleShell({
               // R42: the server isn't answering: say so above whatever the page managed to show
               <div role="alert" data-testid="api-down" className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-chili bg-danger-tint px-4 py-3 text-label">
                 <span className="flex-1">Can&apos;t reach BhojanGo right now, so this page may be empty or out of date.</span>
-                <button type="button" onClick={() => window.location.reload()} className="h-9 rounded-full bg-chili px-4 font-bold text-white">Try again</button>
+                <button type="button" onClick={() => window.location.reload()} className="min-h-9 rounded-full bg-chili px-4 font-bold text-white py-1.5">Try again</button>
               </div>
             ) : null}
             {blocked ? (

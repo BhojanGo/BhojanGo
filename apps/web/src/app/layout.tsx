@@ -5,6 +5,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TabBar } from "@/components/TabBar";
 import { OrderingPauseBanner } from "@/components/OrderingPauseBanner";
+import { ModalFocus } from "@/components/ModalFocus";
 import { TestSiteBanner } from "@/components/TestSiteBanner";
 import { UpdatedTermsNotice } from "@/components/legal/UpdatedTermsNotice";
 import { I18nProvider } from "@/lib/i18n";
@@ -62,8 +63,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             country,
             messages: ctx.messages,
             fallback: ctx.fallback,
+            variants: ctx.variants,
           }}
         >
+          <ModalFocus />
           <TestSiteBanner text={ctx.t("common.test_site_banner")} />
           <OrderingPauseBanner pauses={await orderingPauses()} />
           <SiteHeader />

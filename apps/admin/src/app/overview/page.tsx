@@ -37,11 +37,11 @@ function Actions({ actions, showCountry }: { actions: (Action & { country?: stri
   return (
     <ul className="divide-y divide-line">
       {actions.map((a, i) => (
-        <li key={i} className="flex items-center gap-3 py-3">
+        <li key={i} className="flex flex-wrap items-center gap-3 py-3">
           {showCountry ? <span className="rounded-md bg-line-soft px-1.5 py-0.5 text-caption">{a.country}</span> : null}
           <span className={`h-2 w-2 shrink-0 rounded-full ${a.urgent ? "bg-chili" : "bg-kesar"}`} aria-hidden />
-          <span className="min-w-0 flex-1"><b>{a.label}</b> <span className="text-small text-muted">· {a.detail}</span></span>
-          <Link href={ACTION_LINK[a.kind]?.(a.scope) ?? "#"} className="h-9 shrink-0 rounded-full border border-line-strong px-4 text-label leading-9 hover:border-peacock">
+          <span className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]"><b>{a.label}</b> <span className="text-small text-muted">· {a.detail}</span></span>
+          <Link href={ACTION_LINK[a.kind]?.(a.scope) ?? "#"} className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line-strong px-4 py-1 text-label hover:border-peacock md:min-h-9">
             {a.kind === "rule_approval" ? "Review" : a.kind.includes("rider") || a.kind === "late_orders" ? "Dispatch" : "Open"}
           </Link>
         </li>
@@ -62,13 +62,13 @@ function AllCountries({ countries }: { countries: OCountry[] }) {
           {new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · {count(countries.length, "country", "countries")} · {count(states, "state")} · {count(cities, "city", "cities")} ({live} live or in beta) · money stays in each country&apos;s currency
         </p>
       </div>
-      <div className="grid gap-4 2xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 2xl:grid-cols-2">
         {countries.map((c) => (
           <section key={c.code} className="flex flex-col gap-4 rounded-2xl bg-white p-6" aria-label={c.name}>
             <div className="flex flex-wrap items-center gap-3">
               <span className="rounded-md bg-peacock-tint px-2 py-1 text-caption text-peacock-dark">{c.code}</span>
-              <div className="min-w-[200px] flex-1"><div className="text-h3">{c.name}</div><div className="text-small text-muted">{c.currency} · {c.tax} · {c.payments} · main zone {c.timezone}</div></div>
-              <Link href={`/overview?scope=${c.code}`} className="h-10 rounded-full bg-peacock px-4 text-label leading-10 text-white">Open {c.code === "US" ? "US" : c.name}</Link>
+              <div className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]"><div className="text-h3">{c.name}</div><div className="text-small text-muted">{c.currency} · {c.tax} · {c.payments} · main zone {c.timezone}</div></div>
+              <Link href={`/overview?scope=${c.code}`} className="inline-flex min-h-10 items-center rounded-full bg-peacock px-4 py-1.5 text-label text-white">Open {c.code === "US" ? "US" : c.name}</Link>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <MiniStat label="Live orders" value={c.totals.live} />
@@ -78,9 +78,9 @@ function AllCountries({ countries }: { countries: OCountry[] }) {
             </div>
             <ul className="divide-y divide-line text-small">
               {c.states.map((s) => (
-                <li key={s.code} className="flex items-center gap-2 py-2.5">
+                <li key={s.code} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2.5 [overflow-wrap:anywhere]">
                   <b>{s.name}</b>
-                  <span className="text-muted">· {s.cities.map((x) => `${x.name} ${x.status}`).join(", ")}</span>
+                  <span className="min-w-0 text-muted">· {s.cities.map((x) => `${x.name} ${x.status}`).join(", ")}</span>
                   <span className="ml-auto font-semibold tabular-nums">{s.totals.today ? count(s.totals.today, "order") : "not live"}</span>
                 </li>
               ))}
@@ -94,8 +94,8 @@ function AllCountries({ countries }: { countries: OCountry[] }) {
         ))}
       </div>
       <section className="rounded-2xl bg-white p-6" aria-label="Side by side">
-        <div className="mb-3 flex items-baseline justify-between"><h2 className="m-0 text-h3">Side by side</h2><span className="text-small text-muted">Today · local time in each city</span></div>
-        <div className="table-scroll">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3"><h2 className="m-0 text-h3">Side by side</h2><span className="text-small text-muted">Today · local time in each city</span></div>
+        <div tabIndex={0} role="region" aria-label="Table" className="table-scroll">
           <table className="w-full text-left text-small tabular-nums">
             <thead className="text-caption text-muted">
               <tr><th className="py-2">Country</th><th>Completed</th><th>On time</th><th>Median delivery</th><th>Live</th><th>Restaurants</th><th>Refunds</th></tr>
@@ -122,7 +122,7 @@ function AllCountries({ countries }: { countries: OCountry[] }) {
 
 function MiniStat({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-xl bg-porcelain px-3 py-2.5">
+    <div className="min-w-0 rounded-xl bg-porcelain px-3 py-2.5 [overflow-wrap:anywhere]">
       <div className="text-small text-muted">{label}</div>
       <div className="text-h3 tabular-nums">{value}</div>
     </div>
@@ -155,7 +155,7 @@ function Market({ country, scope }: { country: OCountry; scope: string }) {
           <h2 className="m-0 text-h3">States and cities</h2>
           <Link href={`/markets/${country.code}`} className="text-label text-peacock">Markets →</Link>
         </div>
-        <div className="table-scroll"><table className="w-full text-left text-small tabular-nums">
+        <div tabIndex={0} role="region" aria-label="Table" className="table-scroll"><table className="w-full text-left text-small tabular-nums">
           <thead className="text-caption text-muted"><tr><th className="py-2">Name</th><th>Status</th><th>Restaurants</th><th>Orders today</th><th>On time</th><th>Live now</th></tr></thead>
           <tbody className="divide-y divide-line">
             {states.map((s) => [
@@ -177,7 +177,7 @@ function Market({ country, scope }: { country: OCountry; scope: string }) {
       <section className="rounded-2xl bg-white p-6" aria-label={`${country.name} settings`}>
         <h2 className="m-0 text-h3">{country.name} settings</h2>
         <p className="mb-3 text-small text-muted">States inherit these, cities inherit from their state — either can override (Markets).</p>
-        <dl className="grid gap-3 text-small sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-3 text-small sm:grid-cols-2">
           <div><dt className="font-bold">Money and tax</dt><dd className="text-muted">{country.currency} · {country.tax}</dd></div>
           <div><dt className="font-bold">Payments</dt><dd className="text-muted">{country.payments}</dd></div>
           <div><dt className="font-bold">Main time zone</dt><dd className="text-muted">{country.timezone} · each city keeps its own ({[...new Set(country.states.flatMap((s) => s.cities.map((x) => x.timezone)))].join(", ")})</dd></div>

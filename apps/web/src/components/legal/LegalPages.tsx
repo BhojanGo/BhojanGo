@@ -70,7 +70,7 @@ function CountrySwitch({ ctx, kind, current, countries, history }: {
       <span className="mr-1 text-label text-muted">{ctx.t("legal.country")}</span>
       {all.map((c) => (
         <Link key={c} href={`/${kind}${history ? "/history" : ""}?country=${c}`} aria-current={c === current ? "page" : undefined}
-          className={`inline-flex h-10 items-center rounded-full px-4 text-label ${c === current
+          className={`inline-flex py-1 min-h-10 items-center rounded-full px-4 text-label ${c === current
             ? "bg-kohl font-bold text-white" : "border border-line-strong bg-white font-semibold text-kohl hover:border-peacock"}`}>
           {countryName(ctx, c)}
         </Link>
@@ -115,7 +115,7 @@ function Unavailable({ ctx, kind, country, doc }: { ctx: Context; kind: LegalKin
             <p className="text-label font-semibold text-kohl">{ctx.t("legal.unavailable_others")}</p>
             <ul className="mt-3 flex flex-wrap gap-2">
               {others.map((c) => (
-                <li key={c}><Link href={`/${kind}?country=${c}`} className="inline-flex h-11 items-center rounded-full border border-line-strong bg-white px-4 text-label font-semibold text-kohl hover:border-peacock">{countryName(ctx, c)}</Link></li>
+                <li key={c}><Link href={`/${kind}?country=${c}`} className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-white px-4 text-label font-semibold text-kohl hover:border-peacock py-1.5">{countryName(ctx, c)}</Link></li>
               ))}
             </ul>
           </div>

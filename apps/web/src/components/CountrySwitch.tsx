@@ -21,7 +21,7 @@ export function CountrySwitch({ current, sites, cookie }: CountrySwitchProps) {
   const pathname = usePathname() ?? "/";
   const search = useSearchParams()?.toString();
   return (
-    <div role="group" aria-label="US / IN" data-testid="country-switch" className="flex h-9 shrink-0 items-center rounded-full border border-[#E2E7E8] bg-white p-[2px] text-small max-[419px]:h-8 min-[420px]:text-label md:h-10">
+    <div role="group" aria-label="US / IN" data-testid="country-switch" className="flex min-h-9 shrink-0 items-center rounded-full border border-[#E2E7E8] bg-white p-[2px] text-small max-[419px]:h-8 min-[420px]:text-label md:h-10 py-1.5">
       {sites.map((s) => {
         const on = s.code === current;
         const keep = switchPath(pathname);

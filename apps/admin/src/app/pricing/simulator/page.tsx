@@ -45,7 +45,7 @@ function Simulator() {
   const cityInfo = markets?.flatMap((c) => c.regions.flatMap((r) => r.cities)).find((c) => c.code === city);
   const currency = markets?.find((c) => c.code === country)?.currency;
   const sym = currency ? moneySymbol(currency) : "";
-  const unit = markets?.find((c) => c.code === country)?.distance_unit ?? "km";
+  const unit = markets?.find((c) => c.code === country)?.distance_unit ?? ""; // R65: no unit until the country is known (a role limited to another country never sees a guessed one)
   // A sales-tax country prices tax for an address (R15): the simulation asks for a ZIP code there.
   const needsZip = markets?.find((c) => c.code === country)?.tax_regime === "us_sales_tax";
 
@@ -125,7 +125,7 @@ function Simulator() {
 
       <div className="flex flex-wrap gap-6">
         <form
-          className="flex flex-[1_1_300px] flex-col gap-3 rounded-2xl border border-line bg-white p-6"
+          className="flex min-w-0 flex-[1_1_300px] flex-col gap-3 rounded-2xl border border-line bg-white p-6"
           onSubmit={(e) => {
             e.preventDefault();
             sim.mutate();
@@ -150,12 +150,12 @@ function Simulator() {
             Day and time ({cityInfo?.name ?? "city"} time)
             <input required type="datetime-local" value={form.when} onChange={(e) => setForm({ ...form, when: e.target.value })} className={field} />
           </label>
-          <div className="flex gap-3">
-            <label className="flex-1 text-small text-muted">
+          <div className="flex flex-wrap gap-3">
+            <label className="min-w-0 flex-1 basis-40 text-small text-muted">
               Tip ({sym.trim()})
               <input type="number" min="0" step="1" value={form.tip} onChange={(e) => setForm({ ...form, tip: e.target.value })} className={field} />
             </label>
-            <label className="flex-1 text-small text-muted">
+            <label className="min-w-0 flex-1 basis-40 text-small text-muted">
               Restaurant tier
               <select value={form.tier} onChange={(e) => setForm({ ...form, tier: e.target.value })} className={field}>
                 <option value="A">A</option>
@@ -175,8 +175,8 @@ function Simulator() {
               ))}
             </select>
           </label>
-          <div className="flex gap-3">
-            <label className="flex-1 text-small text-muted">
+          <div className="flex flex-wrap gap-3">
+            <label className="min-w-0 flex-1 basis-40 text-small text-muted">
               Promo code
               <input value={form.promo} onChange={(e) => setForm({ ...form, promo: e.target.value.toUpperCase() })} className={field} />
             </label>
@@ -202,13 +202,13 @@ function Simulator() {
               </label>
             ))}
           </fieldset>
-          <button type="submit" disabled={sim.isPending} className="mt-2 h-11 rounded-full bg-peacock font-bold text-white disabled:opacity-60">
+          <button type="submit" disabled={sim.isPending} className="mt-2 min-h-11 rounded-full bg-peacock font-bold text-white disabled:opacity-60 py-1.5">
             {sim.isPending ? "Pricing…" : "Price this cart"}
           </button>
           {sim.error ? <p role="alert" className="m-0 rounded-xl bg-danger-tint p-3 text-small text-danger-ink">{apiError(sim.error)}</p> : null}
         </form>
 
-        <section aria-label="Live and draft prices" className="flex-[2_1_480px] rounded-2xl border border-line bg-white p-6">
+        <section aria-label="Live and draft prices" className="min-w-0 flex-[2_1_480px] rounded-2xl border border-line bg-white p-6">
           <div className="flex flex-wrap items-center gap-2 text-small text-muted">
             <span className="rounded-full bg-porcelain px-3 py-1 tabular-nums">Cart {fmt(sym, form.food)}</span>
             <span className="rounded-full bg-porcelain px-3 py-1">{form.distance} {unit}</span>
@@ -226,7 +226,7 @@ function Simulator() {
                   {!sim.data.draft.ok ? `Draft: ${sim.data.draft.message}.` : ""}
                 </p>
               )}
-              <div className="table-scroll"><table className="w-full min-w-[420px] border-collapse text-small tabular-nums">
+              <div tabIndex={0} role="region" aria-label="Table" className="table-scroll"><table className="w-full min-w-[420px] border-collapse text-small tabular-nums">
                 <thead>
                   <tr className="text-left text-caption text-muted">
                     <th className="py-2 font-bold">Line</th>

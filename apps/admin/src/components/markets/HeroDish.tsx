@@ -59,7 +59,7 @@ export function HeroDish({ country }: { country: CountrySummary }) {
               type="button"
               disabled={busy || !saved}
               onClick={() => void save(null)}
-              className="h-10 rounded-full px-3 text-label text-muted disabled:opacity-50"
+              className="min-h-10 rounded-full px-3 text-label text-muted disabled:opacity-50 py-1.5"
             >
               Use the default
             </button>
@@ -67,7 +67,7 @@ export function HeroDish({ country }: { country: CountrySummary }) {
               type="button"
               disabled={busy || !picked || picked === saved}
               onClick={() => void save(picked)}
-              className="h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50"
+              className="min-h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50 py-1.5"
             >
               Save hero dish
             </button>
@@ -78,7 +78,7 @@ export function HeroDish({ country }: { country: CountrySummary }) {
         The big photo on the website&apos;s landing page for visitors in {country.name}.{" "}
         {saved ? <>Now: <b className="text-kohl">{dishName(saved)}</b>.</> : "None chosen: the website shows its default photo."}
       </p>
-      <div role="radiogroup" aria-label="Library photos" className="mt-4 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(120px,1fr))]">
+      <div role="radiogroup" aria-label="Library photos" className="mt-4 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,120px),1fr))]">
         {SLUGS.map((slug) => {
           const on = picked === slug;
           return (

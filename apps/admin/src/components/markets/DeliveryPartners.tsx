@@ -70,7 +70,7 @@ export function DeliveryPartners({ country }: { country: CountrySummary }) {
         <h2 className="m-0 flex-1 text-h3">Delivery partners</h2>
         {editable && (
           <button type="button" disabled={busy || f.vehicles.length === 0} onClick={() => void save()}
-            className="h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50">
+            className="min-h-10 rounded-full bg-peacock px-5 text-label text-white disabled:opacity-50 py-1.5">
             Save
           </button>
         )}
@@ -79,7 +79,7 @@ export function DeliveryPartners({ country }: { country: CountrySummary }) {
         What the website&apos;s Deliver with BhojanGo page lists for {country.name}. Each document is a step the BhojanGo Delivery app
         asks for. Pay on that page comes from the pricing rules (delivery partner pay, minimum hourly pay, batch bonus).
       </p>
-      <fieldset disabled={!editable || busy} className="mt-4 grid gap-5 border-0 p-0 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
+      <fieldset disabled={!editable || busy} className="mt-4 grid gap-5 border-0 p-0 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]">
         <label className="text-small text-muted">
           Minimum age
           <input type="number" min={16} max={25} value={f.age} onChange={(e) => setF({ ...f, age: e.target.value })} className={input} />

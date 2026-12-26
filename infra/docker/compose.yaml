@@ -39,6 +39,10 @@ x-backend-env: &backend-env
   # here (APP_ENV development: flows order from kitchens with no tablet open); set 1 to try it:
   #   KITCHEN_TABLET_REQUIRED=1 make dev
   KITCHEN_TABLET_REQUIRED: ${KITCHEN_TABLET_REQUIRED:-auto}
+  # R65: the screen legs open thousands of pages on a few seed accounts: sessions that outlast the run and no
+  # per-minute price-check limit (0 = none, refused in production by shared/config.py). Defaults as before.
+  JWT_ACCESS_TOKEN_EXPIRE_MINUTES: ${JWT_ACCESS_TOKEN_EXPIRE_MINUTES:-15}
+  QUOTE_LIMIT_PER_MINUTE: ${QUOTE_LIMIT_PER_MINUTE:-60}
   STORAGE_PROVIDER: s3   # uploads go to the bhojango-uploads bucket in LocalStack
   # realtime -> core_api internal calls are HMAC-signed (shared/internal_auth.py)
   INTERNAL_SERVICE_SECRET: local-internal-secret

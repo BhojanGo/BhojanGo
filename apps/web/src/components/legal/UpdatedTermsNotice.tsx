@@ -64,7 +64,7 @@ export function UpdatedTermsNotice() {
           . <span className="text-muted">{t("legal.notice_agree")}</span>
         </p>
         <button type="button" onClick={() => void ok()} disabled={busy} data-testid="legal-notice-ok"
-          className="h-11 shrink-0 rounded-full bg-[#0B5D66] px-5 text-label font-bold text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7]">
+          className="min-h-11 shrink-0 rounded-full bg-[#0B5D66] px-5 text-label font-bold text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
           {t("legal.notice_ok")}
         </button>
       </div>

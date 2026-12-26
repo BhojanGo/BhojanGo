@@ -66,10 +66,10 @@ function KitchenFav({ k }: { k: FavKitchen }) {
           )}
         </div>
         <div className="mt-3 flex items-baseline justify-between gap-2">
-          <b className="truncate text-h3">{k.name}</b>
+          <b className="text-h3 [overflow-wrap:anywhere]">{k.name}</b>
           {k.is_new && <span className="shrink-0 rounded-md bg-[#DDEBEC] px-2 py-[3px] text-caption text-[#083F46]">{t("common.new")}</span>}
         </div>
-        <div className="mt-1 truncate text-small text-muted">{[...k.cuisine_types.slice(0, 2).map((c) => cuisineName(t, c)), k.city].filter(Boolean).join(" · ")}</div>
+        <div className="mt-1 text-small text-muted [overflow-wrap:anywhere]">{[...k.cuisine_types.slice(0, 2).map((c) => cuisineName(t, c)), k.city].filter(Boolean).join(" · ")}</div>
         <div className="mt-1 text-small">
           <b>{t("common.minutes", { min: k.delivery_time_min, max: k.delivery_time_max })}</b>
           {fee !== null && (
@@ -94,8 +94,8 @@ function DishFav({ d, href }: { d: FavDish; href: string | null }) {
     <>
       <Thumb src={photo(d.image_url, 400)} className="h-[72px] w-[72px] shrink-0 rounded-[14px] md:h-[84px] md:w-[84px]" />
       <span className="min-w-0 flex-grow">
-        <b className="block truncate text-label">{d.name}</b>
-        <span className="block truncate text-small text-muted">{d.restaurant.name}</span>
+        <b className="block text-label [overflow-wrap:anywhere]">{d.name}</b>
+        <span className="block text-small text-muted [overflow-wrap:anywhere]">{d.restaurant.name}</span>
         <b className="mt-1 block tabular-nums">{f.money(d.price, d.currency)}</b>
       </span>
     </>
@@ -113,7 +113,7 @@ function DishFav({ d, href }: { d: FavDish; href: string | null }) {
           <Link
             href={href}
             aria-label={t("favourites.add_dish", { name: d.name, kitchen: d.restaurant.name })}
-            className="flex h-10 items-center justify-center whitespace-nowrap rounded-full border-[1.5px] border-[#C9D3D4] bg-white px-[22px] text-label text-[#111418] hover:text-[#111418]"
+            className="flex min-h-10 items-center justify-center rounded-full border-[1.5px] border-[#C9D3D4] bg-white px-[22px] text-label text-[#111418] hover:text-[#111418] py-1.5"
           >
             {t("favourites.add")}
           </Link>
@@ -176,7 +176,7 @@ export function FavouritesView() {
       type="button"
       aria-pressed={show === s}
       onClick={() => setShow((v) => (v === s ? null : s))}
-      className={`flex h-10 shrink-0 items-center rounded-full px-4 text-label ${show === s ? "bg-[#111418] text-white" : "border border-[#C9D3D4] text-[#111418]"}`}
+      className={`flex py-1 min-h-10 shrink-0 items-center rounded-full px-4 text-label ${show === s ? "bg-[#111418] text-white" : "border border-[#C9D3D4] text-[#111418]"}`}
     >
       {label}
     </button>
@@ -198,7 +198,7 @@ export function FavouritesView() {
           {show !== "dishes" && (
             <section aria-label={t("favourites.kitchens", { count: kitchens.length })} className="mt-5">
               {kitchens.length ? (
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                   {kitchens.map((k) => <KitchenFav key={k.id} k={k} />)}
                 </div>
               ) : (
@@ -210,7 +210,7 @@ export function FavouritesView() {
             <section aria-labelledby="saved-dishes" className="mt-9">
               <h2 id="saved-dishes" className="text-h2">{t("favourites.saved_dishes")}</h2>
               {dishes.length ? (
-                <div className="mt-[14px] grid gap-3 xl:grid-cols-2">
+                <div className="mt-[14px] grid grid-cols-1 gap-3 xl:grid-cols-2">
                   {dishes.map((d) => <DishFav key={d.id} d={d} href={dishHref(d)} />)}
                 </div>
               ) : (

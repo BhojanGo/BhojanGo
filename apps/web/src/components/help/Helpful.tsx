@@ -80,7 +80,7 @@ export function Helpful({ articleId }: { articleId: string }) {
           <div className="flex gap-2">
             {[true, false].map((h) => (
               <button key={String(h)} type="button" disabled={busy} onClick={() => send(h)}
-                className="h-11 min-w-[88px] rounded-pill border-[1.5px] border-line-strong bg-white px-5 text-label font-bold text-kohl hover:border-peacock hover:text-peacock disabled:opacity-50">
+                className="min-h-11 min-w-[88px] rounded-pill border-[1.5px] border-line-strong bg-white px-5 text-label font-bold text-kohl hover:border-peacock hover:text-peacock disabled:opacity-50 py-1.5">
                 {h ? t("helpcentre.yes") : t("helpcentre.no")}
               </button>
             ))}

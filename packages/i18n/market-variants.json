@@ -25,7 +25,20 @@
       "kitchen_join.errors.phone": "Enter a valid phone number.",
       "kitchen_join.errors.exists": "There's already an account with this email or phone number. Sign in to continue your application.",
       "kitchen_join.business_errors": "Fill in the street, area, ZIP code and at least one cuisine.",
-      "kitchen_join.faq_later_a": "Yes. Every step is saved. Sign in with the email or phone number you applied with, come back to this page, and you'll pick up where you left off."
+      "kitchen_join.faq_later_a": "Yes. Every step is saved. Sign in with the email or phone number you applied with, come back to this page, and you'll pick up where you left off.",
+      "partner.apply.licence_on_file": "License on file",
+      "partner.apply.licence_number": "License number",
+      "partner.apply.licence_document": "License document",
+      "partner.apply.upload_licence": "Upload the license (PDF or photo)",
+      "deliver_page.doc_driving_licence": "Driver's license",
+      "deliver_page.doc_driving_licence_body": "A photo of the front of your license.",
+      "deliver_page.gs_phone": "Phone number",
+      "kitchen_join.how_2_body": "Add your address, license, tax details and bank account here, at your own pace. Every step is saved.",
+      "kitchen_join.faq_tablet_a": "An Android tablet or an iPad (a phone works too) with the BhojanGo Restaurant app and an internet connection. Keep it at the counter with the sound on: it rings for every new order. You sign in to it with your phone number and a code we text you.",
+      "kitchen_join.faq_account_a": "A restaurant needs its own account: one account is either a customer's or a restaurant partner's. An account that has never ordered can become your restaurant's account; otherwise apply with a different email and phone number.",
+      "kitchen_join.has_orders": "This account has orders, so it can't become a restaurant's account. Sign out and apply with a different email and phone number.",
+      "kitchen_join.delivery_note": "You're signed in with a delivery partner account. A restaurant needs its own account: sign out and apply with a different email and phone number.",
+      "kitchen_join.licence_choose": "License document (PDF, JPEG or PNG, up to 5 MB)"
     }
   }
 }

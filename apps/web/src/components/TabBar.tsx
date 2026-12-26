@@ -55,17 +55,17 @@ export function TabBar({ cityPath }: { cityPath: string | null }) {
   ];
   return (
     <>
-      <div aria-hidden="true" className="h-[calc(64px+env(safe-area-inset-bottom))] md:hidden" />
-      <nav aria-label={t("tabs.label")} className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E2E7E8] bg-white pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
-        <ul className="m-0 grid h-16 list-none grid-cols-4 p-0">
+      <div aria-hidden="true" className="h-[calc(4rem+env(safe-area-inset-bottom))] md:hidden" />{/* R65: 4rem as the bar (h-16), so it grows with the text size too */}
+      <nav data-tabbar aria-label={t("tabs.label")} className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E2E7E8] bg-white pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
+        <ul className="m-0 grid h-16 list-none grid-cols-[repeat(4,minmax(0,1fr))] p-0">
           {tabs.map((x) => {
             const on = x.key === tab;
             return (
-              <li key={x.key}>
+              <li key={x.key} className="min-w-0">
                 <Link
                   href={x.href}
                   aria-current={on ? "page" : undefined}
-                  className={`flex h-full flex-col items-center justify-center gap-1 text-small ${on ? "text-[#0B5D66] hover:text-[#0B5D66]" : "text-muted hover:text-[#111418]"}`}
+                  className={`flex h-full flex-col items-center justify-center gap-1 px-0.5 text-center text-small leading-tight [overflow-wrap:anywhere] hyphens-auto ${on ? "text-[#0B5D66] hover:text-[#0B5D66]" : "text-muted hover:text-[#111418]"}`}
                 >
                   {x.icon}
                   {x.label}

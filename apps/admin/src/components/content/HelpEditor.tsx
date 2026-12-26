@@ -166,7 +166,7 @@ export function HelpEditor({ article, prefill }: { article: HelpArticle | null; 
         <div role="tablist" aria-label="Article" className="flex gap-1 border-b border-line">
           {(["edit", "history"] as const).map((p) => (
             <button key={p} type="button" role="tab" aria-selected={panel === p} onClick={() => setPanel(p)}
-              className={`h-11 border-b-[3px] px-4 text-label ${panel === p ? "border-peacock font-bold text-peacock-dark" : "border-transparent font-semibold text-muted"}`}>
+              className={`py-1 min-h-11 border-b-[3px] px-4 text-label ${panel === p ? "border-peacock font-bold text-peacock-dark" : "border-transparent font-semibold text-muted"}`}>
               {p === "edit" ? (article.can_edit ? "Edit" : "Read") : "History"}
             </button>
           ))}
@@ -186,23 +186,23 @@ export function HelpEditor({ article, prefill }: { article: HelpArticle | null; 
             </p>
           ) : null}
 
-          <section aria-label="Details" className="grid gap-4 rounded-2xl bg-white p-5 md:grid-cols-2 xl:grid-cols-4">
+          <section aria-label="Details" className="grid grid-cols-1 gap-4 rounded-2xl bg-white p-5 md:grid-cols-2 xl:grid-cols-4">
             {isNew ? (
               <>
                 <Field id="help-slug" label="Slug (the address)" hint={`/help/${f.topic}/${f.slug || "…"}. The same slug in another language or country is a translation.`}>
                   <input id="help-slug" aria-describedby="help-slug-hint" value={f.slug}
                     onChange={(e) => setF((x) => ({ ...x, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") }))}
-                    placeholder="e.g. cancel-an-order" className={`${input} h-10`} />
+                    placeholder="e.g. cancel-an-order" className={`${input} min-h-11 md:min-h-10`} />
                 </Field>
                 <Field id="help-country" label="Country">
-                  <select id="help-country" value={f.country} onChange={set("country")} className={`${input} h-10`}>
+                  <select id="help-country" value={f.country} onChange={set("country")} className={`${input} min-h-11 md:min-h-10`}>
                     <option value="">Choose…</option>
                     {canGlobal ? <option value="*">Every country (global)</option> : null}
                     {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
                   </select>
                 </Field>
                 <Field id="help-language" label="Language">
-                  <select id="help-language" value={f.language} onChange={set("language")} className={`${input} h-10`}>
+                  <select id="help-language" value={f.language} onChange={set("language")} className={`${input} min-h-11 md:min-h-10`}>
                     <option value="">Choose…</option>
                     {HELP_LANGUAGES.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
                   </select>
@@ -210,31 +210,31 @@ export function HelpEditor({ article, prefill }: { article: HelpArticle | null; 
               </>
             ) : null}
             <Field id="help-topic" label="Topic">
-              <select id="help-topic" value={f.topic} onChange={set("topic")} disabled={!editable} className={`${input} h-10`}>
+              <select id="help-topic" value={f.topic} onChange={set("topic")} disabled={!editable} className={`${input} min-h-11 md:min-h-10`}>
                 {HELP_TOPICS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
               </select>
             </Field>
             <Field id="help-title" label="Title" className="md:col-span-2">
-              <input id="help-title" value={f.title} onChange={set("title")} maxLength={160} disabled={!editable} className={`${input} h-10`} />
+              <input id="help-title" value={f.title} onChange={set("title")} maxLength={160} disabled={!editable} className={`${input} min-h-11 md:min-h-10`} />
             </Field>
             <Field id="help-popular" label="Popular" hint="0: not on the Help home page; 1, 2…: its place in Popular articles.">
               <input id="help-popular" aria-describedby="help-popular-hint" type="number" min={0} max={99} value={f.popular}
-                onChange={set("popular")} disabled={!editable} className={`${input} h-10`} />
+                onChange={set("popular")} disabled={!editable} className={`${input} min-h-11 md:min-h-10`} />
             </Field>
             <Field id="help-summary" label="Summary" hint="One sentence, shown in lists and search results." className="md:col-span-2 xl:col-span-3">
               <input id="help-summary" aria-describedby="help-summary-hint" value={f.summary} onChange={set("summary")} maxLength={300}
-                disabled={!editable} className={`${input} h-10`} />
+                disabled={!editable} className={`${input} min-h-11 md:min-h-10`} />
             </Field>
             <Field id="help-related" label="Related articles">
-              <input id="help-related" value={f.relatedText} onChange={set("relatedText")} disabled={!editable} placeholder="slug-one, slug-two" className={`${input} h-10`} />
+              <input id="help-related" value={f.relatedText} onChange={set("relatedText")} disabled={!editable} placeholder="slug-one, slug-two" className={`${input} min-h-11 md:min-h-10`} />
             </Field>
           </section>
 
-          <section aria-label="Article text" className="grid gap-4 xl:grid-cols-2">
+          <section aria-label="Article text" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <div className="flex gap-1 xl:hidden" role="tablist" aria-label="Write or preview">
               {(["write", "preview"] as const).map((t) => (
                 <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-                  className={`h-10 rounded-full px-4 text-label ${tab === t ? "bg-kohl font-bold text-white" : "border border-line bg-white font-semibold"}`}>
+                  className={`py-1 min-h-10 rounded-full px-4 text-label ${tab === t ? "bg-kohl font-bold text-white" : "border border-line bg-white font-semibold"}`}>
                   {t === "write" ? "Write" : "Preview"}
                 </button>
               ))}
@@ -244,7 +244,7 @@ export function HelpEditor({ article, prefill }: { article: HelpArticle | null; 
                 <div className="mb-2 flex flex-wrap gap-1" aria-label="Formatting">
                   {TOOLS.map((t) => (
                     <button key={t.label} type="button" title={t.title} aria-label={t.title} onClick={() => tool(t)}
-                      className="h-9 min-w-[40px] rounded-lg border border-line px-2.5 text-small font-bold hover:bg-porcelain">{t.label}</button>
+                      className="min-h-9 min-w-[40px] rounded-lg border border-line px-2.5 text-small font-bold hover:bg-porcelain py-1.5">{t.label}</button>
                   ))}
                 </div>
               ) : null}
@@ -262,22 +262,22 @@ export function HelpEditor({ article, prefill }: { article: HelpArticle | null; 
           </section>
 
           {editable ? (
-            <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white/95 px-4 py-3 shadow-float backdrop-blur">
+            <div data-sticky-actions className="md:sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white/95 px-4 py-3 shadow-float backdrop-blur">
               <button type="button" onClick={onPublish} disabled={!!busy || !ready || (!dirty && article?.status === "published" && !article.draft)}
-                className="h-11 rounded-full bg-peacock px-5 font-bold text-white disabled:opacity-40" data-testid="help-publish">
+                className="min-h-11 rounded-full bg-peacock px-5 font-bold text-white disabled:opacity-40 py-1.5" data-testid="help-publish">
                 {busy === "publish" ? "Publishing…" : article?.status === "published" ? "Publish changes" : "Publish"}
               </button>
               <button type="button" onClick={onSave} disabled={!!busy || !ready || (!isNew && !dirty)}
-                className="h-11 rounded-full border border-line-strong bg-white px-5 font-bold text-kohl disabled:opacity-40" data-testid="help-save">
+                className="min-h-11 rounded-full border border-line-strong bg-white px-5 font-bold text-kohl disabled:opacity-40 py-1.5" data-testid="help-save">
                 {busy === "save" ? "Saving…" : "Save draft"}
               </button>
               {article?.status === "published" ? (
-                <button type="button" onClick={onUnpublish} disabled={!!busy} className="h-11 rounded-full px-4 font-bold text-chili hover:bg-danger-tint">
+                <button type="button" onClick={onUnpublish} disabled={!!busy} className="min-h-11 rounded-full px-4 font-bold text-chili hover:bg-danger-tint py-1.5">
                   {busy === "unpublish" ? "Unpublishing…" : "Unpublish"}
                 </button>
               ) : null}
               {article ? (
-                <Link href={`/content/help/new?from=${article.id}`} className="ml-auto text-label font-semibold text-peacock">Add a translation or country version</Link>
+                <Link href={`/content/help/new?from=${article.id}`} className="ml-auto inline-flex min-h-11 items-center text-label font-semibold text-peacock md:min-h-6">Add a translation or country version</Link>
               ) : null}
               {dirty && !busy ? <span className="text-small text-muted">Unsaved changes</span> : null}
               {msg ? <p role="status" className={`m-0 w-full text-label ${msg.ok ? "text-peacock" : "text-chili"}`}>{msg.text}</p> : null}
@@ -312,7 +312,7 @@ function History({ id, onCopy }: { id: string; onCopy?: (c: HelpContent) => void
   const rows = h.data ?? [];
   const shown = rows.find((r, i) => i === open);
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,420px)_1fr]">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,420px)_1fr]">
       <ol className="m-0 list-none divide-y divide-line overflow-hidden rounded-2xl bg-white p-0" aria-label="Versions">
         {rows.map((r, i) => (
           <li key={`${r.version}-${i}`}>
@@ -330,7 +330,7 @@ function History({ id, onCopy }: { id: string; onCopy?: (c: HelpContent) => void
           <>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <p className="m-0 text-caption text-muted">Version {shown.version} · {ACTION_WORDS[shown.action]} by {shown.by_name ?? "Unknown"}</p>
-              {onCopy ? <button type="button" onClick={() => onCopy(shown.content)} className="h-9 rounded-full border border-line px-3 text-label font-bold text-peacock">Copy into the editor</button> : null}
+              {onCopy ? <button type="button" onClick={() => onCopy(shown.content)} className="min-h-9 rounded-full border border-line px-3 text-label font-bold text-peacock py-1.5">Copy into the editor</button> : null}
             </div>
             <MarkdownPreview title={shown.content.title} summary={shown.content.summary} body={shown.content.body} />
           </>

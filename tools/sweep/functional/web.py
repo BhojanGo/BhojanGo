@@ -11,6 +11,9 @@ from decimal import Decimal
 from framework import (MARKET, OTP, Fail, T, amounts, amounts_backed, api, dates_backed, down_state, fn, forget, render_ms, money, na, ok,
                        sessions, sql, token)
 
+# the phone field: "Mobile number" in India, "Phone number" in the US (packages/i18n/market-variants.json)
+PHONE_FIELD = re.compile(r"^(Mobile|Phone) number$")
+
 W = "web"
 S: dict = {}  # what one function leaves for the next, per market (the order made by paying, ...)
 VARS = os.path.join(os.environ.get("OUT", "/out"), "sessions", "vars.json")
@@ -900,7 +903,7 @@ def _(t: T) -> str:
     p.get_by_label("Country code").select_option(t.m["cc"])
     # a number the stack answers with the fixed test code (OTP_FIXED_CODE_PHONE_PREFIXES: +12085550…, +9190000…)
     phone = ("20855509" if t.user == "us" else "90000") + str(int(time.time()))[-2 if t.user == "us" else -5:]
-    p.get_by_role("textbox", name="Mobile number").fill(phone)
+    p.get_by_role("textbox", name=PHONE_FIELD).fill(phone)
     p.wait_for_timeout(300)
     young = p.get_by_test_id("gs-send").is_disabled() or re.search(r"18|old enough", t.text())
     ok(young, "an under-18 date of birth was accepted")
@@ -931,7 +934,7 @@ def _(t: T) -> str:
     verify="UI: the button", users=("us",))
 def _(t: T) -> str:
     p = t.open("/deliver", who="anon")
-    p.get_by_role("textbox", name="Mobile number").fill("12")
+    p.get_by_role("textbox", name=PHONE_FIELD).fill("12")
     ok(p.get_by_test_id("gs-send").is_disabled(), "Send code enabled for 2 digits")
     return "disabled"
 
@@ -963,7 +966,7 @@ def _(t: T) -> str:
     p.get_by_label("Restaurant name").fill("R42 Test Kitchen")
     p.get_by_label("Your name").fill("R42 Owner")
     p.get_by_label("City").select_option(index=1)
-    p.get_by_role("textbox", name="Mobile number").fill(("2085551" + str(int(time.time()))[-3:]) if t.user == "us"
+    p.get_by_role("textbox", name=PHONE_FIELD).fill(("2085551" + str(int(time.time()))[-3:]) if t.user == "us"
                                                         else ("98" + str(int(time.time()))[-8:]))
     email = f"r42.partner.{int(time.time())}@example.com"
     p.get_by_label("Email").fill(email)
@@ -1162,7 +1165,7 @@ na("web", "/credits", "empty", "a fixed list (apps/web/src/content/photo-credits
 def _(t: T) -> str:
     p = t.open("/signin", who="anon")
     p.get_by_label("Country code").select_option(t.m["cc"])
-    p.get_by_role("textbox", name="Mobile number").fill("12")
+    p.get_by_role("textbox", name=PHONE_FIELD).fill("12")
     ok(p.get_by_role("button", name="Send code").is_disabled(), "Send enabled for 2 digits")
     p.get_by_role("tab", name="Email").click()
     p.get_by_role("textbox", name="Email").fill(t.m["email"])
@@ -1182,7 +1185,7 @@ def _(t: T) -> str:
 def _(t: T) -> str:
     p = t.open("/signin", who="anon")
     p.get_by_label("Country code").select_option(t.m["cc"])
-    p.get_by_role("textbox", name="Mobile number").fill("9000000102")
+    p.get_by_role("textbox", name=PHONE_FIELD).fill("9000000102")
     p.get_by_role("button", name="Send code").click()
     p.wait_for_url(re.compile(r"/signin/code\?"), timeout=20000)
     p.get_by_role("textbox", name="Digit 1").fill("000000")
@@ -1205,7 +1208,7 @@ def _name_step(t: T, name: str | None) -> str:
     phone = _new_phone(t.m)
     p = t.open("/signin", who="anon")
     p.get_by_label("Country code").select_option(t.m["cc"])
-    p.get_by_role("textbox", name="Mobile number").fill(phone)
+    p.get_by_role("textbox", name=PHONE_FIELD).fill(phone)
     p.get_by_role("button", name="Send code").click()
     p.wait_for_url(re.compile(r"/signin/code\?"), timeout=20000)
     p.get_by_role("textbox", name="Digit 1").fill(OTP)

@@ -29,10 +29,10 @@ function Field({ k, v, onChange, hint }: { k: string; v: V; onChange: (v: V) => 
         {rows.map((row, i) => (
           <div key={i} className="flex flex-wrap items-end gap-2 rounded-xl bg-porcelain p-2">
             {keys.map((rk) => <Field key={rk} k={rk} v={row[rk]} onChange={(nv) => onChange(rows.map((r, j) => (j === i ? { ...r, [rk]: nv } : r)))} />)}
-            <button type="button" onClick={() => onChange(rows.filter((_, j) => j !== i))} className="h-9 rounded-full px-3 text-label text-chili">Remove</button>
+            <button type="button" onClick={() => onChange(rows.filter((_, j) => j !== i))} className="min-h-9 rounded-full px-3 text-label text-chili py-1.5">Remove</button>
           </div>
         ))}
-        <button type="button" onClick={() => onChange([...rows, { ...(rows[rows.length - 1] ?? {}) }])} className="h-9 rounded-full border border-line-strong px-3 text-label">+ Add a row</button>
+        <button type="button" onClick={() => onChange([...rows, { ...(rows[rows.length - 1] ?? {}) }])} className="min-h-9 rounded-full border border-line-strong px-3 text-label py-1.5">+ Add a row</button>
       </fieldset>
     );
   }
@@ -40,7 +40,7 @@ function Field({ k, v, onChange, hint }: { k: string; v: V; onChange: (v: V) => 
     return (
       <label className="block text-label">{label(k)} <span className="font-normal text-muted">(separate with commas)</span>
         <input defaultValue={(v as V[]).join(", ")} onChange={(e) => onChange(e.target.value.split(",").map((s) => s.trim()).filter(Boolean))}
-          className="mt-1 block h-10 w-full rounded-lg border border-line px-2 font-normal" />
+          className="mt-1 block min-h-10 w-full rounded-lg border border-line px-2 font-normal py-1.5" />
       </label>
     );
   }
@@ -73,8 +73,8 @@ export function RuleEditor({ params, schema, onSave, onCancel, busy, saveLabel }
         {Object.entries(draft).map(([k, v]) => <Field key={k} k={k} v={v} hint={schema?.properties?.[k]?.description} onChange={(nv) => setDraft((d) => ({ ...d, [k]: nv }))} />)}
       </div>
       <div className="flex gap-2">
-        <button type="button" onClick={() => onSave(draft)} disabled={busy} className="h-10 rounded-full bg-peacock px-4 font-bold text-white">{saveLabel}</button>
-        <button type="button" onClick={onCancel} className="h-10 rounded-full border border-line-strong px-4 font-bold">Cancel</button>
+        <button type="button" onClick={() => onSave(draft)} disabled={busy} className="min-h-10 rounded-full bg-peacock px-4 font-bold text-white py-1.5">{saveLabel}</button>
+        <button type="button" onClick={onCancel} className="min-h-10 rounded-full border border-line-strong px-4 font-bold py-1.5">Cancel</button>
       </div>
       <p className="text-small text-muted">Checked against the rule&apos;s template before anything is saved.</p>
     </div>

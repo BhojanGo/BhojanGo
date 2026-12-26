@@ -16,9 +16,9 @@ on:
   workflow_dispatch:
     inputs:
       preset:
-        description: "smoke: customer, Pixel 7, text 1.0, US+India. full: everything below (apps/devices/fonts/markets/langs apply). coldstart: 50 clean starts per app (apps applies), no screens"
+        description: "smoke: customer, Pixel 7, text 1.0, US+India. full: everything below (apps/devices/fonts/markets/langs apply). coldstart: 50 clean starts per app (apps applies), no screens. web: only the website and admin legs"
         type: choice
-        options: [smoke, full, coldstart]
+        options: [smoke, full, coldstart, web]
         default: smoke
       apps:
         description: "Apps (full preset)"
@@ -52,6 +52,12 @@ on:
       max_parallel:
         description: "Most emulator jobs at once"
         default: "17"
+      web:
+        description: "R65 website + admin legs (tools/sweep/web_screens.py): all, none, or shard names (web-us-en-a,admin-roles-b,down,...). Run with full and web; smoke runs none unless named"
+        default: "all"
+      web_only:
+        description: "Website/admin screens to check (regex on app:screen, e.g. 'web:(checkout|cart)'): to rerun only the pages a fix touched"
+        default: ".*"
 
 permissions:
   contents: read
@@ -103,6 +109,7 @@ jobs:
   # Not after Plan: the APKs start at once (a static list; an app the run does not walk stops at the first step).
   apk:
     name: APK (${{ matrix.app }})
+    if: inputs.preset != 'web'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -193,6 +200,7 @@ jobs:
   capture:
     name: ${{ matrix.name }}
     needs: plan
+    if: inputs.preset != 'web'
     runs-on: ubuntu-latest
     timeout-minutes: 80
     strategy:
@@ -286,7 +294,7 @@ jobs:
   report:
     name: Sheets and screens.md
     needs: [plan, capture]
-    if: always() && needs.plan.result == 'success'
+    if: always() && needs.plan.result == 'success' && inputs.preset != 'web'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -319,4 +327,128 @@ jobs:
         with:
           name: screens-r60
           path: merged
+          retention-days: 14
+
+  # ── R65: the website and the admin console (tools/sweep/web_screens.py), each shard on its own local test stack ──────
+  web-plan:
+    name: Website and admin plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      shards: ${{ steps.p.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env:
+          PRESET: ${{ inputs.preset }}
+          WEB: ${{ inputs.web }}
+        run: |
+          if [ "$WEB" = none ] || { [ "$WEB" = all ] && [ "$PRESET" != full ] && [ "$PRESET" != web ]; }; then echo 'shards=[]' >> "$GITHUB_OUTPUT"; exit 0; fi
+          shards=$(WEB="$WEB" python3 -c "
+          import json, os, sys; sys.path.insert(0, 'tools/sweep'); import web_screens as w
+          names = list(w.shards()); want = os.environ['WEB']
+          print(json.dumps(names if want == 'all' else [n for n in want.replace(' ', '').split(',') if n in names]))")
+          echo "shards=$shards" >> "$GITHUB_OUTPUT"
+          echo "Website and admin shards: $shards" >> "$GITHUB_STEP_SUMMARY"
+
+  web:
+    name: Web (${{ matrix.shard }})
+    needs: web-plan
+    if: needs.web-plan.outputs.shards != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.web-plan.outputs.shards) }}
+    env:
+      COMPOSE_PROJECT_NAME: bhojango-web
+      COMPOSE: docker compose -f infra/docker/compose.yaml
+      DEMO_RIDER_SIM: "0"
+      POSTGRES_DB: bhojango_screens_test
+      JWT_ACCESS_TOKEN_EXPIRE_MINUTES: "180"
+      QUOTE_LIMIT_PER_MINUTE: "0"
+      SHARD: ${{ matrix.shard }}
+      ONLY: ${{ inputs.web_only }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          docker system prune -af >/dev/null
+      - run: pip install httpx==0.28.1
+      - name: Start the stack (make dev)
+        run: $COMPOSE --profile all up -d --build --wait --wait-timeout 600
+      - name: Seed, demo data and volume (long names, many rows)
+        run: |
+          $COMPOSE exec -T core-api python /srv/tools/seed/seed.py >/dev/null
+          $COMPOSE exec -T core-api python /srv/tools/seed/demo.py >/dev/null
+          $COMPOSE exec -T core-api python /srv/tools/seed/volume.py
+      - name: Screens (tools/sweep/web_screens.sh)
+        run: OUT="$PWD/qa-artifacts/r65/web" sh tools/sweep/web_screens.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-${{ matrix.shard }}
+          path: qa-artifacts/r65/web
+          retention-days: 7
+      - name: Service logs
+        if: failure()
+        run: $COMPOSE logs --no-color --tail 150 core-api web admin
+      - name: Stop
+        if: always()
+        run: $COMPOSE down -v
+
+  web-hosts:
+    name: Web (QA hosts)
+    needs: web-plan
+    if: needs.web-plan.outputs.shards != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright==1.49.0 && python -m playwright install --with-deps chromium >/dev/null
+      - name: The India redirect and the US / IN switch on QA (tools/sweep/web_hosts_qa.py, read only)
+        run: python tools/sweep/web_hosts_qa.py qa-artifacts/r65/hosts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-hosts
+          path: qa-artifacts/r65/hosts
+          retention-days: 7
+
+  web-report:
+    name: Website and admin sheets
+    needs: [web-plan, web, web-hosts]
+    if: always() && needs.web-plan.outputs.shards != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: web-*
+          path: webmerged
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow==11.0.0
+      - name: Report and contact sheets
+        run: |
+          mkdir -p web-report
+          python3 tools/sweep/web_screens_report.py webmerged web-report --sheets > web-report/log.txt 2>&1; rc=$?
+          head -c 900000 web-report/web-screens.md >> "$GITHUB_STEP_SUMMARY" || true
+          tail -5 web-report/log.txt
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-screens
+          path: web-report
           retention-days: 14

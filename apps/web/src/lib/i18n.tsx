@@ -21,6 +21,8 @@ interface I18n {
     legal?: Record<string, string> } | null;
   messages: Messages;
   fallback: Messages;
+  /** R65: the country's own words (market-variants.json), the same the server used. */
+  variants?: Record<string, string> | null;
 }
 
 const Ctx = createContext<I18n | null>(null);
@@ -41,8 +43,8 @@ export function useCountry() {
 }
 
 export function useT() {
-  const { language, messages, fallback } = useI18n();
-  return useMemo(() => createTranslator(language, messages, fallback), [language, messages, fallback]);
+  const { language, messages, fallback, variants } = useI18n();
+  return useMemo(() => createTranslator(language, messages, fallback, variants ?? undefined), [language, messages, fallback, variants]);
 }
 
 /**

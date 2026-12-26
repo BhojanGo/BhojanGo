@@ -177,18 +177,18 @@ function AddRule({ family, scope, templates, rules, kitchens, names, onDone }: {
       <h2 className="m-0 text-h2">Add a rule · {FAMILIES.find((f) => f.key === family)?.label}</h2>
       <div className="flex flex-wrap items-end gap-3 text-small">
         <label className="font-bold">Type
-          <select aria-label="Type" value={template} onChange={(e) => setTemplate(e.target.value)} className="mt-1 block h-10 rounded-lg border border-line px-2 font-normal">
+          <select aria-label="Type" value={template} onChange={(e) => setTemplate(e.target.value)} className="mt-1 block min-h-10 rounded-lg border border-line px-2 font-normal py-1.5">
             {mine.map((m) => <option key={m.template} value={m.template}>{TEMPLATE_WORDS[m.template] ?? m.template.replace(/_/g, " ")}</option>)}
           </select>
         </label>
         <label className="font-bold">For
-          <select aria-label="For" value={level} onChange={(e) => setLevel(e.target.value)} className="mt-1 block h-10 rounded-lg border border-line px-2 font-normal">
+          <select aria-label="For" value={level} onChange={(e) => setLevel(e.target.value)} className="mt-1 block min-h-10 rounded-lg border border-line px-2 font-normal py-1.5">
             {levels.map((l) => <option key={l} value={l}>{l === "country" ? names[country ?? ""] ?? "Country" : l === "city" ? names[city ?? ""] ?? "City" : LEVEL_WORDS[l]}</option>)}
           </select>
         </label>
         {level === "zone" ? (
           <label className="font-bold">Zone
-            <select aria-label="Zone" value={zone} onChange={(e) => setZone(e.target.value)} className="mt-1 block h-10 rounded-lg border border-line px-2 font-normal">
+            <select aria-label="Zone" value={zone} onChange={(e) => setZone(e.target.value)} className="mt-1 block min-h-10 rounded-lg border border-line px-2 font-normal py-1.5">
               <option value="">Pick a zone</option>
               {cityZones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
             </select>
@@ -198,10 +198,10 @@ function AddRule({ family, scope, templates, rules, kitchens, names, onDone }: {
           <input aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Launch deal" className="mt-1 block h-10 w-56 rounded-lg border border-line px-2 font-normal" />
         </label>
         <label className="font-bold">Starts
-          <input aria-label="Starts" type="date" required value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1 block h-10 rounded-lg border border-line px-2 font-normal" />
+          <input aria-label="Starts" type="date" required value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1 block min-h-10 rounded-lg border border-line px-2 font-normal py-1.5" />
         </label>
         <label className="font-bold">Ends (optional)
-          <input aria-label="Ends" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1 block h-10 rounded-lg border border-line px-2 font-normal" />
+          <input aria-label="Ends" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1 block min-h-10 rounded-lg border border-line px-2 font-normal py-1.5" />
         </label>
       </div>
       {level === "restaurant" ? (
@@ -211,7 +211,7 @@ function AddRule({ family, scope, templates, rules, kitchens, names, onDone }: {
           <div className="flex flex-wrap gap-2">
             {matches.map((k) => (
               <button key={k.id} type="button" onClick={() => { setKitchen(k.id); setKitchenQ(k.name); }} aria-pressed={kitchen === k.id}
-                className={`h-9 rounded-full px-3 font-bold ${kitchen === k.id ? "bg-kohl text-white" : "border border-line-strong"}`}>{k.name} · {names[k.cityCode] ?? k.cityCode}</button>
+                className={`py-1 min-h-9 rounded-full px-3 font-bold ${kitchen === k.id ? "bg-kohl text-white" : "border border-line-strong"}`}>{k.name} · {names[k.cityCode] ?? k.cityCode}</button>
             ))}
           </div>
         </div>
@@ -237,7 +237,7 @@ function PreviewBox({ rule }: { rule: Rule }) {
         <>
           <p data-testid="preview-summary">{count(p.data.orders, "order")} · commission {m(p.data.commission_now)} → {m(p.data.commission_new)} · restaurant payouts{" "}
             <b className={diff >= 0 ? "text-peacock-dark" : "text-chili"}>{signed(diff)}</b></p>
-          <div className="table-scroll"><table className="w-full text-left"><thead className="text-caption text-muted"><tr><th className="py-1">Restaurant</th><th>Orders</th><th>Commission now</th><th>With this draft</th><th>Payout change</th></tr></thead>
+          <div tabIndex={0} role="region" aria-label="Table" className="table-scroll"><table className="w-full text-left"><thead className="text-caption text-muted"><tr><th className="py-1">Restaurant</th><th>Orders</th><th>Commission now</th><th>With this draft</th><th>Payout change</th></tr></thead>
             <tbody>{p.data.restaurants.map((x) => <tr key={x.name}><td>{x.name}</td><td>{x.orders}</td><td>{m(x.commission_now)}</td><td>{m(x.commission_new)}</td><td>{signed(Number(x.payout_difference))}</td></tr>)}</tbody></table></div>
         </>
       )}
@@ -305,9 +305,9 @@ function RuleDetail({ rule, label, schema, onChanged }: { rule: Rule; label: str
         <div className="flex flex-wrap items-center gap-2 text-small">
           <label className="font-bold">Starts
             <input aria-label="Starts at" type="datetime-local" step={3600} value={startsAt} min={nextHour()} onChange={(e) => setStartsAt(e.target.value)}
-              className="ml-2 h-10 rounded-lg border border-line px-2 font-normal" />
+              className="ml-2 min-h-10 rounded-lg border border-line px-2 font-normal py-1.5" />
           </label>
-          {startsAt ? null : <button type="button" onClick={() => setStartsAt(nextHour())} className="h-10 rounded-full border border-line-strong px-3 font-bold">From the next hour</button>}
+          {startsAt ? null : <button type="button" onClick={() => setStartsAt(nextHour())} className="min-h-10 rounded-full border border-line-strong px-3 font-bold py-1.5">From the next hour</button>}
           <span className="text-muted">{startsAt ? "Orders placed before then keep the rate they were priced with." : "Empty: as soon as it's approved."}</span>
         </div>
       ) : null}
@@ -322,29 +322,29 @@ function RuleDetail({ rule, label, schema, onChanged }: { rule: Rule; label: str
       <div className="flex flex-wrap items-center gap-2">
         {isDraft && mayEdit && !editing ? (
           <>
-            <button type="button" onClick={() => setEditing("draft")} className="h-10 rounded-full border border-line-strong px-4 font-bold">Edit draft</button>
+            <button type="button" onClick={() => setEditing("draft")} className="min-h-10 rounded-full border border-line-strong px-4 font-bold py-1.5">Edit draft</button>
             <button type="button" disabled={busy} onClick={() => void run(() => adminApi.post(`/user/rules/${rule.id}/submit`), money ? "Sent for approval." : "Published.", rule.id)}
-              className="h-10 rounded-full bg-peacock px-4 font-bold text-white">{money ? "Submit for approval" : "Publish"}</button>
+              className="min-h-10 rounded-full bg-peacock px-4 font-bold text-white py-1.5">{money ? "Submit for approval" : "Publish"}</button>
             <button type="button" disabled={busy} onClick={() => void run(() => adminApi.delete(`/user/rules/${rule.id}`), "Draft deleted.")}
-              className="h-10 rounded-full border border-line-strong px-4 font-bold text-chili">Delete draft</button>
+              className="min-h-10 rounded-full border border-line-strong px-4 font-bold text-chili py-1.5">Delete draft</button>
           </>
         ) : null}
         {isLive && mayEdit && !editing ? (
           <>
-            <button type="button" onClick={() => setEditing("version")} className="h-10 rounded-full border border-line-strong px-4 font-bold">New version</button>
-            <input aria-label="End on" type="date" value={endAt} min={today()} onChange={(e) => setEndAt(e.target.value)} className="h-10 rounded-full border border-line px-3 text-small" />
+            <button type="button" onClick={() => setEditing("version")} className="min-h-10 rounded-full border border-line-strong px-4 font-bold py-1.5">New version</button>
+            <input aria-label="End on" type="date" value={endAt} min={today()} onChange={(e) => setEndAt(e.target.value)} className="min-h-10 rounded-full border border-line px-3 text-small py-1.5" />
             <button type="button" disabled={busy} onClick={() => void run(() => adminApi.post(`/user/rules/${rule.id}/end`, endAt ? { at: new Date(`${endAt}T00:00:00`).toISOString() } : {}),
               endAt ? `Ends on ${day(new Date(`${endAt}T00:00:00`).toISOString())}; then the inherited rule applies.` : "Ended now; the inherited rule applies.", rule.id)}
-              className="h-10 rounded-full border border-line-strong px-4 font-bold">{endAt ? "End on that date" : "End now"}</button>
+              className="min-h-10 rounded-full border border-line-strong px-4 font-bold py-1.5">{endAt ? "End on that date" : "End now"}</button>
           </>
         ) : null}
         {mineToApprove ? (
           <>
-            <input aria-label="Comment" placeholder="Comment (needed to send back)" value={note} onChange={(e) => setNote(e.target.value)} className="h-10 flex-1 rounded-full border border-line px-4 text-small" />
+            <input aria-label="Comment" placeholder="Comment (needed to send back)" value={note} onChange={(e) => setNote(e.target.value)} className="min-h-10 flex-1 rounded-full border border-line px-4 text-small py-1.5" />
             <button type="button" disabled={busy} onClick={() => void run(() => adminApi.post(`/user/rules/${rule.id}/approve`, { note: note || null }), "Approved and scheduled.")}
-              className="h-10 rounded-full bg-peacock px-4 font-bold text-white">Approve and schedule</button>
+              className="min-h-10 rounded-full bg-peacock px-4 font-bold text-white py-1.5">Approve and schedule</button>
             <button type="button" disabled={busy || note.trim().length < 3} onClick={() => void run(() => adminApi.post(`/user/rules/${rule.id}/reject`, { note }), "Sent back with your comment.")}
-              className="h-10 rounded-full border border-line-strong px-4 font-bold text-chili disabled:opacity-40">Send back with comment</button>
+              className="min-h-10 rounded-full border border-line-strong px-4 font-bold text-chili disabled:opacity-40 py-1.5">Send back with comment</button>
           </>
         ) : null}
         {rule.status === "pending_approval" && rule.created_by === me?.user_id ? <span className="text-small text-muted">Waiting for a second admin to approve.</span>
@@ -358,15 +358,15 @@ function RuleDetail({ rule, label, schema, onChanged }: { rule: Rule; label: str
           {mayPause && !rule.paused_at ? (
             <div className="flex flex-wrap gap-2">
               <input aria-label="Why pause it (the restaurant sees this)" placeholder="Why pause it? The restaurant sees this" value={reason} maxLength={300}
-                onChange={(e) => setReason(e.target.value)} className="h-10 flex-1 rounded-full border border-line px-4 text-small" />
+                onChange={(e) => setReason(e.target.value)} className="min-h-10 flex-1 rounded-full border border-line px-4 text-small py-1.5" />
               <button type="button" disabled={busy || reason.trim().length < 3}
                 onClick={() => void run(() => adminApi.post(`/user/rules/${rule.id}/pause`, { reason: reason.trim() }), "Paused. Customers stop seeing it now; the restaurant sees why.", rule.id)}
-                className="h-10 rounded-full border border-line-strong px-4 font-bold text-chili disabled:opacity-40">Pause offer</button>
+                className="min-h-10 rounded-full border border-line-strong px-4 font-bold text-chili disabled:opacity-40 py-1.5">Pause offer</button>
             </div>
           ) : null}
           {mayPause && rule.paused_at ? (
             <button type="button" disabled={busy} onClick={() => void run(() => adminApi.post(`/user/rules/${rule.id}/resume`), "Resumed. Customers see it again.", rule.id)}
-              className="h-10 rounded-full bg-peacock px-4 font-bold text-white">Resume offer</button>
+              className="min-h-10 rounded-full bg-peacock px-4 font-bold text-white py-1.5">Resume offer</button>
           ) : null}
         </section>
       ) : null}
@@ -436,12 +436,12 @@ function PricingPage() {
       <nav aria-label="Rule families" className="flex flex-wrap gap-1 rounded-2xl bg-white p-1">
         {FAMILIES.map((f) => (
           <button key={f.key} type="button" onClick={() => go(f.key)} aria-current={tab === f.key ? "page" : undefined}
-            className={`h-9 rounded-xl px-3 text-label ${tab === f.key ? "bg-kohl font-bold text-white" : "font-semibold text-muted"}`}>{f.label}</button>
+            className={`py-1 min-h-9 rounded-xl px-3 text-label ${tab === f.key ? "bg-kohl font-bold text-white" : "font-semibold text-muted"}`}>{f.label}</button>
         ))}
-        <Link href="/pricing/fees" className="flex h-9 items-center rounded-xl px-3 text-label font-semibold text-muted">Fees by level</Link>
-        <Link href={`/pricing/simulator${simCity ? `?city=${simCity}` : ""}`} className="flex h-9 items-center rounded-xl px-3 text-label font-semibold text-muted">Price simulator</Link>
+        <Link href="/pricing/fees" className="flex min-h-9 items-center rounded-xl px-3 text-label font-semibold text-muted py-1.5">Fees by level</Link>
+        <Link href={`/pricing/simulator${simCity ? `?city=${simCity}` : ""}`} className="flex min-h-9 items-center rounded-xl px-3 text-label font-semibold text-muted py-1.5">Price simulator</Link>
         <button type="button" onClick={() => go("approvals")} aria-current={tab === "approvals" ? "page" : undefined}
-          className={`h-9 rounded-xl px-3 text-label ${tab === "approvals" ? "bg-kohl font-bold text-white" : "font-semibold text-muted"}`}>
+          className={`py-1 min-h-9 rounded-xl px-3 text-label ${tab === "approvals" ? "bg-kohl font-bold text-white" : "font-semibold text-muted"}`}>
           Approvals {approvals.data?.length ? <span className="ml-1 rounded-full bg-kesar px-1.5 text-small text-white">{approvals.data.length}</span> : null}
         </button>
       </nav>
@@ -450,10 +450,10 @@ function PricingPage() {
       {tab === "promotion" && country === "ALL"
         ? (markets ?? []).map((c) => <OfferBudgets key={c.code} country={c.code} scope={scope} units={units(c.code)} />)
         : tab === "promotion" && country ? <OfferBudgets country={country} scope={scope} units={units(scope)} /> : null}
-      <div className="grid gap-4 xl:grid-cols-[420px_1fr]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[420px_1fr]">
         <section className="rounded-2xl bg-white p-2" aria-label="Rules">
           {mayAdd ? (
-            <button type="button" onClick={() => { setAdding(true); setOpen(null); }} className="m-1 h-10 rounded-full bg-kohl px-4 text-label text-white">Add</button>
+            <button type="button" onClick={() => { setAdding(true); setOpen(null); }} className="m-1 min-h-10 rounded-full bg-kohl px-4 text-label text-white py-1.5">Add</button>
           ) : tab !== "approvals" && !country ? <p className="px-3 py-2 text-small text-muted">Pick a country or city to add a rule.</p> : null}
           {(tab === "approvals" ? approvals : rules).isLoading ? (
             <ul aria-busy="true" className="space-y-2 p-2">{[0, 1, 2].map((i) => <li key={i} className="h-12 animate-pulse rounded-lg bg-porcelain" />)}</ul>
@@ -465,7 +465,7 @@ function PricingPage() {
           {relevant.map((r) => (
             <button key={r.id} type="button" onClick={() => { setOpen(r.id); setAdding(false); }}
               className={`block w-full rounded-xl px-3 py-2.5 text-left text-small ${open === r.id ? "bg-peacock-tint" : "hover:bg-porcelain"}`}>
-              <div className="flex items-center justify-between gap-2"><b>{r.name ?? r.template.replace(/_/g, " ")}</b><Pill v={r} /></div>
+              <div className="flex flex-wrap items-center justify-between gap-2"><b className="min-w-0">{r.name ?? r.template.replace(/_/g, " ")}</b><Pill v={r} /></div>
               <div className="text-small" data-testid="row-source">{source(r, scope, names, kitchens, units(r.market_scope))}</div>
             </button>
           ))}

@@ -221,17 +221,17 @@ export default async function KitchenPage({ params }: { params: Params }) {
           {boxes.map((b, i) => (
             <div key={b.label} className={`px-[18px] py-[14px] ${i ? "border-l border-[#E2E7E8]" : ""}`}>
               <span className="text-small text-muted">{b.label}</span>
-              <b className="mt-[2px] block truncate text-label">{b.value}</b>
+              <b className="mt-[2px] block text-label [overflow-wrap:anywhere]">{b.value}</b>
             </div>
           ))}
         </div>
 
         {/* phone: chips */}
         <div className="mt-3 flex flex-wrap gap-2 md:hidden">
-          <span className="flex h-9 items-center rounded-[10px] bg-[#F4F6F6] px-3 text-label">{eta}</span>
-          {feeChip && <span className="flex h-9 items-center rounded-[10px] bg-[#F4F6F6] px-3 text-small tabular-nums">{feeChip}</span>}
-          {offer && <span className="flex h-9 items-center rounded-[10px] bg-[#F6E7CC] px-3 text-small">{offerBadge(offer, t, currency, formatLocale)}</span>}
-          {closedNow && <span className="flex h-9 items-center rounded-[10px] bg-[#F1E3E1] px-3 text-label">{hours.value}</span>}
+          <span className="flex min-h-9 items-center rounded-[10px] bg-[#F4F6F6] px-3 text-label py-1.5">{eta}</span>
+          {feeChip && <span className="flex min-h-9 items-center rounded-[10px] bg-[#F4F6F6] px-3 text-small tabular-nums py-1.5">{feeChip}</span>}
+          {offer && <span className="flex min-h-9 items-center rounded-[10px] bg-[#F6E7CC] px-3 text-small py-1.5">{offerBadge(offer, t, currency, formatLocale)}</span>}
+          {closedNow && <span className="flex min-h-9 items-center rounded-[10px] bg-[#F1E3E1] px-3 text-label py-1.5">{hours.value}</span>}
           <KitchenActions id={r.id} name={r.name} compact />
         </div>
       </section>

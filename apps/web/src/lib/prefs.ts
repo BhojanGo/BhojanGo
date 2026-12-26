@@ -11,7 +11,7 @@
 // the country's first live city.
 
 import {
-  chooseLanguage, createTranslator, dateLocale, detectCountry, formatLocale, languagesFor, resolveLocation,
+  chooseLanguage, createTranslator, dateLocale, detectCountry, formatLocale, languagesFor, marketVariants, resolveLocation,
   type CountrySource, type LocationEvidence, type Messages, type ResolvedLocation,
 } from "@bhojango/i18n";
 import { cookies, headers } from "next/headers";
@@ -19,6 +19,7 @@ import { cache } from "react";
 
 import { flatCities, type FlatCity } from "@/components/discover/places";
 import { directory, type DirCountry, type Directory } from "./server";
+import { requestHost, siteOfHost } from "./siteHost";
 
 /** Cookies (a year, path /; the server reads them, so the first render is right). */
 export const COOKIE = {
@@ -111,6 +112,8 @@ export interface Context {
   dateLocale: string;
   messages: Messages;
   fallback: Messages;
+  /** R65: the country's own words inside a language ("Phone number" in the US; market-variants.json), as the apps. */
+  variants: Record<string, string> | null;
   t: ReturnType<typeof createTranslator>;
 }
 
@@ -147,6 +150,8 @@ export const getContext = cache(async (): Promise<Context> => {
   const locales = country?.locales ?? ["en-US"];
   const language = chooseLanguage(jar.get(COOKIE.language)?.value, locales);
   const [messages, fallback] = await Promise.all([loadMessages(language), loadMessages("en")]);
+  // BhojanGo unreachable (no directory, so no country): the host's own country still picks the words ("Phone number" in the US)
+  const variants = marketVariants(country?.code ?? siteOfHost(requestHost(hdrs))?.code, language) ?? null;
   return {
     directory: dir,
     country,
@@ -160,6 +165,7 @@ export const getContext = cache(async (): Promise<Context> => {
     dateLocale: dateLocale(language, formatLocale(locales)),
     messages,
     fallback,
-    t: createTranslator(language, messages, fallback),
+    variants,
+    t: createTranslator(language, messages, fallback, variants ?? undefined),
   };
 });

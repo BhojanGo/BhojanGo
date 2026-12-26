@@ -36,6 +36,9 @@ from totp_signin import next_code  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "payments"))
 import web_pay  # noqa: E402
 
+# the phone field: "Mobile number" in India, "Phone number" in the US (packages/i18n/market-variants.json)
+PHONE_FIELD = re.compile(r"^(Mobile|Phone) number$")
+
 CITY = os.environ.get("CITY", "hyd")
 TASK = os.environ.get("TASK", "run")
 OUT = Path(os.environ.get("OUT", "rehearsal-out"))
@@ -362,7 +365,7 @@ def _run(pw, cc: str, cur: str) -> None:  # type: ignore[no-untyped-def]
         p.get_by_label("Your name").fill("Rehearsal Owner")
         city = p.get_by_label("City")
         city.select_option(label=next(o for o in city.locator("option").all_inner_texts() if CFG["name"] in o))
-        p.get_by_role("textbox", name="Mobile number").fill(new_phone(0))
+        p.get_by_role("textbox", name=PHONE_FIELD).fill(new_phone(0))
         p.get_by_label("Email").fill(S["owner_email"])
         p.get_by_label("Password", exact=True).fill(PASSWORD)
         p.get_by_role("checkbox").check()

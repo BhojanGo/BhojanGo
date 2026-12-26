@@ -102,10 +102,10 @@ export function KitchenCard({ k, t, currency, formatLocale, distanceUnit, feeFro
           )}
           {status !== "open" && <span className="absolute inset-0 bg-white/40" aria-hidden="true" />}
         </div>
-        <b className="mt-[10px] line-clamp-2 break-words text-h3" data-testid="card-name">{k.name}</b>
+        <b className="mt-[10px] break-words text-h3" data-testid="card-name">{k.name}</b>
         <div className="mt-1 flex min-w-0 items-baseline gap-[6px] text-small">
           <RatingBadge x={k} t={t} formatLocale={formatLocale} />
-          {meta && <span className="min-w-0 truncate text-muted">· {meta}</span>}
+          {meta && <span className="min-w-0 text-muted [overflow-wrap:anywhere]">· {meta}</span>}
         </div>
         <div className="mt-[2px] text-small tabular-nums" data-testid="card-status">
           {status === "open" ? (

@@ -23,8 +23,8 @@ type Apps = { android?: string | null; ios?: string | null };
 type Rules = { min_age: number; vehicles: string[]; today: string };
 
 const WAIT = 30; // seconds before "Send a new code"
-const field = "mt-2 block h-14 w-full rounded-[14px] border-[1.5px] border-[#3A4D50] bg-[#14201F] px-4 text-body-lg text-white outline-none focus:border-kesar-bright focus:ring-2 focus:ring-kesar-bright/30";
-const primary = "inline-flex h-14 w-full items-center justify-center rounded-full bg-kesar-bright px-6 text-label text-kohl hover:bg-[#F0B957] disabled:cursor-not-allowed disabled:bg-[#2E4447] disabled:text-[#A9B8BA]";
+const field = "mt-2 block min-h-14 w-full rounded-[14px] border-[1.5px] border-[#3A4D50] bg-[#14201F] px-4 text-body-lg text-white outline-none focus:border-kesar-bright focus:ring-2 focus:ring-kesar-bright/30 py-1.5";
+const primary = "inline-flex min-h-14 w-full items-center justify-center rounded-full bg-kesar-bright px-6 text-label text-kohl hover:bg-[#F0B957] disabled:cursor-not-allowed disabled:bg-[#2E4447] disabled:text-[#A9B8BA] py-1.5";
 const ERRORS: Record<string, string> = {
   HAS_ORDERS: "gs_err_has_orders", ROLE: "gs_err_role", ADMIN: "gs_err_role", CITY: "gs_err_city",
   UNDER_AGE: "gs_dob_under", VEHICLE: "gs_err_vehicle", DOB: "gs_dob_invalid",
@@ -236,7 +236,7 @@ export function GetStarted({ countries, country, cities, city, apps, rules }: { 
       )}
 
       <label htmlFor={ids.phone} className="mt-4 block text-label">{t("deliver_page.gs_phone")}</label>
-      <span className="mt-2 flex h-14 items-center overflow-hidden rounded-[14px] border-[1.5px] border-[#3A4D50] bg-[#14201F] text-body-lg focus-within:border-kesar-bright focus-within:ring-2 focus-within:ring-kesar-bright/30">
+      <span className="mt-2 flex min-h-14 items-center overflow-hidden rounded-[14px] border-[1.5px] border-[#3A4D50] bg-[#14201F] text-body-lg focus-within:border-kesar-bright focus-within:ring-2 focus-within:ring-kesar-bright/30 py-1.5">
         <span className="relative flex h-full shrink-0 items-center gap-[6px] border-r border-[#3A4D50] px-[14px] font-bold">
           {phoneCountry?.phone_code}
           {countries.length > 1 && <Chevron color="#C4D0D2" />}
@@ -319,12 +319,12 @@ function Done({ name, phone, country, apps, onOther }: { name: string; phone: st
         )}
         <div className="flex flex-1 flex-col gap-3">
           {stores.map((s) => (
-            <a key={s.href} href={s.href} rel="noopener noreferrer" className="inline-flex h-12 items-center justify-center rounded-full bg-kohl px-5 text-label text-white hover:text-white">
+            <a key={s.href} href={s.href} rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-full bg-kohl px-5 text-label text-white hover:text-white py-1.5">
               {s.label}
             </a>
           ))}
           {!stores.length && <p className="m-0 text-small text-muted">{t("deliver_page.done_not_yet")}</p>}
-          <Link href={appPage} data-testid="gs-app-link" className={`inline-flex h-12 items-center justify-center rounded-full px-5 text-label ${stores.length ? "border-[1.5px] border-line-strong text-kohl" : "bg-peacock text-white hover:bg-peacock-deep hover:text-white"}`}>
+          <Link href={appPage} data-testid="gs-app-link" className={`inline-flex py-1 min-h-12 items-center justify-center rounded-full px-5 text-label ${stores.length ? "border-[1.5px] border-line-strong text-kohl" : "bg-peacock text-white hover:bg-peacock-deep hover:text-white"}`}>
             {stores.length ? t("deliver_page.done_get_app") : t("deliver_page.done_how")}
           </Link>
         </div>

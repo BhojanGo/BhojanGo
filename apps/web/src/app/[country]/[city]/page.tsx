@@ -98,7 +98,7 @@ async function LiveCity({ c, search }: { c: CityPage; search: Awaited<Query> }) 
   const top = cuisines.slice(0, 4).map((x) => cuisineName(t, x)).join(", ");
   const base = pathOf(c);
   const zones = c.zones;
-  const chip = "inline-flex h-11 items-center rounded-full border px-[18px] font-bold";
+  const chip = "inline-flex min-h-11 items-center rounded-full border px-[18px] font-bold py-1.5";
   // Every kitchen in the city, for search engines (the name comes from the page's title).
   const jsonLd = {
     "@context": "https://schema.org",
@@ -152,7 +152,7 @@ async function LiveCity({ c, search }: { c: CityPage; search: Awaited<Query> }) 
             <h2 id="kitchens-title" className="m-0 text-h2">
               {cuisine ? t("city.cuisine_kitchens", { cuisine: cuisineName(t, cuisine), city: c.name }) : t("city.kitchens_title", { city: c.name })}
             </h2>
-            <form id="search" role="search" action={`${base}#kitchens`} className="flex h-12 scroll-mt-[140px] w-full items-center gap-[10px] rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-[18px] focus-within:border-[#0B5D66] md:w-[360px]">
+            <form id="search" role="search" action={`${base}#kitchens`} className="flex min-h-12 scroll-mt-[140px] w-full items-center gap-[10px] rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-[18px] focus-within:border-[#0B5D66] md:w-[360px] py-1.5">
               <Search size={18} color="#3D4A4E" />
               {cuisine && <input type="hidden" name="cuisine" value={cuisine} />}
               <label htmlFor="city-q" className="sr-only">{t("city.search_label")}</label>
@@ -160,15 +160,15 @@ async function LiveCity({ c, search }: { c: CityPage; search: Awaited<Query> }) 
             </form>
           </div>
           {cuisines.length > 0 && !q && (
-            <nav aria-label={t("city.cuisines")} className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
-              <Link href={`${base}${q ? `?q=${encodeURIComponent(q)}` : ""}#kitchens`} aria-current={!cuisine ? "page" : undefined} className={`flex h-10 shrink-0 items-center rounded-full px-4 text-label ${!cuisine ? "bg-[#111418] text-white hover:text-white" : "border border-[#C9D3D4] text-[#111418] hover:text-[#111418]"}`}>
+            <nav aria-label={t("city.cuisines")} className="-mx-[16px] mt-4 flex gap-2 overflow-x-auto px-[16px] md:mx-0 md:flex-wrap md:px-0">
+              <Link href={`${base}${q ? `?q=${encodeURIComponent(q)}` : ""}#kitchens`} aria-current={!cuisine ? "page" : undefined} className={`flex py-1 min-h-10 shrink-0 items-center rounded-full px-4 text-label ${!cuisine ? "bg-[#111418] text-white hover:text-white" : "border border-[#C9D3D4] text-[#111418] hover:text-[#111418]"}`}>
                 {t("city.all_cuisines")}
               </Link>
               {cuisines.map((name) => {
                 const on = name.toLocaleLowerCase() === cuisine.toLocaleLowerCase();
                 const qs = new URLSearchParams({ ...(on ? {} : { cuisine: name }), ...(q ? { q } : {}) }).toString();
                 return (
-                  <Link key={name} href={`${base}${qs ? `?${qs}` : ""}#kitchens`} aria-current={on ? "page" : undefined} className={`flex h-10 shrink-0 items-center rounded-full px-4 text-label ${on ? "bg-[#111418] text-white hover:text-white" : "border border-[#C9D3D4] text-[#111418] hover:text-[#111418]"}`}>
+                  <Link key={name} href={`${base}${qs ? `?${qs}` : ""}#kitchens`} aria-current={on ? "page" : undefined} className={`flex py-1 min-h-10 shrink-0 items-center rounded-full px-4 text-label ${on ? "bg-[#111418] text-white hover:text-white" : "border border-[#C9D3D4] text-[#111418] hover:text-[#111418]"}`}>
                     {cuisineName(t, name)}
                   </Link>
                 );
@@ -179,7 +179,7 @@ async function LiveCity({ c, search }: { c: CityPage; search: Awaited<Query> }) 
             <h3 className="m-0 mt-6 text-h3" data-testid="search-restaurants">{t("app.search.restaurants")}</h3>
           )}
           {shown.length ? (
-            <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {shown.map((k) => (
                 <KitchenCard key={k.id} k={k} t={t} currency={currency} formatLocale={formatLocale} distanceUnit={unit} feeFrom={feeFrom}
                   timeZone={(near ?? d)?.timezone} language={language} />
@@ -203,7 +203,7 @@ async function LiveCity({ c, search }: { c: CityPage; search: Awaited<Query> }) 
           <section aria-labelledby="city-offers" className="pt-12 md:pt-14">
             <h2 id="city-offers" className="m-0 text-h2">{t("city.offers_title", { city: c.name })}</h2>
             <p className="mt-1 text-body text-muted">{t("offers.who_pays")}</p>
-            <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               {offers.slice(0, 6).map((o, i) => (
                 <OfferCard
                   key={o.id}
@@ -269,7 +269,7 @@ async function SoonCity({ c }: { c: CityPage }) {
             <h1 className="mt-4 text-display leading-none">{t("city.soon_title", { city: c.name })}</h1>
             <p className="mt-[14px] text-body-lg text-[#DDE5E6]">{t("city.soon_body", { city: c.name })}</p>
             {waiting > 0 && (
-              <p className="mt-4 inline-flex h-9 items-center gap-2 rounded-full bg-[#1C3A3E] px-4 text-label text-[#F2F5F5]">
+              <p className="mt-4 inline-flex min-h-9 items-center gap-2 rounded-full bg-[#1C3A3E] px-4 text-label text-[#F2F5F5] py-1.5">
                 <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#E8A93C]" />
                 {t("common.people_waiting", { count: waiting, n: new Intl.NumberFormat(formatLocale).format(waiting) })}
               </p>

@@ -51,11 +51,11 @@ export function AccountShell({ children }: { children: ReactNode }) {
             {initial}
           </span>
           <span className="min-w-0">
-            <b className="block truncate text-h3">{user.full_name}</b>
+            <b className="block text-h3 [overflow-wrap:anywhere]">{user.full_name}</b>
             {user.phone && <span className="text-small text-muted">{formatPhone(user.phone)}</span>}
           </span>
         </div>
-        <nav aria-label={t("account.nav.label")} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-col md:gap-[2px] md:overflow-visible md:px-0 md:pb-0">
+        <nav aria-label={t("account.nav.label")} className="-mx-[16px] flex gap-2 overflow-x-auto px-[16px] pb-1 md:mx-0 md:flex-col md:gap-[2px] md:overflow-visible md:px-0 md:pb-0">
           {NAV.map((n) => {
             const active = "match" in n && path.startsWith(n.match);
             return (
@@ -63,7 +63,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
                 key={n.key}
                 href={n.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex h-10 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-label md:h-12 md:rounded-xl ${
+                className={`flex py-1 min-h-10 shrink-0 items-center rounded-full px-4 text-label md:h-12 md:rounded-xl ${
                   active
                     ? "bg-[#EFF6F6] font-bold text-[#083F46] hover:text-[#083F46]"
                     : "border border-[#E2E7E8] font-semibold text-[#111418] hover:bg-[#F4F6F6] hover:text-[#111418] md:border-0"
@@ -80,7 +80,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
               router.push("/");
               router.refresh();
             }}
-            className="flex h-10 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-label text-muted md:mt-4 md:h-12"
+            className="flex min-h-10 shrink-0 items-center rounded-full px-4 text-label text-muted md:mt-4 md:h-12 py-1.5"
           >
             {t("account.nav.sign_out")}
           </button>

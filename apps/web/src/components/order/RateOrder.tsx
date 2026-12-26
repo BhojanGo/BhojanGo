@@ -115,7 +115,7 @@ export function RateOrder({ orderId, order, compact }: { orderId: string; order:
               placeholder={t("rating.comment_placeholder")}
               className="mt-1 w-full rounded-[14px] border-[1.5px] border-[#C9D3D4] bg-white p-3 text-body outline-none focus:border-[#0B5D66]"
             />
-            <button type="submit" disabled={busy} className="mt-3 h-11 rounded-full bg-[#0B5D66] px-5 font-bold text-white hover:bg-[#083F46] disabled:opacity-60">
+            <button type="submit" disabled={busy} className="mt-3 min-h-11 rounded-full bg-[#0B5D66] px-5 font-bold text-white hover:bg-[#083F46] disabled:opacity-60 py-1.5">
               {busy ? t("rating.saving") : t("rating.submit")}
             </button>
           </>

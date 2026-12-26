@@ -20,7 +20,7 @@ It covers customers who order food. Restaurant partners and delivery partners re
 
 ### What you give us
 
-- **Account details** (identifiers): your name, mobile number, and your email address and password if you sign up with email (we store only a secure hash of your password, never the password itself). If you sign in with Google or Apple, we receive your name, email address and an account identifier from them.
+- **Account details** (identifiers): your name, phone number, and your email address and password if you sign up with email (we store only a secure hash of your password, never the password itself). If you sign in with Google or Apple, we receive your name, email address and an account identifier from them.
 - **Delivery addresses**: the addresses you save or type, with their position on the map and any delivery instructions.
 - **Orders** (commercial information): what you order, from which restaurant, special requests, the bill, tips, ratings and reviews.
 - **Messages and reports**: quick messages to your delivery partner during an order, problem reports (with photos if you add them), and what you tell our support team.
@@ -69,7 +69,7 @@ We disclose only what each party needs:
 
 **We do not sell your personal information, and we do not share it for cross-context behavioral advertising.** We have not done so in the past 12 months. We do not knowingly sell or share the personal information of consumers under 16.
 
-Restaurant partners and delivery partners: we collect the details needed to approve and pay you (for restaurants: health permit, EIN, bank account and contact details; for delivery partners: identity, date of birth (to check the minimum age), vehicle type, driving license, vehicle insurance, a background check with your consent, and a payout account through Stripe). Customers see a restaurant's name, address and ratings, and a delivery partner's first name and live position during a delivery.
+Restaurant partners and delivery partners: we collect the details needed to approve and pay you (for restaurants: health permit, EIN, bank account and contact details; for delivery partners: identity, date of birth (to check the minimum age), vehicle type, driver's license, vehicle insurance, a background check with your consent, and a payout account through Stripe). Customers see a restaurant's name, address and ratings, and a delivery partner's first name and live position during a delivery.
 
 ## 6. Cookies and storage on your device
 

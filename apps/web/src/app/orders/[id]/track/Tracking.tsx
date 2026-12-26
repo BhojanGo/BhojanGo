@@ -142,7 +142,7 @@ export function Tracking({ id }: { id: string }) {
     return (
       <div className="mx-auto max-w-md px-5 py-20 text-center">
         <h1 className="text-h1">{t("track.not_found")}</h1>
-        <Link href="/account/orders" className="mt-6 inline-flex h-12 items-center rounded-full bg-[#0B5D66] px-6 font-bold text-white hover:text-white">{t("track.your_orders")}</Link>
+        <Link href="/account/orders" className="mt-6 inline-flex min-h-12 items-center rounded-full bg-[#0B5D66] px-6 font-bold text-white hover:text-white py-1.5">{t("track.your_orders")}</Link>
       </div>
     );
   }
@@ -222,7 +222,7 @@ export function Tracking({ id }: { id: string }) {
     : pickupReady ? t("track.s_pickup_ready") : minutes != null ? t("track.minutes", { count: minutes }) : "—";
 
   return (
-    <div className={cancelled ? "container-page max-w-[720px] py-6" : "container-page grid max-md:px-0 md:grid-cols-[minmax(0,1fr)_440px] md:gap-6 md:py-6"}>
+    <div className={cancelled ? "container-page max-w-[720px] py-6" : "container-page grid grid-cols-1 max-md:px-0 md:grid-cols-[minmax(0,1fr)_440px] md:gap-6 md:py-6"}>
       {/* the map (R55: none for a cancelled order) */}
       {/* phone: the sheet below overlaps the map's last 32 px, so the map's controls and credits sit above it */}
       {!cancelled && (
@@ -239,7 +239,7 @@ export function Tracking({ id }: { id: string }) {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111418" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
         </Link>
         {ago != null && !delivered && !cancelled && (
-          <span className="absolute left-5 top-5 z-10 hidden h-10 items-center rounded-full bg-white px-[14px] text-label shadow-[0_2px_8px_rgba(17,20,24,0.12)] md:flex" aria-live="off">
+          <span className="absolute left-5 top-5 z-10 hidden min-h-10 items-center rounded-full bg-white px-[14px] text-label shadow-[0_2px_8px_rgba(17,20,24,0.12)] md:flex py-1.5" aria-live="off">
             {t("track.live_ago", { s: ago })}
           </span>
         )}
@@ -260,8 +260,8 @@ export function Tracking({ id }: { id: string }) {
         )}
         {/* phone: the summary */}
         {!cancelled && <section className="md:hidden" aria-label={t("track.status")}>
-          <div className="flex items-start justify-between gap-4">
-            <span>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <span className="min-w-0 [overflow-wrap:anywhere]">
               <span className="text-small text-muted" data-testid="eta-label">{heroLabel}</span>
               <b className="block text-h1 leading-none" data-testid="eta">{bigEta}</b>
             </span>
@@ -277,7 +277,7 @@ export function Tracking({ id }: { id: string }) {
               <span key={x.key} className={`h-[6px] rounded-full ${x.state === "done" ? "bg-[#0B5D66]" : x.state === "current" ? "bg-[#E8A93C]" : "bg-[#E2E7E8]"}`} />
             ))}
           </div>
-          <p className="m-0 mt-3 text-body text-muted">{[sub, onTheWay ? leftText && t("track.away", { left: leftText }) : null].filter(Boolean).join(" · ")}</p>
+          <p className="m-0 mt-3 text-body text-muted [overflow-wrap:anywhere]">{[sub, onTheWay ? leftText && t("track.away", { left: leftText }) : null].filter(Boolean).join(" · ")}</p>
         </section>}
 
         {/* desktop: the dark card */}
@@ -366,8 +366,9 @@ export function Tracking({ id }: { id: string }) {
             {" · "}
             {t("kitchen.items", { count })} · {f.bill(bill?.total ?? order.total, order.currency)}
           </span>
-          <a href="#receipt" className="font-bold">{t("track.receipt")}</a>
-          <Link href={`/account/orders/${id}/report`} className="font-bold">{t("track.help")}</Link>
+          {/* R65: 44 px tap targets on a phone */}
+          <a href="#receipt" className="inline-flex min-h-11 items-center font-bold md:min-h-0">{t("track.receipt")}</a>
+          <Link href={`/account/orders/${id}/report`} className="inline-flex min-h-11 items-center font-bold md:min-h-0">{t("track.help")}</Link>
         </section>
 
         <section id="receipt" className="scroll-mt-28 rounded-[24px] border border-[#E2E7E8] p-[22px]" aria-labelledby="receipt-h">
@@ -479,7 +480,7 @@ function Messages({ orderId, rider }: { orderId: string; rider: string }) {
           <span className="text-small text-muted">{t("track.your_rider")}</span>
         </span>
         {chat?.open && (
-          <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="h-11 shrink-0 rounded-full border-[1.5px] border-[#C9D3D4] px-[22px] font-bold hover:border-[#0B5D66]">
+          <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="min-h-11 shrink-0 rounded-full border-[1.5px] border-[#C9D3D4] px-[22px] font-bold hover:border-[#0B5D66] py-1.5">
             {t("track.message")}
           </button>
         )}
@@ -502,7 +503,7 @@ function Messages({ orderId, rider }: { orderId: string; rider: string }) {
           )}
           <div className="mt-4 flex flex-wrap gap-2">
             {chat.presets.map((p) => (
-              <button key={p.key} type="button" disabled={busy} onClick={() => void send({ preset: p.key })} className="h-11 rounded-full border-[1.5px] border-[#C9D3D4] px-[14px] text-label hover:border-[#0B5D66] disabled:opacity-50">
+              <button key={p.key} type="button" disabled={busy} onClick={() => void send({ preset: p.key })} className="min-h-11 rounded-full border-[1.5px] border-[#C9D3D4] px-[14px] text-label hover:border-[#0B5D66] disabled:opacity-50 py-1.5">
                 {p.text}
               </button>
             ))}
@@ -510,8 +511,8 @@ function Messages({ orderId, rider }: { orderId: string; rider: string }) {
           {open && (
             <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void send({ text: text.trim() }); }}>
               <label className="sr-only" htmlFor="chat-text">{t("track.write")}</label>
-              <input id="chat-text" value={text} maxLength={140} onChange={(e) => setText(e.target.value)} placeholder={t("track.write")} className="h-11 min-w-0 flex-1 rounded-full border-[1.5px] border-[#C9D3D4] px-4 outline-none focus:border-[#0B5D66]" />
-              <button type="submit" disabled={busy || !text.trim()} className="h-11 rounded-full bg-[#0B5D66] px-5 font-bold text-white disabled:opacity-50">{t("track.send")}</button>
+              <input id="chat-text" value={text} maxLength={140} onChange={(e) => setText(e.target.value)} placeholder={t("track.write")} className="min-h-11 min-w-0 flex-1 rounded-full border-[1.5px] border-[#C9D3D4] px-4 outline-none focus:border-[#0B5D66] py-1.5" />
+              <button type="submit" disabled={busy || !text.trim()} className="min-h-11 rounded-full bg-[#0B5D66] px-5 font-bold text-white disabled:opacity-50 py-1.5">{t("track.send")}</button>
             </form>
           )}
           {error && <p role="alert" className="m-0 mt-2 text-label text-[#8C1D18]">{error}</p>}

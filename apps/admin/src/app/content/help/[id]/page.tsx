@@ -23,8 +23,8 @@ export default function HelpArticlePage() {
         <div role="alert" className="space-y-3 rounded-2xl bg-white p-6">
           <p className="m-0 font-bold">{(a.error as { response?: { status?: number } } | null)?.response?.status === 404 ? "This article doesn't exist, or it isn't in a country you can see." : "The article didn't load."}</p>
           <div className="flex gap-3">
-            <button type="button" onClick={() => void a.refetch()} className="h-10 rounded-full border border-line px-4 font-bold text-peacock">Try again</button>
-            <Link href="/content/help" className="inline-flex h-10 items-center rounded-full px-4 font-bold text-peacock">All help articles</Link>
+            <button type="button" onClick={() => void a.refetch()} className="min-h-10 rounded-full border border-line px-4 font-bold text-peacock py-1.5">Try again</button>
+            <Link href="/content/help" className="inline-flex min-h-10 items-center rounded-full px-4 font-bold text-peacock py-1.5">All help articles</Link>
           </div>
         </div>
       )}

@@ -89,7 +89,7 @@ export function HelpSearch({ initial = "", suggestions = [], big = false }: { in
                 <li key={a.slug}>
                   <Link href={articleHref(a)} className="block rounded-xl px-3 py-2.5 hover:bg-porcelain focus-visible:bg-porcelain">
                     <span className="block text-label font-semibold text-kohl">{a.title}</span>
-                    <span className="mt-0.5 line-clamp-2 block text-small text-muted">{a.summary}</span>
+                    <span className="mt-0.5 block text-small text-muted [overflow-wrap:anywhere]">{a.summary}</span>
                   </Link>
                 </li>
               ))}

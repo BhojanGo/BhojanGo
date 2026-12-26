@@ -23,6 +23,9 @@ from framework import MARKET, OTP, WEB, T, api, fn, forget, ok, token
 from r48 import fresh_cart, fresh_token, pay_enabled
 from web import menu_item, restaurant
 
+# the phone field: "Mobile number" in India, "Phone number" in the US (packages/i18n/market-variants.json)
+PHONE_FIELD = re.compile(r"^(Mobile|Phone) number$")
+
 W, A = "web", "admin"
 STREET = {"us": ("800 W Main St", "800 West Main Street", "83702"), "in": ("Road No 36", "Road Number 36", "500033")}
 
@@ -111,7 +114,7 @@ def _(t: T) -> str:
     city = p.get_by_label("City")
     city.select_option(label=next(o for o in city.locator("option").all_inner_texts() if "Hyderabad" in o))
     stamp = str(int(time.time()))
-    p.get_by_role("textbox", name="Mobile number").fill("97" + stamp[-8:])
+    p.get_by_role("textbox", name=PHONE_FIELD).fill("97" + stamp[-8:])
     email = f"r49.gst.{stamp}@example.com"
     p.get_by_label("Email").fill(email)
     p.get_by_label("Password", exact=True).fill("R49-partner-password-2026")

@@ -40,7 +40,7 @@ export function LanguageMenu() {
           aria-haspopup="menu"
           onClick={toggle}
           data-testid="language-pill"
-          className={`flex h-9 shrink-0 items-center gap-[6px] rounded-full px-3 text-label text-[#111418] md:h-10 ${open ? "border-[1.5px] border-[#0B5D66] bg-[#EFF6F6]" : "border border-[#E2E7E8] bg-white"}`}
+          className={`flex py-1 min-h-9 shrink-0 items-center gap-[6px] rounded-full px-3 text-label text-[#111418] md:h-10 ${open ? "border-[1.5px] border-[#0B5D66] bg-[#EFF6F6]" : "border border-[#E2E7E8] bg-white"}`}
         >
           <Globe size={18} color="#111418" />
           <span>{language.toUpperCase()}</span>
@@ -72,7 +72,7 @@ export function AccountButton() {
     return (
       <Link
         href={`/signin?next=${encodeURIComponent(path)}`}
-        className="flex h-11 shrink-0 items-center rounded-full border-[1.5px] border-[#C9D3D4] bg-white px-5 text-label text-[#111418] hover:text-[#111418]"
+        className="flex min-h-11 shrink-0 items-center rounded-full border-[1.5px] border-[#C9D3D4] bg-white px-5 text-label text-[#111418] hover:text-[#111418] py-1.5"
       >
         {t("common.sign_in")}
       </Link>
@@ -112,7 +112,7 @@ export function BagButton() {
       href="/checkout"
       aria-label={t("common.bag_count", { count })}
       title={restaurant?.name}
-      className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#111418] px-[18px] text-label text-white hover:text-white"
+      className="flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[#111418] px-[18px] text-label text-white hover:text-white py-1.5"
     >
       <CartIcon color="#FFFFFF" />
       {t("common.bag_count", { count })}
@@ -136,13 +136,13 @@ export function AddressPill({ label, country, mobile, inline, stay }: { label: s
           <Pin size={22} color="#0B5D66" />
           <span className="min-w-0">
             <span className="block text-small text-muted">{t("header.deliver_to", { place: "" }).trim()}</span>
-            <b className="flex items-center gap-1 truncate text-label">{label} <Chevron size={14} color="#3D4A4E" /></b>
+            <b className="flex items-center gap-1 text-label [overflow-wrap:anywhere]">{label} <Chevron size={14} color="#3D4A4E" /></b>
           </span>
         </button>
       ) : (
-        <button type="button" onClick={() => setOpen(true)} aria-label={t("header.change_address")} className="flex h-11 max-w-[260px] shrink-0 items-center gap-2 rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-4 text-label text-[#111418]">
+        <button type="button" onClick={() => setOpen(true)} aria-label={t("header.change_address")} className="flex min-h-11 max-w-[260px] shrink-0 items-center gap-2 rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-4 text-label text-[#111418] py-1.5">
           <Pin size={16} color="#0B5D66" />
-          <span className="truncate">{label}</span>
+          <span className="[overflow-wrap:anywhere]">{label}</span>
           <Chevron size={14} color="#3D4A4E" />
         </button>
       )}
@@ -162,7 +162,7 @@ export function SearchBox({ cityPath, compact, placeholder }: { cityPath: string
         e.preventDefault();
         router.push(`${cityPath ?? "/cities"}?q=${encodeURIComponent(q.trim())}`);
       }}
-      className={`flex h-12 flex-grow items-center gap-[10px] rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-[18px] text-body text-muted ${compact ? "" : "min-w-0"}`}
+      className={`flex py-1 min-h-12 flex-grow items-center gap-[10px] rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-[18px] text-body text-muted ${compact ? "" : "min-w-0"}`}
     >
       <Search color="#3D4A4E" />
       <input aria-label={t("common.search_label")} value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder ?? t("common.search_placeholder")} className="min-w-0 flex-grow bg-transparent text-[#111418] outline-none placeholder:text-muted" />

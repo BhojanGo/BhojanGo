@@ -100,7 +100,7 @@ function LanguageCountry() {
               type="button"
               aria-pressed={l === language}
               onClick={() => void choose(l)}
-              className={`flex h-10 items-center rounded-full px-4 text-label ${l === language ? "bg-[#111418] text-white" : "border border-[#C9D3D4] text-[#111418]"}`}
+              className={`flex py-1 min-h-10 items-center rounded-full px-4 text-label ${l === language ? "bg-[#111418] text-white" : "border border-[#C9D3D4] text-[#111418]"}`}
             >
               <span lang={l}>{name(l)}</span>
             </button>
@@ -152,13 +152,13 @@ function Notifications() {
       {prefs === "error" && <p className="mt-3 text-muted">{t("account.notifications.unavailable")}</p>}
       {prefs && prefs !== "error" && (
         <div role="table" aria-labelledby="notifications-title" className="mt-3">
-          <div role="row" className="grid grid-cols-[1fr_repeat(3,56px)] text-center text-caption text-muted md:grid-cols-[1fr_repeat(3,80px)]">
-            <span role="columnheader"><span className="sr-only">{t("account.notifications.title")}</span></span>
+          <div role="row" className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-x-1 sm:grid-cols-[minmax(0,1fr)_repeat(3,minmax(3.5rem,auto))] text-center text-caption text-muted md:grid-cols-[minmax(0,1fr)_repeat(3,minmax(5rem,auto))]">
+            <span role="columnheader" className="col-span-3 sm:col-span-1"><span className="sr-only">{t("account.notifications.title")}</span></span>
             {CHANNELS.map((c) => <span key={c} role="columnheader">{t(`account.notifications.${c}`)}</span>)}
           </div>
           {KINDS.map((k) => (
-            <div key={k} role="row" className="grid grid-cols-[1fr_repeat(3,56px)] items-center border-b border-[#EEF1F1] py-[14px] md:grid-cols-[1fr_repeat(3,80px)]">
-              <span role="rowheader">
+            <div key={k} role="row" className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-x-1 sm:grid-cols-[minmax(0,1fr)_repeat(3,minmax(3.5rem,auto))] items-center border-b border-[#EEF1F1] py-[14px] md:grid-cols-[minmax(0,1fr)_repeat(3,minmax(5rem,auto))]">
+              <span role="rowheader" className="col-span-3 mb-2 text-left sm:col-span-1 sm:mb-0">
                 <b className="text-label">{t(`account.notifications.${k}`)}</b>
                 <span className="block text-small text-muted">{t(`account.notifications.${k}_note`)}</span>
               </span>
@@ -237,10 +237,10 @@ function Privacy() {
     <section id="privacy" aria-labelledby="privacy-title" className={card}>
       <h2 id="privacy-title" className={h2}>{t("account.privacy.title")}</h2>
       <div className="mt-4 flex flex-wrap gap-[10px]">
-        <button type="button" onClick={exportData} disabled={busy !== null} className={`${ghost} h-12`}>
+        <button type="button" onClick={exportData} disabled={busy !== null} className={`${ghost} min-h-12 py-1.5`}>
           {busy === "export" ? t("account.privacy.downloading") : t("account.privacy.download")}
         </button>
-        <button type="button" onClick={() => setConfirming(true)} disabled={busy !== null} className="flex h-12 items-center rounded-full border-[1.5px] border-[#F1C9C4] px-5 font-bold text-[#B3261E] hover:bg-[#FCE8E6] disabled:opacity-60">
+        <button type="button" onClick={() => setConfirming(true)} disabled={busy !== null} className="flex min-h-12 items-center rounded-full border-[1.5px] border-[#F1C9C4] px-5 font-bold text-[#B3261E] hover:bg-[#FCE8E6] disabled:opacity-60 py-1.5">
           {t("account.privacy.delete")}
         </button>
       </div>
@@ -256,7 +256,7 @@ function Privacy() {
               <button ref={cancelRef} type="button" onClick={() => setConfirming(false)} disabled={busy === "delete"} className={ghost}>
                 {t("common.cancel")}
               </button>
-              <button type="button" onClick={deleteAccount} disabled={busy === "delete"} className="flex h-11 items-center rounded-full bg-[#B3261E] px-5 font-bold text-white hover:bg-[#8C1D18] disabled:opacity-60">
+              <button type="button" onClick={deleteAccount} disabled={busy === "delete"} className="flex min-h-11 items-center rounded-full bg-[#B3261E] px-5 font-bold text-white hover:bg-[#8C1D18] disabled:opacity-60 py-1.5">
                 {busy === "delete" ? t("account.privacy.deleting") : t("account.privacy.confirm")}
               </button>
             </div>
