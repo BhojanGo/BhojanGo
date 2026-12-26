@@ -3,7 +3,7 @@ import { Text, api, ApiError, Screen, touch, type, unwrap, useI18n } from "@bhoj
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { Icon } from "../lib/icons";
 import { night, radius, space, formColumn, ui, size } from "../lib/theme";
@@ -47,6 +47,8 @@ export default function Document() {
     }
   }
 
+  // R66: on a tablet on its side the photo box took the height and Take / Choose photo fell below the fold
+  const winH = useWindowDimensions().height;
   return (
     <Screen testID="document-screen" style={ui.screen}>
       {/* R59F: the content scrolls and the send button is a footer of its own (its bottom padding clears the system
@@ -57,7 +59,7 @@ export default function Document() {
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={() => router.back()} style={styles.close}><Icon name="close" /></Pressable>
       </View>
       <Text style={[ui.body, { color: night.muted }]}>{known ? t(`rider.document.hint_${kind}`) : t("rider.document.hint")}</Text>
-      <View style={styles.preview}>
+      <View style={[styles.preview, { minHeight: Math.min(size.map, Math.round(winH * 0.3)) }]}>
         {picked ? <Image source={{ uri: picked.uri }} style={StyleSheet.absoluteFill} resizeMode="contain" accessibilityLabel={t("rider.document.your_photo")} /> : (
           <>
             <Icon name="document" size={size.iconXl} stroke={night.link} />
@@ -78,10 +80,12 @@ export default function Document() {
       <Text style={ui.muted}>{t("rider.document.private")}</Text>
       </ScrollView>
       <Screen edges={["bottom", "right", "left"]} style={{ paddingHorizontal: space[5], paddingTop: space[3], paddingBottom: space[5], backgroundColor: night.ground }}>
+      <View style={formColumn}>
       <Pressable accessibilityRole="button" disabled={!picked || busy} onPress={send} style={[ui.cta, { opacity: picked && !busy ? 1 : 0.5 }]}>
         {busy ? <ActivityIndicator color={night.onKesar} /> : null}
         <Text style={ui.ctaText}>{busy ? t("rider.document.sending") : t("rider.document.send")}</Text>
       </Pressable>
+      </View>
       </Screen>
     </Screen>
   );

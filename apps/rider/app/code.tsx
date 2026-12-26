@@ -108,7 +108,8 @@ export default function Code() {
         )}
       </ScrollView>
       {compact ? null : (
-        <View style={{ padding: space[5] }}>
+        // R66: Verify keeps the form's width on a tablet (it stretched across the window under the boxes)
+        <View style={[formColumn, { padding: space[5] }]}>
           <Pressable testID="verify" accessibilityRole="button" disabled={code.length !== 6 || busy} onPress={() => submit()}
             style={[ui.cta, { opacity: code.length === 6 && !busy ? 1 : 0.5 }]}>
             <Text style={ui.ctaText}>{busy ? t("rider.code.checking") : t("rider.code.verify")}</Text>
