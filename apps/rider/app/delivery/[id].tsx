@@ -6,7 +6,7 @@
 // The screen polls the order and the rider's live state, shows whatever step the
 // server is at, reloads after a refused action instead of insisting, and says so
 // plainly when the order is no longer this rider's.
-import { Text, api, ApiError, field, LoadError, num, QuickChat, Screen, touch, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, field, LoadError, num, QuickChat, Screen, touch, type, unwrap, useI18n, useScreenLayout } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -15,7 +15,7 @@ import { ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, Sty
 import { Icon } from "../../lib/icons";
 import { RouteMap } from "../../lib/map";
 import { useFormat, useLive, useOrder, useWeek } from "../../lib/rider";
-import { night, radius, space, textFont, ui } from "../../lib/theme";
+import { night, radius, space, textFont, ui, size } from "../../lib/theme";
 import { uploadFile } from "../../lib/upload";
 
 function km(a: [number, number] | null, b: [number, number] | null): number | null {
@@ -37,6 +37,7 @@ const POLL_MS = 5000;
 export default function Delivery() {
   const { dist, unitFor } = useFormat();
   const { t } = useI18n();
+  const { expanded, height } = useScreenLayout();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: order, failure, gone, reload } = useOrder(id);
   const fixNow = useLive((s) => s.now?.location);
@@ -198,9 +199,10 @@ export default function Delivery() {
   const toPickup = km(rider, pickup);
   const dDrop = toDrop == null ? "" : dist(toDrop, unit);
   const count = items.reduce((n, i) => n + (i.quantity ?? 1), 0);
-  return (
-    <View testID="delivery-screen" style={ui.screen}>
-      <RouteMap rider={rider} pickup={picked ? null : pickup} dropoff={drop} height={picked ? 260 : 320} visible={picked ? 200 : 260} done={picked}
+  const mapH = picked ? size.map : size.mapLg;
+  const mapLayer = (
+    <>
+      <RouteMap rider={rider} pickup={picked ? null : pickup} dropoff={drop} height={expanded ? height : mapH} visible={expanded ? height : mapH - touch.primary} done={picked}
         label={t("rider.map.label")} />
       <Screen edges={["top"]} style={styles.top}>
         <View testID={picked ? "step-dropoff" : "step-pickup"} style={ui.pill}>
@@ -210,8 +212,14 @@ export default function Delivery() {
           <Text style={[type.label, { color: night.sosText }]}>{t("rider.delivery.sos")}</Text>
         </Pressable>
       </Screen>
+    </>
+  );
+  return (
+    <View testID="delivery-screen" style={[ui.screen, expanded && { flexDirection: "row" }]}>
+      {/* R66: expanded (a tablet on its side): the route map beside the delivery's pane, the full height, nothing covering the map */}
+      {expanded ? <View style={styles.mapPane}>{mapLayer}</View> : mapLayer}
 
-      <View style={[ui.sheet, { top: picked ? 200 : 260 }]}>
+      <View style={[ui.sheet, expanded ? styles.pane : { top: mapH - touch.primary }]}>
         <ScrollView contentContainerStyle={styles.sheetBody} keyboardShouldPersistTaps="handled">
           {picked ? (
             <>
@@ -229,7 +237,7 @@ export default function Delivery() {
                 </View>
               ) : null}
               <Pressable testID="navigate" accessibilityRole="button" onPress={() => navigate(drop, name)} style={[ui.outline, { marginTop: space[3] }]}>
-                <Icon name="navigate" size={20} stroke={night.link} />
+                <Icon name="navigate" size={size.icon} stroke={night.link} />
                 <Text style={ui.bold}>{t("rider.delivery.navigate")}</Text>
               </Pressable>
               <ChatButton orderId={order.id} />
@@ -252,7 +260,7 @@ export default function Delivery() {
                   ) : null}
                   {busy === "photo" ? <ActivityIndicator color={night.kesar} /> : photo ? null : (
                     <>
-                      <Icon name="camera" size={28} stroke={night.link} />
+                      <Icon name="camera" size={size.iconLg} stroke={night.link} />
                       <Text style={ui.bold}>{t("rider.delivery.take_photo")}</Text>
                     </>
                   )}
@@ -282,14 +290,14 @@ export default function Delivery() {
                 </Text>
               </View>
               <Pressable testID="navigate" accessibilityRole="button" onPress={() => navigate(pickup, order.restaurant_name)} style={[ui.outline, { marginTop: space[3] }]}>
-                <Icon name="navigate" size={20} stroke={night.link} />
+                <Icon name="navigate" size={size.icon} stroke={night.link} />
                 <Text style={ui.bold}>{t("rider.delivery.navigate")}</Text>
               </Pressable>
               <ChatButton orderId={order.id} />
               <Text style={[ui.bold, { marginTop: space[6] }]}>{t("rider.delivery.in_bag")}</Text>
               {items.map((it, i) => (
                 <View key={i} style={styles.itemRow}>
-                  <Text style={[ui.bold, { width: 32 }]}>{it.quantity ?? 1}×</Text>
+                  <Text style={[ui.bold, { width: size.iconXl }]}>{it.quantity ?? 1}×</Text>
                   <Text style={[ui.body, { flex: 1 }]}>{it.name}</Text>
                 </View>
               ))}
@@ -328,7 +336,7 @@ function ChatButton({ orderId }: { orderId: string }) {
       const label = unread ? t("rider.delivery.message_new", { who, count: unread }) : t("rider.delivery.message", { who });
       return (
         <Pressable testID="chat-open" accessibilityRole="button" onPress={open} style={[ui.outline, { marginTop: space[3] }]} accessibilityLabel={label}>
-          <Icon name="message" size={20} stroke={night.link} />
+          <Icon name="message" size={size.icon} stroke={night.link} />
           <Text style={ui.bold}>{label}</Text>
         </Pressable>
       );
@@ -337,6 +345,9 @@ function ChatButton({ orderId }: { orderId: string }) {
 }
 
 const styles = StyleSheet.create({
+  mapPane: { flex: 1, minWidth: 0, overflow: "hidden" },
+  // the delivery's pane beside the map: in the flow, size.pane wide, the full height
+  pane: { position: "relative", top: 0, left: 0, right: 0, bottom: 0, width: size.pane, margin: space[3], marginLeft: 0, alignSelf: "stretch", flexShrink: 0 },
   center: { alignItems: "center", justifyContent: "center", gap: space[3], padding: space[5] },
   top: { position: "absolute", left: 20, right: 20, top: 16, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: space[2] },
   sos: {
@@ -349,11 +360,11 @@ const styles = StyleSheet.create({
   seg: { marginTop: space[3], flexDirection: "row", padding: space[1], borderRadius: radius.pill, backgroundColor: night.map },
   segBtn: { flex: 1, minHeight: touch.min, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   shot: {
-    marginTop: space[3], minHeight: 112, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: night.dashed,
+    marginTop: space[3], minHeight: size.art, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: night.dashed,
     backgroundColor: night.map, alignItems: "center", justifyContent: "center", gap: space[2], overflow: "hidden",
   },
   pin: {
-    minHeight: 64, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, backgroundColor: night.map, color: night.text,
+    minHeight: touch.rider, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, backgroundColor: night.map, color: night.text,
     letterSpacing: 12, textAlign: "center",
   },
   itemRow: { flexDirection: "row", paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: night.raised },

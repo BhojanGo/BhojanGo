@@ -9,7 +9,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon, RiderMark } from "./icons";
 import type { Onboarding } from "./rider";
-import { night, radius, space, ui } from "./theme";
+import { night, radius, space, formColumn, ui, size } from "./theme";
 
 type Step = Onboarding["steps"][number];
 
@@ -72,7 +72,7 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
   };
   return (
     <Screen footer testID="checklist" style={ui.screen}>
-      <ScrollView ref={scroll} contentContainerStyle={[styles.body, { paddingBottom: space[4] }]}
+      <ScrollView ref={scroll} contentContainerStyle={[formColumn, styles.body, { paddingBottom: space[4] }]}
         onLayout={(e) => { setViewport(e.nativeEvent.layout.height); settle(e.nativeEvent.layout.height, row, listTop); }}>
         {onBack ? (
           <View style={styles.head}>
@@ -113,7 +113,7 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
                 onLayout={now ? (e) => { const r = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height }; setRow(r); settle(viewport, r, listTop); } : undefined}
                 style={[done ? styles.itemDone : styles.item, i < o.steps.length - 1 && styles.itemLine, now && { backgroundColor: night.raised }]}>
                 {done ? (
-                  <View style={[styles.dotDone, { backgroundColor: night.doneBg }]}><Icon name="check" size={12} stroke={night.link} width={3} /></View>
+                  <View style={[styles.dotDone, { backgroundColor: night.doneBg }]}><Icon name="check" size={size.iconXs} stroke={night.link} weight={3} /></View>
                 ) : (
                   <View style={[styles.dot, { borderWidth: 2, borderColor: now || s.status === "rejected" ? night.kesar : night.lineStrong }]}>
                     <Text maxFontSizeMultiplier={1.3} style={[type.label, { color: now ? night.kesar : night.muted }]}>{i + 1}</Text>
@@ -128,7 +128,7 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
                     <Text style={[ui.muted, now && { color: night.needed }, s.status === "rejected" && { color: night.sosText }]}>{detail}</Text>
                   </View>
                 )}
-                {tappable ? <Icon name="chevronRight" size={18} width={2.2} /> : null}
+                {tappable ? <Icon name="chevronRight" size={size.iconSm} weight={2.2} /> : null}
               </Pressable>
             );
           })}
@@ -164,17 +164,17 @@ const styles = StyleSheet.create({
   // The same header row as Payouts: a 44 pt Back button, then the title.
   head: { flexDirection: "row", alignItems: "center", gap: space[1], marginLeft: -space[3], paddingTop: space[2] },
   back: { width: touch.min, minHeight: touch.min, alignItems: "center", justifyContent: "center" },
-  top: { paddingTop: space[4], minHeight: 60, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  top: { paddingTop: space[4], minHeight: touch.primary, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   help: { minHeight: touch.min, minWidth: touch.min, justifyContent: "center", alignItems: "center" },
   progressRow: { marginTop: space[4], flexDirection: "row", alignItems: "center", gap: space[3] },
-  track: { flex: 1, height: 8, borderRadius: radius.pill, backgroundColor: night.raised },
-  fill: { height: 8, borderRadius: radius.pill, backgroundColor: night.kesar },
+  track: { flex: 1, height: size.dot, borderRadius: radius.pill, backgroundColor: night.raised },
+  fill: { height: size.dot, borderRadius: radius.pill, backgroundColor: night.kesar },
   list: { marginTop: space[6], borderRadius: radius.card, backgroundColor: night.surface, overflow: "hidden" },
   item: { flexDirection: "row", alignItems: "center", gap: space[4], padding: space[4] },
   itemDone: { flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[4], minHeight: touch.min },
-  dotDone: { width: 24, height: 24, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  dotDone: { width: size.iconMd, height: size.iconMd, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   itemLine: { borderBottomWidth: 1, borderBottomColor: night.raised },
   // R61: the number keeps inside its ring at any text size (minWidth/minHeight, label capped at 1.3x)
-  dot: { minWidth: 32, minHeight: 32, paddingHorizontal: space[1], borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  dot: { minWidth: touch.min, minHeight: touch.min, paddingHorizontal: space[1], borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   info: { marginTop: space[4], padding: space[4], borderRadius: radius.card, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg },
 });

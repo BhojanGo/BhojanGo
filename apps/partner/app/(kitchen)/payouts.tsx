@@ -6,7 +6,7 @@
 // R24: below zero, this week's own result and the balance still owed from earlier weeks are
 // separate lines (belowZeroLines, shared with admin); "never from your bank" is said once.
 // R25: an invoice refused because our legal name isn't set yet says it isn't ready (not "try again").
-import { Text, api, ApiError, belowZeroLines, LoadError, num, payoutCopy, type PayoutCopy, type PayoutSetup, providerName, repayDay, Screen, space, STATEMENT_NOTES, textFont, touch, type, unwrap, useI18n, weekLabel } from "@bhojango/mobile-core";
+import { Text, api, ApiError, belowZeroLines, LoadError, num, payoutCopy, type PayoutCopy, type PayoutSetup, providerName, repayDay, Screen, space, STATEMENT_NOTES, textFont, touch, type, unwrap, useI18n, weekLabel, size } from "@bhojango/mobile-core";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
@@ -42,10 +42,10 @@ function week(s: Statement, date: ReturnType<typeof useFormat>["date"]) {
 export default function Payouts() {
   const { cash, date } = useFormat();
   const { t: tr } = useI18n();
-  const { width, narrow, portrait } = useLayout();
+  const { narrow, roomy } = useLayout();
   // R27: the account above the statements on a phone, a tablet upright or a small tablet; side by
   // side only where the account panel is wide enough for "Set up payouts with Stripe" in full.
-  const stack = narrow || portrait || width < 1000;
+  const stack = !roomy;
   const kitchen = useKitchen((s) => s.kitchen)!;
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -125,14 +125,14 @@ export default function Payouts() {
   const copy = setup ? payoutCopy(tr, setup) : null;
   return (
     <Screen testID="payouts-screen" edges={["top", "right", "bottom"]} style={{ flex: 1 }}>
-      <View style={[s.header, narrow && { minHeight: 64, paddingHorizontal: space[4] }]}><Text accessibilityRole="header" style={t.h1}>{tr("partner.payouts.title")}</Text></View>
+      <View style={[s.header, narrow && { minHeight: touch.rider, paddingHorizontal: space[4] }]}><Text accessibilityRole="header" style={t.h1}>{tr("partner.payouts.title")}</Text></View>
       {/* R9: until the account and statements load, a spinner (or the error and Retry), never "Set up payouts" for an account we haven't read. */}
       {!data.data || !copy || !setup ? (
         <View style={{ flex: 1, padding: space[6], justifyContent: "center" }}>
           {data.failure ? <LoadError error={data.failure} onRetry={data.reload} /> : <ActivityIndicator accessibilityLabel={tr("common.loading")} color={color.peacock} />}
         </View>
       ) : (
-      <ScrollView contentContainerStyle={{ padding: narrow ? space[3] : width < 1000 ? space[4] : space[6], gap: narrow ? space[3] : space[4], flexDirection: stack ? "column" : "row", alignItems: "stretch" }}>
+      <ScrollView contentContainerStyle={{ padding: narrow ? space[3] : stack ? space[4] : space[6], gap: narrow ? space[3] : space[4], flexDirection: stack ? "column" : "row", alignItems: "stretch" }}>
         <View testID="payout-account" style={[s.panel, { flex: stack ? undefined : 1 }, narrow && { padding: space[4] }]}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], flexWrap: "wrap" }}>
             <Text style={[type.h3, { flexShrink: 1 }]}>{tr("partner.payouts.where")}</Text>
@@ -257,7 +257,7 @@ const s = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", gap: space[2] },
   total: { borderTopWidth: 1, borderTopColor: color.line, paddingTop: space[1], marginTop: space[1] },
   badge: { borderRadius: radius.pill, paddingHorizontal: space[3], paddingVertical: space[1] },
-  header: { minHeight: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, justifyContent: "center" },
+  header: { minHeight: size.thumb, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, justifyContent: "center" },
   panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[3] },
   row: { flexDirection: "row", alignItems: "center", gap: space[3], paddingVertical: space[3], borderBottomWidth: 1, borderBottomColor: color.divider },
   carry: { flexDirection: "row", alignItems: "center", gap: space[2], marginTop: space[1], paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.chip,

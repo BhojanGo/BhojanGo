@@ -4,7 +4,7 @@
 // will (lib/dish.tsx), then save it as the item's image_url. On a phone (portrait,
 // lib/layout.ts) it is one column: the search under the title, each dish on two
 // lines (name, then price and stock), then the store hours and offers.
-import { Text, api, ApiError, field, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, field, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n, size } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -49,8 +49,8 @@ function hourRows(h: Hours, day: (d: number) => string, hm: Clock, closed: strin
 export default function MenuScreen() {
   const { cash, menuCash, clock, date } = useFormat();
   const { t: tr } = useI18n();
-  const { width, narrow } = useLayout();
-  const stacked = width < 1000; // a phone (or a small tablet): the menu first, the store panels below
+  const { narrow, roomy } = useLayout();
+  const stacked = !roomy; // a phone (or a small tablet): the menu first, the store panels below
   const kitchen = useKitchen((s) => s.kitchen)!;
   const id = kitchen.id;
   const menu = useLoad(() => loadManage(id), id);
@@ -147,7 +147,7 @@ export default function MenuScreen() {
 
   const prep = today.data ? today.data.prep_minutes - today.data.busy_extra_minutes : 20;
   const itemsPanel = (
-    <View style={[s.panel, stacked ? { minHeight: 420 } : { flex: 1.6 }, narrow && s.panelNarrow]} accessibilityLabel={tr("partner.menu.items")}>
+    <View style={[s.panel, stacked ? { minHeight: size.mapLg } : { flex: 1.6 }, narrow && s.panelNarrow]} accessibilityLabel={tr("partner.menu.items")}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2], paddingBottom: space[3] }}>
         <Btn testID="add-dish" title={tr("partner.edit.add_dish")} kind="primary" onPress={() => setDish("new")} disabled={!menu.data} />
         <Btn testID="manage-categories" title={tr("partner.edit.categories")} onPress={() => setSheet("categories")} disabled={!menu.data} />
@@ -156,7 +156,7 @@ export default function MenuScreen() {
       </View>
       {picked ? (
         <View testID="bulk-bar" style={s.bulkBar}>
-          <Text testID="bulk-count" style={[type.label, { minWidth: 110 }]}>{tr("partner.bulk.selected", { count: picked.size })}</Text>
+          <Text testID="bulk-count" style={[type.label, { minWidth: size.column }]}>{tr("partner.bulk.selected", { count: picked.size })}</Text>
           <Btn testID="bulk-move" title={tr("partner.bulk.move")} kind="primary" disabled={!picked.size || bulkBusy !== null} onPress={() => setSheet("move")} />
           <Btn testID="bulk-hide" title={tr("partner.bulk.hide")} disabled={!picked.size || (bulkBusy !== null && bulkBusy !== "hide")} busy={bulkBusy === "hide"} onPress={() => void bulk("hide")} />
           <Btn testID="bulk-show" title={tr("partner.bulk.show")} disabled={!picked.size || (bulkBusy !== null && bulkBusy !== "show")} busy={bulkBusy === "show"} onPress={() => void bulk("show")} />
@@ -183,8 +183,8 @@ export default function MenuScreen() {
       {narrow ? null : (
         <View style={[s.th, { flexShrink: 0 }]}>
           <Text style={[type.caption, s.thText, { flex: 1 }]}>{tr("partner.menu.item")}</Text>
-          <Text style={[type.caption, s.thText, { minWidth: 96 }]}>{tr("partner.menu.price")}</Text>
-          <Text style={[type.caption, s.thText, { width: stacked ? 150 : 190 }]}>{tr("partner.menu.available")}</Text>
+          <Text style={[type.caption, s.thText, { minWidth: size.column }]}>{tr("partner.menu.price")}</Text>
+          <Text style={[type.caption, s.thText, { width: size.columnLg }]}>{tr("partner.menu.available")}</Text>
         </View>
       )}
       <ScrollView nestedScrollEnabled style={stacked ? undefined : { flex: 1, minHeight: touch.min * 2 }} contentContainerStyle={{ paddingBottom: space[3] }}>
@@ -198,10 +198,10 @@ export default function MenuScreen() {
           // R43: why customers don't see it, or when it's served
           const tags = [!i.is_available ? tr("partner.edit.off_tag") : null,
             i.available_from && i.available_until ? `${hm(i.available_from)} – ${hm(i.available_until)}` : null].filter(Boolean);
-          const price = <Text style={[type.label, num, { minWidth: narrow ? undefined : 96, flexShrink: 0, paddingLeft: narrow ? 0 : space[2], paddingRight: narrow ? 0 : space[2] }]}>{menuCash(i.price, cur)}</Text>;
+          const price = <Text style={[type.label, num, { minWidth: narrow ? undefined : size.column, flexShrink: 0, paddingLeft: narrow ? 0 : space[2], paddingRight: narrow ? 0 : space[2] }]}>{menuCash(i.price, cur)}</Text>;
           const stock = (
             <Pressable accessibilityRole="switch" accessibilityState={{ checked: inStock }} accessibilityLabel={tr("partner.menu.in_stock_label", { name: i.name })}
-              onPress={() => toggle(i)} style={{ width: narrow ? undefined : stacked ? 150 : 190, flexDirection: "row", alignItems: "center", gap: space[3], minHeight: touch.min }}>
+              onPress={() => toggle(i)} style={{ width: narrow ? undefined : size.columnLg, flexDirection: "row", alignItems: "center", gap: space[3], minHeight: touch.min }}>
               <View style={[s.switch, inStock && { backgroundColor: color.peacock }]}><View style={[s.knob, inStock && { left: 22 }]} /></View>
               <Text style={[type.label, { color: inStock ? color.kohl : color.muted, flexShrink: 1 }]}>
                 {inStock ? tr("partner.menu.in_stock") : tr("partner.menu.sold_out")}
@@ -214,11 +214,11 @@ export default function MenuScreen() {
                 accessibilityRole={picked ? "checkbox" : "button"} accessibilityState={picked ? { checked: picked.has(i.id) } : undefined}
                 accessibilityLabel={picked ? tr("partner.bulk.pick", { name: i.name }) : tr("partner.edit.open", { name: i.name })}
                 onPress={() => (picked ? pick(i) : setDish(i))}
-                style={({ pressed }) => [{ flex: narrow ? undefined : 1, flexDirection: "row", gap: space[3], alignItems: "center", minHeight: narrow ? 52 : 64 },
+                style={({ pressed }) => [{ flex: narrow ? undefined : 1, flexDirection: "row", gap: space[3], alignItems: "center", minHeight: narrow ? touch.min : touch.rider },
                   pressed && { opacity: 0.7 }]}>
                 {picked ? (
                   <View style={[s.box, picked.has(i.id) && s.boxOn]}>
-                    {picked.has(i.id) ? <Icon name="check" size={16} stroke={color.white} /> : null}
+                    {picked.has(i.id) ? <Icon name="check" size={size.iconXs} stroke={color.white} /> : null}
                   </View>
                 ) : null}
                 {/* R48: veg / non-veg marks only where the market uses them (Markets: veg_marks); a market without them showed every dish as non-veg */}
@@ -313,8 +313,8 @@ export default function MenuScreen() {
     <Screen testID="menu-screen" edges={["top", "right", "bottom"]} style={{ flex: 1 }}>
       <View style={[s.header, narrow && s.headerNarrow]}>
         <Text accessibilityRole="header" style={[t.h1, { flex: narrow ? undefined : 1 }]}>{tr("partner.menu.title")}</Text>
-        <View style={[s.search, stacked && { width: 220 }, narrow && { width: "100%" }]}>
-          <Icon name="search" size={18} stroke={color.muted} />
+        <View style={[s.search, stacked && { width: size.rail }, narrow && { width: "100%" }]}>
+          <Icon name="search" size={size.iconSm} stroke={color.muted} />
           <TextInput disableFullscreenUI testID="menu-search" accessibilityLabel={tr("partner.menu.search")} placeholder={tr("partner.menu.search")} placeholderTextColor={color.muted}
             value={q} onChangeText={setQ} style={[type.body, { flex: 1, minHeight: touch.min }]} />
         </View>
@@ -374,8 +374,8 @@ function DishPhoto({ item, currency, kitchenId, vegMarks, onClose, onSaved }: {
 }) {
   const { cash } = useFormat();
   const { t: tr } = useI18n();
-  const { width, height, narrow } = useLayout();
-  const wide = width >= 900;
+  const { width, height, narrow, expanded } = useLayout();
+  const wide = expanded;
   // The photo the dish will have: undefined = unchanged, null = removed, else a picked one.
   const [next, setNext] = useState<{ uri: string; url: string | null } | null | undefined>(undefined);
   const [busy, setBusy] = useState<"upload" | "save" | null>(null);
@@ -427,14 +427,14 @@ function DishPhoto({ item, currency, kitchenId, vegMarks, onClose, onSaved }: {
   return (
     <Modal visible transparent animationType="fade" supportedOrientations={["landscape", "portrait"]} onRequestClose={onClose}>
       <View style={s.scrim}>
-        <View testID="dish-photo" style={[s.editor, { width: Math.min(980, width - (narrow ? 16 : 32)), maxHeight: height - 32 }, narrow && { padding: space[5] }]}>
+        <View testID="dish-photo" style={[s.editor, { width: Math.min(size.page, width - (narrow ? 16 : 32)), maxHeight: height - 32 }, narrow && { padding: space[5] }]}>
           <ScrollView contentContainerStyle={{ gap: space[5] }} keyboardShouldPersistTaps="handled">
             <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
               <Text accessibilityRole="header" style={[t.h1, { flex: 1 }]}>{tr("partner.photo.title", { name: item.name })}</Text>
               <Btn testID="photo-cancel" title={tr("common.cancel")} onPress={onClose} />
             </View>
             <View style={{ flexDirection: wide ? "row" : "column", gap: narrow ? space[4] : space[6] }}>
-              <View style={{ width: wide ? 300 : undefined, gap: space[3] }}>
+              <View style={{ width: wide ? size.railLg : undefined, gap: space[3] }}>
                 <Text style={t.label}>{tr("partner.photo.photo")}</Text>
                 <View style={s.photoFrame}>
                   {busy === "upload" ? <ActivityIndicator color={color.peacock} /> : shown ? (
@@ -467,7 +467,7 @@ function DishPhoto({ item, currency, kitchenId, vegMarks, onClose, onSaved }: {
             </View>
             {msg ? <Text style={[type.small, { color: color.chili }]}>{msg}</Text> : null}
             <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: space[3] }}>
-              <Btn testID="photo-save" title={next === null ? tr("partner.photo.save_removed") : tr("partner.photo.save")} kind="primary" height={56}
+              <Btn testID="photo-save" title={next === null ? tr("partner.photo.save_removed") : tr("partner.photo.save")} kind="primary" height={touch.primary}
                 busy={busy === "save"} disabled={!changed || !!busy} onPress={save} />
             </View>
           </ScrollView>
@@ -548,38 +548,38 @@ function CreateOffer({ visible, currency, onClose, onCreate }: { visible: boolea
 }
 
 const s = StyleSheet.create({
-  header: { minHeight: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, flexDirection: "row", alignItems: "center", gap: space[4] },
+  header: { minHeight: size.thumb, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, flexDirection: "row", alignItems: "center", gap: space[4] },
   headerNarrow: { height: undefined, flexDirection: "column", alignItems: "stretch", paddingHorizontal: space[4], paddingVertical: space[3], gap: space[3] },
-  search: { width: 320, minHeight: 48, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, flexDirection: "row", alignItems: "center", gap: space[2], paddingHorizontal: space[4] },
+  search: { width: size.pane, minHeight: touch.min, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, flexDirection: "row", alignItems: "center", gap: space[2], paddingHorizontal: space[4] },
   body: { flex: 1, flexDirection: "row", padding: space[6], gap: space[4] },
   panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[3] },
   panelNarrow: { padding: space[4] },
   chip: { minHeight: touch.min, paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, justifyContent: "center" },
   th: { flexDirection: "row", paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: color.line },
   thText: { color: color.muted },
-  tr: { flexDirection: "row", alignItems: "center", minHeight: 64, borderBottomWidth: 1, borderBottomColor: color.divider },
+  tr: { flexDirection: "row", alignItems: "center", minHeight: touch.rider, borderBottomWidth: 1, borderBottomColor: color.divider },
   trNarrow: { flexDirection: "column", alignItems: "stretch", paddingBottom: space[2] },
   // R48: select mode
   trPicked: { backgroundColor: color.peacockMist },
   bulkBar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2], padding: space[3], marginBottom: space[3], borderRadius: radius.card,
     borderWidth: 1.5, borderColor: color.peacock, backgroundColor: color.white },
-  box: { width: 26, height: 26, borderRadius: space[2], borderWidth: 2, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
+  box: { width: size.iconMd, height: size.iconMd, borderRadius: space[2], borderWidth: 2, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
   boxOn: { backgroundColor: color.peacock, borderColor: color.peacock },
-  veg: { width: 16, height: 16, borderWidth: 1.5, borderRadius: space[1], alignItems: "center", justifyContent: "center" },
-  vegDot: { width: 6, height: 6, borderRadius: space[1] },
-  photoTag: { paddingHorizontal: space[3], minHeight: 28, borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, justifyContent: "center" },
+  veg: { width: size.iconXs, height: size.iconXs, borderWidth: 1.5, borderRadius: space[1], alignItems: "center", justifyContent: "center" },
+  vegDot: { width: size.dotSm, height: size.dotSm, borderRadius: space[1] },
+  photoTag: { paddingHorizontal: space[3], minHeight: size.iconLg, borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, justifyContent: "center" },
   photoTagOn: { borderColor: color.peacockTint, backgroundColor: color.peacockMist },
-  switch: { width: 46, height: 26, borderRadius: space[3], backgroundColor: color.lineStrong },
-  knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: space[3], backgroundColor: color.white },
+  switch: { width: size.avatar, height: size.iconMd, borderRadius: space[3], backgroundColor: color.lineStrong },
+  knob: { position: "absolute", top: 3, left: 3, width: size.icon, height: size.icon, borderRadius: space[3], backgroundColor: color.white },
   hoursRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space[3] },
   offer: { padding: space[4], borderRadius: space[3], backgroundColor: color.porcelain, gap: space[2] },
-  track: { height: 6, borderRadius: space[1], backgroundColor: color.divider },
-  fill: { height: 6, borderRadius: space[1], backgroundColor: color.kesar },
+  track: { height: size.dotSm, borderRadius: space[1], backgroundColor: color.divider },
+  fill: { height: size.dotSm, borderRadius: space[1], backgroundColor: color.kesar },
   scrim: { flex: 1, backgroundColor: color.scrim, alignItems: "center", justifyContent: "center" },
-  sheet: { width: 560, maxWidth: "92%", backgroundColor: color.white, borderRadius: radius.sheet, padding: space[8], gap: space[4] },
+  sheet: { width: size.form, maxWidth: "92%", backgroundColor: color.white, borderRadius: radius.sheet, padding: space[8], gap: space[4] },
   editor: { backgroundColor: color.white, borderRadius: radius.sheet, padding: space[6] },
-  photoFrame: { width: "100%", aspectRatio: 14 / 13, maxHeight: 280, borderRadius: radius.card, overflow: "hidden", backgroundColor: color.porcelain,
+  photoFrame: { width: "100%", aspectRatio: 14 / 13, maxHeight: size.mapLg, borderRadius: radius.card, overflow: "hidden", backgroundColor: color.porcelain,
     borderWidth: 1.5, borderStyle: "dashed", borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
   previewCard: { borderRadius: radius.card, borderWidth: 1, borderColor: color.line, paddingHorizontal: space[5], paddingBottom: space[2], backgroundColor: color.white },
-  input: { minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
+  input: { minHeight: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
 });

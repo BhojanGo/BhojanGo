@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon } from "../lib/icons";
-import { night, radius, space, ui } from "../lib/theme";
+import { night, radius, space, formColumn, ui, size } from "../lib/theme";
 import { uploadFile } from "../lib/upload";
 
 
@@ -51,7 +51,7 @@ export default function Document() {
     <Screen testID="document-screen" style={ui.screen}>
       {/* R59F: the content scrolls and the send button is a footer of its own (its bottom padding clears the system
           navigation bar), so at a large text size nothing runs under the navigation buttons */}
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: space[5], gap: space[4], flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={[formColumn, { padding: space[5], gap: space[4], flexGrow: 1 }]} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         <Text accessibilityRole="header" style={[ui.h1, { flex: 1 }]}>{known ? t(`rider.checklist.steps.${kind}`) : t("rider.document.title")}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={() => router.back()} style={styles.close}><Icon name="close" /></Pressable>
@@ -60,14 +60,14 @@ export default function Document() {
       <View style={styles.preview}>
         {picked ? <Image source={{ uri: picked.uri }} style={StyleSheet.absoluteFill} resizeMode="contain" accessibilityLabel={t("rider.document.your_photo")} /> : (
           <>
-            <Icon name="document" size={32} stroke={night.link} />
+            <Icon name="document" size={size.iconXl} stroke={night.link} />
             <Text style={ui.muted}>{t("rider.document.no_photo")}</Text>
           </>
         )}
       </View>
       <View style={{ flexDirection: "row", gap: space[3] }}>
         <Pressable accessibilityRole="button" onPress={() => choose("camera")} style={[ui.outline, { flex: 1 }]}>
-          <Icon name="camera" size={20} stroke={night.link} />
+          <Icon name="camera" size={size.icon} stroke={night.link} />
           <Text style={ui.bold}>{t("rider.document.take")}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => choose("library")} style={[ui.outline, { flex: 1 }]}>
@@ -90,7 +90,7 @@ export default function Document() {
 const styles = StyleSheet.create({
   close: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },
   preview: {
-    minHeight: 220, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: night.dashed, backgroundColor: night.map,
+    minHeight: size.map, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: night.dashed, backgroundColor: night.map,
     alignItems: "center", justifyContent: "center", gap: space[2], overflow: "hidden",
   },
 });

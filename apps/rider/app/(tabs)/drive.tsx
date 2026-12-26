@@ -5,7 +5,7 @@
 // simulator on QA, the same rider on another phone), so this tab follows
 // /riders/me (WebSocket + a poll) and shares this phone's GPS only when the
 // rider went online here (lib/location.ts trackingHere).
-import { Text, api, ApiError, LanguagePill, LoadError, num, Screen, touch, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, LanguagePill, LoadError, num, Screen, touch, type, unwrap, useI18n, useScreenLayout } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Vibration, View } from "react-native";
@@ -20,7 +20,7 @@ import { MapCredit, RouteMap } from "../../lib/map";
 import { PushOffCard } from "../../lib/pushOff";
 import { resumeTarget } from "../../lib/resume";
 import { useFormat, useLive, useLiveRider, useOnboarding, useWeek, type Offer } from "../../lib/rider";
-import { night, radius, space, ui } from "../../lib/theme";
+import { night, radius, space, ui, size } from "../../lib/theme";
 
 /** The background location disclosure shows by itself once per app run (going online); the banner reopens it. */
 let disclosedThisRun = false;
@@ -66,6 +66,7 @@ export default function Drive() {
   const [topH, setTopH] = useState(120);
   const [panelH, setPanelH] = useState(300);
   const [offerH, setOfferH] = useState(470);
+  const { expanded } = useScreenLayout();
 
   useFocusEffect(useCallback(() => {
     void onboarding.reload();
@@ -240,15 +241,15 @@ export default function Drive() {
   // R61: the offer sheet is measured too (it had fixed 470/540 and at large text grew over the top pills and the banner)
   const offered = status === "offered" && !!now?.offer;
   const sheetH = offered ? offerH : panelH;
-  const sheetMax = Math.max(240, screenH - topH - space[4]);
-  const creditInPanel = screenH - sheetH - topH < 90;
-  return (
-    <View style={ui.screen} onLayout={(e) => setScreenH(Math.round(e.nativeEvent.layout.height))}>
-      <BackgroundDisclosure visible={disclose && online && here === true}
-        onAllow={async () => { setDisclose(false); setBackground(await askForBackgroundLocation()); }}
-        onNoThanks={() => setDisclose(false)} />
+  // R66: on an expanded window (a tablet on its side) the map and the offer / panel sit side by side: the pane takes the full height
+  // beside the map, so nothing covers the route and Accept stays at the pane's foot
+  const sheetMax = expanded ? Math.max(size.map, screenH - 2 * space[3]) : Math.max(size.map, screenH - topH - space[4]);
+  const creditInPanel = !expanded && screenH - sheetH - topH < 90;
+  const paneStyle = expanded ? styles.pane : null;
+  const mapLayer = (
+    <>
       <RouteMap rider={fix} pickup={now?.offer?.pickup} dropoff={now?.offer?.dropoff} height={screenH}
-        visible={screenH - sheetH - 10}
+        visible={expanded ? screenH : screenH - sheetH - 10}
         center={cityCentre(w?.city)} label={t("rider.map.label")} credit={creditInPanel ? "panel" : "map"} />
       <Screen tab style={styles.top} onLayout={(e) => setTopH(Math.round(e.nativeEvent.layout.height + e.nativeEvent.layout.y))}>
         <View testID={online ? "status-online" : "status-offline"} style={ui.pill} accessibilityLabel={statusText}>
@@ -262,12 +263,20 @@ export default function Drive() {
           <LanguagePill tone="dark" style={{ minHeight: touch.min }} />
         </View>
       </Screen>
+    </>
+  );
+  return (
+    <View style={[ui.screen, expanded && { flexDirection: "row" }]} onLayout={(e) => setScreenH(Math.round(e.nativeEvent.layout.height))}>
+      <BackgroundDisclosure visible={disclose && online && here === true}
+        onAllow={async () => { setDisclose(false); setBackground(await askForBackgroundLocation()); }}
+        onNoThanks={() => setDisclose(false)} />
+      {expanded ? <View style={styles.mapPane}>{mapLayer}</View> : mapLayer}
       {status === "offered" && now?.offer ? (
         <OfferSheet key={now.offer.order_id} offer={now.offer} onDone={() => void refresh()} onAccepted={(id) => { opened.current = id; }}
-          maxHeight={sheetMax} credit={creditInPanel} onHeight={setOfferH} />
+          maxHeight={sheetMax} credit={creditInPanel} onHeight={setOfferH} paneStyle={paneStyle} />
       ) : (
-        <View testID="drive-panel" style={[ui.sheet, { maxHeight: sheetMax }]} onLayout={(e) => setPanelH(Math.round(e.nativeEvent.layout.height))}>
-          <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={styles.panel} showsVerticalScrollIndicator={false}>
+        <View testID="drive-panel" style={[ui.sheet, paneStyle, { maxHeight: sheetMax }]} onLayout={(e) => setPanelH(Math.round(e.nativeEvent.layout.height))}>
+          <ScrollView style={expanded ? undefined : { flexGrow: 0 }} contentContainerStyle={[styles.panel, expanded && styles.panelPane]} showsVerticalScrollIndicator={false}>
           <Text testID="drive-title" style={ui.h2}>
             {busyWith ? t("rider.drive.busy_title") : online ? t("rider.drive.looking_title") : t("rider.drive.offline_title")}
           </Text>
@@ -317,8 +326,8 @@ export default function Drive() {
   );
 }
 
-function OfferSheet({ offer, onDone, onAccepted, maxHeight, credit, onHeight }: {
-  offer: Offer; onDone: () => void; onAccepted: (orderId: string) => void; maxHeight: number; credit: boolean; onHeight: (h: number) => void;
+function OfferSheet({ offer, onDone, onAccepted, maxHeight, credit, onHeight, paneStyle }: {
+  offer: Offer; onDone: () => void; onAccepted: (orderId: string) => void; maxHeight: number; credit: boolean; onHeight: (h: number) => void; paneStyle: object | null;
 }) {
   const { cash, dist, unitFor } = useFormat();
   const { t } = useI18n();
@@ -362,10 +371,10 @@ function OfferSheet({ offer, onDone, onAccepted, maxHeight, credit, onHeight }: 
 
   const tip = Number(offer.tip ?? 0) > 0 ? t(batch ? "rider.offer.includes_tips" : "rider.offer.includes_tip", { amount: cash(offer.tip, cur) }) : null;
   return (
-    <View testID="offer-sheet" style={[ui.sheet, styles.offer, { maxHeight }]} onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height))}
+    <View testID="offer-sheet" style={[ui.sheet, styles.offer, paneStyle, { maxHeight }]} onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height))}
       accessibilityLabel={batch ? t("rider.offer.label_batch", { count: batch.length }) : t("rider.offer.label_single")}>
       {/* R61: the details scroll inside the sheet; Pass and Accept stay pinned under them */}
-      <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: space[5] }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={paneStyle ? { flexShrink: 1 } : { flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: space[5] }} showsVerticalScrollIndicator={false}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
         <View style={{ flex: 1 }}>
           <Text style={[type.label, { letterSpacing: 1.4, color: night.kesar }]}>
@@ -456,7 +465,7 @@ function Ring({ left, total }: { left: number; total: number }) {
   const { t } = useI18n();
   const c = 2 * Math.PI * 29;
   return (
-    <Svg width={68} height={68} viewBox="0 0 68 68" accessibilityLabel={t("rider.offer.seconds_left", { count: left })}>
+    <Svg width={size.thumb} height={size.thumb} viewBox="0 0 68 68" accessibilityLabel={t("rider.offer.seconds_left", { count: left })}>
       <Circle cx={34} cy={34} r={29} fill="none" stroke={night.line} strokeWidth={6} />
       <Circle cx={34} cy={34} r={29} fill="none" stroke={night.kesar} strokeWidth={6} strokeLinecap="round"
         strokeDasharray={`${(c * left) / total} ${c}`} transform="rotate(-90 34 34)" />
@@ -468,16 +477,20 @@ function Ring({ left, total }: { left: number; total: number }) {
 const styles = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center", gap: space[3] },
   top: { position: "absolute", left: 16, right: 16, top: 16, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: space[2] },
-  dot: { width: 9, height: 9, borderRadius: radius.pill },
+  dot: { width: size.dot, height: size.dot, borderRadius: radius.pill },
   panel: { padding: space[6], gap: space[3] },
+  panelPane: { flexGrow: 1, justifyContent: "center" },
+  mapPane: { flex: 1, minWidth: 0 },
+  // the offer / panel beside the map: in the flow (not over it), size.pane wide, the full height
+  pane: { position: "relative", left: 0, right: 0, bottom: 0, width: size.pane, margin: space[3], marginLeft: 0, alignSelf: "stretch", flexShrink: 0 },
   bg: { padding: space[4], borderRadius: radius.card, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg },
   offer: { paddingTop: space[6], paddingHorizontal: space[6], paddingBottom: space[6], gap: space[5] },
   pay: { color: night.text, marginTop: space[2] },
   statMid: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: night.divider },
   stop: { flexDirection: "row", gap: space[4] },
-  stopDot: { marginTop: space[1], width: 12, height: 12 },
+  stopDot: { marginTop: space[1], width: size.dotLg, height: size.dotLg },
   pass: {
-    width: 112, height: 64, borderRadius: radius.pill, borderWidth: 1.5, borderColor: night.lineStrong,
+    width: size.thumbLg, height: touch.rider, borderRadius: radius.pill, borderWidth: 1.5, borderColor: night.lineStrong,
     alignItems: "center", justifyContent: "center",
   },
 });

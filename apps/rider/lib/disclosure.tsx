@@ -9,7 +9,7 @@ import { Text, color, radius, useI18n } from "@bhojango/mobile-core";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon } from "./icons";
-import { night, space, ui } from "./theme";
+import { night, space, ui, size, touch } from "./theme";
 
 export function BackgroundDisclosure({ visible, onAllow, onNoThanks }: {
   visible: boolean;
@@ -22,7 +22,7 @@ export function BackgroundDisclosure({ visible, onAllow, onNoThanks }: {
       <View style={s.scrim}>
         <View testID="bg-disclosure" accessibilityViewIsModal style={s.card}>
           <ScrollView contentContainerStyle={{ gap: space[4] }}>
-            <View style={s.icon}><Icon name="navigate" stroke={night.kesar} size={28} /></View>
+            <View style={s.icon}><Icon name="navigate" stroke={night.kesar} size={size.iconLg} /></View>
             <Text accessibilityRole="header" style={ui.h2}>{t("rider.location.title")}</Text>
             <Text testID="bg-disclosure-body" style={ui.body}>{t("rider.location.body")}</Text>
             <Text style={ui.body}>{t("rider.location.shared")}</Text>
@@ -43,5 +43,5 @@ export function BackgroundDisclosure({ visible, onAllow, onNoThanks }: {
 const s = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: `${color.kohl}99`, justifyContent: "center", padding: space[5] },
   card: { maxHeight: "90%", borderRadius: radius.sheet, backgroundColor: night.surface, padding: space[5], gap: space[3] },
-  icon: { width: 56, height: 56, borderRadius: radius.sheet, backgroundColor: night.raised, alignItems: "center", justifyContent: "center" },
+  icon: { width: touch.primary, height: touch.primary, borderRadius: radius.sheet, backgroundColor: night.raised, alignItems: "center", justifyContent: "center" },
 });

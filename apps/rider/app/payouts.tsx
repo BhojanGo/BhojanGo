@@ -9,7 +9,7 @@ import { ActivityIndicator, AppState, Linking, Pressable, ScrollView, StyleSheet
 
 import { Icon } from "../lib/icons";
 import { useFormat } from "../lib/rider";
-import { night, radius, space, ui } from "../lib/theme";
+import { night, radius, space, formColumn, ui } from "../lib/theme";
 
 interface Statement {
   id: string; amount: number; currency: string; status: string; period_start: string; period_end: string;
@@ -123,7 +123,7 @@ export default function Payouts() {
             : <ActivityIndicator accessibilityLabel={t("common.loading")} color={night.kesar} />}
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: space[5], gap: space[4] }}>
+        <ScrollView contentContainerStyle={[formColumn, { padding: space[5], gap: space[4] }]}>
           <View testID="payout-account" style={styles.card}>
             <Icon name="bank" stroke={night.link} />
             <View style={{ flex: 1, gap: space[2] }}>
@@ -186,7 +186,7 @@ export default function Payouts() {
 }
 
 const styles = StyleSheet.create({
-  input: { minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, paddingHorizontal: space[4],
+  input: { minHeight: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, paddingHorizontal: space[4],
     color: night.text, backgroundColor: night.surface },
   head: { flexDirection: "row", alignItems: "center", gap: space[1], paddingHorizontal: space[2], paddingTop: space[2] },
   back: { width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" },

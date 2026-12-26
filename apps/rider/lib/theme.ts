@@ -1,6 +1,6 @@
 // The rider app's dark theme: the `dark` tokens plus the few extra shades the
 // rider screens on the design board use (docs/design/screens/Rider*.html).
-import { color, dark, displayFont, radius, space, textFont, textStyles, touch } from "@bhojango/mobile-core";
+import { color, dark, displayFont, radius, size, space, textFont, textStyles, touch } from "@bhojango/mobile-core";
 import { StyleSheet, type TextStyle, type ViewStyle } from "react-native";
 
 export const night = {
@@ -21,7 +21,7 @@ export const night = {
   chili: color.chili,
 };
 
-export { displayFont, radius, space, textFont };
+export { displayFont, radius, size, space, textFont, touch };
 
 type ViewKey = "screen" | "pill" | "sheet" | "cta" | "outline" | "stats" | "stat";
 type TextKey = "muted" | "body" | "note" | "bold" | "pillText" | "ctaText" | "statValue" | "statLabel" | "caption" | "display" | "h1" | "h2";
@@ -60,3 +60,6 @@ export const ui: Readonly<Record<ViewKey, ViewStyle> & Record<TextKey, TextStyle
   h1: ["h1", { color: night.text }],
   h2: ["h2", { color: night.text }],
 });
+
+/** R66: a form or a text page never stretches wider than size.form on a tablet: spread into a ScrollView's contentContainerStyle (the same rule as the shared Content). */
+export const formColumn = { width: "100%", maxWidth: size.form, alignSelf: "center" } as const;

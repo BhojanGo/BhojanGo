@@ -1,6 +1,6 @@
 // The partner tablet's pieces, as drawn on PartnerOrders.html / PartnerMenu.html
 // (1194 × 834 landscape): the dark side rail, pills, cards, segmented choices.
-import { Text, color, dark, displayFont, radius, space, textFont, textStyles, touch, type } from "@bhojango/mobile-core";
+import { Text, color, dark, displayFont, radius, space, textFont, textStyles, touch, type, size } from "@bhojango/mobile-core";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -34,9 +34,9 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, size = 22, stroke = color.kohl, width = 2 }: { name: IconName; size?: number; stroke?: string; width?: number }) {
+export function Icon({ name, size = 22, stroke = color.kohl, weight = 2 }: { name: IconName; size?: number; stroke?: string; weight?: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={weight} strokeLinecap="round" strokeLinejoin="round">
       <Path d={PATHS[name]} />
     </Svg>
   );
@@ -126,11 +126,11 @@ const s = StyleSheet.create({
   btn: { borderRadius: radius.pill, paddingHorizontal: space[5], paddingVertical: space[2], alignItems: "center", justifyContent: "center", flexDirection: "row", gap: space[2] },
   seg: { flexDirection: "row", padding: space[1], borderRadius: radius.pill, backgroundColor: color.porcelain },
   segBtn: { flex: 1, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
-  segOn: { backgroundColor: color.white, shadowColor: color.kohl, shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
-  count: { minWidth: 24, minHeight: 24, paddingHorizontal: space[2], borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  segOn: { backgroundColor: color.white, shadowColor: color.kohl, shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: space[2] }, elevation: 2 },
+  count: { minWidth: size.iconMd, minHeight: size.iconMd, paddingHorizontal: space[2], borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[3] },
   cardHi: {
     borderWidth: 2, borderColor: color.peacock, gap: space[4],
-    shadowColor: color.peacock, shadowOpacity: 0.14, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 6,
+    shadowColor: color.peacock, shadowOpacity: 0.14, shadowRadius: 24, shadowOffset: { width: 0, height: space[2] }, elevation: 6,
   },
 }) as Record<string, ViewStyle>;

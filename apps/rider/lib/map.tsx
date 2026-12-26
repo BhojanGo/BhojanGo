@@ -14,7 +14,7 @@ import { Linking, TurboModuleRegistry, View } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 import { roadRoute } from "./roads";
-import { night } from "./theme";
+import { night, size } from "./theme";
 
 
 import { Text, space, type } from "@bhojango/mobile-core";
@@ -157,16 +157,16 @@ function bounds(pts: [number, number][]): [number, number, number, number] {
 function Pin({ kind }: { kind: "me" | "pickup" | "dropoff" }) {
   if (kind === "me") {
     return (
-      <Svg width={40} height={40} viewBox="-20 -20 40 40">
+      <Svg width={size.avatar} height={size.avatar} viewBox="-20 -20 40 40">
         <Circle r={18} fill={night.link} fillOpacity={0.25} />
         <Circle r={9} fill={night.link} stroke={night.ground} strokeWidth={3} />
       </Svg>
     );
   }
   return kind === "pickup" ? (
-    <Svg width={28} height={28} viewBox="-14 -14 28 28"><Circle r={11} fill={night.kesar} stroke={night.ground} strokeWidth={3} /></Svg>
+    <Svg width={size.iconLg} height={size.iconLg} viewBox="-14 -14 28 28"><Circle r={11} fill={night.kesar} stroke={night.ground} strokeWidth={3} /></Svg>
   ) : (
-    <Svg width={28} height={28} viewBox="-14 -14 28 28"><Rect x={-10} y={-10} width={20} height={20} rx={5} fill={night.text} stroke={night.ground} strokeWidth={2} /></Svg>
+    <Svg width={size.iconLg} height={size.iconLg} viewBox="-14 -14 28 28"><Rect x={-10} y={-10} width={20} height={20} rx={5} fill={night.text} stroke={night.ground} strokeWidth={2} /></Svg>
   );
 }
 

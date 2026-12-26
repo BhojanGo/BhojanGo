@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "../../lib/icons";
 import { useLive } from "../../lib/rider";
-import { night } from "../../lib/theme";
+import { night, touch } from "../../lib/theme";
 
 const TABS: { name: "drive" | "earnings" | "account"; icon: IconName }[] = [
   { name: "drive", icon: "drive" },
@@ -49,5 +49,5 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   bar: { flexDirection: "row", backgroundColor: night.surface, borderTopWidth: 1, borderTopColor: night.line, paddingTop: space[2] },
-  tab: { flex: 1, alignItems: "center", gap: space[1], minHeight: 48, justifyContent: "center" },
+  tab: { flex: 1, alignItems: "center", gap: space[1], minHeight: touch.min, justifyContent: "center" },
 });

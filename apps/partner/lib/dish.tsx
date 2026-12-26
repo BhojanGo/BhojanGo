@@ -4,7 +4,7 @@
 // the right with the Add button over its bottom edge; with no photo, a text-only
 // row with the Add button at the end. The partner app shows it as the live
 // preview while a kitchen changes a dish's photo.
-import { Text, num, space, touch, type, useI18n } from "@bhojango/mobile-core";
+import { Text, num, space, touch, type, useI18n, size } from "@bhojango/mobile-core";
 import { Image, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
@@ -36,7 +36,7 @@ function VegMark({ veg }: { veg?: boolean }) {
   return (
     <View accessibilityLabel={veg ? t("common.veg") : t("common.non_veg")} style={[s.veg, { borderColor: c }]}>
       {veg ? <View style={[s.vegDot, { backgroundColor: c }]} /> : (
-        <Svg width={8} height={7} viewBox="0 0 8 7"><Path d="M4 0 8 7H0z" fill={c} /></Svg>
+        <Svg width={size.dot} height={size.dotSm} viewBox="0 0 8 7"><Path d="M4 0 8 7H0z" fill={c} /></Svg>
       )}
     </View>
   );
@@ -88,18 +88,18 @@ const s = StyleSheet.create({
   row: { flexDirection: "row", gap: space[4], borderBottomWidth: 1, borderBottomColor: LINE, backgroundColor: color.white },
   rowPic: { paddingTop: space[6], paddingBottom: space[8] },
   rowText: { alignItems: "center", paddingVertical: space[6] },
-  veg: { width: 14, height: 14, borderWidth: 1.5, borderRadius: space[1], alignItems: "center", justifyContent: "center" },
-  vegDot: { width: 6, height: 6, borderRadius: space[1] },
+  veg: { width: size.iconXs, height: size.iconXs, borderWidth: 1.5, borderRadius: space[1], alignItems: "center", justifyContent: "center" },
+  vegDot: { width: size.dotSm, height: size.dotSm, borderRadius: space[1] },
   name: { marginTop: space[2], color: color.kohl },
   price: { marginTop: space[1], color: color.kohl },
   desc: { marginTop: space[2], color: MUTED },
-  photoBox: { width: 112, height: 104 },
-  photoClip: { width: 112, height: 104, borderRadius: radius.card, overflow: "hidden", backgroundColor: color.peacockMist },
+  photoBox: { width: size.thumbLg, height: size.thumbLg },
+  photoClip: { width: size.thumbLg, height: size.thumbLg, borderRadius: radius.card, overflow: "hidden", backgroundColor: color.peacockMist },
   elsewhere: { alignItems: "center", justifyContent: "center", padding: space[2] },
   addOver: { position: "absolute", bottom: -18, left: 0, right: 0, alignItems: "center" },
   add: {
     minHeight: touch.min, paddingHorizontal: space[6], borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.peacock, backgroundColor: color.white,
     alignItems: "center", justifyContent: "center",
-    shadowColor: color.kohl, shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 6 }, elevation: 3,
+    shadowColor: color.kohl, shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: space[2] }, elevation: 3,
   },
 });
