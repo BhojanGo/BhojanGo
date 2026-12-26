@@ -59,5 +59,6 @@ const s = StyleSheet.create({
     backgroundColor: color.chili, paddingHorizontal: space[6], paddingVertical: space[4], flexDirection: "row", alignItems: "center",
     justifyContent: "space-between", gap: space[4], flexWrap: "wrap",
   },
-  body: { padding: space[6], paddingBottom: space[8] + space[2], maxWidth: size.page, width: "100%", alignSelf: "center" },
+  // R66: a text page's measure: a page-wide card stretched one order across a tablet on its side
+  body: { padding: space[6], paddingBottom: space[8] + space[2], maxWidth: size.content, width: "100%", alignSelf: "center" },
 });

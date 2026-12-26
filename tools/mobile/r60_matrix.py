@@ -87,14 +87,15 @@ def legs(apps, devices, fonts, markets, langs, per_job=1, opposite=False, thin=F
 
 
 SCREENS = {app: v["screens"] for app, v in json.loads((Path(__file__).parent / "screens.json").read_text(encoding="utf-8"))["apps"].items()}
-PASS_S, SCREEN_S = 75, 11  # R61 measured with the fast walk: a pass's clean start and sign-in, then each screen (link, checks, scroll end)
+PASS_S, SCREEN_S = 75, 17  # a pass's clean start and sign-in, then each screen (link, checks, scroll end); R66 measured 11-15 min a
+# customer pass of 37 screens (every pane scrolled, the keyboard focus pictures), up from R61's 11 s a screen
 
 
 def cost(leg: dict) -> float:
     """Expected seconds of one leg: per text size, the pass's start and sign-in plus its screens (the tablet's bigger pictures: x1.25)."""
     n = len(leg["screens"].split(",")) if leg["screens"] != "-" else len(SCREENS[leg["app"]])
     per = PASS_S + SCREEN_S * n
-    return per * len(leg["fonts"].split(",")) * (1.25 if leg["profile"] == "pixel_tablet" else 1.0)
+    return per * len(leg["fonts"].split(",")) * (1.2 if leg["profile"] == "pixel_tablet" else 1.0)
 
 
 def pack(all_legs: list[dict], jobs: int) -> list[dict]:

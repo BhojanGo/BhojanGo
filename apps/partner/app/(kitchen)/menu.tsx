@@ -257,8 +257,9 @@ export default function MenuScreen() {
             </View>
           );
         })}
+        {/* R66: at the list's end, inside the scroll: under it, a tablet on its side at text 1.3 pushed it out of the card */}
+        <Text style={[t.muted, { marginTop: space[2] }]}>{tr("partner.menu.price_note")}</Text>
       </ScrollView>
-      <Text style={[t.muted, { marginTop: space[2] }]}>{tr("partner.menu.price_note")}</Text>
     </View>
   );
   const storePanels = (
