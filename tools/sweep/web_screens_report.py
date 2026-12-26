@@ -155,10 +155,13 @@ def side(rows: list[dict], out: str) -> int:
     from PIL import Image, ImageDraw
 
     os.makedirs(os.path.join(out, "side"), exist_ok=True)
-    groups = collections.defaultdict(dict)
+    # the same account and market in all three (an admin page seen by a city role at one width read "no access")
+    cands = collections.defaultdict(lambda: collections.defaultdict(dict))
     for r in rows:
         if r.get("shot") and r["zoom"] == 1 and r["lang"] == "en" and not r.get("down") and r["width"] in (360, 768, 1440):
-            groups[(r["app"], r["screen"])].setdefault(r["width"], r)
+            cands[(r["app"], r["screen"])][(r.get("who"), r.get("market"))].setdefault(r["width"], r)
+    groups = {key: max(by_who.values(), key=lambda by: (len(by), sum(x["result"] != "PROBLEM" for x in by.values())))
+              for key, by_who in cands.items()}
     n = 0
     k, TOP = 0.5, 1100  # half size; the first 1100 css px of each page
     for (app, screen), by in sorted(groups.items()):
