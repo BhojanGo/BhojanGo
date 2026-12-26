@@ -56,6 +56,11 @@ def main() -> int:
         browser = p.chromium.launch()
         if PHASE == "up" and mine:  # the paid orders the pages show (the "down" phase reads them too)
             web.setup()
+            # R65: the "down" phase can't sign in (core-api is stopped): every user a "down" function of this shard needs
+            # is signed in now and saved with the rest (one serial run had signed them in for other pages' functions)
+            for f in mine:
+                for user in (f.users if f.down else ()):
+                    fw.sessions.get(browser, f.app, user, fw.MARKET[user] if user in fw.MARKET else fw.MARKET["us" if user.endswith("us") or "boi" in user else "in"])
         for f in todo:
             for user in f.users:
                 started = time.time()

@@ -3,7 +3,7 @@
     python shards.py plan                  # JSON for the workflow's matrix: {"matrix": [{"shard": "1/8"}, ...], "count": N, "why": ...}
     python shards.py count up|down         # how many functions this SHARD (i/N) runs in a phase (run.sh skips an empty phase)
 Environment: SHARD=i/N (1-based; default: everything), AFFECTED=<affected.py JSON> (default: everything),
-FILES=<file with the PR's changed files, one per line> (plan only: absent = the full suite), SHARDS=<max shards, default 12>.
+FILES=<file with the PR's changed files, one per line> (plan only: absent = the full suite), SHARDS=<max shards, default 16>.
 
 A shard's unit is a page (app + route): its functions stay together, in registry order, on one stack. Units are balanced
 by the seconds a previous run took (timings.json: "app route" -> up+down seconds; unknown pages get the median).
@@ -79,7 +79,7 @@ def plan() -> dict:
     files = os.environ.get("FILES", "")
     sel = aff.classify(open(files, encoding="utf-8").read().split("\n")) if files else {"full": True, "why": "full suite"}
     fns = select(registry(), None if sel["full"] else sel)
-    top = int(os.environ.get("SHARDS", "12"))
+    top = int(os.environ.get("SHARDS", "16"))
     if sel["full"]:
         n = top
     else:

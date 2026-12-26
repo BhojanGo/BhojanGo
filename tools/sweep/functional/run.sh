@@ -17,7 +17,7 @@ COMPOSE="docker compose -p $COMPOSE_PROJECT_NAME -f $ROOT/infra/docker/compose.y
 run() {  # run PHASE [script args]: run_web.py by default; R44: leftovers.py snapshot|check
   docker run --rm --network "${COMPOSE_PROJECT_NAME}_default" -e PHASE="$1" -e POSTGRES_DB="$DB" -e ONLY="${ONLY:-.*}" -e SHARD="${SHARD:-}" -e AFFECTED="${AFFECTED:-}" \
     -v "$ROOT/tools/sweep:/t:ro" -v "$ROOT/tools/target_guard.py:/guard/target_guard.py:ro" -v "$ROOT/tools/totp_signin.py:/guard/totp_signin.py:ro" \
-    -v "$OUT:/out" mcr.microsoft.com/playwright/python:v1.49.0-jammy \
+    -v fn-pipcache:/root/.cache/pip -v "$OUT:/out" mcr.microsoft.com/playwright/python:v1.49.0-jammy \
     sh -c "pip -q install playwright==1.49.0 'psycopg[binary]==3.2.3' tzdata==2025.2 >/dev/null 2>&1; cd /t/functional && python ${2:-run_web.py} ${3:-}"
 }
 status=0
