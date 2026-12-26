@@ -49,13 +49,16 @@ export default function TabsLayout() {
       {TABS.map((t) => <Tabs.Screen key={t.name} name={t.name} options={{ title: tr(`rider.tabs.${t.name}`) }} />)}
     </Tabs>
   );
-  // Hidden while an offer is up, as the bar is: the offer's map then has the full width.
-  if (!rail || offered) return tabs;
+  if (!rail) return tabs;
   const current = TABS.find((x) => path.startsWith(`/${x.name}`))?.name ?? "drive";
+  // Hidden while an offer is up, as the bar is: the offer's map then has the full width. The same tree either way, so an offer
+  // arriving never remounts the tabs (and the Drive screen under it).
   return (
     <View style={{ flex: 1, flexDirection: "row", backgroundColor: night.ground }}>
-      <NavRail items={TABS.map((x) => ({ key: x.name, label: tr(`rider.tabs.${x.name}`), icon: (c: string) => <Icon name={x.icon} stroke={c} /> }))}
-        current={current} onSelect={(key) => router.navigate(`/${key}` as Href)} tone={RAIL_TONE} />
+      {offered ? null : (
+        <NavRail items={TABS.map((x) => ({ key: x.name, label: tr(`rider.tabs.${x.name}`), icon: (c: string) => <Icon name={x.icon} stroke={c} /> }))}
+          current={current} onSelect={(key) => router.navigate(`/${key}` as Href)} tone={RAIL_TONE} />
+      )}
       <View style={{ flex: 1 }}>{tabs}</View>
     </View>
   );
