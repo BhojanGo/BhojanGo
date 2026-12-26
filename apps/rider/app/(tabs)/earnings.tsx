@@ -28,8 +28,8 @@ export default function Earnings() {
   const { t, number } = useI18n();
   const stack = fontScale() >= 1.5;
   const cls = useWindowClass();
-  // two columns on expanded; on medium only below the large text sizes (at 1.5x+ half a medium window clips the figures and the chart)
-  const two = cls === "expanded" || (cls === "medium" && !stack);
+  // two columns on expanded only: half a medium window cramped the figures ("DELIVERI/ES") and cut the chart's labels at text 1.3
+  const two = cls === "expanded";
   const { data: w, failure, reload } = useWeek();
   useFocusEffect(useCallback(() => void reload(), [reload]));
 
@@ -67,7 +67,7 @@ export default function Earnings() {
             <Icon name="chevronDown" size={size.iconXs} weight={2.4} />
           </Pressable>
         </View>
-        {/* R66: expanded (and medium at normal text): the week (total, figures, chart, floor) beside today's deliveries; a phone stacks them */}
+        {/* R66: expanded: the week (total, figures, chart, floor) beside today's deliveries; a phone stacks them */}
         <View style={two && styles.twoCol}>
         <View style={two && styles.col}>
         <View style={{ paddingHorizontal: space[5], paddingTop: space[6] }}>

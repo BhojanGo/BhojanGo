@@ -60,6 +60,7 @@ export function useScrollToAnchorOnKeyboard(): KeyboardAnchor {
   const keeps = useRef<Record<string, ComponentRef<typeof View> | null>>({});
   const viewport = useRef(0);
   const [up, setUp] = useState(() => Keyboard.isVisible()); // the keyboard may already be up (autoFocus) before the listener exists
+  const [keyboardHeight, setKeyboardHeight] = useState(() => Keyboard.metrics()?.height ?? 0);
   const { height, fontScale } = useWindowDimensions();
   const toAnchor = async () => {
     const scroller = ref.current;
@@ -88,12 +89,14 @@ export function useScrollToAnchorOnKeyboard(): KeyboardAnchor {
     // again after a moment: the focused input makes the system scroll the view itself, and the layout changes when a bar goes
     const timers: ReturnType<typeof setTimeout>[] = [];
     const again = () => { for (const ms of [300, 800, 1600]) timers.push(setTimeout(relayout, ms)); };
-    const show = Keyboard.addListener("keyboardDidShow", () => { setUp(true); again(); });
+    const show = Keyboard.addListener("keyboardDidShow", (e) => { setUp(true); setKeyboardHeight(e.endCoordinates.height); again(); });
     const hide = Keyboard.addListener("keyboardDidHide", () => { setUp(false); });
     if (Keyboard.isVisible()) again();
     return () => { show.remove(); hide.remove(); timers.forEach(clearTimeout); };
   }, []);
-  const compact = up && (height < 700 || fontScale > 1.3);
+  // R66: or little room is left above the keyboard (a tablet on its side: half its height goes to the keyboard, and at text 1.3
+  // the title and the footer's Verify left the code boxes no room)
+  const compact = up && (height < 700 || fontScale > 1.3 || height - keyboardHeight < 480);
   return {
     ref, compact, relayout, anchorRef, submitRef,
     /** A whole block above the input (the title, the "Sent to" line): the scroll stops at its top when the input still fits. */
