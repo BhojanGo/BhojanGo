@@ -26,7 +26,7 @@ export { reorderToBag } from "@bhojango/ui/reorder";
 export { belowZeroLines, type BelowZeroLine } from "@bhojango/ui/statement";
 // Round 5: the floating tab bar's geometry and the room every tab screen leaves for it.
 export { aboveTabBar, sceneEndSpace, TAB_BAR_BREATHING, TAB_BAR_GAP, TAB_BAR_HEIGHT, TAB_BAR_INSET_GAP, TAB_BAR_LIFT, tabBarBottom, tabBarClearance,
-  tabBarZone } from "./tabbar";
+  tabBarZone, navZone, usesNavRail } from "./tabbar";
 
 // P17: generated API client, session and bag.
 export { activeCountry, AdminAccountError, api, beforeSignOut, deployments, emailAuth, liveSocket, onDeploymentChange, sessionDeployment, urls, useSession, wsHeaders, wsUrl } from "./session";

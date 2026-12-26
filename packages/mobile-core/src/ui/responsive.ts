@@ -78,6 +78,7 @@ export const SIZE_RANGE = Object.freeze({
   column: [104, 132], // a table column (an amount, a status)
   columnLg: [160, 200], // a wide column (a name)
   rail: [220, 280], // a side rail (the kitchen's nav)
+  navRail: [80, 96], // the slim navigation rail beside the screens on medium and expanded windows (R67)
   railLg: [280, 360], // the list pane beside a detail
   card: [280, 360], // the narrowest card in a grid (the grid fits as many as fit)
   pane: [320, 420], // the narrower pane of two (a cart beside a menu, an offer beside a map)

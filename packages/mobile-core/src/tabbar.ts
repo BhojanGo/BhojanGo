@@ -51,3 +51,16 @@ export function tabBarZone(insetBottom: number): number {
 export function sceneEndSpace(stacked: readonly number[] = []): number {
   return tabBarClearance(0, stacked) - tabBarZone(0);
 }
+
+// R67: on medium and expanded windows the tab bar is a side rail (NavRail in ui/components): it sits beside the
+// screens, so no band at the bottom is reserved, and a floating button just sits TAB_BAR_GAP above the screen's foot.
+
+/** True when navigation is the side rail (medium and expanded windows); the floating bar is for phones only. */
+export function usesNavRail(cls: "compact" | "medium" | "expanded"): boolean {
+  return cls !== "compact";
+}
+
+/** The band tab screens end above: the bar's band on a phone, none beside a rail. */
+export function navZone(cls: "compact" | "medium" | "expanded", insetBottom: number): number {
+  return usesNavRail(cls) ? 0 : tabBarZone(insetBottom);
+}
