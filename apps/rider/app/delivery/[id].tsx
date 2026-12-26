@@ -6,6 +6,7 @@
 // The screen polls the order and the rider's live state, shows whatever step the
 // server is at, reloads after a refused action instead of insisting, and says so
 // plainly when the order is no longer this rider's.
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, api, ApiError, field, LoadError, num, QuickChat, Screen, touch, type, unwrap, useI18n, useScreenLayout } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
@@ -38,6 +39,7 @@ export default function Delivery() {
   const { dist, unitFor } = useFormat();
   const { t } = useI18n();
   const { expanded, height } = useScreenLayout();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: order, failure, gone, reload } = useOrder(id);
   const fixNow = useLive((s) => s.now?.location);
@@ -219,7 +221,8 @@ export default function Delivery() {
       {/* R66: expanded (a tablet on its side): the route map beside the delivery's pane, the full height, nothing covering the map */}
       {expanded ? <View style={styles.mapPane}>{mapLayer}</View> : mapLayer}
 
-      <View style={[ui.sheet, expanded ? styles.pane : { top: mapH - touch.primary }]}>
+      {/* R66: the sheet ends above the system bar (a tablet's taskbar is taller than a phone's gesture bar) */}
+      <View style={[ui.sheet, expanded ? [styles.pane, { marginBottom: space[3] + insets.bottom }] : { top: mapH - touch.primary, bottom: Math.max(10, insets.bottom + space[2]) }]}>
         <ScrollView contentContainerStyle={styles.sheetBody} keyboardShouldPersistTaps="handled">
           {picked ? (
             <>

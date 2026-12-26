@@ -211,8 +211,11 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
             # R63: inside a scroller too (a card in a scrolling page that cuts its own text at the bottom)
             if par is not None and par.tag == "node" and bounds(par) and par.get("scrollable") != "true":
                 pb = bounds(par)
+                # R66: a row that straddles its scroller's edge: uiautomator cuts the row's box at the edge but not its text's, so the
+                # text looks past its row. That cut is the scroll edge (judged by the end-of-scroll and never-whole checks), not a clip.
+                at_edge = t.sb is not None and (t.b[3] > t.sb[3] + 2 or t.b[1] < t.sb[1] - 2 or pb[3] >= t.sb[3] - 2 or pb[1] <= t.sb[1] + 2)
                 if pb and area(pb) and (t.b[2] > pb[2] + 2 or t.b[3] > pb[3] + 2 or t.b[0] < pb[0] - 2) and par.get("package") not in SYSTEM_PKGS \
-                        and area(pb) < width * height * 0.9:
+                        and area(pb) < width * height * 0.9 and not at_edge:
                     add("clipped", t, "runs past its container")
 
         inside_big_tap = any(a.get("clickable") == "true" and (bounds(a) is not None) and dp(bounds(a)[2] - bounds(a)[0]) >= TARGET_DP

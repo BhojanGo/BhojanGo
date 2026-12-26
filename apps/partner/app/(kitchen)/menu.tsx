@@ -4,7 +4,7 @@
 // will (lib/dish.tsx), then save it as the item's image_url. On a phone (portrait,
 // lib/layout.ts) it is one column: the search under the title, each dish on two
 // lines (name, then price and stock), then the store hours and offers.
-import { Text, api, ApiError, field, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n, size } from "@bhojango/mobile-core";
+import { Text, api, ApiError, field, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n, size, fontScale } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -50,7 +50,9 @@ export default function MenuScreen() {
   const { cash, menuCash, clock, date } = useFormat();
   const { t: tr } = useI18n();
   const { narrow, roomy } = useLayout();
-  const stacked = !roomy; // a phone (or a small tablet): the menu first, the store panels below
+  // a phone, a small tablet, or large text (R66: at 1.5x+ the store column beside the menu is too narrow for "Edit hours"): the menu
+  // first, the store panels below
+  const stacked = !roomy || fontScale() >= 1.5;
   const kitchen = useKitchen((s) => s.kitchen)!;
   const id = kitchen.id;
   const menu = useLoad(() => loadManage(id), id);

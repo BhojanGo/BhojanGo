@@ -26,7 +26,7 @@ export default function TabsLayout() {
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: night.ground } }}
       tabBar={({ state }) =>
         offered || typing ? null : (
-          <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+          <View style={[styles.bar, { paddingBottom: insets.bottom > 0 ? insets.bottom + space[1] : space[2] }]}>
             {TABS.map((t, i) => {
               const on = state.index === i;
               const title = tr(`rider.tabs.${t.name}`);

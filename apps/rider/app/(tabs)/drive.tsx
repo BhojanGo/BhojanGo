@@ -8,7 +8,8 @@
 import { Text, api, ApiError, LanguagePill, LoadError, num, Screen, touch, type, unwrap, useI18n, useScreenLayout } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Vibration, View } from "react-native";
+import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Vibration, View, type StyleProp, type ViewStyle } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Text as SvgText } from "react-native-svg";
 
 import { Checklist } from "../../lib/checklist";
@@ -67,6 +68,7 @@ export default function Drive() {
   const [panelH, setPanelH] = useState(300);
   const [offerH, setOfferH] = useState(470);
   const { expanded } = useScreenLayout();
+  const insets = useSafeAreaInsets();
 
   useFocusEffect(useCallback(() => {
     void onboarding.reload();
@@ -245,7 +247,10 @@ export default function Drive() {
   // beside the map, so nothing covers the route and Accept stays at the pane's foot
   const sheetMax = expanded ? Math.max(size.map, screenH - 2 * space[3]) : Math.max(size.map, screenH - topH - space[4]);
   const creditInPanel = !expanded && screenH - sheetH - topH < 90;
-  const paneStyle = expanded ? styles.pane : null;
+  // R66: with an offer up the tab bar hides and the sheet ends at the window's foot: clear the system bar (a tablet's taskbar is
+  // taller than a phone's gesture bar)
+  const sysBottom = status === "offered" ? insets.bottom : 0;
+  const paneStyle = expanded ? [styles.pane, { marginBottom: space[3] + sysBottom }] : { bottom: Math.max(10, sysBottom + space[2]) };
   const mapLayer = (
     <>
       <RouteMap rider={fix} pickup={now?.offer?.pickup} dropoff={now?.offer?.dropoff} height={screenH}
@@ -273,7 +278,7 @@ export default function Drive() {
       {expanded ? <View style={styles.mapPane}>{mapLayer}</View> : mapLayer}
       {status === "offered" && now?.offer ? (
         <OfferSheet key={now.offer.order_id} offer={now.offer} onDone={() => void refresh()} onAccepted={(id) => { opened.current = id; }}
-          maxHeight={sheetMax} credit={creditInPanel} onHeight={setOfferH} paneStyle={paneStyle} />
+          maxHeight={sheetMax} credit={creditInPanel} onHeight={setOfferH} paneStyle={paneStyle} expandedPane={expanded} />
       ) : (
         <View testID="drive-panel" style={[ui.sheet, paneStyle, { maxHeight: sheetMax }]} onLayout={(e) => setPanelH(Math.round(e.nativeEvent.layout.height))}>
           <ScrollView style={expanded ? undefined : { flexGrow: 0 }} contentContainerStyle={[styles.panel, expanded && styles.panelPane]} showsVerticalScrollIndicator={false}>
@@ -326,8 +331,8 @@ export default function Drive() {
   );
 }
 
-function OfferSheet({ offer, onDone, onAccepted, maxHeight, credit, onHeight, paneStyle }: {
-  offer: Offer; onDone: () => void; onAccepted: (orderId: string) => void; maxHeight: number; credit: boolean; onHeight: (h: number) => void; paneStyle: object | null;
+function OfferSheet({ offer, onDone, onAccepted, maxHeight, credit, onHeight, paneStyle, expandedPane }: {
+  offer: Offer; onDone: () => void; onAccepted: (orderId: string) => void; maxHeight: number; credit: boolean; onHeight: (h: number) => void; paneStyle: StyleProp<ViewStyle>; expandedPane: boolean;
 }) {
   const { cash, dist, unitFor } = useFormat();
   const { t } = useI18n();
@@ -374,7 +379,7 @@ function OfferSheet({ offer, onDone, onAccepted, maxHeight, credit, onHeight, pa
     <View testID="offer-sheet" style={[ui.sheet, styles.offer, paneStyle, { maxHeight }]} onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height))}
       accessibilityLabel={batch ? t("rider.offer.label_batch", { count: batch.length }) : t("rider.offer.label_single")}>
       {/* R61: the details scroll inside the sheet; Pass and Accept stay pinned under them */}
-      <ScrollView style={paneStyle ? { flexShrink: 1 } : { flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: space[5] }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={expandedPane ? { flexShrink: 1 } : { flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: space[5] }} showsVerticalScrollIndicator={false}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
         <View style={{ flex: 1 }}>
           <Text style={[type.label, { letterSpacing: 1.4, color: night.kesar }]}>
