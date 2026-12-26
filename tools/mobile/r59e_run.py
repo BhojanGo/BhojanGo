@@ -675,8 +675,10 @@ class Run:
                 if moved:
                     part += 1
                     valid += self.capture_part(d, name, part, nxt, scr, regions)
-                if not moved and scr.get("bill") and not getattr(self, "_still_once", False):
-                    self._still_once = True  # R62: a short bill swipe that did not take is not the end (checkout lost its tip and total)
+                if not moved and not getattr(self, "_still_once", False):
+                    # R62: a short bill swipe that did not take is not the end (checkout lost its tip and total). R66: any screen: the
+                    # closed restaurant's list on the foldable on its side was called ended mid-list after one still swipe
+                    self._still_once = True
                     continue
                 self._still_once = False
                 if not moved:
