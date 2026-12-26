@@ -56,7 +56,8 @@ export default function KitchenLayout() {
       <Pressable key={r.href} testID={`rail-${r.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={title}
         onPress={() => router.replace(r.href as Href)} style={[s.item, narrow && s.tab, on && { backgroundColor: tone.railOn }, extra]}>
         <Icon name={r.icon} stroke={on ? tone.white : tone.railText} />
-        <Text style={[type.caption, { color: on ? tone.white : tone.railText, textAlign: "center" }]} numberOfLines={2} maxFontSizeMultiplier={DENSE_FONT_SCALE}>{title}</Text>
+        {/* R67: sentence case, as the other apps' rails: the caption's capitals and spacing broke "PAYOUTS" over two lines at text 1.3 */}
+        <Text style={[type.small, { color: on ? tone.white : tone.railText, textAlign: "center" }]} numberOfLines={2} maxFontSizeMultiplier={DENSE_FONT_SCALE}>{title}</Text>
         {r.href === "/orders" && waiting > 0 && !on ? <View style={s.dot} /> : null}
       </Pressable>
     );
