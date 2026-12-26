@@ -30,7 +30,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { RiderMark } from "../lib/icons";
-import { night, radius, space, ui, touch } from "../lib/theme";
+import { night, radius, space, formColumn, ui, touch } from "../lib/theme";
 
 export default function SignIn() {
   // R64: the phone field and Send code (the input block) always sit above the keyboard; the hero scrolls away when short of room
@@ -97,7 +97,7 @@ export default function SignIn() {
         <Text style={[ui.bold, { flex: 1 }]}>{t("rider.brand")}</Text>
         <LanguagePill tone="dark" />
       </View>
-      <ScrollView ref={scroll} onLayout={onScrollLayout} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroll} onLayout={onScrollLayout} contentContainerStyle={[formColumn, styles.body]} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={[ui.display, { marginTop: space[12] }]}>{t("rider.sign_in.hero")}</Text>
         <Text style={[ui.body, { color: night.muted, marginTop: space[3] }]}>{t("rider.sign_in.sub")}</Text>
         <View style={{ flex: 1, minHeight: space[6] }} />

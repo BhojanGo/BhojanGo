@@ -9,7 +9,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon, RiderMark } from "./icons";
 import type { Onboarding } from "./rider";
-import { night, radius, space, ui, size } from "./theme";
+import { night, radius, space, formColumn, ui, size } from "./theme";
 
 type Step = Onboarding["steps"][number];
 
@@ -72,7 +72,7 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
   };
   return (
     <Screen footer testID="checklist" style={ui.screen}>
-      <ScrollView ref={scroll} contentContainerStyle={[styles.body, { paddingBottom: space[4] }]}
+      <ScrollView ref={scroll} contentContainerStyle={[formColumn, styles.body, { paddingBottom: space[4] }]}
         onLayout={(e) => { setViewport(e.nativeEvent.layout.height); settle(e.nativeEvent.layout.height, row, listTop); }}>
         {onBack ? (
           <View style={styles.head}>

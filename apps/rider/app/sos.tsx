@@ -9,7 +9,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon } from "../lib/icons";
 import { currentFix } from "../lib/location";
-import { night, radius, space, ui } from "../lib/theme";
+import { night, radius, space, formColumn, ui } from "../lib/theme";
 
 export default function Sos() {
   const { t } = useI18n();
@@ -36,7 +36,7 @@ export default function Sos() {
   return (
     <Screen testID="sos-screen" style={ui.screen}>
       {/* R61: at a big text size on a small phone the page is taller than the screen: it scrolls, and nothing sits under the nav bar */}
-      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: space[5], gap: space[4] }}>
+      <ScrollView contentContainerStyle={[formColumn, { flexGrow: 1, padding: space[5], gap: space[4] }]}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         <Text accessibilityRole="header" style={[ui.h1, { color: night.sosText, flex: 1 }]}>{t("rider.sos.title")}</Text>
         <Pressable testID="sos-close" accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={() => router.back()} style={styles.close}>

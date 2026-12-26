@@ -10,7 +10,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View }
 
 import { RiderMark } from "../lib/icons";
 import { ageOn, dateOrder, type DatePart } from "../lib/signup";
-import { night, radius, space, ui, touch } from "../lib/theme";
+import { night, radius, space, formColumn, ui, touch } from "../lib/theme";
 
 type City = { code: string; name: string; region: string; country: string };
 type Rules = { min_age: number; vehicles: string[]; today: string };
@@ -87,7 +87,7 @@ export default function Join() {
   };
   return (
     <Screen testID="join-screen" style={ui.screen}>
-      <ScrollView contentContainerStyle={{ padding: space[5], gap: space[4] }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[formColumn, { padding: space[5], gap: space[4] }]} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}><RiderMark /><Text style={ui.bold}>{t("rider.brand")}</Text></View>
         <Text accessibilityRole="header" style={[ui.h1, { marginTop: space[6] }]}>{t("rider.join.title")}</Text>
         <Text style={[ui.body, { color: night.muted }]}>{t("rider.join.sub")}</Text>

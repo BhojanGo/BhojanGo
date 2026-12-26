@@ -60,3 +60,6 @@ export const ui: Readonly<Record<ViewKey, ViewStyle> & Record<TextKey, TextStyle
   h1: ["h1", { color: night.text }],
   h2: ["h2", { color: night.text }],
 });
+
+/** R66: a form or a text page never stretches wider than size.form on a tablet: spread into a ScrollView's contentContainerStyle (the same rule as the shared Content). */
+export const formColumn = { width: "100%", maxWidth: size.form, alignSelf: "center" } as const;

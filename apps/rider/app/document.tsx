@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon } from "../lib/icons";
-import { night, radius, space, ui, size } from "../lib/theme";
+import { night, radius, space, formColumn, ui, size } from "../lib/theme";
 import { uploadFile } from "../lib/upload";
 
 
@@ -51,7 +51,7 @@ export default function Document() {
     <Screen testID="document-screen" style={ui.screen}>
       {/* R59F: the content scrolls and the send button is a footer of its own (its bottom padding clears the system
           navigation bar), so at a large text size nothing runs under the navigation buttons */}
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: space[5], gap: space[4], flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={[formColumn, { padding: space[5], gap: space[4], flexGrow: 1 }]} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         <Text accessibilityRole="header" style={[ui.h1, { flex: 1 }]}>{known ? t(`rider.checklist.steps.${kind}`) : t("rider.document.title")}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={() => router.back()} style={styles.close}><Icon name="close" /></Pressable>

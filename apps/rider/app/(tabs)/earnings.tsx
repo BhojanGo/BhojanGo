@@ -1,6 +1,6 @@
 // RiderEarnings.html: the week so far, by day, the hourly floor, today's
 // deliveries and the next payout. Money and dates by the country (Markets).
-import { Text, DENSE_FONT_SCALE, fontScale, inZone, LoadError, num, Screen, touch, type, useI18n } from "@bhojango/mobile-core";
+import { Text, DENSE_FONT_SCALE, fontScale, inZone, LoadError, num, Screen, touch, type, useI18n, useWindowClass } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -27,6 +27,7 @@ export default function Earnings() {
   const { cash, cashShort, cityName, date, time, unitFor } = useFormat();
   const { t, number } = useI18n();
   const stack = fontScale() >= 1.5;
+  const two = useWindowClass() !== "compact";
   const { data: w, failure, reload } = useWeek();
   useFocusEffect(useCallback(() => void reload(), [reload]));
 
@@ -64,6 +65,9 @@ export default function Earnings() {
             <Icon name="chevronDown" size={size.iconXs} weight={2.4} />
           </Pressable>
         </View>
+        {/* R66: medium and expanded: the week (total, figures, chart, floor) beside today's deliveries; a phone stacks them */}
+        <View style={two && styles.twoCol}>
+        <View style={two && styles.col}>
         <View style={{ paddingHorizontal: space[5], paddingTop: space[6] }}>
           <Text style={ui.muted}>{t("rider.earnings.so_far")}</Text>
           <Text testID="week-total" style={[type.display, num, styles.big]}>{cash(w.total, cur)}</Text>
@@ -132,7 +136,8 @@ export default function Earnings() {
           </Text>
         </View>
 
-        <View style={{ marginHorizontal: space[5], marginTop: space[6] }}>
+        </View>
+        <View style={[{ marginHorizontal: space[5], marginTop: space[6] }, two && styles.col]}>
           <Text style={[ui.bold, { marginBottom: space[2] }]}>{t("rider.earnings.today")}</Text>
           {lines.length === 0 ? <Text style={ui.muted}>{t("rider.earnings.none_today")}</Text> : null}
           {lines.map((ln, i) => (
@@ -156,6 +161,7 @@ export default function Earnings() {
             </View>
           ))}
         </View>
+        </View>
       </ScrollView>
       {/* B6: payouts are weekly only; there's no instant cash-out, so no button that suggests one. */}
       <View style={styles.footer} accessibilityLabel={t("rider.earnings.payout_label")}>
@@ -171,6 +177,8 @@ export default function Earnings() {
 }
 
 const styles = StyleSheet.create({
+  twoCol: { flexDirection: "row", alignItems: "flex-start", width: "100%", maxWidth: size.page, alignSelf: "center" },
+  col: { flex: 1, minWidth: 0 },
   center: { alignItems: "center", justifyContent: "center" },
   head: { paddingHorizontal: space[5], paddingTop: space[4], flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: space[2] },
   week: { minHeight: touch.min, paddingHorizontal: space[4], borderRadius: radius.pill, backgroundColor: night.surface, flexDirection: "row", alignItems: "center", gap: space[2] },
