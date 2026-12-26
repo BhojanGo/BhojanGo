@@ -300,10 +300,11 @@ export function textStyles(a: object, b?: Record<string, readonly [TypeRole, Tex
  */
 export const KITCHEN_FLOOR = Object.freeze({ text: 18, big: 24, huge: 40 });
 
-/** A role at least `floor` dp (its line height follows the size). */
+/** A role at least `floor` dp on a 360 dp phone, 1.2x the floor from 840 dp (its line height follows the size). */
 export function kitchenStyleFor(role: TypeRole, floor: number, script: Script = "latin", width: number = FLUID.minWidth): TextStyle {
   const s = typeStyleFor(role, script, width);
-  const size = Math.max(floor, s.fontSize as number);
+  // R66: the floor itself follows the fluid curve (1.2x from 840 dp): a tablet's kitchen text was the small phone's size
+  const size = Math.max(fluid(floor, floor * 1.2, width, 0.5), s.fontSize as number);
   const lh = lineRatioFor(role, script);
   return { ...s, fontSize: size, lineHeight: Math.round(size * lh) };
 }

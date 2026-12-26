@@ -194,9 +194,17 @@ test("R54: the kitchen's sizes never go under their floor, on any tablet, in any
   assert.equal(kitchenStyleFor("h1", KITCHEN_FLOOR.big, "latin", 1440).fontSize, 30);
   setTypeWidth(834);
   const k = kitchenStyles({ body: ["bodyLg", KITCHEN_FLOOR.text, { color: "#111418" }] });
-  assert.equal(k.body.fontSize, 18);
+  assert.equal(k.body.fontSize, 21.5);
   assert.equal(k.body.color, "#111418");
   setTypeWidth(360);
+});
+
+test("R66: the kitchen floors grow with the window: a tablet's order text is larger than the small phone's", () => {
+  const at = (w: number) => kitchenStyleFor("bodyLg", KITCHEN_FLOOR.text, "latin", w).fontSize as number;
+  assert.equal(at(360), 18);
+  assert.ok(at(600) > at(360));
+  assert.equal(at(840), 21.5);
+  assert.equal(at(1440), 21.5);
 });
 
 // ── R59E: every Text comes from mobile-core and has a role ─────────────────

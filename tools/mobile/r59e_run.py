@@ -599,6 +599,8 @@ class Run:
         layout = lc.check(root, self.W, self.H, self.dpi, mode="top" if scrollable else "static", must_show=lc.must_show_for(a.app, screen), regions=regions)
         # R66: the screen class: an expanded window never shows one stretched phone column; the sizes are compared across legs (report)
         cm = rc.metrics(root, self.W, self.H, self.dpi, self.pkg)
+        # R66: with the keyboard up a short window shows its compact layout on purpose (title folded, smaller lines): not compared
+        cm["keyboard"] = self.keyboard_up()
         (d / f"{name}.classes.json").write_text(json.dumps(dict(cm, screen=screen, market=a.market, lang=a.lang)), encoding="utf-8")
         layout += rc.check(cm)
         wording = mw.check(root, a.market, a.lang)

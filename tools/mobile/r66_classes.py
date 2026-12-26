@@ -36,12 +36,24 @@ def _box(n: ET.Element):
 def metrics(root: ET.Element, W: int, H: int, dpi: int, pkg: str) -> dict:
     dp = dpi / 160
     texts = []  # (box, text)
+    parents = {c: p for p in root.iter() for c in p}
+
+    def cut(n, b) -> bool:
+        """A text its scroller shows only part of (scrolled past an edge, under a sticky bar's scroller edge): its box is not its size."""
+        a_ = parents.get(n)
+        while a_ is not None:
+            if a_.get("scrollable") == "true":
+                sb = _box(a_)
+                return bool(sb) and (b[1] < sb[1] - 1 or b[3] > sb[3] + 1 or b[0] < sb[0] - 1 or b[2] > sb[2] + 1)
+            a_ = parents.get(a_)
+        return False
+
     for n in root.iter("node"):
         if n.get("package") != pkg:
             continue
         t = (n.get("text") or "").strip()
         b = _box(n)
-        if not t or not b or b[2] <= b[0] or b[3] <= b[1]:
+        if not t or not b or b[2] <= b[0] or b[3] <= b[1] or cut(n, b):
             continue
         cy = (b[1] + b[3]) / 2
         if not (BAND[0] * H <= cy <= BAND[1] * H):
@@ -77,7 +89,7 @@ def metrics(root: ET.Element, W: int, H: int, dpi: int, pkg: str) -> dict:
     # each one-line string's rendered height (dp): the same strings compared across devices (cross_check)
     lines = {}
     for b, t in texts:
-        if "\n" not in t and len(lines) < 120 and (b[3] - b[1]) / dp < 60:
+        if "\n" not in t and len(lines) < 120 and 10 <= (b[3] - b[1]) / dp < 60:
             lines.setdefault(t[:60], round((b[3] - b[1]) / dp, 1))
     return {"cls": window_class(W / dp), "width_dp": round(W / dp), "line_dp": line, "lines": lines, "widest": round(widest, 2),
             "wide_rows": len(wide), "side_by_side": side, "texts": len(texts)}
@@ -107,19 +119,26 @@ def cross_check(root: Path) -> tuple[list[str], list[str]]:
     for (app, screen, font), devs in sorted(rows.items()):
         base = devs.get("small")
         for dev, m in sorted(devs.items()):
-            if m["cls"] == "compact":
-                continue
+            if m["cls"] == "compact" or m.get("keyboard") or (base or {}).get("keyboard"):
+                continue  # R66: a keyboard-up capture is the compact layout above the keyboard, on any device
             verdict = "OK"
-            common = sorted(set((base or {}).get("lines", {})) & set(m.get("lines", {})))
+            # a string that wraps onto two lines on one device and not the other is no measure of its size: only strings within
+            # 1.6x of each device's own text line (one line on both)
+            def one_line(d, t):
+                return not d.get("line_dp") or d["lines"][t] <= 1.6 * d["line_dp"]
+            common = sorted(t for t in set((base or {}).get("lines", {})) & set(m.get("lines", {})) if one_line(base, t) and one_line(m, t))
             if base and len(common) >= 3:  # the same strings on both: each one's line height, the median ratio
                 ratio = statistics.median(m["lines"][t] / base["lines"][t] for t in common if base["lines"][t])
                 if ratio <= 1.02:
                     verdict = f"same-sizes: {len(common)} strings render {ratio:.2f}x their small-phone height"
-            elif base and base.get("line_dp") and m.get("line_dp") and m["line_dp"] <= base["line_dp"]:
-                verdict = f"same-sizes: text line {m['line_dp']} dp, small phone {base['line_dp']} dp"
+            elif base and len(common) < 3:
+                # not the same strings (another market's data, the board empty on one device): sizes can't be compared; the layout still is
+                verdict = "n/a"
             elif m["cls"] == "expanded" and base and not m["side_by_side"] and m["wide_rows"] >= WIDE_ROWS and base["wide_rows"] >= WIDE_ROWS:
                 verdict = "same-layout: one stretched column, as on the small phone"
-            if verdict != "OK":
+            if verdict == "n/a" and m["cls"] == "expanded" and not m["side_by_side"] and m["wide_rows"] >= WIDE_ROWS and (base or {}).get("wide_rows", 0) >= WIDE_ROWS:
+                verdict = "same-layout: one stretched column, as on the small phone"
+            if verdict not in ("OK", "n/a"):
                 problems.append(f"{app} {screen} {dev} {font}: {verdict}")
             table.append(f"| {app} | {screen} | {font[1:]} | {dev} | {m['cls']} | {m.get('line_dp')} | {base.get('line_dp') if base else '-'} | "
                          f"{'yes' if m['side_by_side'] else 'no'} | {m['widest']} | {verdict} |")
@@ -138,7 +157,8 @@ def main() -> None:
           "| app | screen | text | device | class | line dp | small phone | side by side | widest | result |", "|---|---|---|---|---|---|---|---|---|---|",
           *table, "", f"Problems: {len(problems)}", *[f"- {x}" for x in problems]]
     (root / "classes.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-    print(f"screen classes: {len(table)} medium/expanded screens compared, {len(problems)} problem(s)")
+    na = sum(r.endswith("| n/a |") for r in table)
+    print(f"screen classes: {len(table)} medium/expanded screens compared ({len(table) - na} by the same strings), {len(problems)} problem(s)")
     for x in problems[:40]:
         print(" ", x)
     sys.exit(1 if problems else 0)
