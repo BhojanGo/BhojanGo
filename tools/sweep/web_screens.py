@@ -47,7 +47,7 @@ import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "functional"), "/guard", "/mobile", "/a11y",
-                os.path.join(HERE, "..", "mobile"), os.path.join(HERE, "..", "a11y"), os.path.join(HERE, "..")]
+                os.path.join(HERE, "..", "mobile"), os.path.join(HERE, "..", "a11y"), os.path.join(HERE, "..", "web"), os.path.join(HERE, "..")]
 
 OUT = os.environ.get("OUT", "/out")
 SHARD = os.environ.get("SHARD", "web-us-en-a")
@@ -445,6 +445,9 @@ class Worker:
             except Exception:  # noqa: BLE001 - a page that keeps polling: checked as it is
                 pass
             page.evaluate("() => document.fonts ? document.fonts.ready.then(() => true) : true")
+            # smooth scrolling and animations off: a focused field is measured where it ends up, not mid-way
+            page.add_style_tag(content="html{scroll-behavior:auto !important}*,*::before,*::after{transition-duration:0s !important;"
+                                       "animation-duration:0s !important;animation-delay:0s !important}")
             if text200:
                 page.add_style_tag(content="html{font-size:200% !important}")
             page.wait_for_timeout(250)
@@ -559,7 +562,7 @@ class Worker:
 
     def focus_inputs(self, page, vp: dict, phone: bool) -> list[dict]:  # type: ignore[no-untyped-def]
         found = []
-        fields = page.locator("input:visible:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=submit]), textarea:visible")
+        fields = page.locator("input:visible:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=submit]):not([tabindex=\"-1\"]), textarea:visible:not([tabindex=\"-1\"])")
         n = min(fields.count(), 6)
         for i in range(n):
             f = fields.nth(i)

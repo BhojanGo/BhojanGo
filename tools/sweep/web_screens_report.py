@@ -65,6 +65,10 @@ def write_md(rows: list[dict], out: str) -> str:
     allowed = collections.Counter((r["screen"], p["rule"], p["detail"][:60]) for r in rows for p in r.get("allowed", []))
     if allowed:
         lines += ["", "## Allowed by design (ALLOW in web_screens.py)", ""] + [f"- {a} {b}: {c} ({n})" for (a, b, c), n in allowed.most_common()]
+    for hp in glob.glob(os.path.join(os.path.dirname(out.rstrip("/")) or ".", "**", "web-hosts.json"), recursive=True)[:1]:
+        hosts = json.load(open(hp, encoding="utf-8"))
+        lines += ["", "## QA hosts: the India redirect and the US / IN switch", "", "| Check | Result | Detail |", "|---|---|---|"]
+        lines += [f"| {h['check']} | {h['result']} | {h['detail'].replace('|', '/')[:200]} |" for h in hosts]
     skips = sorted({(r["app"], r["screen"], r.get("why", "")) for r in rows if r["result"] == "SKIP"})
     if skips:
         lines += ["", "## Skipped", ""] + [f"- {a} {b}: {c}" for a, b, c in skips]

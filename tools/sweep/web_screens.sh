@@ -18,7 +18,7 @@ run() {  # run PHASE
   docker run --rm --network "${COMPOSE_PROJECT_NAME}_default" --shm-size=2g -e PHASE="$1" -e SHARD="$SHARD" -e ONLY="${ONLY:-.*}" \
     -e POSTGRES_DB="$POSTGRES_DB" -e WORKERS="${WORKERS:-3}" -e OUT=/out \
     -v "$ROOT/tools/sweep:/t:ro" -v "$ROOT/tools/mobile:/mobile:ro" -v "$ROOT/tools/a11y:/a11y:ro" \
-    -v "$ROOT/tools/target_guard.py:/guard/target_guard.py:ro" -v "$ROOT/tools/totp_signin.py:/guard/totp_signin.py:ro" \
+    -v "$ROOT/tools/target_guard.py:/guard/target_guard.py:ro" -v "$ROOT/tools/totp_signin.py:/guard/totp_signin.py:ro" -v "$ROOT/tools/web/web_session.py:/guard/web_session.py:ro" \
     -v "$OUT:/out" mcr.microsoft.com/playwright/python:v1.49.0-jammy \
     sh -c "pip -q install playwright==1.49.0 'psycopg[binary]==3.2.3' tzdata==2025.2 >/dev/null 2>&1; cd /t && python web_screens.py"
 }

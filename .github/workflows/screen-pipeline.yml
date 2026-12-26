@@ -402,9 +402,30 @@ jobs:
         if: always()
         run: $COMPOSE down -v
 
+  web-hosts:
+    name: Web (QA hosts)
+    needs: web-plan
+    if: needs.web-plan.outputs.shards != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright==1.49.0 && python -m playwright install --with-deps chromium >/dev/null
+      - name: The India redirect and the US / IN switch on QA (tools/sweep/web_hosts_qa.py, read only)
+        run: python tools/sweep/web_hosts_qa.py qa-artifacts/r65/hosts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-hosts
+          path: qa-artifacts/r65/hosts
+          retention-days: 7
+
   web-report:
     name: Website and admin sheets
-    needs: [web-plan, web]
+    needs: [web-plan, web, web-hosts]
     if: always() && needs.web-plan.outputs.shards != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 20
