@@ -1,6 +1,6 @@
 // Kitchen partners sign in with their email (first: the kitchen's account is an email
 // and a password) or the kitchen's phone and a code by SMS (round 8, D5).
-import { Text, codeSendErrorText, EmailSignIn, errorMessage, field, LoadError, PhoneCountryButton, phoneExample, phonePlaceholder, reformatPhone, SignInLegal, type SignInWay, SignInWays, space, toE164, type, typePhone, useCountry, useI18n, useSession, useSignInCountry } from "@bhojango/mobile-core";
+import { Text, codeSendErrorText, EmailSignIn, errorMessage, field, LoadError, PhoneCountryButton, phoneExample, phonePlaceholder, reformatPhone, SignInLegal, type SignInWay, SignInWays, space, toE164, type, typePhone, useCountry, useI18n, useSession, useSignInCountry, touch } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
@@ -86,7 +86,7 @@ export default function SignIn() {
                 style={[field.bodyLg, s.number]} />
             </View>
             {error ? <Text style={[type.small, { color: color.chili }]}>{error}</Text> : null}
-            <Btn testID="send-code" title={tr("partner.sign_in.send")} kind="primary" height={56} busy={busy} disabled={!country || digits.length < 6 || digits.length > 15} onPress={send} />
+            <Btn testID="send-code" title={tr("partner.sign_in.send")} kind="primary" height={touch.primary} busy={busy} disabled={!country || digits.length < 6 || digits.length > 15} onPress={send} />
             <Text style={t.muted}>{tr("partner.sign_in.new")}</Text>
           </>
         )}
@@ -98,5 +98,5 @@ export default function SignIn() {
 }
 
 const s = StyleSheet.create({
-  number: { flex: 1, minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
+  number: { flex: 1, minHeight: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
 });

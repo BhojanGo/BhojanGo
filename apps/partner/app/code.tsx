@@ -1,5 +1,5 @@
 // The 6-digit code. Only partner accounts get in.
-import { Text, errorMessage, formatPhoneUnbroken, num, space, TextLink, type, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, errorMessage, formatPhoneUnbroken, num, space, TextLink, type, useI18n, useSession, size, touch } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
@@ -58,7 +58,7 @@ export default function Code() {
       <SplitInput>
         <Pressable testID="code-boxes" accessibilityLabel={tr("partner.code.label")} onPress={() => input.current?.focus()} style={{ flexDirection: "row", gap: narrow ? space[2] : space[3] }}>
           {Array.from({ length: 6 }, (_, i) => (
-            <View key={i} style={[s.box, narrow && { width: 46, height: 58 }, i === code.length && { borderColor: color.peacock, borderWidth: 2 }]}>
+            <View key={i} style={[s.box, narrow && { width: size.avatar, height: touch.primary }, i === code.length && { borderColor: color.peacock, borderWidth: 2 }]}>
               <Text style={[narrow ? type.h2 : type.h1, num]}>{code[i] ?? ""}</Text>
             </View>
           ))}
@@ -71,13 +71,13 @@ export default function Code() {
             if (d.length === 6) void submit(d);
           }} />
         {error ? <Text style={[type.small, { color: color.chili }]}>{error}</Text> : null}
-        <Btn testID="verify" title={tr("partner.code.verify")} kind="primary" height={56} busy={busy} disabled={code.length !== 6} onPress={() => submit()} />
+        <Btn testID="verify" title={tr("partner.code.verify")} kind="primary" height={touch.primary} busy={busy} disabled={code.length !== 6} onPress={() => submit()} />
       </SplitInput>
     </Split>
   );
 }
 
 const s = StyleSheet.create({
-  box: { width: 56, height: 68, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
+  box: { width: size.keyBox, height: touch.rider, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
   hidden: { position: "absolute", opacity: 0, width: 1, height: 1 },
 });

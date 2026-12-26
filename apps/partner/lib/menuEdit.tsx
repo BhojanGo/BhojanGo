@@ -3,7 +3,7 @@
 // or optional, at least / at most), categories (add, rename, hide, when they're served, drag to reorder) and the
 // menu's history (who, when, old -> new). Prices follow the API's rules before saving: more than 0, cents at most,
 // whole units where the currency has no cents in use; a change of more than 50% asks first (the API answers 409 PRICE_CONFIRM otherwise).
-import { Text, api, ApiError, errorMessage, num, priceRule, radius, space, touch, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, errorMessage, num, priceRule, radius, space, touch, type Translate, type, unwrap, useI18n, size } from "@bhojango/mobile-core";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
@@ -91,7 +91,7 @@ function Sheet({ testID, title, onClose, children, footer, msg, dirty }: {
   return (
     <Modal visible transparent animationType="fade" supportedOrientations={["landscape", "portrait"]} onRequestClose={leave}>
       <View style={[s.scrim, kb > 0 && { justifyContent: "flex-start", paddingTop: space[2] }]}>
-        <View testID={testID} style={[s.sheet, { width: Math.min(900, width - (narrow ? 16 : 32)), maxHeight: kb > 0 ? height - kb - 16 : height - 32 },
+        <View testID={testID} style={[s.sheet, { width: Math.min(size.page, width - (narrow ? 16 : 32)), maxHeight: kb > 0 ? height - kb - space[4] : height - 32 },
           (narrow || kb > 0) && { padding: space[5] }]}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[3], marginBottom: space[3] }}>
             <Text accessibilityRole="header" style={[t.h1, { flex: 1 }]}>{title}</Text>
@@ -187,11 +187,11 @@ export function HoursSheet({ rid, weekly, day, onClose, onSaved, served = [] }: 
   const time = (d: number, i: number, k: keyof Range, label: string) => (
     <TextInput testID={`hours-${k}-${d}-${i}`} disableFullscreenUI accessibilityLabel={`${day(d)} ${label}`} placeholder="--:--" placeholderTextColor={color.muted}
       value={days[d]![i]![k]} maxLength={5} keyboardType="numbers-and-punctuation"
-      onChangeText={(v) => set(d, days[d]!.map((x, j) => (j === i ? { ...x, [k]: v } : x)))} style={[s.input, num, { width: 96 }]} />
+      onChangeText={(v) => set(d, days[d]!.map((x, j) => (j === i ? { ...x, [k]: v } : x)))} style={[s.input, num, { width: size.column }]} />
   );
   return (
     <Sheet testID="hours-sheet" title={tr("partner.hours.title")} onClose={onClose} msg={msg}
-      footer={<Btn testID="hours-save" title={tr("partner.hours.save")} kind="primary" height={56} busy={busy} onPress={() => void save()} />}>
+      footer={<Btn testID="hours-save" title={tr("partner.hours.save")} kind="primary" height={touch.primary} busy={busy} onPress={() => void save()} />}>
       <Text style={t.muted}>{tr("partner.hours.note")}</Text>
       {(() => {
         // R49 (the R48 rehearsal's S18): dishes served while the restaurant would be closed, with these hours
@@ -211,8 +211,8 @@ export function HoursSheet({ rid, weekly, day, onClose, onSaved, served = [] }: 
       <Btn testID="hours-copy" title={tr("partner.hours.copy")} disabled={!days[0]!.length} onPress={() => setDays(days.map(() => days[0]!.map((x) => ({ ...x }))))} />
       {days.map((ranges, d) => (
         <View key={d} testID={`hours-day-${d}`} style={{ flexDirection: narrow ? "column" : "row", alignItems: narrow ? "stretch" : "center", gap: space[3], paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: color.line }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space[3], width: narrow ? undefined : 230 }}>
-            <Text style={[type.label, { width: 64 }]}>{day(d)}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space[3], width: narrow ? undefined : size.rail }}>
+            <Text style={[type.label, { width: size.avatarLg }]}>{day(d)}</Text>
             <Toggle testID={`hours-open-${d}`} on={ranges.length > 0} label={ranges.length ? tr("partner.hours.open") : tr("partner.hours.closed")}
               onPress={() => set(d, ranges.length ? [] : [{ from: "11:00", until: "22:00" }])} />
           </View>
@@ -338,18 +338,18 @@ export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory, w
       footer={<>
         {dish ? <Btn testID="dish-history" title={tr("partner.edit.history")} onPress={() => onHistory(dish)} /> : null}
         {dish ? <Btn testID="dish-delete" title={tr("partner.edit.delete")} kind="danger" onPress={remove} /> : null}
-        <Btn testID="dish-save" title={tr("partner.edit.save")} kind="primary" height={56} busy={busy} onPress={() => void save()} />
+        <Btn testID="dish-save" title={tr("partner.edit.save")} kind="primary" height={touch.primary} busy={busy} onPress={() => void save()} />
       </>}>
       <Field label={tr("partner.edit.name")}>
         <TextInput testID="dish-name" disableFullscreenUI accessibilityLabel={tr("partner.edit.name")} value={name} onChangeText={setName} maxLength={255} style={s.input} />
       </Field>
       <Field label={tr("partner.edit.description")}>
         <TextInput testID="dish-description" disableFullscreenUI accessibilityLabel={tr("partner.edit.description")} value={description} onChangeText={setDescription}
-          multiline maxLength={1000} style={[s.input, { minHeight: 72, textAlignVertical: "top" }]} />
+          multiline maxLength={1000} style={[s.input, { minHeight: size.thumb, textAlignVertical: "top" }]} />
       </Field>
       <Field label={tr("partner.edit.price", { currency: data.currency })}>
         <TextInput testID="dish-price" disableFullscreenUI accessibilityLabel={tr("partner.edit.price", { currency: data.currency })} value={price} onChangeText={setPrice}
-          keyboardType={data.whole_units ? "number-pad" : "decimal-pad"} style={[s.input, num, { width: 180 }]} />
+          keyboardType={data.whole_units ? "number-pad" : "decimal-pad"} style={[s.input, num, { width: size.columnLg }]} />
       </Field>
       {dish ? (
         <Field label={tr("partner.edit.photo")}>
@@ -389,9 +389,9 @@ export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory, w
           options={[{ value: "all", label: tr("partner.edit.all_day") }, { value: "set", label: tr("partner.edit.set_hours") }]} />
         {timed === "set" ? (
           <View style={{ flexDirection: "row", gap: space[3], alignItems: "center" }}>
-            <TextInput testID="dish-from" disableFullscreenUI accessibilityLabel={tr("partner.edit.from")} value={from} onChangeText={setFrom} maxLength={5} style={[s.input, num, { width: 110 }]} />
+            <TextInput testID="dish-from" disableFullscreenUI accessibilityLabel={tr("partner.edit.from")} value={from} onChangeText={setFrom} maxLength={5} style={[s.input, num, { width: size.column }]} />
             <Text style={t.body}>–</Text>
-            <TextInput testID="dish-until" disableFullscreenUI accessibilityLabel={tr("partner.edit.until")} value={until} onChangeText={setUntil} maxLength={5} style={[s.input, num, { width: 110 }]} />
+            <TextInput testID="dish-until" disableFullscreenUI accessibilityLabel={tr("partner.edit.until")} value={until} onChangeText={setUntil} maxLength={5} style={[s.input, num, { width: size.column }]} />
           </View>
         ) : null}
         {timed === "set" && /^\d{2}:\d{2}$/.test(from.trim()) && /^\d{2}:\d{2}$/.test(until.trim()) && servedCheck(from.trim(), until.trim(), weekly) !== "ok" ? (
@@ -487,7 +487,7 @@ function GroupEditor({ data, group, onClose, onSaved }: {
     <Sheet testID="group-editor" title={group ? tr("partner.edit.group_title", { name: group.name }) : tr("partner.edit.group_title_new")} onClose={onClose} msg={msg}
       footer={<>
         {group ? <Btn testID="group-delete" title={tr("partner.edit.delete_group")} kind="danger" onPress={() => void remove()} /> : null}
-        <Btn testID="group-save" title={tr("partner.edit.save")} kind="primary" height={56} busy={busy} onPress={() => void save()} />
+        <Btn testID="group-save" title={tr("partner.edit.save")} kind="primary" height={touch.primary} busy={busy} onPress={() => void save()} />
       </>}>
       <Field label={tr("partner.edit.group_name")}>
         <TextInput testID="group-name" disableFullscreenUI accessibilityLabel={tr("partner.edit.group_name")} value={name} onChangeText={setName} maxLength={80} style={s.input} />
@@ -499,7 +499,7 @@ function GroupEditor({ data, group, onClose, onSaved }: {
           <View key={k} style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
             <Text style={t.label}>{tr(`partner.edit.${k}`)}</Text>
             <Btn testID={`group-${k}-less`} title="−" label={tr(`partner.edit.${k}_less`)} onPress={() => setV(step(v, -1, lo, 20))} />
-            <Text testID={`group-${k}`} style={[type.h3, num, { minWidth: 24, textAlign: "center" }]}>{v}</Text>
+            <Text testID={`group-${k}`} style={[type.h3, num, { minWidth: size.iconMd, textAlign: "center" }]}>{v}</Text>
             <Btn testID={`group-${k}-more`} title="+" label={tr(`partner.edit.${k}_more`)} onPress={() => setV(step(v, 1, lo, 20))} />
           </View>
         ))}
@@ -507,9 +507,9 @@ function GroupEditor({ data, group, onClose, onSaved }: {
       {options.map((o, i) => (
         <View key={o.id ?? `new-${i}`} style={[s.row, { flexWrap: "wrap" }]}>
           <TextInput testID={`option-name-${i}`} disableFullscreenUI accessibilityLabel={`${tr("partner.edit.option_name")} ${i + 1}`} placeholder={tr("partner.edit.option_name")}
-            value={o.name} onChangeText={(v) => set(i, { name: v })} maxLength={80} style={[s.input, { flex: 1, minWidth: 160 }]} />
+            value={o.name} onChangeText={(v) => set(i, { name: v })} maxLength={80} style={[s.input, { flex: 1, minWidth: size.columnLg }]} />
           <TextInput testID={`option-price-${i}`} disableFullscreenUI accessibilityLabel={`${tr("partner.edit.option_price")} ${i + 1}`}
-            value={o.price} onChangeText={(v) => set(i, { price: v })} keyboardType={data.whole_units ? "number-pad" : "decimal-pad"} style={[s.input, num, { width: 110 }]} />
+            value={o.price} onChangeText={(v) => set(i, { price: v })} keyboardType={data.whole_units ? "number-pad" : "decimal-pad"} style={[s.input, num, { width: size.column }]} />
           <Toggle on={o.is_available} label={tr("partner.edit.option_on")} onPress={() => set(i, { is_available: !o.is_available })} />
           {options.length > 1 ? <Btn title={tr("partner.edit.remove")} kind="danger" onPress={() => setOptions(options.filter((_, n) => n !== i))} /> : null}
         </View>
@@ -638,10 +638,10 @@ function CategoryRow({ c, i, count, dishes, onDelete, dragging, dy, name, onName
             <Text style={[type.label, num, { color: color.peacockDeep }]}>{has ? `${c.available_from} – ${c.available_until}` : `✓ ${tr("partner.edit.all_day")}`}</Text>
           </View>
           <TextInput testID={`category-from-${i}`} disableFullscreenUI accessibilityLabel={`${c.name} ${tr("partner.edit.from")}`} placeholder="--:--"
-            placeholderTextColor={color.muted} value={from} onChangeText={setFrom} maxLength={5} style={[s.input, num, { width: 96 }]} />
+            placeholderTextColor={color.muted} value={from} onChangeText={setFrom} maxLength={5} style={[s.input, num, { width: size.column }]} />
           <Text style={t.body}>–</Text>
           <TextInput testID={`category-until-${i}`} disableFullscreenUI accessibilityLabel={`${c.name} ${tr("partner.edit.until")}`} placeholder="--:--"
-            placeholderTextColor={color.muted} value={until} onChangeText={setUntil} maxLength={5} style={[s.input, num, { width: 96 }]} />
+            placeholderTextColor={color.muted} value={until} onChangeText={setUntil} maxLength={5} style={[s.input, num, { width: size.column }]} />
           <Btn testID={`category-hours-${i}`} title={tr("partner.edit.set_hours")} disabled={!canSet} onPress={() => onSchedule(from.trim(), until.trim())} />
           {has ? <Btn testID={`category-clear-${i}`} title={tr("partner.edit.clear_all_day")}
             onPress={() => { setFrom(""); setUntil(""); onSchedule(null, null); }} /> : null}
@@ -719,14 +719,14 @@ export function HistorySheet({ rid, currency, item, onClose }: { rid: string; cu
 const s = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: color.scrim, alignItems: "center", justifyContent: "center" },
   sheet: { backgroundColor: color.white, borderRadius: radius.sheet, padding: space[6] },
-  input: { borderWidth: 1.5, borderColor: color.lineStrong, borderRadius: space[3], paddingHorizontal: space[4], minHeight: 48, color: color.kohl, ...type.body },
+  input: { borderWidth: 1.5, borderColor: color.lineStrong, borderRadius: space[3], paddingHorizontal: space[4], minHeight: touch.min, color: color.kohl, ...type.body },
   chip: { borderWidth: 1.5, borderColor: color.lineStrong, borderRadius: radius.pill, paddingHorizontal: space[4], minHeight: touch.min, justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: space[3] },
-  box: { width: 26, height: 26, borderRadius: space[2], borderWidth: 2, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
-  switch: { width: 46, height: 26, borderRadius: space[3], backgroundColor: color.lineStrong },
-  knob: { position: "absolute", top: 3, left: 3, width: 20, height: 20, borderRadius: space[3], backgroundColor: color.white },
+  box: { width: size.iconMd, height: size.iconMd, borderRadius: space[2], borderWidth: 2, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
+  switch: { width: size.avatar, height: size.iconMd, borderRadius: space[3], backgroundColor: color.lineStrong },
+  knob: { position: "absolute", top: 3, left: 3, width: size.icon, height: size.icon, borderRadius: space[3], backgroundColor: color.white },
   catRow: { flexDirection: "row", gap: space[3], alignItems: "center", paddingVertical: space[3], borderBottomWidth: 1, borderBottomColor: color.line, minHeight: ROW },
-  handle: { width: 44, height: 56, alignItems: "center", justifyContent: "center" },
+  handle: { width: size.avatar, height: touch.primary, alignItems: "center", justifyContent: "center" },
   when: { borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.peacock, backgroundColor: color.peacockTint, paddingHorizontal: space[4], minHeight: touch.min, justifyContent: "center" },
   hist: { gap: space[1], paddingVertical: space[3], borderBottomWidth: 1, borderBottomColor: color.line },
 });

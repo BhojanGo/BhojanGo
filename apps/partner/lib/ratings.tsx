@@ -2,7 +2,7 @@
 // ("★ 4.6 · 23 ratings", or "New" until 5 ratings, as customers see it on the
 // website) that opens the summary: the average, how many gave each star, and the
 // latest comments (no customer names). GET /restaurants/{id}/ratings/summary.
-import { Text, num, space, type, useI18n } from "@bhojango/mobile-core";
+import { Text, num, space, type, useI18n, size, touch } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
@@ -74,14 +74,14 @@ export function RatingSummaryCard({ summary, onClose }: { summary: RatingSummary
   const d = summary.rating_display;
   const most = Math.max(1, ...summary.distribution);
   return (
-    <View testID="rating-summary" style={[s.card, { width: Math.min(760, width - 32), maxHeight: height - 48 }]}>
+    <View testID="rating-summary" style={[s.card, { width: Math.min(size.content, width - space[8]), maxHeight: height - space[8] }]}>
       <ScrollView contentContainerStyle={{ gap: space[4] }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space[3] }}>
           <Text accessibilityRole="header" style={t.h1}>{tr("partner.ratings.title")}</Text>
           {onClose ? <Btn testID="rating-close" title={tr("common.close")} onPress={onClose} /> : null}
         </View>
         <View style={{ flexDirection: wide ? "row" : "column", gap: space[6] }}>
-          <View style={{ width: wide ? 220 : undefined, gap: space[2] }}>
+          <View style={{ width: wide ? size.rail : undefined, gap: space[2] }}>
             {d.new ? (
               <>
                 <Text testID="rating-average" style={[type.display, s.big]}>{tr("common.new")}</Text>
@@ -104,9 +104,9 @@ export function RatingSummaryCard({ summary, onClose }: { summary: RatingSummary
                 <View key={star} testID={`rating-bar-${star}`} style={s.barRow}
                   // R27: "1 star: 3 ratings" (each count with its own plural), not "1 stars"
                   accessibilityLabel={tr("partner.ratings.bar", { stars: tr("partner.ratings.stars_label", { count: star }), count: n })}>
-                  <Text style={[type.label, { width: 36 }]}>{star} ★</Text>
+                  <Text style={[type.label, { width: size.iconXl }]}>{star} ★</Text>
                   <View style={s.track}><View style={[s.fill, { width: `${(n / most) * 100}%` }]} /></View>
-                  <Text style={[type.label, { width: 44, textAlign: "right", color: color.muted }]}>{number(n, 0)}</Text>
+                  <Text style={[type.label, { width: size.avatar, textAlign: "right", color: color.muted }]}>{number(n, 0)}</Text>
                 </View>
               );
             })}
@@ -133,13 +133,13 @@ export function RatingSummaryCard({ summary, onClose }: { summary: RatingSummary
 }
 
 const s = StyleSheet.create({
-  chip: { minHeight: 48, paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong,
-    backgroundColor: color.white, justifyContent: "center", maxWidth: 220 },
+  chip: { minHeight: touch.min, paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong,
+    backgroundColor: color.white, justifyContent: "center", maxWidth: size.rail },
   scrim: { flex: 1, backgroundColor: color.scrim, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: color.white, borderRadius: radius.sheet, padding: space[6] },
   big: { color: color.kohl },
   barRow: { flexDirection: "row", alignItems: "center", gap: space[3] },
-  track: { flex: 1, height: 10, borderRadius: space[1], backgroundColor: color.divider, overflow: "hidden" }, // fixed-ok: a chart bar, no text
-  fill: { height: 10, borderRadius: space[1], backgroundColor: color.kesar }, // fixed-ok: a chart bar, no text
+  track: { flex: 1, height: size.dot, borderRadius: space[1], backgroundColor: color.divider, overflow: "hidden" }, // fixed-ok: a chart bar, no text
+  fill: { height: size.dot, borderRadius: space[1], backgroundColor: color.kesar }, // fixed-ok: a chart bar, no text
   comment: { padding: space[4], borderRadius: space[3], backgroundColor: color.porcelain, gap: space[1] },
 });

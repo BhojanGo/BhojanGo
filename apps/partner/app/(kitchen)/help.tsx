@@ -2,7 +2,7 @@
 // support console), this tablet (kitchen, the alert sound, the language: the
 // country's languages from Markets), sign out, and Account and legal (R19:
 // Privacy policy, Terms, delete the account: app/account.tsx).
-import { Text, api, ApiError, type CoreSchemas, field, LanguagePicker, LoadError, Screen, space, type, unwrap, useFirstLoad, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, api, ApiError, type CoreSchemas, field, LanguagePicker, LoadError, Screen, space, type, unwrap, useFirstLoad, useI18n, useSession, size, touch } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
@@ -118,8 +118,8 @@ function CallBack({ restaurantId }: { restaurantId: string }) {
 
 const s = StyleSheet.create({
   done: { padding: space[4], borderRadius: radius.card, backgroundColor: color.peacockMist, gap: space[2] },
-  chip: { paddingHorizontal: space[4], minHeight: 48, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
-  input: { minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4], backgroundColor: color.white },
-  header: { minHeight: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, justifyContent: "center" },
+  chip: { paddingHorizontal: space[4], minHeight: touch.min, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
+  input: { minHeight: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4], backgroundColor: color.white },
+  header: { minHeight: size.thumb, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, justifyContent: "center" },
   panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[3] },
 });

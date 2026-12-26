@@ -1,6 +1,6 @@
 // The sign-in frame: a Peacock panel on the left, the form on the right; on a
 // phone (portrait) the panel is a band across the top and the form below it.
-import { Text, LanguagePill, Screen, space, type, useI18n, useScrollToAnchorOnKeyboard } from "@bhojango/mobile-core";
+import { Text, LanguagePill, Screen, space, type, useI18n, useScrollToAnchorOnKeyboard, size } from "@bhojango/mobile-core";
 import React, { createContext, useContext, type ReactNode } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
@@ -32,7 +32,7 @@ export function Split({ children }: { children: ReactNode }) {
       <Screen style={[s.screen, { flexDirection: "column" }]} edges={["left", "right", "bottom"]}>
         <Screen testID="split-band" edges={["top"]} style={s.band}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
-            <Mark size={32} />
+            <Mark size={size.iconXl} />
             {/* R61: the brand in the fixed band is a wordmark: capped at 1.3x, or at 2.0 on a small phone the band took a third of the screen */}
             <Text maxFontSizeMultiplier={1.3} style={[type.label, { color: color.white, flex: 1 }]}>{t("partner.brand")}</Text>
             <LanguagePill />
@@ -55,7 +55,7 @@ export function Split({ children }: { children: ReactNode }) {
           up (centred as one block, the panel spilled over both edges when the keyboard shrank it: the brand row went under the banner) */}
       <View style={[s.brand, compact && s.brandCompact]}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
-          <Mark size={compact ? 36 : 44} />
+          <Mark size={compact ? size.avatar : size.avatarLg} />
           <Text maxFontSizeMultiplier={1.3} style={[compact ? type.label : type.h3, { color: color.white, flex: 1 }]}>{t("partner.brand")}</Text>
           <LanguagePill />
         </View>

@@ -1,7 +1,7 @@
 // A partner with several kitchens picks the one this tablet runs (remembered).
 // R55 (the r54 review): sorted A–Z (in the tablet's language) with a search box, so a partner with many restaurants
 // finds theirs without scrolling.
-import { Text, field, Screen, space, useI18n } from "@bhojango/mobile-core";
+import { Text, field, Screen, space, useI18n, size, touch } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -24,7 +24,7 @@ export default function Kitchens() {
   const shown = needle ? sorted.filter((k) => fold(`${k.name} ${k.city ?? ""}`).includes(needle)) : sorted;
   return (
     <Screen testID="kitchens-screen" style={{ flex: 1, alignItems: "center", backgroundColor: color.porcelain }}>
-      <View style={{ width: "100%", maxWidth: 640, flex: 1, paddingTop: space[12], paddingHorizontal: space[6], gap: space[4] }}>
+      <View style={{ width: "100%", maxWidth: size.content, flex: 1, paddingTop: space[12], paddingHorizontal: space[6], gap: space[4] }}>
         <Mark />
         <Text accessibilityRole="header" style={t.big}>{tr("partner.kitchens.title")}</Text>
         <Text style={t.muted}>{tr("partner.kitchens.sub")}</Text>
@@ -39,7 +39,7 @@ export default function Kitchens() {
                 <Text style={t.title}>{k.name}</Text>
                 <Text style={t.muted}>{[k.city, k.status === "active" ? tr("partner.kitchens.live") : tr("partner.kitchens.applying")].filter(Boolean).join(" · ")}</Text>
               </View>
-              <Icon name="chevron" size={18} />
+              <Icon name="chevron" size={size.iconSm} />
             </Pressable>
           ))}
           {needle && !shown.length ? <Text testID="kitchens-none" style={t.muted}>{tr("partner.kitchens.none", { q: q.trim() })}</Text> : null}
@@ -55,6 +55,6 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: color.line,
   },
   search: {
-    minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white, paddingHorizontal: space[5],
+    minHeight: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white, paddingHorizontal: space[5],
   },
 });
