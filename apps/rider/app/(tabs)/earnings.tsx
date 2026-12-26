@@ -1,9 +1,9 @@
 // RiderEarnings.html: the week so far, by day, the hourly floor, today's
 // deliveries and the next payout. Money and dates by the country (Markets).
-import { Text, DENSE_FONT_SCALE, fontScale, inZone, LoadError, num, Screen, touch, type, useI18n, useWindowClass } from "@bhojango/mobile-core";
+import { Text, DENSE_FONT_SCALE, fontScale, inZone, LoadError, num, railWidth, Screen, touch, type, useI18n, useWindowClass } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { Icon } from "../../lib/icons";
 import { useFormat, useWeek, type Week } from "../../lib/rider";
@@ -29,8 +29,10 @@ export default function Earnings() {
   const stack = fontScale() >= 1.5;
   const cls = useWindowClass();
   // two columns on expanded only: half a medium window cramped the figures ("DELIVERI/ES") and cut the chart's labels at text 1.3
-  // R67: at large text the week takes one wide column (beside the rail its half was too narrow for the day amounts at 2.0)
-  const two = cls === "expanded" && !stack;
+  // R67: and only with room for two list panes beside the side rail: on the foldable on its side the week's half was too narrow
+  // for the day amounts (cut as "₹…" at text 1.3 and 2.0); at large text always one wide column
+  const { width } = useWindowDimensions();
+  const two = cls === "expanded" && !stack && width - railWidth() >= 2 * size.railLg + 3 * space[5];
   const { data: w, failure, reload } = useWeek();
   useFocusEffect(useCallback(() => void reload(), [reload]));
 
