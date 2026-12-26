@@ -153,7 +153,7 @@ export function KitchenMenu({ id, embedded = false, withCart = false }: { id: st
   );
   const heart = <FavouriteHeart kind="restaurant" id={r.id} name={r.name} size={touch.min} testID="kitchen-heart" />;
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const y = e.nativeEvent.contentOffset.y + size.chipMin; // the tab bar's height, give or take
+    const y = e.nativeEvent.contentOffset.y + space[6]; // a section counts once its heading reaches the top
     let i = 0;
     sectionY.current.forEach((top, n) => { if (top <= y) i = n; });
     if (i !== tab) setTab(i);
@@ -163,41 +163,47 @@ export function KitchenMenu({ id, embedded = false, withCart = false }: { id: st
     scroller.current?.scrollTo({ y: Math.max(0, (sectionY.current[i] ?? 0) - space[2]), animated: true });
   };
   const coverH = Math.min(size.photoLg, Math.round(winH * 0.25));
+  // the category tabs (with Back) in a bar above the scroller: always in view while the header and the dishes scroll under it
+  const tabBar = (
+    <View testID="menu-tabs" style={[styles.tabs, { paddingTop: (embedded ? 0 : insets.top) + space[2] }]}>
+      {back}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: space[2], paddingRight: space[5], alignItems: "center" }}>
+        {sections.map((sec, i) => (
+          <Pressable key={`${sec.title}${i}`} testID={`menu-tab-${i}`} accessibilityRole="tab" accessibilityState={{ selected: i === tab }} onPress={() => goTo(i)}
+            style={[styles.tab, i === tab && styles.tabOn]}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.5} style={[type.label, { color: i === tab ? color.white : color.kohl }]}>{sec.title}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  );
   const widePage = (
-    <ScrollView ref={scroller} stickyHeaderIndices={[1]} onScroll={onScroll} scrollEventThrottle={64}
-      contentContainerStyle={{ paddingBottom: space[12] * 2.5 + (embedded ? tabSpace : bottom) }}>
-      <View testID="kitchen-head" style={[styles.wideHead, { paddingTop: (embedded ? 0 : insets.top) + space[4] }]}>
-        <View style={{ width: size.railLg, height: coverH, borderRadius: radius.card, overflow: "hidden" }}>
-          <KitchenCover name={r.name} cover={kitchenPhoto(r)} height={coverH} rounded={radius.card} resolution={800} />
-        </View>
-        <View style={{ flex: 1, minWidth: 0, gap: space[2] }}>
-          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[3] }}>
-            <Txt variant="h1" accessibilityRole="header" style={{ flex: 1 }}>{r.name}</Txt>
-            {heart}
+    <View style={{ flex: 1 }}>
+      {tabBar}
+      <ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={64}
+        contentContainerStyle={{ paddingBottom: space[12] * 2.5 + (embedded ? tabSpace : bottom) }}>
+        <View testID="kitchen-head" style={[styles.wideHead, { paddingTop: space[4] }]}>
+          <View style={{ width: size.railLg, height: coverH, borderRadius: radius.card, overflow: "hidden" }}>
+            <KitchenCover name={r.name} cover={kitchenPhoto(r)} height={coverH} rounded={radius.card} resolution={800} />
           </View>
-          {facts}
+          <View style={{ flex: 1, minWidth: 0, gap: space[2] }}>
+            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[3] }}>
+              <Txt variant="h1" accessibilityRole="header" style={{ flex: 1 }}>{r.name}</Txt>
+              {heart}
+            </View>
+            {facts}
+          </View>
         </View>
-      </View>
-      <View testID="menu-tabs" style={styles.tabs}>
-        {back}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2], paddingRight: space[5] }}>
-          {sections.map((sec, i) => (
-            <Pressable key={`${sec.title}${i}`} testID={`menu-tab-${i}`} accessibilityRole="tab" accessibilityState={{ selected: i === tab }} onPress={() => goTo(i)}
-              style={[styles.tab, i === tab && styles.tabOn]}>
-              <Text numberOfLines={1} maxFontSizeMultiplier={1.5} style={[type.label, { color: i === tab ? color.white : color.kohl }]}>{sec.title}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-      </View>
-      {sections.map((sec, i) => (
-        <View key={`${sec.title}${i}`} testID={`menu-section-${i}`} onLayout={(e) => { sectionY.current[i] = e.nativeEvent.layout.y; }}>
-          <Txt variant="h2" accessibilityRole="header" style={{ paddingHorizontal: space[5], paddingTop: space[6], paddingBottom: space[3] }}>{sec.title}</Txt>
-          <Grid width={paneW} min={size.card} max={3} gap={space[4]} style={{ paddingHorizontal: space[5] }}>
-            {sec.data.map((item) => <View key={item.id} style={{ flex: 1 }}>{dish(item, true)}</View>)}
-          </Grid>
-        </View>
-      ))}
-    </ScrollView>
+        {sections.map((sec, i) => (
+          <View key={`${sec.title}${i}`} testID={`menu-section-${i}`} onLayout={(e) => { sectionY.current[i] = e.nativeEvent.layout.y; }}>
+            <Txt variant="h2" accessibilityRole="header" style={{ paddingHorizontal: space[5], paddingTop: space[6], paddingBottom: space[3] }}>{sec.title}</Txt>
+            <Grid width={paneW} min={size.card} max={3} gap={space[4]} style={{ paddingHorizontal: space[5] }}>
+              {sec.data.map((item) => <View key={item.id} style={{ flex: 1 }}>{dish(item, true)}</View>)}
+            </Grid>
+          </View>
+        ))}
+      </ScrollView>
+    </View>
   );
   return (
     <View testID={embedded ? "kitchen-pane" : "kitchen"} style={{ flex: 1, backgroundColor: color.porcelain }}
@@ -320,7 +326,7 @@ const styles = StyleSheet.create({
   tab: { minHeight: touch.min, minWidth: size.chipMin, paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1, borderColor: color.line,
     alignItems: "center", justifyContent: "center", backgroundColor: color.white },
   tabOn: { backgroundColor: color.peacock, borderColor: color.peacock },
-  roundInline: { position: "relative", borderWidth: 1, borderColor: color.line },
+  roundInline: { position: "relative", flexShrink: 0, borderWidth: 1, borderColor: color.line },
   dishPhotoWrap: { width: size.artLg, height: size.art },
   dishPhoto: { width: size.artLg, height: size.art, borderRadius: radius.card },
   // R36: the "+" (or "− 1 +") sits on the photo's bottom-right corner

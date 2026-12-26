@@ -27,7 +27,8 @@ export default function TabsLayout() {
 
   const tabs = (
     <Tabs
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: night.ground } }}
+      // R67: beside the rail there is no bottom bar to take the system bar's inset: the screen ends above it (an offer's sheet does its own)
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: night.ground, paddingBottom: rail && !offered ? insets.bottom : 0 } }}
       tabBar={({ state }) =>
         offered || typing || rail ? null : (
           <View style={[styles.bar, { paddingBottom: insets.bottom > 0 ? insets.bottom + space[1] : space[2] }]}>

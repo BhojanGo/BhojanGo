@@ -9,7 +9,7 @@
 // MapLibre is native code: an APK built before it was added has no MLRN modules,
 // and importing the package would throw. Then (or if the style can't load) the
 // route is drawn on a plain dark ground, with no made-up streets.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, TurboModuleRegistry, View } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,6 +21,7 @@ import { night, size } from "./theme";
 import { allInside, boundsAround, fitPadding, fitPoints, mapShowsId, Text, space, type, type LngLatBounds } from "@bhojango/mobile-core";
 type Pt = [number, number] | null | undefined; // [lat, lng]
 type MapLibre = typeof import("@maplibre/maplibre-react-native");
+type CameraRef = import("@maplibre/maplibre-react-native").CameraRef;
 
 const STYLE = "https://tiles.openfreemap.org/styles/dark";
 // The tiles' credits; OSM's own wording first (a legal notice, the same in every language).
@@ -115,10 +116,24 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
   const city = ok(center) ? center : null;
   // with no stops the camera follows the partner (to ~100 m), else the city
   const fitKey = JSON.stringify([pts.map((p) => [p[0].toFixed(4), p[1].toFixed(4)]), me?.map((v) => v.toFixed(3)), city, covered, coverRight, height, width]);
-  const camera = useMemo(
-    () => cameraFor(boundsAround(pts), me, city, fitPadding({ top: TOP, right: 48 + coverRight, bottom: covered + 48, left: 48 }, height, width)),
+  // R67: the camera is moved by its ref once the map has loaded and whenever the places change. As a prop, the first stop (the
+  // city, before the offer came) stayed: the offer's bounds never took and the pins sat off-screen (R67's first run).
+  const cam = useRef<CameraRef>(null);
+  const [loaded, setLoaded] = useState(false);
+  const start = useMemo(() => (me ? { center: ll(me), zoom: 14.5 } : city ? { center: ll(city), zoom: 11.5 } : { zoom: 1 }), [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!loaded || !cam.current) return;
+    const padding = fitPadding({ top: TOP, right: 48 + coverRight, bottom: covered + 48, left: 48 }, height, width);
+    const fit = boundsAround(pts);
+    try {
+      if (fit) cam.current.fitBounds(fit, { padding, duration: 600, easing: "ease" });
+      else if (me) cam.current.easeTo({ center: ll(me), zoom: 14.5, padding, duration: 600 });
+      else if (city) cam.current.jumpTo({ center: ll(city), zoom: 11.5, padding });
+    } catch {
+      // the native camera isn't attached yet: the next layout or change fits again
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [fitKey]);
+  }, [fitKey, loaded]);
   // R67: what the map drew, for the screen pipeline (tools/mobile/map_check.py): the pins laid out, a route, every place in view
   const [laid, setLaid] = useState<Record<string, boolean>>({});
   const [view, setView] = useState<LngLatBounds | null>(null);
@@ -129,8 +144,8 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
       <Map style={{ flex: 1 }} mapStyle={STYLE} attribution={false} logo={false} compass={false} touchRotate={false} touchPitch={false}
-        onDidFailLoadingMap={onFail} onRegionDidChange={(e) => setView(e.nativeEvent.bounds)}>
-        <Camera {...camera} maxZoom={16} />
+        onDidFailLoadingMap={onFail} onDidFinishLoadingMap={() => setLoaded(true)} onRegionDidChange={(e) => setView(e.nativeEvent.bounds)}>
+        <Camera ref={cam} initialViewState={start} maxZoom={16} />
         <GeoJSONSource id="to-kitchen" data={toKitchen}>
           <Layer id="to-kitchen" type="line" layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": night.link, "line-width": 5 }} />
         </GeoJSONSource>
@@ -162,12 +177,6 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
   );
 }
 
-function cameraFor(fit: LngLatBounds | null, me: [number, number] | null, city: [number, number] | null, padding: { top: number; right: number; bottom: number; left: number }) {
-  if (fit) return { bounds: fit, padding, duration: 600 };
-  if (me) return { center: ll(me), zoom: 14.5, padding, duration: 600 };
-  if (city) return { center: ll(city), zoom: 11.5, padding, duration: 0 };
-  return { zoom: 1 };
-}
 
 function Pin({ kind }: { kind: "me" | "pickup" | "dropoff" }) {
   if (kind === "me") {

@@ -3,7 +3,7 @@
 import { billTotal, payeeOf, shownLines, type BillLine } from "@bhojango/ui/bill";
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import {
-  ActivityIndicator, Animated, Image, Keyboard, Modal, Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View,
+  ActivityIndicator, Animated, Image, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View,
   type LayoutChangeEvent, type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -427,17 +427,20 @@ export function NavRail({ items, current, onSelect, tone, testID = "nav-rail" }:
   const insets = useSafeAreaInsets();
   return (
     <View testID={testID} collapsable={false} accessibilityRole="tablist"
-      style={[styles.rail, { width: size.navRail + insets.left, paddingLeft: insets.left, paddingTop: insets.top + space[4], paddingBottom: insets.bottom + space[4], backgroundColor: tone.bg, borderRightColor: tone.border }]}>
+      style={[styles.rail, { width: size.navRail + insets.left, paddingLeft: insets.left, backgroundColor: tone.bg, borderRightColor: tone.border }]}>
+      {/* R67: a short window (a tablet on its side with the keyboard up) scrolls the items instead of cutting the last one */}
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.railItems, { paddingTop: insets.top + space[4], paddingBottom: insets.bottom + space[4] }]}>
       {items.map((t) => {
         const on = t.key === current;
         return (
           <Pressable key={t.key} testID={`tab-${t.key}`} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: on }}
             onPress={() => onSelect(t.key)} style={[styles.railItem, on && { backgroundColor: tone.pill }]}>
             {t.icon(on ? tone.activeFg : tone.inactiveFg)}
-            <Text numberOfLines={2} maxFontSizeMultiplier={DENSE_FONT_SCALE} style={[type.caption, { color: on ? tone.activeLabel : tone.inactiveLabel, textAlign: "center" }]}>{t.label}</Text>
+            <Text numberOfLines={2} maxFontSizeMultiplier={DENSE_FONT_SCALE} style={[type.small, { color: on ? tone.activeLabel : tone.inactiveLabel, textAlign: "center" }]}>{t.label}</Text>
           </Pressable>
         );
       })}
+      </ScrollView>
     </View>
   );
 }
@@ -465,7 +468,8 @@ const text = textStyles({
 });
 
 const styles = StyleSheet.create({
-  rail: { alignItems: "center", gap: space[2], borderRightWidth: 1 },
+  rail: { borderRightWidth: 1 },
+  railItems: { alignItems: "center", gap: space[2] },
   railItem: { width: size.navRail - space[2], minHeight: touch.min, paddingVertical: space[2], paddingHorizontal: space[1], borderRadius: radius.card, alignItems: "center", justifyContent: "center", gap: space[1] },
   button: {
     minHeight: touch.min, borderRadius: radius.pill, borderWidth: 1.5, paddingHorizontal: space[6],

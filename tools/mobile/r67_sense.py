@@ -20,7 +20,8 @@ import xml.etree.ElementTree as ET
 BOUNDS = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
 
 # (a) what may be marked selected without the user's tap: navigation, a control's current option, progress, a saved choice
-SELECTABLE = re.compile(r"^(tab-|rail-|nav-|menu-tab-|way-|how-|step-|language-|where-address-|segment|cuisine-)")
+# (the partner board's column tabs and the menu editor's category tabs are section tabs: one is always the one shown)
+SELECTABLE = re.compile(r"^(tab-|rail-|nav-|menu-tab-|way-|how-|step-|language-|where-address-|segment|cuisine-|column-|category-)")
 # (b) what each map must show: the pins (the map's own names), a route, everything in view
 MAPS: dict[tuple[str, str], set[str]] = {
     ("rider", "drive-offer"): {"pickup", "dropoff", "route", "fit"},
