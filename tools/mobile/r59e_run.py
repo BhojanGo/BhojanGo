@@ -261,15 +261,26 @@ class Run:
 
 
     def scroll_to(self, rid: str, tries=14) -> bool:
+        def drag(up: bool) -> None:
+            # R66: inside the scroller's lower half: the screen's middle was the partner sign-in band on a foldable at text 2.0 (a
+            # band over the form's top), and a drag that starts on it moves nothing (the Phone tab never came back into view)
+            root = self.dump()
+            box = self.scroller_box(root)
+            if not box:
+                m.swipe_up(self.S, .4) if up else self.swipe_down()
+                return
+            x, top, h = (box[0] + box[2]) // 2, box[1], box[3] - box[1]
+            y0, y1 = (top + int(h * .85), top + int(h * .5)) if up else (top + int(h * .5), top + int(h * .95))
+            m.sh(self.S, f"input swipe {x} {y0} {x} {y1} 350")
         for _ in range(tries):
             if m.find(self.dump(), rid=rid) is not None:
                 return True
-            m.swipe_up(self.S, .4)
+            drag(True)
             time.sleep(.5 if self.fast() else .8)
         for _ in range(tries):  # it may be above (a form scrolled to its focused field)
             if m.find(self.dump(), rid=rid) is not None:
                 return True
-            self.swipe_down()
+            drag(False)
             time.sleep(.5 if self.fast() else .8)
         return m.find(self.dump(), rid=rid) is not None
 
