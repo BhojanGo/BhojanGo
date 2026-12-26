@@ -9,7 +9,7 @@
 // dev build) has no MLRN modules, and importing the package would throw. So it
 // is loaded only when its native module is there; otherwise (or if the style
 // can't load) the route is drawn on a plain ground as before.
-import { allInside, boundsAround, fitPadding, fitPoints, mapShowsId, roadRoute, Text, color, space, type, size, type LngLatBounds } from "@bhojango/mobile-core";
+import { allInside, fitCamera, fitPadding, fitPoints, mapShowsId, roadRoute, Text, uncovered, color, space, type, size, type LngLatBounds } from "@bhojango/mobile-core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, TurboModuleRegistry, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, Path, Polyline, Rect } from "react-native-svg";
@@ -128,9 +128,11 @@ function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom
   const [size2, setSize2] = useState({ w: 0, h: 0 });
   const fitKey = JSON.stringify([pts.map((p) => [p[0].toFixed(4), p[1].toFixed(4)]), leg, coverTop, coverBottom, size2]);
   const camera = useMemo(() => {
-    const bounds = boundsAround(pts);
+    // a plain centre and zoom worked out here (mobile-core fitCamera): MapLibre's bounds-with-padding left pins under the sheet
+    // or out of view
     const padding = fitPadding({ top: 40 + coverTop, right: 48, bottom: 48 + coverBottom, left: 48 }, size2.h, size2.w);
-    return bounds ? { bounds, padding, duration: 600 } : { zoom: 1 };
+    const cam = fitCamera(pts, size2.w, size2.h, padding);
+    return cam ? { ...cam, duration: 600 } : { zoom: 1 };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey]);
   const done = useMemo(() => line(route.done), [route.done]);
@@ -141,7 +143,8 @@ function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom
   const pin = (k: string) => () => setLaid((l) => (l[k] ? l : { ...l, [k]: true }));
   const shown = [pickup && laid.kitchen ? "kitchen" : null, dropoff && laid.home ? "home" : null, rider && glided && laid.rider ? "rider" : null]
     .filter((x): x is string => !!x);
-  const fit = pts.length > 0 && allInside(view, pts);
+  // every place inside the part of the map that is seen (not under the back button's band or the sheet's edge)
+  const fit = pts.length > 0 && allInside(uncovered(view, size2.h, size2.w, { top: coverTop, right: 0, bottom: coverBottom, left: 0 }), pts);
 
   return (
     <View testID="live-map" style={{ flex: 1 }} onLayout={(e) => setSize2({ w: Math.round(e.nativeEvent.layout.width), h: Math.round(e.nativeEvent.layout.height) })}>
