@@ -61,6 +61,18 @@ export function allInside(b: LngLatBounds | null | undefined, pts: readonly LatL
   return pts.every(([lat, lng]) => lat >= s && lat <= n && lng >= w && lng <= e);
 }
 
+/**
+ * The part of the visible bounds that is not under the pills, a sheet or a pane (`cover`, in px of a `width` x `height` map):
+ * a pin under the offer sheet is inside the map's bounds but not seen. Linear in latitude (a city's scale). Unmeasured: as given.
+ */
+export function uncovered(b: LngLatBounds | null | undefined, height: number, width: number, cover: Padding): LngLatBounds | null {
+  if (!b || b.length !== 4) return null;
+  if (!(height > 0) || !(width > 0)) return b;
+  const [w, s, e, n] = b;
+  const dy = (n - s) / height, dx = (e - w) / width;
+  return [w + cover.left * dx, s + cover.bottom * dy, e - cover.right * dx, n - cover.top * dy];
+}
+
 /** The test id that says what the map drew: "map-shows" + each pin laid out + "route" + "fit", e.g. map-shows-pickup-dropoff-route-fit. */
 export function mapShowsId(pins: readonly string[], route: boolean, fit: boolean): string {
   return ["map-shows", ...[...pins].sort(), ...(route ? ["route"] : []), ...(fit ? ["fit"] : [])].join("-");

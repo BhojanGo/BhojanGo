@@ -18,7 +18,7 @@ import { roadRoute } from "./roads";
 import { night, size } from "./theme";
 
 
-import { allInside, boundsAround, fitPadding, fitPoints, mapShowsId, Text, space, type, type LngLatBounds } from "@bhojango/mobile-core";
+import { allInside, boundsAround, fitPadding, fitPoints, mapShowsId, Text, uncovered, space, type, type LngLatBounds } from "@bhojango/mobile-core";
 type Pt = [number, number] | null | undefined; // [lat, lng]
 type MapLibre = typeof import("@maplibre/maplibre-react-native");
 
@@ -82,6 +82,8 @@ interface Props {
   credit?: "map" | "panel";
   /** R67: how much of the map's right side a pane covers (a tablet's offer card over the map): the route is fitted left of it. */
   coverRight?: number;
+  /** R67: where the map shows below the status pills (their measured foot), for the fit. */
+  top?: number;
 }
 
 export function RouteMap(props: Props) {
@@ -94,7 +96,7 @@ export function RouteMap(props: Props) {
   );
 }
 
-function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, center, credit = "map", coverRight = 0, onFail }: Props & { ML: MapLibre; onFail: () => void }) {
+function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, center, credit = "map", coverRight = 0, top = TOP, onFail }: Props & { ML: MapLibre; onFail: () => void }) {
   const insets = useSafeAreaInsets();
   const { Map, Camera, GeoJSONSource, Layer, Marker } = ML;
   const covered = height - Math.min(height, visible ?? height); // under the sheet
@@ -115,11 +117,11 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
   const city = ok(center) ? center : null;
   // what decides the first view: the stops (to ~100 m), whether the partner is in it, and the room (with no stops: the partner, else the city)
   const stopsKey = [done ? null : pickup, dropoff].filter(ok).map((p) => `${p[0].toFixed(3)},${p[1].toFixed(3)}`).join(";");
-  const viewKey = [stopsKey || me?.map((v) => v.toFixed(2)).join(",") || "city", pts.length, covered, coverRight, height, width].join("|");
+  const viewKey = [stopsKey || me?.map((v) => v.toFixed(2)).join(",") || "city", pts.length, covered, coverRight, top, height, width].join("|");
   // R67: the camera's first view is the fit itself (the stops' bounds with the padding). Every later camera change was ignored
   // in R67's runs (as a prop or by its ref), so the map is remounted when the stops (to ~100 m) or its size change: the partner
   // moving never remounts it.
-  const padding = fitPadding({ top: TOP, right: 48 + coverRight, bottom: covered + 48, left: 48 }, height, width);
+  const padding = fitPadding({ top: top + 24, right: 48 + coverRight, bottom: covered + 48, left: 48 }, height, width);
   const fitBounds = boundsAround(pts);
   const start = fitBounds ? { bounds: fitBounds, padding } : me ? { center: ll(me), zoom: 14.5, padding } : city ? { center: ll(city), zoom: 11.5, padding } : { zoom: 1 };
   // R67: what the map drew, for the screen pipeline (tools/mobile/map_check.py): the pins laid out, a route, every place in view
@@ -128,7 +130,9 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
   const pin = (k: string) => () => setLaid((l) => (l[k] ? l : { ...l, [k]: true }));
   const shown = [ok(pickup) && !done && laid.pickup ? "pickup" : null, ok(dropoff) && laid.dropoff ? "dropoff" : null, ok(rider) && laid.me ? "me" : null]
     .filter((x): x is string => !!x);
-  const fit = pts.length > 0 && allInside(view, pts);
+  // every place inside the part of the map that is seen: not under the pills, the sheet or a pane
+  const fit = pts.length > 0 && allInside(uncovered(view, height, width, { top, right: coverRight, bottom: covered, left: 0 }), pts);
+  const dbg = `map-dbg-${view ? view.map((v) => v.toFixed(4)).join(",") : "none"}-${pts.map((p) => p.map((v) => v.toFixed(4)).join(",")).join(";")}-${viewKey}`;
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
       <Map key={viewKey} style={{ flex: 1 }} mapStyle={STYLE} attribution={false} logo={false} compass={false} touchRotate={false} touchPitch={false}
@@ -157,6 +161,7 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
           </Marker>
         ) : null}
       </Map>
+      <View testID={dbg} collapsable={false} pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: size.hair, height: size.hair }} />
       <View testID={mapShowsId(shown, route, fit)} collapsable={false} pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: size.hair, height: size.hair }} />
       {credit === "map" ? (
         <MapCredit style={{ position: "absolute", right: 16 + coverRight, bottom: covered + foot + 8, maxWidth: "80%", textAlign: "right" }} />

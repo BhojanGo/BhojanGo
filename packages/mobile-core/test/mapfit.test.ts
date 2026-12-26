@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { allInside, boundsAround, FIT_ROOM, fitPadding, fitPoints, mapShowsId } from "../src/mapfit.ts";
+import { allInside, boundsAround, FIT_ROOM, fitPadding, fitPoints, mapShowsId, uncovered } from "../src/mapfit.ts";
 
 test("padding that fits is kept", () => {
   assert.deepEqual(fitPadding({ top: 128, right: 48, bottom: 100, left: 48 }, 800, 400), { top: 128, right: 48, bottom: 100, left: 48 });
@@ -34,4 +34,15 @@ test("bounds around the points, and whether they are all in view", () => {
 test("the map's report", () => {
   assert.equal(mapShowsId(["pickup", "dropoff"], true, true), "map-shows-dropoff-pickup-route-fit");
   assert.equal(mapShowsId([], false, false), "map-shows");
+});
+
+test("uncovered: a pin under the sheet is not seen, one above it is", () => {
+  const view: [number, number, number, number] = [78.0, 17.0, 78.4, 17.8]; // 400 x 800 px map
+  const seen = uncovered(view, 800, 400, { top: 100, right: 0, bottom: 400, left: 0 })!;
+  assert.deepEqual(seen.map((v) => +v.toFixed(3)), [78, 17.4, 78.4, 17.7]);
+  assert.ok(allInside(seen, [[17.5, 78.2]]));
+  assert.ok(!allInside(seen, [[17.2, 78.2]])); // under the sheet
+  assert.ok(!allInside(seen, [[17.75, 78.2]])); // under the pills
+  assert.deepEqual(uncovered(view, 0, 0, { top: 1, right: 1, bottom: 1, left: 1 }), view);
+  assert.equal(uncovered(null, 800, 400, { top: 0, right: 0, bottom: 0, left: 0 }), null);
 });

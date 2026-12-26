@@ -247,7 +247,11 @@ export default function Drive() {
   const sheetH = offered ? offerH : panelH;
   // R66: on an expanded window (a tablet on its side) the map and the offer / panel sit side by side: the pane takes the full height
   // beside the map, so nothing covers the route and Accept stays at the pane's foot
-  const sheetMax = expanded ? Math.max(size.map, screenH - 2 * space[3]) : Math.max(size.map, screenH - topH - space[4]);
+  // R67: on a phone an offer keeps at least ~40% of the window for the map (the sheet covered all but a strip above it and the
+  // pins were never seen); its stops scroll, Pass and Accept stay at its foot
+  const phoneOffer = !expanded && offered;
+  const sheetMax = expanded ? Math.max(size.map, screenH - 2 * space[3])
+    : Math.min(Math.max(size.map, screenH - topH - space[4]), phoneOffer ? Math.max(size.map, Math.round(screenH * 0.6)) : Infinity);
   const creditInPanel = !expanded && screenH - sheetH - topH < 90;
   // R66: with an offer up the tab bar hides and the sheet ends at the window's foot: clear the system bar (a tablet's taskbar is
   // taller than a phone's gesture bar)
@@ -256,19 +260,20 @@ export default function Drive() {
   const mapLayer = (
     <>
       <RouteMap rider={fix} pickup={now?.offer?.pickup} dropoff={now?.offer?.dropoff} height={screenH}
-        visible={expanded ? screenH : screenH - sheetH - 10}
+        visible={expanded ? screenH : screenH - sheetH - 10} top={topH}
         center={cityCentre(w?.city)} label={t("rider.map.label")} credit={creditInPanel ? "panel" : "map"} />
       <Screen tab style={styles.top} onLayout={(e) => setTopH(Math.round(e.nativeEvent.layout.height + e.nativeEvent.layout.y))}>
         <View testID={online ? "status-online" : "status-offline"} style={ui.pill} accessibilityLabel={statusText}>
           <View style={[styles.dot, { backgroundColor: online ? night.online : night.muted }]} />
           <Text style={ui.pillText}>{statusText}</Text>
         </View>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+        {/* R67: on a phone the earnings and language pills step aside while an offer is up: the map above the sheet shows the route */}
+        {phoneOffer ? null : <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
           <View testID="today-total" style={ui.pill}>
             <Text style={[ui.pillText, { fontVariant: ["tabular-nums"] }]}>{t("rider.drive.today", { amount: today })}</Text>
           </View>
           <LanguagePill tone="dark" style={{ minHeight: touch.min }} />
-        </View>
+        </View>}
       </Screen>
     </>
   );
