@@ -22,8 +22,9 @@ export default function TabsLayout() {
   return (
     <Tabs
       // Every tab screen ends above the band the bar floats in (R8: nothing under the bar at rest);
-      // each one leaves useTabBarSpace() at the end of its scroll.
-      screenOptions={{ headerShown: false, sceneStyle: { paddingBottom: zone, backgroundColor: color.porcelain } }}
+      // each one leaves useTabBarSpace() at the end of its scroll. R66: while typing the bar is hidden, so its band
+      // is given back (on a landscape tablet the band and the keyboard left the search list no height at all).
+      screenOptions={{ headerShown: false, sceneStyle: { paddingBottom: typing ? 0 : zone, backgroundColor: color.porcelain } }}
       tabBar={({ state }) => typing ? null : (
         <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: bar, alignItems: "center" }}>
           <TabBar

@@ -12,6 +12,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Linking, TurboModuleRegistry, View } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { roadRoute } from "./roads";
 import { night, size } from "./theme";
@@ -92,8 +93,11 @@ export function RouteMap(props: Props) {
 }
 
 function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, center, credit = "map", onFail }: Props & { ML: MapLibre; onFail: () => void }) {
+  const insets = useSafeAreaInsets();
   const { Map, Camera, GeoJSONSource, Layer, Marker } = ML;
   const covered = height - Math.min(height, visible ?? height); // under the sheet
+  // R66: a map down to the window's foot (a tablet's pane beside it): the credit clears the navigation bar or taskbar
+  const foot = covered === 0 ? insets.bottom : 0;
   // R59: along the roads when a routing server is set (lib/roads.ts), else the straight line as before.
   const roadToKitchen = useRoad(done ? null : rider, done ? null : pickup);
   const roadOnward = useRoad(done ? rider : pickup, dropoff);
@@ -134,7 +138,7 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
         ) : null}
       </Map>
       {credit === "map" ? (
-        <MapCredit style={{ position: "absolute", right: 16, bottom: covered + 8, maxWidth: "80%", textAlign: "right" }} />
+        <MapCredit style={{ position: "absolute", right: 16, bottom: covered + foot + 8, maxWidth: "80%", textAlign: "right" }} />
       ) : null}
     </View>
   );

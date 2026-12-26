@@ -3,9 +3,10 @@
 import { billTotal, payeeOf, shownLines, type BillLine } from "@bhojango/ui/bill";
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import {
-  ActivityIndicator, Animated, Image, Keyboard, Modal, Platform, Pressable, StyleSheet, TextInput, View,
+  ActivityIndicator, Animated, Image, Keyboard, Modal, Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View,
   type LayoutChangeEvent, type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";
 
 import { billLineLabel } from "@bhojango/i18n";
@@ -358,13 +359,18 @@ export function Sheet({ visible, onClose, title, children, footer }: {
     const hide = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide", () => setLift(0));
     return () => { show.remove(); hide.remove(); };
   }, []);
+  // R66: the sheet's foot clears the navigation bar or a tablet's taskbar (its buttons sat under it), and on a tablet the
+  // sheet is a column in the middle, not a band the window's width
+  const insets = useSafeAreaInsets();
+  const win = useWindowDimensions();
+  const side = Math.max(0, (win.width - size.content) / 2);
   return (
     <Modal transparent visible={visible} onRequestClose={onClose} animationType="fade">
       <View ref={frame} collapsable={false} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel={t("common.close")} />
       <Animated.View
         accessibilityViewIsModal
-        style={[styles.sheet, { bottom: lift, maxHeight: "100%", transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [400, 0] }) }] }]}
+        style={[styles.sheet, { bottom: lift, left: side, right: side, paddingBottom: space[6] + (lift ? 0 : insets.bottom), maxHeight: "100%", transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [400, 0] }) }] }]}
       >
         <View style={styles.grabber} />
         <Txt variant="h2" accessibilityRole="header">{title}</Txt>

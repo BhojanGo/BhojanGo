@@ -80,7 +80,7 @@ export function KitchenMenu({ id, embedded = false, withCart = false }: { id: st
     : t("kitchen.pickup_fee", { pct: pickupPct });
   const mine = bag.restaurantId === r.id ? bag.lines : [];
   return (
-    <View testID="kitchen" style={{ flex: 1, backgroundColor: color.porcelain }}>
+    <View testID={embedded ? "kitchen-pane" : "kitchen"} style={{ flex: 1, backgroundColor: color.porcelain }}>
       <SectionList
         sections={menu.categories.map((c) => ({ title: c.name || t("kitchen.more"), data: c.items }))}
         keyExtractor={(i) => i.id}

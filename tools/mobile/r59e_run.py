@@ -172,14 +172,19 @@ class Run:
         x, y0 = self.W // 2, int(self.H * .35)
         m.sh(self.S, f"input swipe {x} {y0} {x} {y0 + int(self.H * frac)} 250")
 
-    def scroller_box(self, root=None):
-        """The biggest scrollable node of the app (px bounds): where a swipe must land (not on the keyboard or a bar)."""
+    def scroller_box(self, root=None, which: int = 0):
+        """The biggest scrollable node of the app (px bounds): where a swipe must land (not on the keyboard or a bar).
+        R66: `which` 1, 2: the next scrollers side by side with it (a tablet's second pane: the bill beside the bag's form), each at
+        least a tenth of the window and not inside a bigger one; None when there is no such pane."""
         root = root if root is not None else self.dump()
-        best = None
-        for n in root.iter("node"):
-            b = lc.bounds(n)
-            if n.get("scrollable") == "true" and b and n.get("package") == self.pkg and (best is None or lc.area(b) > lc.area(best)):
-                best = b
+        boxes = sorted((b for n in root.iter("node") if n.get("scrollable") == "true" and n.get("package") == self.pkg
+                        and (b := lc.bounds(n))), key=lc.area, reverse=True)
+        panes: list = []
+        for b in boxes:
+            if panes and (lc.area(b) < self.W * self.H / 10 or any(lc.inter(b, p) > 0 for p in panes)):
+                continue
+            panes.append(b)
+        best = panes[which] if which < len(panes) else None
         if best is not None:
             # R61: a sticky bar over the scroller's lower part (Save, a tab bar) takes the swipe: start above it, or the scroll never moves
             items, _parents = lc.flatten(root)
@@ -625,8 +630,10 @@ class Run:
             part = 0
             # R63: every part of a long screen is captured and checked (the bill, a form's foot): one swipe of less than a screen a
             # round (half a screen on a bill), a picture of each step (<name>.pN.webp) and its glyphs judged; the bill on its own too.
-            for _ in range(60):  # a long list at 2.0 on a small phone needs more of the shorter steps
-                box = self.scroller_box(end_root)
+            # R66: then each other pane side by side with it, to its end too (the tablet bill pane held the tip and the total)
+            which = 0
+            for _ in range(90):  # a long list at 2.0 on a small phone needs more of the shorter steps
+                box = self.scroller_box(end_root, which)
                 if not box:
                     reached = True
                     break
@@ -645,6 +652,10 @@ class Run:
                 self._still_once = False
                 if not moved:
                     reached = True
+                    if self.scroller_box(end_root, which + 1):
+                        which += 1
+                        reached = False
+                        continue
                     break
             (d / f"{name}.end.xml").write_text(ET.tostring(end_root, encoding="unicode"), encoding="utf-8")
             # R61: a long menu at large text needs more than 5 rounds; judging the middle of the list as its end reported every row

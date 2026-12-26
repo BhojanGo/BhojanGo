@@ -454,7 +454,7 @@ export default function Bag() {
   );
   const footerBar = (
       <View style={[styles.footer, { paddingBottom: bar.padBottom(space[6]) }]}>
-        {tight ? null : methodRow}
+        {tight || expanded ? null : methodRow}
         {changes.length ? (
           <View testID="price-changed" accessibilityRole="alert" style={styles.changed}>
             {changes.map((c) => (
@@ -497,9 +497,11 @@ export default function Bag() {
           <ScrollView testID="bag" style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: space[5], paddingVertical: space[2], gap: space[3] }}>
             {tightHeader}
             {formBlocks}
+            {/* the payment method with the form: the bill pane keeps its height for the bill and its total */}
+            {tight ? null : methodRow}
           </ScrollView>
           <View style={styles.billPane}>
-            <ScrollView contentContainerStyle={{ padding: space[5], gap: space[3] }}>{billBlocks}</ScrollView>
+            <ScrollView testID="bill-pane" style={{ flex: 1 }} contentContainerStyle={{ padding: space[5], gap: space[3] }}>{billBlocks}</ScrollView>
             {footerBar}
           </View>
         </View>

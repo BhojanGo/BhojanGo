@@ -3,7 +3,7 @@
 // Live from realtime's /ws/track/{order}: a snapshot, then rider assigned,
 // location + ETA and status changes (a slow poll as a safety net). The map is
 // MapLibre over OpenFreeMap's free tiles (components/LiveMap.tsx).
-import { Text, api, cancelReasonKey, color, inZone, laterOrder, liveSocket, LoadError, loadFailure, nextLiveStatus, QuickChat, radius, shownStatus, space, StatusPill, textFont, trackingSteps, Txt, type, unwrap, useI18n, touch, size, useScreenLayout } from "@bhojango/mobile-core";
+import { Text, api, cancelReasonKey, color, inZone, laterOrder, liveSocket, LoadError, loadFailure, nextLiveStatus, QuickChat, radius, shownStatus, space, StatusPill, textFont, trackingSteps, Txt, type, unwrap, useI18n, touch, size, useScreenLayout, measure } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -176,7 +176,7 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
     // R55: a cancelled order: "Cancelled", why, and what happens to the money. No progress bar, no live map.
     return (
       <View testID="tracking" style={[styles.screen, { backgroundColor: color.white }]}>
-        <ScrollView contentContainerStyle={{ padding: space[5], paddingTop: floatTop + 64, paddingBottom: space[5] + safeBottom, gap: space[4] }}>
+        <ScrollView contentContainerStyle={[{ padding: space[5], paddingTop: floatTop + 64, paddingBottom: space[5] + safeBottom, gap: space[4] }, measure(size.content)]}>
           <View testID="cancelled-card" style={{ gap: space[2] }}>
             <Text testID="eta" style={[type.display, { color: color.kohl }]}>{t("track.cancelled")}</Text>
             <Text style={[type.label, { color: color.muted }]}>{kitchen}</Text>
@@ -204,7 +204,7 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
         leg={finished ? null : status === "picked_up" ? "home" : "kitchen"}
         height={mapHeight}
         style={sideBySide ? { flex: 1 } : undefined}
-        coverBottom={sideBySide ? 0 : size.avatar}
+        coverBottom={sideBySide ? safeBottom : size.avatar} // R66: side by side, the map's credit clears the taskbar
         coverTop={floatTop + 44}
         labels={{ map: t("track.map"), kitchen: t("track.map_kitchen", { kitchen }), home: t("track.map_home"), rider: rider ? t("track.map_rider", { rider }) : t("track.your_rider") }}
       />
