@@ -93,6 +93,8 @@ def main() -> int:
                     c.add_cookies([{"name": "bg_country_qa", "value": market.upper(), "url": host}])
                     q = c.new_page()
                     q.goto(host + path, wait_until="networkidle")
+                    # smooth scrolling off, as web_screens.py: the checker jumps to the page's end to judge bottom bars
+                    q.add_style_tag(content="html{scroll-behavior:auto !important}")
                     got = q.evaluate(CHECK_JS, {"phone": w < 600})
                     other = "₹" if market == "us" else "$"
                     probs = [f"{x['rule']}: {x['el']} {x['detail']}" for x in got["problems"]]
