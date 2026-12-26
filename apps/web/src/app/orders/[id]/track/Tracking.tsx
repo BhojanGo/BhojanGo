@@ -222,11 +222,11 @@ export function Tracking({ id }: { id: string }) {
     : pickupReady ? t("track.s_pickup_ready") : minutes != null ? t("track.minutes", { count: minutes }) : "—";
 
   return (
-    <div className={cancelled ? "container-page max-w-[720px] py-6" : "container-page grid max-md:px-0 md:grid-cols-[minmax(0,1fr)_440px] md:gap-6 md:py-6"}>
+    <div className={cancelled ? "container-page max-w-[720px] py-6" : "container-page grid grid-cols-1 max-md:px-0 md:grid-cols-[minmax(0,1fr)_440px] md:gap-6 md:py-6"}>
       {/* the map (R55: none for a cancelled order) */}
       {/* phone: the sheet below overlaps the map's last 32 px, so the map's controls and credits sit above it */}
       {!cancelled && (
-      <div className="relative min-h-[400px] overflow-hidden md:h-[760px] md:rounded-[28px] [&_.maplibregl-ctrl-bottom-left]:bottom-8 [&_.maplibregl-ctrl-bottom-right]:bottom-8 md:[&_.maplibregl-ctrl-bottom-left]:bottom-0 md:[&_.maplibregl-ctrl-bottom-right]:bottom-0 py-1.5">
+      <div className="relative h-[400px] overflow-hidden md:h-[760px] md:rounded-[28px] [&_.maplibregl-ctrl-bottom-left]:bottom-8 [&_.maplibregl-ctrl-bottom-right]:bottom-8 md:[&_.maplibregl-ctrl-bottom-left]:bottom-0 md:[&_.maplibregl-ctrl-bottom-right]:bottom-0">
         <LiveMap
           pickup={live.pickup ?? orderPickup}
           dropoff={isPickup ? null : live.dropoff ?? orderDropoff}

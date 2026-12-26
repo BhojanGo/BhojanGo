@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { fontVariables } from "./fonts";
 import "./globals.css";
 import { Providers } from "@/components/providers";
+import { ModalFocus } from "@/components/ModalFocus";
 import { TestSiteBanner } from "@/components/TestSiteBanner";
 
 export const metadata: Metadata = {
@@ -18,6 +19,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en">
       <body className={`${fontVariables} bg-porcelain font-sans text-kohl antialiased`}>
+        <ModalFocus />
         <TestSiteBanner />
         <Providers>{children}</Providers>
       </body>

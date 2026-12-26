@@ -104,7 +104,7 @@ function ActiveOrderBar({ order, cover }: { order: Order; cover: string | null }
           <span className="hidden md:inline">{t("home.track_order")}</span>
         </span>
       </Link>
-      <div className="mt-[10px] hidden min-h-[6px] overflow-hidden rounded-full bg-[#E2E7E8] md:flex py-1.5" role="progressbar" aria-label={t("home.active_order")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+      <div className="mt-[10px] hidden h-[6px] overflow-hidden rounded-full bg-[#E2E7E8] md:flex" role="progressbar" aria-label={t("home.active_order")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
         <span className="bg-[#0B5D66]" style={{ width: `${progress * 100}%` }} />
       </div>
     </section>

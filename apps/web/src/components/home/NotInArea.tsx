@@ -76,7 +76,7 @@ export async function NotInArea({ place }: { place: Place }) {
           </div>
         )}
       </div>
-      <div className="relative hidden min-h-[520px] overflow-hidden rounded-[32px] bg-[#F6E7CC] lg:block py-1.5">
+      <div className="relative hidden h-[520px] overflow-hidden rounded-[32px] bg-[#F6E7CC] lg:block">
         {/* eslint-disable-next-line @next/next/no-img-element -- local WebP sizes from the photo library */}
         {cover && <img src={photo(cover, 800) ?? undefined} alt="" className="block h-full w-full object-cover" />}
       </div>

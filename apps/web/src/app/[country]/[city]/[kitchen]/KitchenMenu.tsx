@@ -248,9 +248,9 @@ export function KitchenMenu({ restaurant, categories, deliverTo, closed, closedL
                   <span className="flex min-h-10 items-center rounded-full border-[1.5px] border-[#C9D3D4] bg-white px-4 text-label text-muted py-1.5">{later ? t("kitchen.later") : t("kitchen.sold_out")}</span>
                 ) : n > 0 ? (
                   <span data-testid="dish-stepper" className="flex min-h-10 items-center gap-1 rounded-full bg-[#0B5D66] px-1 font-bold text-white shadow-[0_6px_16px_rgba(11,93,102,0.3)] py-1.5">
-                    <button type="button" aria-label={t("kitchen.one_less", { name: i.name })} onClick={() => minus(i)} className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-[#083F46]"><Minus color="#FFFFFF" /></button>
+                    <button type="button" aria-label={t("kitchen.one_less", { name: i.name })} onClick={() => minus(i)} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#083F46] md:h-9 md:w-9"><Minus color="#FFFFFF" /></button>
                     <span aria-live="polite" className="min-w-[14px] text-center tabular-nums">{n}</span>
-                    <button type="button" aria-label={t("kitchen.one_more", { name: i.name })} disabled={closed} title={closed ? blocked ?? undefined : undefined} onClick={() => plus(i)} className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-[#083F46] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"><Plus color="#FFFFFF" /></button>
+                    <button type="button" aria-label={t("kitchen.one_more", { name: i.name })} disabled={closed} title={closed ? blocked ?? undefined : undefined} onClick={() => plus(i)} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#083F46] md:h-9 md:w-9 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"><Plus color="#FFFFFF" /></button>
                   </span>
                 ) : (
                   <button
@@ -259,9 +259,10 @@ export function KitchenMenu({ restaurant, categories, deliverTo, closed, closedL
                     aria-label={t("kitchen.add_dish", { name: i.name })}
                     title={closed ? blocked ?? undefined : undefined}
                     data-testid="dish-add"
+                    data-choices={groupsOf(i).length ? "" : undefined}
                     onClick={() => plus(i)}
                     // R36: a round "+" (on the photo's corner when there is one); R27: plainly off while closed
-                    className="flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-[#0B5D66] bg-white text-[#0B5D66] shadow-[0_6px_16px_rgba(17,20,24,0.12)] hover:bg-[#EFF6F6] disabled:cursor-not-allowed disabled:border-dashed disabled:border-[#C9D3D4] disabled:bg-[#F4F6F6] disabled:text-[#8A9599] disabled:shadow-none disabled:hover:bg-[#F4F6F6]"
+                    className="flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-[#0B5D66] bg-white md:h-10 md:w-10 text-[#0B5D66] shadow-[0_6px_16px_rgba(17,20,24,0.12)] hover:bg-[#EFF6F6] disabled:cursor-not-allowed disabled:border-dashed disabled:border-[#C9D3D4] disabled:bg-[#F4F6F6] disabled:text-[#8A9599] disabled:shadow-none disabled:hover:bg-[#F4F6F6]"
                   >
                     <Plus color={closed ? "#8A9599" : "#0B5D66"} />
                   </button>
@@ -432,9 +433,9 @@ function Customise({ item, currency, onClose, onAdd }: { item: Item; currency: s
         </div>
         <div className="flex shrink-0 items-center gap-4 border-t border-[#E2E7E8] px-5 py-[18px] md:px-7">
           <span className="flex min-h-14 items-center gap-1 rounded-full border-[1.5px] border-[#C9D3D4] px-2 py-1.5">
-            <button type="button" aria-label={t("kitchen.less")} onClick={() => setQty((n) => Math.max(1, n - 1))} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-[#F4F6F6]"><Minus /></button>
+            <button type="button" aria-label={t("kitchen.less")} onClick={() => setQty((n) => Math.max(1, n - 1))} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#F4F6F6] md:h-10 md:w-10"><Minus /></button>
             <b aria-live="polite" className="w-5 text-center text-h3 tabular-nums">{qty}</b>
-            <button type="button" aria-label={t("kitchen.more_qty")} onClick={() => setQty((n) => Math.min(20, n + 1))} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-[#F4F6F6]"><Plus /></button>
+            <button type="button" aria-label={t("kitchen.more_qty")} onClick={() => setQty((n) => Math.min(20, n + 1))} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#F4F6F6] md:h-10 md:w-10"><Plus /></button>
           </span>
           <button type="button" data-testid="dialog-add" disabled={!valid} onClick={add} className="min-h-14 flex-grow rounded-full bg-[#0B5D66] px-5 text-label tabular-nums text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
             {t("kitchen.add_to_bag", { price: fmt(unit * qty) })}
@@ -500,8 +501,8 @@ function BagPanel({ quote, signedIn, hasAddress, kitchenId, blocked = null }: { 
               {l.summary && <span className="block text-small text-muted [overflow-wrap:anywhere]">{l.summary}</span>}
             </span>
             <span className="flex shrink-0 items-center gap-1">
-              <button type="button" aria-label={t("kitchen.one_less", { name: l.name })} onClick={() => setQuantity(l.key, l.quantity - 1)} className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E2E7E8] hover:bg-[#F4F6F6]"><Minus size={12} /></button>
-              <button type="button" aria-label={t("kitchen.one_more", { name: l.name })} onClick={() => setQuantity(l.key, l.quantity + 1)} className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E2E7E8] hover:bg-[#F4F6F6]"><Plus size={12} /></button>
+              <button type="button" aria-label={t("kitchen.one_less", { name: l.name })} onClick={() => setQuantity(l.key, l.quantity - 1)} className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E7E8] hover:bg-[#F4F6F6] md:h-8 md:w-8"><Minus size={12} /></button>
+              <button type="button" aria-label={t("kitchen.one_more", { name: l.name })} onClick={() => setQuantity(l.key, l.quantity + 1)} className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E7E8] hover:bg-[#F4F6F6] md:h-8 md:w-8"><Plus size={12} /></button>
             </span>
             <b className="min-w-[64px] shrink-0 text-right tabular-nums">{f.money(l.unitPrice * l.quantity, currency)}</b>
           </li>

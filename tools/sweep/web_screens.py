@@ -397,11 +397,14 @@ FOCUS_JS = r"""(el) => {
 
 KEY_JS = r"""() => {
   const el = document.activeElement; if (!el || el === document.body || el === document.documentElement) return null;
-  const r = el.getBoundingClientRect(), H = innerHeight, W = document.documentElement.clientWidth;
+  // a visually hidden radio or checkbox drawn by its label: where it is, is where its label is
+  const box0 = el.getBoundingClientRect();
+  const shown = (box0.width <= 2 || box0.height <= 2) && el.labels && el.labels[0] ? el.labels[0] : el;
+  const r = shown.getBoundingClientRect(), H = innerHeight, W = document.documentElement.clientWidth;
   const sig = el.tagName + '|' + (el.id || '') + '|' + (el.getAttribute('href') || '') + '|' + (el.getAttribute('aria-label') || el.innerText || el.value || '').trim().slice(0, 40) + '|' + Math.round(r.left) + ',' + Math.round(r.top + scrollY);
-  const one = e => { const s = getComputedStyle(e); return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.boxShadow, s.borderColor, s.backgroundColor, s.textDecorationLine, s.color].join(';'); };
-  const snap = e => [e, e.parentElement, e.parentElement && e.parentElement.parentElement].filter(Boolean).map(one).join('|');
-  const on = snap(el); el.blur(); const off = snap(el); el.focus({preventScroll: true});
+  // the focus ring is judged after the walk (RING_JS): blurring here would reset a field (a date goes back to its
+  // first part) and fire its blur handlers in the middle of the walk
+  window.__kbEls = window.__kbEls || []; if (!window.__kbEls.includes(el)) window.__kbEls.push(el);
   const clippedAway = el => { const r = el.getBoundingClientRect();
     for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
       const s = getComputedStyle(a);
@@ -413,15 +416,33 @@ KEY_JS = r"""() => {
     return false; };
   let where = '';
   if (r.width < 1 || r.height < 1) where = 'not visible';
-  else if (clippedAway(el)) where = 'hidden from view (inside a collapsed or clipped panel)';
+  else if (clippedAway(shown)) where = 'hidden from view (inside a collapsed or clipped panel)';
   else if (r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) where = 'off the window';
   else { const top = document.elementFromPoint(Math.min(W - 1, Math.max(0, r.left + r.width / 2)), Math.min(H - 1, Math.max(0, r.top + r.height / 2)));
-    if (top && top !== el && !el.contains(top) && !top.contains(el) && /(fixed|sticky)/.test(getComputedStyle(top).position + getComputedStyle(top.parentElement || top).position)) where = 'covered by ' + top.tagName.toLowerCase(); }
+    if (top && top !== el && top !== shown && !shown.contains(top) && !top.contains(el) && /(fixed|sticky)/.test(getComputedStyle(top).position + getComputedStyle(top.parentElement || top).position)) where = 'covered by ' + top.tagName.toLowerCase(); }
   const name = (el.getAttribute('aria-label') || el.innerText || el.value || el.getAttribute('placeholder') || '').trim().replace(/\s+/g, ' ').slice(0, 50);
-  return {sig, ring: on !== off, where, name: el.tagName.toLowerCase() + (name ? ' "' + name + '"' : '')};
+  return {sig, where, name: el.tagName.toLowerCase() + (name ? ' "' + name + '"' : '')};
 }"""
 
-TABBABLE_JS = r"""() => { const clippedAway = el => { const r = el.getBoundingClientRect();
+RING_JS = r"""() => {
+  const one = e => { const s = getComputedStyle(e); return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.boxShadow, s.borderColor, s.backgroundColor, s.textDecorationLine, s.color].join(';'); };
+  const snap = e => [e, e.parentElement, e.parentElement && e.parentElement.parentElement].filter(Boolean).map(one).join('|');
+  const out = [];
+  for (const el of (window.__kbEls || []).slice(0, 70)) {
+    if (!el.isConnected) continue;
+    document.activeElement && document.activeElement.blur();
+    const off = snap(el); el.focus({preventScroll: true}); const on = snap(el);
+    if (document.activeElement === el && on === off) {
+      const name = (el.getAttribute('aria-label') || el.innerText || el.value || el.getAttribute('placeholder') || '').trim().replace(/\s+/g, ' ').slice(0, 50);
+      out.push(el.tagName.toLowerCase() + (name ? ' "' + name + '"' : ''));
+    }
+  }
+  document.activeElement && document.activeElement.blur(); window.__kbEls = [];
+  return out;
+}"""
+
+TABBABLE_JS = r"""() => { const modal = [...document.querySelectorAll('[aria-modal="true"]')].find(m => m.getClientRects().length);
+  const clippedAway = el => { const r = el.getBoundingClientRect();
     for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
       const s = getComputedStyle(a);
       if (s.clip === 'rect(0px, 0px, 0px, 0px)' || /inset\(50%\)/.test(s.clipPath)) return true;
@@ -430,6 +451,7 @@ TABBABLE_JS = r"""() => { const clippedAway = el => { const r = el.getBoundingCl
       if (b.width <= 2 || b.height <= 2 || r.right <= b.left || r.left >= b.right || r.bottom <= b.top || r.top >= b.bottom) return true;
     }
     return false; }; return [...document.querySelectorAll('a[href],button:not([disabled]),input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')]
+  .filter(e => !modal || modal.contains(e))  // an open modal dialog keeps Tab inside it
   .filter(e => e.checkVisibility({opacityProperty: true, visibilityProperty: true}) && !e.closest('[inert],[aria-hidden="true"]') && e.tabIndex >= 0 && (r => r.width > 1 && r.height > 1)(e.getBoundingClientRect()) && !clippedAway(e))
   .filter((e, i, all) => !(e.type === 'radio' && e.name) || all.findIndex(o => o.type === 'radio' && o.name === e.name && o.form === e.form) === i)
   .length; }"""  # a radio group is one Tab stop (arrow keys move inside it)
@@ -527,6 +549,8 @@ class Worker:
                 problems.append({"rule": "status", "el": "", "detail": f"HTTP {status}"})
             got = page.evaluate(CHECK_JS, {"phone": phone})
             problems += got["problems"]
+            if task.get("down"):  # the server is down on purpose: its 5xx and failed server renders are the scenario
+                errors[:] = [e for e in errors if not re.match(r"server 5\d\d|console: .*React error #441", e)]
             for e in errors[:2]:
                 problems.append({"rule": "errors", "el": "", "detail": e})
             problems += self.words(got["text"], {**task, "final": page.url.replace(base, "")})
@@ -556,7 +580,7 @@ class Worker:
     # actions after the page loads
     def act(self, page, act: str, phone: bool) -> list[dict]:  # type: ignore[no-untyped-def]
         if act == "dish":
-            for b in page.locator("main [data-testid=dish-add]").all()[:40]:  # by test id: the label is in the page's language
+            for b in page.locator("main [data-testid=dish-add][data-choices]").all()[:3]:  # a dish with choices (by test id: labels are in the page's language)
                 try:
                     b.click(timeout=3000)
                     page.wait_for_timeout(300)
@@ -642,7 +666,9 @@ class Worker:
 
     def focus_inputs(self, page, vp: dict, phone: bool) -> list[dict]:  # type: ignore[no-untyped-def]
         found = []
-        fields = page.locator("input:visible:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=submit]):not([tabindex=\"-1\"]):not([disabled]):not([readonly]), textarea:visible:not([tabindex=\"-1\"]):not([disabled]):not([readonly])")
+        modal = page.locator("[aria-modal=true]:visible")
+        scope = modal.last if modal.count() else page  # an open dialog: only its fields can be reached
+        fields = scope.locator("input:visible:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=submit]):not([tabindex=\"-1\"]):not([disabled]):not([readonly]), textarea:visible:not([tabindex=\"-1\"]):not([disabled]):not([readonly])")
         n = min(fields.count(), 6)
         for i in range(n):
             f = fields.nth(i)
@@ -673,7 +699,7 @@ class Worker:
               const b = document.body; b.setAttribute('tabindex', '-1'); b.focus({preventScroll: true}); b.removeAttribute('tabindex'); }""")
             seq: list[str] = []
             seen: set[str] = set()
-            noring = where = 0
+            where = 0
             for _ in range(min(total, 70) + 2):
                 page.keyboard.press("Tab")
                 k = page.evaluate(KEY_JS)
@@ -687,12 +713,11 @@ class Worker:
                     break  # round again
                 seen.add(k["sig"])
                 seq.append(k["sig"])
-                if not k["ring"] and noring < 3:
-                    noring += 1
-                    found.append({"rule": "keyboard", "el": k["name"], "detail": "no visible focus ring"})
                 if k["where"] and where < 3:
                     where += 1
                     found.append({"rule": "keyboard", "el": k["name"], "detail": f"focused but {k['where']}"})
+            for name in page.evaluate(RING_JS)[:3]:
+                found.append({"rule": "keyboard", "el": name, "detail": "no visible focus ring"})
             if total and not seq:
                 found.append({"rule": "keyboard", "el": "", "detail": f"Tab reaches none of the {total} controls"})
             elif total <= 70 and len(seq) < total * 0.8 - 1:
@@ -722,7 +747,7 @@ class Worker:
 # Designed exceptions, each with its reason (the apps' allow_ellipsis): (screen regex, rule, detail/element regex, why).
 ALLOW: list[tuple[str, str, str, str]] = [
     # (screen regex, rule, element/detail regex, why)
-    ("^(cities|home-new)$", "market", r"Boise / Idaho",
+    ("^(cities|home-new|home-signed-in)$", "market", r"Boise / Idaho",
      "the local stack serves every host as its first country (packages/ui/sites.js), so /cities and a new "
      "visitor's home list the US cities there; one country per host is checked on the real hosts (web_hosts_qa.py)"),
     ("^markets-country$", "market", r"licen[cs]e",

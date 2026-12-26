@@ -108,3 +108,8 @@ body {
 :is(h1, h2, h3, h4) {
   overflow-wrap: anywhere;
 }
+
+/* R65: a field is never wider than its container (a select sizes itself to its longest option). */
+:is(select, input, textarea) {
+  max-width: 100%;
+}
