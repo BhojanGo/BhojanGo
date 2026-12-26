@@ -1122,7 +1122,7 @@
       },
       "search_hint": "Busca comida o restaurantes",
       "pick_title": "Elige un restaurante",
-      "pick_hint": "Toca uno a la izquierda: su menú se abre aquí, con tu bolsa al lado."
+      "pick_hint": "Toca uno a la izquierda: su menú se abre aquí."
     },
     "out_of_area": {
       "cooking_in": "BhojanGo ya está en {cities}.",
