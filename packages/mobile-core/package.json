@@ -28,7 +28,8 @@
     "@expo-google-fonts/noto-sans-kannada": "*",
     "@expo-google-fonts/noto-sans-tamil": "*",
     "@expo-google-fonts/noto-sans-telugu": "*",
-    "react-native-safe-area-context": "*"
+    "react-native-safe-area-context": "*",
+    "expo-screen-orientation": "*"
   },
   "devDependencies": {
     "@bhojango/config": "workspace:*",
@@ -46,6 +47,7 @@
     "@expo-google-fonts/noto-sans-kannada": "^0.4.3",
     "@expo-google-fonts/noto-sans-tamil": "^0.4.3",
     "@expo-google-fonts/noto-sans-telugu": "^0.4.2",
-    "react-native-safe-area-context": "5.11.1"
+    "react-native-safe-area-context": "5.11.1",
+    "expo-screen-orientation": "~58.0.4"
   }
 }

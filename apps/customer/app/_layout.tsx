@@ -1,5 +1,6 @@
 import {
   color, FontAudit, fontAuditEnabled, I18nProvider, UnreachableScreen, useBrandFonts, useQaLink, useKnownCountry, usePushRegistration, useSession, WithOfflineBar, WithKeyboardInset, WithTestBanner, bootLog, useBootSplash,
+  useOrientationLock,
 } from "@bhojango/mobile-core";
 import Constants from "expo-constants";
 import * as Sentry from "@sentry/react-native";
@@ -30,6 +31,7 @@ Notifications.setNotificationHandler({
 
 export default function RootLayout() {
   const fontsReady = useBrandFonts();
+  useOrientationLock(); // R66: phones upright, tablets and open foldables either way (two panes on their side)
   // R60: QA test links (qa and local builds only; in production this does nothing)
   const router = useRouter();
   useQaLink({ routes: QA_ROUTES, navigate: (r) => void setTimeout(() => router.replace(r as never), 600), fillBag: qaFillBag });

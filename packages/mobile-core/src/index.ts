@@ -8,10 +8,14 @@ export { fontScale, loadScriptFonts, useBrandFonts } from "./ui/fonts";
 // R62: the cold start's [boot] log and the one splash rule of the three apps.
 export { BOOT_WAIT_MS, bootLog, FONT_WAIT_MS } from "./boot";
 export { useBootSplash } from "./ui/boot-splash";
-export { color, dark, displayFont, elevation, radius, space, textFont, touch } from "./ui/theme";
+export { color, dark, displayFont, elevation, radius, size, space, textFont, touch } from "./ui/theme";
+export { columnsFor, SIZE_RANGE, SPACE_RANGE, TOUCH_RANGE, WINDOW_CLASS, windowClassFor } from "./ui/responsive";
+export type { SizeName, WindowClass } from "./ui/responsive";
+export { Content, Grid, Panes, useScreenLayout, useWindowClass } from "./ui/layout";
+export { lockFor, PHONE_MAX_DP, useOrientationLock } from "./ui/orientation";
 // Round 8: the fluid type scale (the only font sizes), language-aware faces, tabular figures, the dev font audit.
 export { BODY_FONT_SCALE, capForSize, CONTROL_FONT_SCALE, DENSE_FONT_SCALE, HEADING_FONT_SCALE, face, field, FLUID, fontAuditEnabled, MIN_READABLE, num, scriptFor, setAuditRoute, setTypeWidth, sizeAt,
-  KITCHEN_FLOOR, kitchenStyleFor, kitchenStyles, textStyles, type, TYPE_RANGES, TYPE_ROLES, TYPE_SCALE, typeScript, typeStyleFor, typeWidth, isTablet } from "./ui/type";
+  KITCHEN_FLOOR, kitchenStyleFor, kitchenStyles, textStyles, type, TYPE_RANGES, TYPE_ROLES, TYPE_SCALE, typeScript, typeStyleFor, typeWidth, isTablet, fluid, fluidT } from "./ui/type";
 export type { Script, TypeRole } from "./ui/type";
 export { Text } from "./ui/text";
 export { FontAudit } from "./ui/font-audit";

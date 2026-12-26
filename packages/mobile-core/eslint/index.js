@@ -12,10 +12,11 @@ const noRawFontStyle = require("./no-raw-font-style");
 const noRawSpacing = require("./no-raw-spacing");
 const noShrinkText = require("./no-shrink-text");
 const noNativeText = require("./no-native-text");
+const noRawSize = require("./no-raw-size");
 
 const plugin = {
   meta: { name: "bhojango-native" },
-  rules: { "no-raw-font-size": noRawFontSize, "no-raw-color": noRawColor, "no-raw-font-style": noRawFontStyle, "no-raw-spacing": noRawSpacing, "no-shrink-text": noShrinkText, "no-native-text": noNativeText },
+  rules: { "no-raw-font-size": noRawFontSize, "no-raw-color": noRawColor, "no-raw-font-style": noRawFontStyle, "no-raw-spacing": noRawSpacing, "no-shrink-text": noShrinkText, "no-native-text": noNativeText, "no-raw-size": noRawSize },
 };
 
 // Palette files: the one place a colour literal may be written (the theme itself).
@@ -24,7 +25,7 @@ const PALETTES = ["**/mobile-core/src/ui/theme.ts", "src/ui/theme.ts", "**/lib/t
 /** Flat config: the design-token rules as errors everywhere but the token files (round 58: colour, spacing, font style join font size). */
 plugin.recommended = {
   files: ["**/*.{js,jsx,ts,tsx}"],
-  ignores: ["**/mobile-core/src/ui/type.ts", "src/ui/type.ts", "**/mobile-core/src/ui/text.tsx", "src/ui/text.tsx"],
+  ignores: ["**/mobile-core/src/ui/type.ts", "src/ui/type.ts", "**/mobile-core/src/ui/text.tsx", "src/ui/text.tsx", "**/mobile-core/src/ui/responsive.ts", "src/ui/responsive.ts"],
   plugins: { "bhojango-native": plugin },
   rules: {
     "bhojango-native/no-raw-font-size": "error",
@@ -33,6 +34,8 @@ plugin.recommended = {
     "bhojango-native/no-raw-color": "error",
     "bhojango-native/no-shrink-text": "error",
     "bhojango-native/no-native-text": "error",
+    // R66: widths and heights from the size tokens (src/ui/responsive.ts), so every box grows with the screen.
+    "bhojango-native/no-raw-size": "error",
     // R8: the native SafeAreaView ignores the test banner's insets and pads the status bar twice.
     "no-restricted-imports": ["error", { paths: [{
       name: "react-native-safe-area-context", importNames: ["SafeAreaView"],
