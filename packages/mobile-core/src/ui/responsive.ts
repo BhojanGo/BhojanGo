@@ -90,6 +90,8 @@ export const SIZE_RANGE = Object.freeze({
   cuisinePhoto: [66, 90], // the picture inside a cuisine circle
   cuisine: [72, 96], // a cuisine circle with its ring
   hero: [284, 380], // a dish's large picture
+  sheet: [400, 520], // the tracking sheet over the map
+  mapMin: [360, 480], // the tracking map's least height
 } as const);
 export type SizeName = keyof typeof SIZE_RANGE;
 export const size = fluidTokens(SIZE_RANGE);

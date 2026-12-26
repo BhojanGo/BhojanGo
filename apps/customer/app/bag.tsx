@@ -1,6 +1,6 @@
 // CustomerCheckout.html: your bag, the tip, the fair bill (from a quote), pay.
 import { Text,
-  addressLine, api, ApiError, apiErrorText, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, Screen, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch, useStickyBar, size } from "@bhojango/mobile-core";
+  addressLine, api, ApiError, apiErrorText, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, Screen, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch, useStickyBar, size, Content, windowClassFor } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
@@ -21,6 +21,7 @@ const quoteFetch = reachFetch(timeoutFetch(FIRST_LOAD_TIMEOUT_MS, undefined, tru
 export default function Bag() {
   const bar = useStickyBar();
   const win = useWindowDimensions();
+  const expanded = windowClassFor(win.width) === "expanded";
   const tight = win.fontScale >= 1.5 || win.height < 600; // R63: large text or a short screen: only Pay stays fixed
   const bag = useBag();
   const offline = useOffline(); // R55
@@ -351,11 +352,8 @@ export default function Bag() {
       <Text numberOfLines={1} ellipsizeMode="tail" style={[type.small, textFont("700"), { flex: 1 }]}>{t(`checkout.method_${method}`)}</Text>
     </View>
   );
-  return (
-    <Screen style={styles.screen}>
-      {tight ? null : header}
-      <ScrollView testID="bag" contentContainerStyle={{ paddingHorizontal: space[5], paddingVertical: space[2], gap: space[3] }}>
-        {tight ? <View style={{ marginHorizontal: -space[5] }}>{header}</View> : null}
+  const formBlocks = (
+    <>
         {rest?.pickup ? (
           <View style={styles.card} testID="how">
             <Text style={type.label}>{t("checkout.how")}</Text>
@@ -425,6 +423,10 @@ export default function Bag() {
               value={bag.tip ? String(bag.tip) : ""} onChangeText={(v) => bag.setTip(Math.max(0, Number(v.replace(",", ".")) || 0))} />
           ) : null}
         </View>}
+    </>
+  );
+  const billBlocks = (
+    <>
         {quote && short > 0 && quote.restaurant_minimum ? (
           // R36: under the restaurant's own minimum: the whole bill still shows; Pay waits until it's met.
           <View testID="restaurant-minimum" accessibilityRole="alert" style={styles.minimum}>
@@ -448,7 +450,9 @@ export default function Bag() {
         {shownError ? <Text style={[type.label, { color: color.chili }]}>{shownError}</Text> : null}
         {blocked ? notes.map((n) => <Text key={n} testID="bag-pause-note" style={[type.small, { color: color.muted }]}>{n}</Text>) : null}
         {tight ? methodRow : null}
-      </ScrollView>
+    </>
+  );
+  const footerBar = (
       <View style={[styles.footer, { paddingBottom: bar.padBottom(space[6]) }]}>
         {tight ? null : methodRow}
         {changes.length ? (
@@ -482,6 +486,35 @@ export default function Bag() {
           </>
         )}
       </View>
+  );
+  const tightHeader = tight ? <View style={{ marginHorizontal: -space[5] }}>{header}</View> : null;
+  return (
+    <Screen style={styles.screen}>
+      {tight ? null : header}
+      {expanded ? (
+        // R66: a tablet on its side: the form beside the bill, the whole bill and Pay always in view on the right
+        <View style={{ flex: 1, flexDirection: "row" }}>
+          <ScrollView testID="bag" style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: space[5], paddingVertical: space[2], gap: space[3] }}>
+            {tightHeader}
+            {formBlocks}
+          </ScrollView>
+          <View style={styles.billPane}>
+            <ScrollView contentContainerStyle={{ padding: space[5], gap: space[3] }}>{billBlocks}</ScrollView>
+            {footerBar}
+          </View>
+        </View>
+      ) : (
+        <>
+          <ScrollView testID="bag" contentContainerStyle={{ paddingHorizontal: space[5], paddingVertical: space[2] }}>
+            {tightHeader}
+            <Content measure={size.content} style={{ gap: space[3] }}>
+              {formBlocks}
+              {billBlocks}
+            </Content>
+          </ScrollView>
+          <Content measure={size.content}>{footerBar}</Content>
+        </>
+      )}
       <Sheet visible={sheet && mode === "test"} onClose={() => setSheet(false)} title={t("checkout.test_title")}
         footer={
           <View style={{ gap: space[2] }}>
@@ -496,6 +529,7 @@ export default function Bag() {
 }
 
 const styles = StyleSheet.create({
+  billPane: { width: size.pane, borderLeftWidth: 1, borderLeftColor: color.line, backgroundColor: color.porcelain },
   minimum: { gap: space[2], padding: space[4], borderRadius: radius.card, backgroundColor: color.white, borderWidth: 1, borderColor: color.line },
   minTrack: { height: size.dot, borderRadius: space[1], backgroundColor: color.porcelain, overflow: "hidden" },
   minFill: { height: size.dot, borderRadius: space[1], backgroundColor: color.peacock },

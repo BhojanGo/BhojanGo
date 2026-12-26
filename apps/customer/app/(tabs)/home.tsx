@@ -8,7 +8,7 @@
 // "<City>, ID"); anything else only "Set your delivery location" (it opens Change
 // city). Never a city we guessed, never a city we don't serve.
 import { CONTROL_FONT_SCALE, Text,
-  Button, color, cuisineName, LanguagePill, LoadError, radius, Screen, space, Txt, type, useBag, useCountry, useI18n, useSession, touch, size } from "@bhojango/mobile-core";
+  Button, color, cuisineName, LanguagePill, LoadError, radius, Screen, space, Txt, type, useBag, useCountry, useI18n, useSession, touch, size, Grid, Panes, windowClassFor } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, PixelRatio, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
@@ -16,6 +16,7 @@ import { ActivityIndicator, PixelRatio, Pressable, RefreshControl, ScrollView, S
 import { HeartIcon } from "../../components/Heart";
 import { ActiveOrderBar, CuisineRow, OfferRow, OrderAgain } from "../../components/HomeSections";
 import { KitchenCard } from "../../components/KitchenCard";
+import { KitchenMenu } from "../../components/KitchenMenu";
 import { cityLabel } from "../../lib/cityLabel";
 import { kitchenPhoto } from "../../lib/plate";
 import { activeOrder, cuisineTiles, greetingZone, ofCuisine } from "../../lib/contract";
@@ -31,8 +32,11 @@ const BAG_PILL = 48;
 const HINT_FONT_SCALE = 1.15;
 
 export default function Home() {
-  const { width: winWidth, height: winHeight } = useWindowDimensions();
-  const columns = Math.min(winWidth, winHeight) >= 600 ? 2 : 1; // R59 font rule: a tablet uses two columns
+  const { width: winWidth } = useWindowDimensions();
+  // R66: the screen class decides the layout: one column, a grid of cards, or the kitchens beside the chosen kitchen's menu
+  const cls = windowClassFor(winWidth);
+  const expanded = cls === "expanded";
+  const [picked, setPicked] = useState<string | null>(null);
   const user = useSession((s) => s.user);
   const { t } = useI18n();
   const { country } = useCountry();
@@ -55,6 +59,7 @@ export default function Home() {
   const covers = useMemo(() => Object.fromEntries(kitchens.map((k) => [k.id, kitchenPhoto(k)])), [kitchens]);
   const tiles = useMemo(() => cuisineTiles(data?.cuisines, kitchens), [data, kitchens]);
   const shown = ofCuisine(kitchens, cuisine);
+  const chosen = picked && shown.some((k) => k.id === picked) ? picked : shown[0]?.id ?? null; // beside the menu: the first, until one is tapped
   const currency = data?.currency ?? market?.currency;
   const unit = data?.distance_unit;
 
@@ -69,8 +74,7 @@ export default function Home() {
   const locating = status !== "ready" && status !== "failed";
   const changeCity = () => router.push("/where");
 
-  return (
-    <Screen tab style={{ flex: 1, backgroundColor: color.porcelain }}>
+  const list = (
       <ScrollView testID="home" contentContainerStyle={{ paddingBottom: bottom }}
         refreshControl={<RefreshControl refreshing={false} onRefresh={() => void reload()} />}>
         <View style={styles.top}>
@@ -148,22 +152,33 @@ export default function Home() {
             <LoadError error={failure} onRetry={reload} />
           </View>
         ) : (
-          <View testID="kitchens" style={{ gap: space[4], paddingHorizontal: space[5], ...(columns > 1 ? { flexDirection: "row", flexWrap: "wrap" } : {}) }}>
+          <View testID="kitchens" style={{ paddingHorizontal: space[5] }}>
             {shown.length === 0 ? (
               <View testID="home-last">
                 <Txt style={{ color: color.muted }}>{kitchens.length ? t("home.no_filter_match") : t("home.no_kitchens")}</Txt>
               </View>
             ) : null}
-            {/* R59: a tablet shows the restaurants in two columns */}
-            {shown.map((k, i) => (
-              <View key={k.id} testID={i === shown.length - 1 ? "home-last" : undefined} style={columns > 1 ? { width: (winWidth - space[5] * 2 - space[4]) / 2 } : undefined}>
-                <KitchenCard k={k} currency={currency} unit={unit} columns={columns} />
-              </View>))}
+            {/* R66: one column on a phone; cards in a grid on medium; beside the chosen kitchen's menu a single column */}
+            {(() => {
+              const cards = shown.map((k, i) => (
+                <View key={k.id} testID={i === shown.length - 1 ? "home-last" : undefined}>
+                  <KitchenCard k={k} currency={currency} unit={unit} columns={cls === "compact" ? 1 : 2}
+                    onSelect={expanded ? setPicked : undefined} selected={expanded && k.id === chosen} />
+                </View>));
+              return expanded ? <View style={{ gap: space[4] }}>{cards}</View> : <Grid min={size.card} gap={space[4]}>{cards}</Grid>;
+            })()}
           </View>
         )}
         <TabEnd tab="home" />
       </ScrollView>
-      {bagCount > 0 ? (
+  );
+  return (
+    <Screen tab style={{ flex: 1, backgroundColor: color.porcelain }}>
+      {expanded ? (
+        <Panes listWidth={size.railLg} divider={color.line} list={list}
+          detail={chosen ? <KitchenMenu key={chosen} id={chosen} embedded /> : <View testID="pane-empty" style={{ flex: 1 }} />} />
+      ) : list}
+      {bagCount > 0 && !expanded ? (
         <Pressable testID="bag-pill" accessibilityRole="button" accessibilityLabel={t("common.bag_count", { count: bagCount })} onPress={() => router.push("/bag")} style={[styles.bagPill, { bottom: above }]}>
           <Icon name="cart" size={size.iconSm} stroke={color.white} />
           <Text maxFontSizeMultiplier={1.5} style={[type.label, { color: color.white }]}>{t("common.bag_count", { count: bagCount })}</Text>

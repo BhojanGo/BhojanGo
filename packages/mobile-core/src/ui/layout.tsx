@@ -21,9 +21,14 @@ export function useScreenLayout(): { width: number; height: number; cls: WindowC
   return { width, height, cls, compact: cls === "compact", expanded: cls === "expanded", portrait: height > width };
 }
 
+/** The style of a measure: for a ScrollView's contentContainerStyle, so the page keeps its measure without another wrapper. */
+export function measure(width?: number): ViewStyle {
+  return { width: "100%", maxWidth: width ?? size.content, alignSelf: "center" };
+}
+
 /** Content kept to a readable measure and centred: a form (size.form) or a text page (size.content, the default). */
-export function Content({ measure, style, children }: { measure?: number; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
-  return <View style={[{ width: "100%", maxWidth: measure ?? size.content, alignSelf: "center" }, style]}>{children}</View>;
+export function Content({ measure: width, style, children }: { measure?: number; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
+  return <View style={[measure(width), style]}>{children}</View>;
 }
 
 /**
