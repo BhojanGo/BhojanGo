@@ -148,8 +148,9 @@ export default function MenuScreen() {
   }
 
   const prep = today.data ? today.data.prep_minutes - today.data.busy_extra_minutes : 20;
+  // R66: the items table takes the wider share and its stock column only what the switch needs: the item names stood three words a line on an 11" tablet
   const itemsPanel = (
-    <View style={[s.panel, stacked ? { minHeight: size.mapLg } : { flex: 1.6 }, narrow && s.panelNarrow]} accessibilityLabel={tr("partner.menu.items")}>
+    <View style={[s.panel, stacked ? { minHeight: size.mapLg } : { flex: 2 }, narrow && s.panelNarrow]} accessibilityLabel={tr("partner.menu.items")}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2], paddingBottom: space[3] }}>
         <Btn testID="add-dish" title={tr("partner.edit.add_dish")} kind="primary" onPress={() => setDish("new")} disabled={!menu.data} />
         <Btn testID="manage-categories" title={tr("partner.edit.categories")} onPress={() => setSheet("categories")} disabled={!menu.data} />
@@ -186,7 +187,7 @@ export default function MenuScreen() {
         <View style={[s.th, { flexShrink: 0 }]}>
           <Text style={[type.caption, s.thText, { flex: 1 }]}>{tr("partner.menu.item")}</Text>
           <Text style={[type.caption, s.thText, { minWidth: size.column }]}>{tr("partner.menu.price")}</Text>
-          <Text style={[type.caption, s.thText, { width: size.columnLg }]}>{tr("partner.menu.available")}</Text>
+          <Text style={[type.caption, s.thText, { width: size.column + space[8] }]}>{tr("partner.menu.available")}</Text>
         </View>
       )}
       <ScrollView nestedScrollEnabled style={stacked ? undefined : { flex: 1, minHeight: touch.min * 2 }} contentContainerStyle={{ paddingBottom: space[3] }}>
@@ -203,7 +204,7 @@ export default function MenuScreen() {
           const price = <Text style={[type.label, num, { minWidth: narrow ? undefined : size.column, flexShrink: 0, paddingLeft: narrow ? 0 : space[2], paddingRight: narrow ? 0 : space[2] }]}>{menuCash(i.price, cur)}</Text>;
           const stock = (
             <Pressable accessibilityRole="switch" accessibilityState={{ checked: inStock }} accessibilityLabel={tr("partner.menu.in_stock_label", { name: i.name })}
-              onPress={() => toggle(i)} style={{ width: narrow ? undefined : size.columnLg, flexDirection: "row", alignItems: "center", gap: space[3], minHeight: touch.min }}>
+              onPress={() => toggle(i)} style={{ width: narrow ? undefined : size.column + space[8], flexDirection: "row", alignItems: "center", gap: space[3], minHeight: touch.min }}>
               <View style={[s.switch, inStock && { backgroundColor: color.peacock }]}><View style={[s.knob, inStock && { left: 22 }]} /></View>
               <Text style={[type.label, { color: inStock ? color.kohl : color.muted, flexShrink: 1 }]}>
                 {inStock ? tr("partner.menu.in_stock") : tr("partner.menu.sold_out")}
