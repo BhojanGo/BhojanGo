@@ -71,3 +71,16 @@ def test_an_expanded_pane_with_one_item_and_empty_space_is_sparse():
     assert s.sparse_pane(tree(scroller(1, 300)), "restaurant", *PHONE, PKG) == []  # not expanded
     assert s.sparse_pane(tree(scroller(1, 300)), "orders-empty", *TAB, PKG) == []  # an empty screen on purpose
     assert s.sparse_pane(tree(scroller(1, 300, node("cart-empty") + "</node>")), "restaurant", *TAB, PKG) == []
+
+
+def test_broken_label_flags_a_one_word_tab_on_two_lines():
+    def rail(earn_h):
+        return (node("tab-drive", bounds="[0,100][200,200]") + node(text="Drive", bounds="[20,150][180,190]") + "</node></node>"
+                + node("tab-earnings", bounds="[0,300][200,500]") + node(text="Earnings", bounds=f"[20,350][180,{350 + earn_h}]") + "</node></node>"
+                + node("tab-account", bounds="[0,600][200,800]") + node(text="Account", bounds="[20,650][180,690]") + "</node></node>")
+    assert "broken-label" in rules(s.broken_label(tree(rail(80))))  # "Earni / ngs": two lines
+    assert s.broken_label(tree(rail(40))) == []  # all on one line
+    # a two-word label on two lines is wrapping, not breaking
+    two = node("column-ready", bounds="[0,0][200,200]") + node(text="Ready for pickup", bounds="[0,0][200,120]") + "</node></node>" \
+        + node("column-new", bounds="[200,0][400,200]") + node(text="New", bounds="[200,0][400,60]") + "</node></node>"
+    assert s.broken_label(tree(two)) == []

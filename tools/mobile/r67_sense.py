@@ -11,6 +11,9 @@
   sparse-pane    (d) on an expanded window no pane's main content (a scroller at least a third of the window wide) holds fewer
                  than 2 items while more than half of it is left empty. An empty state on purpose (a screen named *-empty or
                  *-error-*, the home's pane-empty) is what it should be.
+  broken-label   a one-word navigation label (a tab, the rail, the board's column tabs) broken over two lines ("Earni ngs",
+                 "PAYOU TS") while its siblings stand on one: R67's own runs passed the layout checks with every rail label
+                 at text 1.3 and 2.0 broken that way.
 """
 from __future__ import annotations
 
@@ -133,7 +136,29 @@ def sparse_pane(root: ET.Element, screen: str, W: int, H: int, dpi: int, pkg: st
     return out[:2]
 
 
+NAV_LABEL = re.compile(r"^(tab-|rail-|column-)")
+
+
+def broken_label(root: ET.Element) -> list[dict]:
+    """A one-word label at least 1.5 times as tall as the shortest label of its kind on the screen: its word was broken."""
+    heights: dict[str, int] = {}
+    for n in root.iter("node"):
+        if not NAV_LABEL.match(_rid(n)):
+            continue
+        for c in n.iter("node"):
+            t, b = (c.get("text") or "").strip(), _box(c)
+            if t and b and not t.isdigit():
+                heights[t] = b[3] - b[1]
+    if len(heights) < 2:
+        return []
+    line = min(heights.values())
+    if line <= 20:  # a label scrolled almost out of sight is no measure of a line
+        return []
+    return [_f("broken-label", t, f"a one-word label on {h / line:.1f} lines") for t, h in heights.items()
+            if " " not in t and h > 1.5 * line][:3]
+
+
 def check(root: ET.Element, app: str, screen: str, W: int, H: int, dpi: int, pkg: str) -> list[dict]:
     cls = window_class(W, dpi)
     return (auto_selected(root, app, screen, cls) + map_state(root, app, screen) + dash_metric(root)
-            + sparse_pane(root, screen, W, H, dpi, pkg))
+            + sparse_pane(root, screen, W, H, dpi, pkg) + broken_label(root))
