@@ -28,6 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import capture_check as cc  # noqa: E402
 import layout_check as lc  # noqa: E402
+import r66_classes as rc  # noqa: E402
 import market_wording as mw  # noqa: E402
 if os.environ.get("R64_PLATFORM") == "ios":  # R64: the same walk on an iOS simulator (tools/mobile/ios_matrix.py translates)
     import ios_matrix as m  # noqa: E402
@@ -591,6 +592,10 @@ class Run:
         mark("regions")
         scrollable = scroll and any(n.get("scrollable") == "true" for n in root.iter("node") if n.get("package") == self.pkg)
         layout = lc.check(root, self.W, self.H, self.dpi, mode="top" if scrollable else "static", must_show=lc.must_show_for(a.app, screen), regions=regions)
+        # R66: the screen class: an expanded window never shows one stretched phone column; the sizes are compared across legs (report)
+        cm = rc.metrics(root, self.W, self.H, self.dpi, self.pkg)
+        (d / f"{name}.classes.json").write_text(json.dumps(dict(cm, screen=screen, market=a.market, lang=a.lang)), encoding="utf-8")
+        layout += rc.check(cm)
         wording = mw.check(root, a.market, a.lang)
         scr = scr_cfg
         valid = cc.validity(root, scr, a.market, a.lang, signed_in=not scr.get("pre_login")) + cc.glyph_clip(png, root, pkg=self.pkg, regions=regions)

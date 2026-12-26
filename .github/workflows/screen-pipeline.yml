@@ -24,8 +24,8 @@ on:
         description: "Apps (full preset)"
         default: "customer,rider,partner"
       devices:
-        description: "Devices (full preset): small, pixel7, pro, tab (landscape), tabp (portrait)"
-        default: "small,pixel7,pro,tab,tabp"
+        description: "Devices (full preset): small, pixel7, pro (phones, upright); fold/foldl (open foldable upright/on its side); tab8/tab8l (8 inch tablet); tabp/tab (11 inch tablet upright/on its side)"
+        default: "small,pixel7,pro,fold,foldl,tab8,tab8l,tab,tabp"
       fonts:
         description: "Text sizes (full preset)"
         default: "1.0,1.3,2.0"
@@ -321,6 +321,11 @@ jobs:
         run: |
           mkdir -p merged
           python3 tools/mobile/r60_report.py --root merged | tee -a "$GITHUB_STEP_SUMMARY" || echo "app findings: see screens.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: R66 screen classes (each tablet and foldable against the small phone) and side-by-side sheets
+        id: classes
+        run: |
+          python3 tools/mobile/r66_side.py --root merged | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/mobile/r66_classes.py --root merged | tee -a "$GITHUB_STEP_SUMMARY"; echo "rc=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
       - name: Drop the dump files, keep pictures and findings
         run: find merged -name '*.xml' -delete
       - uses: actions/upload-artifact@v4
@@ -328,6 +333,11 @@ jobs:
           name: screens-r60
           path: merged
           retention-days: 14
+      - name: Screen-class verdict
+        if: steps.classes.outputs.rc != '0'
+        run: |
+          echo "screen-class problems: see classes.md in screens-r60"
+          exit 1
 
   # ── R65: the website and the admin console (tools/sweep/web_screens.py), each shard on its own local test stack ──────
   web-plan:
