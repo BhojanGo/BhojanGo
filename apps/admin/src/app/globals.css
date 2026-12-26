@@ -39,6 +39,47 @@
   }
 
   /*
+   * R66: a wide table (`.table-stack-lg`: seven columns and more) stacks on a tablet upright too (768–1023 px, no side
+   * menu): its rows become cards two by two, so the headers never run together.
+   */
+  @media (min-width: 768px) and (max-width: 1023.98px) {
+    .table-stack-lg thead {
+      @apply sr-only;
+    }
+    .table-stack-lg tbody {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      @apply gap-3;
+    }
+    .table-stack-lg,
+    .table-stack-lg tr,
+    .table-stack-lg td {
+      display: block;
+      width: 100%;
+    }
+    .table-stack-lg tr {
+      @apply rounded-xl bg-white py-3;
+      padding-inline: var(--stack-inset, 1rem);
+    }
+    .table-stack-lg td {
+      @apply flex flex-wrap items-baseline justify-between gap-x-3 p-0 py-0.5 text-left;
+    }
+    .table-stack-lg td[data-label]::before {
+      content: attr(data-label);
+      @apply shrink-0 font-semibold text-muted;
+    }
+    .table-stack-lg td[data-label] > * {
+      @apply min-w-0 text-right [overflow-wrap:anywhere];
+    }
+    .table-stack-lg td.stack-title {
+      @apply block pb-1;
+    }
+    .table-stack-lg td.stack-actions {
+      @apply block pt-2;
+    }
+  }
+
+  /*
    * Under 768 px a `.table-stack` table becomes one block per row: each cell on
    * its own line, named by its column (data-label), actions full width at the end.
    * The header stays for screen readers only. A table in a card without padding

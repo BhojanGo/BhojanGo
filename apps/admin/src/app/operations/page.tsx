@@ -79,7 +79,7 @@ function OrdersTable({ orders, onOpen, attention }: { orders: OpsOrder[]; onOpen
   }
   return (
     <div tabIndex={0} role="region" aria-label="Table" className="table-scroll rounded-2xl">
-      <table className="table-stack w-full text-left text-small tabular-nums [--stack-inset:1rem]">
+      <table className="table-stack table-stack-lg w-full text-left text-small tabular-nums [--stack-inset:1rem]">
         <thead className="text-caption text-muted"><tr>
           <th className="px-4 py-3">Order</th><th>Restaurant</th><th>Customer</th><th>Status</th><th>Delivery partner</th><th>Placed</th><th>Due</th><th>Total</th><th><span className="sr-only">Open</span></th>
         </tr></thead>
