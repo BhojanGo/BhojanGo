@@ -18,7 +18,7 @@ import { roadRoute } from "./roads";
 import { night, size } from "./theme";
 
 
-import { allInside, boundsAround, fitPadding, fitPoints, mapShowsId, Text, uncovered, space, type, type LngLatBounds } from "@bhojango/mobile-core";
+import { allInside, fitCamera, fitPadding, fitPoints, mapShowsId, Text, uncovered, space, type, type LngLatBounds } from "@bhojango/mobile-core";
 type Pt = [number, number] | null | undefined; // [lat, lng]
 type MapLibre = typeof import("@maplibre/maplibre-react-native");
 
@@ -122,8 +122,9 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
   // in R67's runs (as a prop or by its ref), so the map is remounted when the stops (to ~100 m) or its size change: the partner
   // moving never remounts it.
   const padding = fitPadding({ top: top + 24, right: 48 + coverRight, bottom: covered + 48, left: 48 }, height, width);
-  const fitBounds = boundsAround(pts);
-  const start = fitBounds ? { bounds: fitBounds, padding } : me ? { center: ll(me), zoom: 14.5, padding } : city ? { center: ll(city), zoom: 11.5, padding } : { zoom: 1 };
+  // a plain centre and zoom worked out here (fitCamera): MapLibre's bounds-with-padding put the camera far north of the route
+  const cam = fitCamera(pts, width, height, padding);
+  const start = cam ?? (me ? { center: ll(me), zoom: 14.5 } : city ? { center: ll(city), zoom: 11.5 } : { zoom: 1 });
   // R67: what the map drew, for the screen pipeline (tools/mobile/map_check.py): the pins laid out, a route, every place in view
   const [laid, setLaid] = useState<Record<string, boolean>>({});
   const [view, setView] = useState<LngLatBounds | null>(null);
@@ -137,7 +138,7 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
     <View style={{ flex: 1 }} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
       <Map key={viewKey} style={{ flex: 1 }} mapStyle={STYLE} attribution={false} logo={false} compass={false} touchRotate={false} touchPitch={false}
         onDidFailLoadingMap={onFail} onRegionDidChange={(e) => setView(e.nativeEvent.bounds)}>
-        <Camera initialViewState={start} maxZoom={16} />
+        <Camera initialViewState={start} maxZoom={16} {...start} duration={0} />
         <GeoJSONSource id="to-kitchen" data={toKitchen}>
           <Layer id="to-kitchen" type="line" layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": night.link, "line-width": 5 }} />
         </GeoJSONSource>

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { allInside, boundsAround, FIT_ROOM, fitPadding, fitPoints, mapShowsId, uncovered } from "../src/mapfit.ts";
+import { allInside, boundsAround, FIT_ROOM, fitCamera, fitPadding, fitPoints, mapShowsId, uncovered } from "../src/mapfit.ts";
 
 test("padding that fits is kept", () => {
   assert.deepEqual(fitPadding({ top: 128, right: 48, bottom: 100, left: 48 }, 800, 400), { top: 128, right: 48, bottom: 100, left: 48 });
@@ -45,4 +45,23 @@ test("uncovered: a pin under the sheet is not seen, one above it is", () => {
   assert.ok(!allInside(seen, [[17.75, 78.2]])); // under the pills
   assert.deepEqual(uncovered(view, 0, 0, { top: 1, right: 1, bottom: 1, left: 1 }), view);
   assert.equal(uncovered(null, 800, 400, { top: 0, right: 0, bottom: 0, left: 0 }), null);
+});
+
+test("fitCamera: the points land inside the free part of the map, not under the pills or the sheet", () => {
+  const pts: [number, number][] = [[43.6195, -116.211], [43.6235, -116.207]];
+  const W = 360, H = 556, pad = { top: 88, right: 48, bottom: 392, left: 48 };
+  const cam = fitCamera(pts, W, H, pad)!;
+  // project the points with the camera and check each sits in the free rectangle
+  const world = 512 * 2 ** cam.zoom;
+  const mx = (lng: number) => ((lng + 180) / 360) * world;
+  const my = (lat: number) => { const r = (lat * Math.PI) / 180; return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * world; };
+  for (const [lat, lng] of pts) {
+    const sx = mx(lng) - mx(cam.center[0]) + W / 2, sy = my(lat) - my(cam.center[1]) + H / 2;
+    assert.ok(sx >= pad.left && sx <= W - pad.right, `x ${sx}`);
+    assert.ok(sy >= pad.top && sy <= H - pad.bottom, `y ${sy}`);
+  }
+  assert.ok(cam.center[1] < 43.6215, "the camera sits south of the points: they show above the sheet");
+  assert.equal(fitCamera([], W, H, pad), null);
+  assert.equal(fitCamera(pts, 0, H, pad), null);
+  assert.ok(fitCamera([[17.41, 78.44]], 400, 800, { top: 0, right: 0, bottom: 0, left: 0 })!.zoom <= 16);
 });

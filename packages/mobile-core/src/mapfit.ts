@@ -54,6 +54,31 @@ export function boundsAround(pts: readonly LatLng[], pad = 0.002): LngLatBounds 
   return [Math.min(...lngs) - pad, Math.min(...lats) - pad, Math.max(...lngs) + pad, Math.max(...lats) + pad];
 }
 
+const TILE = 512; // MapLibre's world at zoom 0, in points
+const mercX = (lng: number) => (lng + 180) / 360;
+const mercY = (lat: number) => { const r = (Math.min(85, Math.max(-85, lat)) * Math.PI) / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2; };
+const lngOf = (x: number) => x * 360 - 180;
+const latOf = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
+
+/**
+ * The camera (centre [lng, lat] and zoom) that shows the points inside the map's part left free by `padding`, in points of a
+ * `width` x `height` map. Worked out here and handed to the map as a plain centre and zoom: MapLibre's own bounds-with-padding
+ * fit put the camera thousands of points north of the route on most devices in R67's runs. Null with no points or no size.
+ */
+export function fitCamera(pts: readonly LatLng[], width: number, height: number, padding: Padding, maxZoom = 16, pad = 0.002): { center: [number, number]; zoom: number } | null {
+  const b = boundsAround(pts, pad);
+  if (!b || !(width > 0) || !(height > 0)) return null;
+  const [w, s, e, n] = b;
+  const x0 = mercX(w), x1 = mercX(e), y0 = mercY(n), y1 = mercY(s); // y grows southward
+  const freeW = Math.max(1, width - padding.left - padding.right), freeH = Math.max(1, height - padding.top - padding.bottom);
+  const zoom = Math.min(maxZoom, Math.log2(Math.min(freeW / ((x1 - x0) * TILE), freeH / ((y1 - y0) * TILE))));
+  const world = TILE * 2 ** zoom;
+  // the points' middle goes to the middle of the free part; the map's centre is that far from it
+  const dx = padding.left + freeW / 2 - width / 2, dy = padding.top + freeH / 2 - height / 2;
+  const cx = ((x0 + x1) / 2) * world - dx, cy = ((y0 + y1) / 2) * world - dy;
+  return { center: [lngOf(cx / world), latOf(cy / world)], zoom };
+}
+
 /** Is every point inside the visible bounds? */
 export function allInside(b: LngLatBounds | null | undefined, pts: readonly LatLng[]): boolean {
   if (!b || b.length !== 4 || !b.every(Number.isFinite)) return false;
