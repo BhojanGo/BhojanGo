@@ -22,7 +22,7 @@ function classes() {
 
 test("the scale: each role's range, weights, tracking", () => {
   assert.deepEqual(fontSizeRanges, {
-    display: [34, 56], h1: [28, 40], h2: [22, 30], h3: [17, 21], "body-lg": [16, 19], body: [15, 17], label: [14, 16], small: [13, 15], caption: [12, 13],
+    display: [34, 56], h1: [28, 40], h2: [22, 30], h3: [17, 21], "body-lg": [16, 19], body: [15, 17], label: [14, 16], small: [13, 15], caption: [12, 12],
   });
   assert.deepEqual(Object.fromEntries(Object.entries(typeScale).map(([r, t]) => [r, t.weight])), {
     display: "700", h1: "700", h2: "700", h3: "600", "body-lg": "400", body: "400", label: "600", small: "400", caption: "700",

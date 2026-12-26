@@ -96,7 +96,7 @@ const typeScale = {
   body: { min: 15, max: 17, weight: "400", lineHeight: 1.5, tracking: 0 },
   label: { min: 14, max: 16, weight: "600", lineHeight: 1.4, tracking: 0 },
   small: { min: 13, max: 15, weight: "400", lineHeight: 1.45, tracking: 0 },
-  caption: { min: 12, max: 13, weight: "700", lineHeight: 1.3, tracking: 0, trackingEm: 0.06, uppercase: true },
+  caption: { min: 12, max: 12, weight: "700", lineHeight: 1.3, tracking: 0, trackingEm: 0.06, uppercase: true }, // fixed: the only size under 13
 };
 
 // R66: spacing and sizes on the same curve. Every Tailwind spacing step (p-4, gap-6, w-10, h-12 …) is its usual size at a

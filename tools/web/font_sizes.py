@@ -46,8 +46,8 @@ import web_session  # noqa: E402  (the website's session in cookies, R22 S8)
 # The type scale (packages/ui/tokens.js typeScale): each role's [min, max] in px,
 # min at a 360 px wide viewport, max at 1440 px, linear between.
 SCALE = {
-    "display": (36, 52), "h1": (28, 36), "h2": (22, 28), "h3": (17, 20), "body-lg": (16, 18),
-    "body": (15, 16), "label": (14, 15), "small": (13, 14), "caption": (12, 12),
+    "display": (34, 56), "h1": (28, 40), "h2": (22, 30), "h3": (17, 21), "body-lg": (16, 19),
+    "body": (15, 17), "label": (14, 16), "small": (13, 15), "caption": (12, 12),
 }
 FLUID = (360, 1440)
 CAPTION = 12
