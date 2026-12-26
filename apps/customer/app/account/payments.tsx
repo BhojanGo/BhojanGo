@@ -3,7 +3,7 @@
 // payment_methods). Card numbers never touch BhojanGo: real cards are added in
 // the payment provider's form at checkout. On a test site you can save a test
 // card here (a fake token with the brand, last 4 digits and expiry).
-import { Text, appEnv, Button, Chip, color, Input, isTestEnvironment, radius, Screen, space, type, useCountry, useI18n, countryName } from "@bhojango/mobile-core";
+import { Text, appEnv, Button, Chip, color, Input, isTestEnvironment, radius, Screen, space, type, useCountry, useI18n, countryName, size } from "@bhojango/mobile-core";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
 
@@ -131,7 +131,7 @@ export default function Payments() {
           <Section title={t("app.payments.offered", { country: countryName(t, country) })} note={t("app.payments.offered_note")} testID="offered-methods">
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
               {offered.map((p) => (
-                <View key={p} testID={`method-${p}`} style={{ paddingHorizontal: space[4], minHeight: 36, justifyContent: "center", borderRadius: radius.pill, backgroundColor: color.peacockMist }}>
+                <View key={p} testID={`method-${p}`} style={{ paddingHorizontal: space[4], minHeight: size.avatar, justifyContent: "center", borderRadius: radius.pill, backgroundColor: color.peacockMist }}>
                   <Text style={[type.label, { color: color.peacockDeep }]}>{payLabel(t, p)}</Text>
                 </View>
               ))}

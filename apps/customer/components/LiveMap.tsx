@@ -9,7 +9,7 @@
 // dev build) has no MLRN modules, and importing the package would throw. So it
 // is loaded only when its native module is there; otherwise (or if the style
 // can't load) the route is drawn on a plain ground as before.
-import { Text, color, space, type } from "@bhojango/mobile-core";
+import { Text, color, space, type, size } from "@bhojango/mobile-core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, TurboModuleRegistry, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, Path, Polyline, Rect } from "react-native-svg";
@@ -183,7 +183,7 @@ function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom
 
 function KitchenPin() {
   return (
-    <Svg width={36} height={36} viewBox="-18 -18 36 36">
+    <Svg width={size.marker} height={size.marker} viewBox="-18 -18 36 36">
       <Circle r={16} fill={color.white} stroke={color.kohl} strokeWidth={3} />
       <Path d="M-5 -8v16M-8 -8v5a3 3 0 0 0 6 0v-5M5 -8c-3 2-3 7 0 9v7" stroke={color.kohl} strokeWidth={2.4} fill="none" strokeLinecap="round" />
     </Svg>
@@ -192,7 +192,7 @@ function KitchenPin() {
 
 function HomePin() {
   return (
-    <Svg width={38} height={38} viewBox="-19 -19 38 38">
+    <Svg width={size.marker} height={size.marker} viewBox="-19 -19 38 38">
       <Circle r={17} fill={color.peacock} stroke={color.white} strokeWidth={3} />
       <Path d="M-8 1 0-7 8 1v8h-16z" fill={color.white} />
     </Svg>
@@ -201,7 +201,7 @@ function HomePin() {
 
 function RiderPin() {
   return (
-    <Svg width={52} height={52} viewBox="-26 -26 52 52">
+    <Svg width={size.avatarLg} height={size.avatarLg} viewBox="-26 -26 52 52">
       <Circle r={24} fill={color.plate} fillOpacity={0.9} />
       <Circle r={14} fill={color.kesarBright} stroke={color.white} strokeWidth={3} />
     </Svg>

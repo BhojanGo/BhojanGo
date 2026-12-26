@@ -6,8 +6,7 @@
 // "Coming soon · N people waiting". The choice decides the home's location line and
 // so the country: its currency, its kitchens and the languages on the pill.
 import { Text,
-  Button, cityRegionCode, color, filterCities, formatNumber, Input, LoadError, radius, Screen, space, type, useCountry, useI18n, type MarketCountry, countryName,
-} from "@bhojango/mobile-core";
+  Button, cityRegionCode, color, filterCities, formatNumber, Input, LoadError, radius, Screen, space, type, useCountry, useI18n, type MarketCountry, countryName, size, touch } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -82,12 +81,12 @@ export default function Where() {
               <Pressable key={p.addressId ?? i} testID={`where-address-${i}`} accessibilityRole="button" accessibilityState={{ selected: on }}
                 disabled={busy} onPress={() => void go(() => setPoint(p))}
                 style={({ pressed }) => [styles.row, i === list.length - 1 && { borderBottomWidth: 0 }, pressed && { opacity: 0.85 }]}>
-                <Icon name="pin" size={20} stroke={color.peacock} />
+                <Icon name="pin" size={size.icon} stroke={color.peacock} />
                 <View style={{ flex: 1 }}>
                   <Text style={[type.label, { color: color.kohl }]}>{p.label || t("app.home.current_location")}</Text>
                   {p.city ? <Text style={[type.small, { color: color.muted }]}>{place(p.city, cityRegionCode(countries, p.city, p.country) ?? p.country)}</Text> : null}
                 </View>
-                {on ? <Icon name="check" size={18} stroke={color.peacock} /> : null}
+                {on ? <Icon name="check" size={size.iconSm} stroke={color.peacock} /> : null}
               </Pressable>
             );
           }) : null}
@@ -110,7 +109,7 @@ export default function Where() {
             <Pressable testID="where-other-countries" accessibilityRole="button" accessibilityState={{ expanded: othersShown }}
               onPress={() => setOthersOpen((o) => !o)} style={styles.disclosure}>
               <Text style={[type.label, { color: color.peacock, flex: 1 }]}>{t("cities.other_countries")}</Text>
-              <View style={othersShown ? { transform: [{ rotate: "180deg" }] } : null}><Icon name="chevron" size={18} stroke={color.peacock} /></View>
+              <View style={othersShown ? { transform: [{ rotate: "180deg" }] } : null}><Icon name="chevron" size={size.iconSm} stroke={color.peacock} /></View>
             </Pressable>
             {othersShown ? others.map((k) => (
               <Section key={k.code} title={countryName(t, k)}>{cityRows(k)}</Section>
@@ -139,7 +138,7 @@ function CityRow({ c, region, on, disabled, onPick, locale }: {
         <Text style={[type.label, { color: live ? color.kohl : color.muted }]}>{region ? t("location.place", { city: c.name, country: region }) : c.name}</Text>
         <Text style={[type.small, { color: live ? color.peacock : color.muted }]}>{status}</Text>
       </View>
-      {on ? <Icon name="check" size={18} stroke={color.peacock} /> : null}
+      {on ? <Icon name="check" size={size.iconSm} stroke={color.peacock} /> : null}
     </>
   );
   return live ? (
@@ -153,10 +152,10 @@ function CityRow({ c, region, on, disabled, onPick, locale }: {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 56, borderBottomWidth: 1, borderBottomColor: color.divider },
-  city: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 52, paddingVertical: space[2] },
+  row: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: touch.primary, borderBottomWidth: 1, borderBottomColor: color.divider },
+  city: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: touch.min, paddingVertical: space[2] },
   disclosure: {
-    flexDirection: "row", alignItems: "center", minHeight: 48, paddingHorizontal: space[4], borderRadius: radius.card,
+    flexDirection: "row", alignItems: "center", minHeight: touch.min, paddingHorizontal: space[4], borderRadius: radius.card,
     backgroundColor: color.white,
   },
 });

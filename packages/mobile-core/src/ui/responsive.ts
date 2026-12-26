@@ -84,6 +84,22 @@ export const SIZE_RANGE = Object.freeze({
   form: [480, 560], // a form's measure: inputs never stretch wider
   content: [640, 760], // a text page's measure
   page: [960, 1200], // the widest any screen's content gets
+  // customer
+  marker: [36, 44], // a map pin
+  markerLg: [52, 64], // a map's courier or home marker
+  cuisinePhoto: [66, 90], // the picture inside a cuisine circle
+  cuisine: [72, 96], // a cuisine circle with its ring
+  hero: [284, 380], // a dish's large picture
+  sheet: [400, 520], // the tracking sheet over the map
+  mapMin: [360, 480], // the tracking map's least height
 } as const);
 export type SizeName = keyof typeof SIZE_RANGE;
 export const size = fluidTokens(SIZE_RANGE);
+
+/**
+ * The style of a measure: a form or a text page keeps this width (default size.content) and sits in the middle of a wide
+ * screen. For a ScrollView's contentContainerStyle, so the page keeps its measure without another wrapper.
+ */
+export function measure(width?: number): { width: "100%"; maxWidth: number; alignSelf: "center" } {
+  return { width: "100%", maxWidth: width ?? size.content, alignSelf: "center" };
+}

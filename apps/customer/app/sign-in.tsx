@@ -28,8 +28,7 @@ import { Text,
   useI18n,
   useSignInCountry,
   useSession,
-  useScrollToAnchorOnKeyboard,
-} from "@bhojango/mobile-core";
+  useScrollToAnchorOnKeyboard, size, touch, useWindowClass } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import "../lib/signin-position";
 import { useState } from "react";
@@ -38,6 +37,7 @@ import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SignInCollage } from "../components/SignInCollage";
 
 export default function SignIn() {
+  const wide = useWindowClass() !== "compact"; // R66: a tablet puts the tagline and photos beside the form
   const sendCode = useSession((s) => s.sendCode);
   // Spec 03: the countries are markets.json's; the phone country picks the server.
   const { country, pick } = useSignInCountry();
@@ -83,18 +83,18 @@ export default function SignIn() {
       <View style={{ flex: 1 }}>{/* R64: the app root pads itself for the keyboard on iOS too (WithKeyboardInset) */}
         {/* R61: the brand row and language pill stay put; only the form scrolls (the keyboard used to slide them half under the top) */}
         <View style={styles.brand}>
-          <LogoMark size={34} />
+          <LogoMark size={size.iconLg} />
           <Text style={[type.h2, styles.word, { flex: 1 }]}>{t("common.brand")}</Text>
           <LanguagePill />
         </View>
-        <ScrollView ref={scroll} onLayout={onScrollLayout} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
-          <View style={styles.hero}>
+        <ScrollView ref={scroll} onLayout={onScrollLayout} contentContainerStyle={[{ flexGrow: 1 }, wide && { flexDirection: "row" }]} keyboardShouldPersistTaps="handled">
+          <View style={[styles.hero, wide && { flex: 1 }]}>
             <Txt variant="display">{t("common.tagline")}</Txt>
             <Txt style={{ color: color.muted, marginTop: space[3] }}>{t("signin.promise_fees")}</Txt>
             {/* Food photos filling the room down to the sheet (R8: no empty middle on tall phones). */}
             {unreachable ? <View style={{ flex: 1 }} /> : <SignInCollage />}
           </View>
-          <View style={styles.sheet} accessibilityLabel={t("signin.title")}>
+          <View style={[styles.sheet, wide && { width: size.form, borderRadius: radius.sheet, alignSelf: "center", marginRight: space[5] }]} accessibilityLabel={t("signin.title")}>
             <View collapsable={false} ref={keepRef("heading")}><Txt variant="h2" accessibilityRole="header">{t("signin.heading")}</Txt></View>
             {unreachable ? <LoadError error={failure} onRetry={reload} style={{ paddingHorizontal: 0 }} /> : null}
             {unreachable ? null : <SignInWays value={way} onChange={setWay} />}
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   label: { color: color.kohl, marginTop: space[2] },
   phone: { flexDirection: "row", gap: space[2] },
   number: {
-    flex: 1, minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4],
+    flex: 1, minHeight: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4],
     letterSpacing: 0.5, color: color.kohl,
   },
 });

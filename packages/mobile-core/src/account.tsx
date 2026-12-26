@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { deleteAccountProblem, legalPageUrl } from "./account-text";
 import { useI18n } from "./i18n";
 import { urls, useSession } from "./session";
-import { color, dark, radius, space } from "./ui/theme";
+import { color, dark, radius, space, touch } from "./ui/theme";
 import { type } from "./ui/type";
 import { Text } from "./ui/text";
 
@@ -151,11 +151,11 @@ export function DeleteAccount({ tone = "light", body, note, before, undo, onDele
 const s = StyleSheet.create({
   link: { textDecorationLine: "underline" },
   legalLinks: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: space[2] },
-  legalLink: { minHeight: 48, minWidth: 48, justifyContent: "center", alignItems: "center", paddingHorizontal: space[3] },
+  legalLink: { minHeight: touch.min, minWidth: touch.min, justifyContent: "center", alignItems: "center", paddingHorizontal: space[3] },
   // R59G: wraps, so at 2.0x the "opens the website" note drops under the link instead of squeezing it into Priv/acy/policy
-  row: { minHeight: 52, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space[3], rowGap: space[1], paddingVertical: space[3] },
-  btn: { minHeight: 48, borderRadius: radius.pill, borderWidth: 1.5, flexDirection: "row", gap: space[2], alignItems: "center", justifyContent: "center", paddingHorizontal: space[5] },
-  big: { minHeight: 56 },
+  row: { minHeight: touch.min, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space[3], rowGap: space[1], paddingVertical: space[3] },
+  btn: { minHeight: touch.min, borderRadius: radius.pill, borderWidth: 1.5, flexDirection: "row", gap: space[2], alignItems: "center", justifyContent: "center", paddingHorizontal: space[5] },
+  big: { minHeight: touch.primary },
   scrim: { flex: 1, backgroundColor: color.scrim },
   sheetBox: { flexGrow: 0, maxHeight: "85%", borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet },
   sheet: { padding: space[6], gap: space[4] },

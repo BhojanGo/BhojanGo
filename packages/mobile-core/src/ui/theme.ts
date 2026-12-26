@@ -30,7 +30,7 @@ export function displayFont(): TextStyle {
 
 /** Shadows (RN has no box-shadow strings): floating cards, the tab bar, sheets. */
 export const elevation = {
-  float: { shadowColor: color.kohl, shadowOpacity: 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 4 },
-  bar: { shadowColor: color.kohl, shadowOpacity: 0.28, shadowRadius: 32, shadowOffset: { width: 0, height: 12 }, elevation: 12 },
-  sheet: { shadowColor: color.kohl, shadowOpacity: 0.12, shadowRadius: 40, shadowOffset: { width: 0, height: -8 }, elevation: 16 },
+  float: { shadowColor: color.kohl, shadowOpacity: 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: space[2] }, elevation: 4 },
+  bar: { shadowColor: color.kohl, shadowOpacity: 0.28, shadowRadius: 32, shadowOffset: { width: 0, height: space[3] }, elevation: 12 },
+  sheet: { shadowColor: color.kohl, shadowOpacity: 0.12, shadowRadius: 40, shadowOffset: { width: 0, height: -space[2] }, elevation: 16 },
 } as const;

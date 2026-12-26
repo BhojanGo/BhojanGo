@@ -3,7 +3,7 @@
 // the total, how it was paid and where it went; the PDF (a tax invoice where
 // the bill carries GST) through the share sheet, order again, track, rate a
 // delivered order, report a problem. Money in the order's currency.
-import { Text, addressLine, ApiError, Button, color, errorMessage, FairBill, inZone, num, radius, receiptRefunds, reorderToBag, Screen, space, type, useBag, useCountry, useI18n } from "@bhojango/mobile-core";
+import { Text, addressLine, ApiError, Button, color, errorMessage, FairBill, inZone, num, radius, receiptRefunds, reorderToBag, measure, Screen, space, type, useBag, useCountry, useI18n } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
@@ -16,10 +16,10 @@ import { RateOrder } from "../../../lib/account-rating";
 import { ScreenBar, Section, Status, ui } from "../../../lib/account-ui";
 import { okToReplaceBag } from "../../../lib/newBag";
 
-export default function Receipt() {
+/** The receipt of a past order, inside a <Screen> (the route) or a pane (`embedded`: beside the orders list, no back bar). */
+export function ReceiptView({ id, embedded = false }: { id: string; embedded?: boolean }) {
   const { t, bill: paise, date, time } = useI18n();
   const { countries } = useCountry();
-  const { id } = useLocalSearchParams<{ id: string }>();
   const [data, setData] = useState<{ order: Order; bill: Bill | null } | null | "error">(null);
   const [busy, setBusy] = useState<"pdf" | "again" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -35,12 +35,12 @@ export default function Receipt() {
   const code = orderCode(id);
   if (data === null || data === "error") {
     return (
-      <Screen style={ui.screen}>
-        <ScreenBar title={code} fallback="/orders" />
+      <View style={ui.screen}>
+        {embedded ? null : <ScreenBar title={code} fallback="/orders" />}
         <View style={{ padding: space[5] }}>
           <Status loading={data === null} error={data === "error" ? t("account.receipt.not_found") : null} onRetry={() => { setData(null); load(); }} />
         </View>
-      </Screen>
+      </View>
     );
   }
 
@@ -96,9 +96,9 @@ export default function Receipt() {
   }
 
   return (
-    <Screen style={ui.screen}>
-      <ScreenBar title={code} fallback="/orders" testID="receipt-title" />
-      <ScrollView testID="receipt" contentContainerStyle={ui.scroll}>
+    <View style={ui.screen}>
+      {embedded ? null : <ScreenBar title={code} fallback="/orders" testID="receipt-title" />}
+      <ScrollView testID="receipt" contentContainerStyle={[ui.scroll, embedded ? null : measure()]}>
         <View accessible accessibilityLabel={t("account.receipt.label", { code })} style={{ gap: space[1] }}>
           <Text accessibilityRole="header" style={[type.h2, { color: color.kohl }]}>{order.restaurant_name}</Text>
           <Text testID="receipt-status" style={ui.muted}>
@@ -196,6 +196,11 @@ export default function Receipt() {
           </Section>
         ) : null}
       </ScrollView>
-    </Screen>
+    </View>
   );
+}
+
+export default function Receipt() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <Screen style={ui.screen}><ReceiptView id={id} /></Screen>;
 }

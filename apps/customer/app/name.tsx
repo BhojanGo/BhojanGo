@@ -1,7 +1,7 @@
 // R54 (the r53 review: a phone sign-up was "BhojanGo customer" and greeted as "Good afternoon, BhojanGo."):
 // "What should we call you?" right after a new customer's code. Continue saves the first name (Account can
 // change it later); Skip isn't asked again (the server keeps it, so not on another phone either).
-import { Text, api, Button, color, Input, Screen, space, Txt, type, unwrap, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, api, Button, color, Input, Screen, space, Txt, type, unwrap, useI18n, useSession, measure, size } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
@@ -31,7 +31,7 @@ export default function Name() {
   return (
     <Screen style={{ flex: 1, backgroundColor: color.white }}>
       <View style={{ flex: 1 }}>{/* R64: the app root pads itself for the keyboard on iOS too (WithKeyboardInset) */}
-        <View testID="name-screen" style={{ flex: 1, padding: space[5], paddingTop: space[8] + space[2], gap: space[4] }}>
+        <View testID="name-screen" style={[{ flex: 1, padding: space[5], paddingTop: space[8] + space[2], gap: space[4] }, measure(size.form)]}>
           <Txt variant="h1" accessibilityRole="header">{t("signin.name_title")}</Txt>
           <Txt style={{ color: color.muted }}>{t("signin.name_sub")}</Txt>
           <Input testID="first-name" label={t("signin.name_label")} value={name} onChangeText={setName} autoFocus maxLength={80}

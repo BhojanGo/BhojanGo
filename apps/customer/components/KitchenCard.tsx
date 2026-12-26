@@ -3,6 +3,7 @@
 // cuisines and distance, minutes and the delivery fee, closed until when.
 import { Text, color, cuisineName, radius, space, textFont, touch, Txt, type, useI18n } from "@bhojango/mobile-core";
 import { router } from "expo-router";
+import { useState } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
 
 import { offerBadge, ratingOf, type KitchenCard as Kitchen } from "../lib/contract";
@@ -49,27 +50,34 @@ export function cardStatus(k: Pick<Kitchen, "open_now" | "deliverable" | "closed
   return "open";
 }
 
-export function KitchenCard({ k, currency, unit, compact = false, columns = 1 }: { k: Kitchen; currency?: string | null; unit?: string | null; compact?: boolean; columns?: number }) {
+export function KitchenCard({ k, currency, unit, compact = false, columns = 1, onSelect, selected = false }: {
+  k: Kitchen; currency?: string | null; unit?: string | null; compact?: boolean; columns?: number;
+  /** R66: beside a menu (a tablet on its side): choosing a card shows its menu in the pane, it does not navigate. */
+  onSelect?: (id: string) => void; selected?: boolean;
+}) {
   const { t, money, opens } = useI18n();
   const dist = useCardDistance();
   const { width } = useWindowDimensions();
+  const [cardWidth, setCardWidth] = useState(0); // R66: the card's own width (a grid cell, a pane), not the window's
   // R27: "Closed · opens 6:30 am" (another day: "Closed · opens Sat 6:30 am") on the kitchen's city clock.
   const zone = useDiscoverStore((s) => s.data?.timezone ?? null);
   const fee = k.delivery_fee != null ? Number(k.delivery_fee) : null;
   const status = cardStatus(k);
   // R36: one line under the name: rating, first cuisine, distance (the rating never shares the name's line)
   const meta = [k.cuisine_types[0] ? cuisineName(t, k.cuisine_types[0]) : null, dist(k.distance, unit) ?? k.area].filter(Boolean).join(" · ");
-  const height = Math.round(Math.min((width - space[5] * 2 - space[4] * (columns - 1)) / columns, 560) / CARD_PHOTO_RATIO) - (compact ? 8 : 0);
+  const own = cardWidth || (width - space[5] * 2 - space[4] * (columns - 1)) / columns;
+  const height = Math.round(Math.min(own, 560) / CARD_PHOTO_RATIO) - (compact ? 8 : 0);
   const dim = status !== "open";
   return (
-    <View testID={`kitchen-card-${k.slug}`}>
-      <Pressable accessibilityRole="button" accessibilityLabel={k.name} onPress={() => router.push(`/restaurant/${k.id}`)}
-        style={{ backgroundColor: color.white, borderRadius: radius.card, overflow: "hidden" }}>
+    <View testID={`kitchen-card-${k.slug}`} onLayout={(e) => setCardWidth(Math.round(e.nativeEvent.layout.width))}>
+      <Pressable accessibilityRole="button" accessibilityLabel={k.name} onPress={() => (onSelect ? onSelect(k.id) : router.push(`/restaurant/${k.id}`))}
+        accessibilityState={{ selected }}
+        style={{ backgroundColor: color.white, borderRadius: radius.card, overflow: "hidden", borderWidth: selected ? 2 : 0, borderColor: color.peacock }}>
         <View testID="card-photo" style={{ height }}>
           <KitchenCover name={k.name} cover={kitchenPhoto(k)} height={height} />
           {k.offer ? (
             // the heart sits at the photo's top right: the badge wraps to a second line before it reaches it
-            <View style={{ position: "absolute", left: 10, top: 10, right: 10 + touch.min + space[2] }} pointerEvents="none">
+            <View style={{ position: "absolute", left: space[3], top: space[3], right: space[3] + touch.min + space[2] }} pointerEvents="none">
               <View testID="offer-badge" style={{ alignSelf: "flex-start", paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.pill, backgroundColor: color.kohl }}>
                 <Text style={[type.caption, { color: color.white }]}>{offerBadge(k.offer, t, money, currency)}</Text>
               </View>
@@ -110,7 +118,7 @@ export function KitchenCard({ k, currency, unit, compact = false, columns = 1 }:
           </Text>
         </View>
       </Pressable>
-      <View style={{ position: "absolute", right: 10, top: 10 }}>
+      <View style={{ position: "absolute", right: space[3], top: space[3] }}>
         <FavouriteHeart kind="restaurant" id={k.id} name={k.name} />
       </View>
     </View>

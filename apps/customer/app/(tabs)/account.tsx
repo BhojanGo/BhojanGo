@@ -2,7 +2,7 @@
 // addresses, payment methods, notifications, favourites, language,
 // and privacy (download your data, delete your account); Legal (R20: the country's
 // Privacy policy and Terms of use on the website, as in the Kitchen and Delivery apps); sign out.
-import { Text, Button, color, formatPhone, Input, LANGUAGES, LegalLinks, Screen, Sheet, space, Txt, useCountry, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, Button, color, formatPhone, Input, LANGUAGES, LegalLinks, Screen, Sheet, space, Txt, useCountry, useI18n, useSession, measure, size } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
@@ -40,7 +40,7 @@ export default function Account() {
   const languageValue = LANGUAGES[language].name;
   return (
     <Screen tab style={ui.screen}>
-      <ScrollView testID="account-screen" contentContainerStyle={{ padding: space[5], gap: space[4], paddingBottom: bottom }}>
+      <ScrollView testID="account-screen" contentContainerStyle={[{ padding: space[5], gap: space[4], paddingBottom: bottom }, measure(size.form)]}>
         <Txt variant="h2" accessibilityRole="header">{t("app.account.title")}</Txt>
 
         <Section title={t("account.profile.details")} testID="account-profile">

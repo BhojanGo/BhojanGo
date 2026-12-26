@@ -3,10 +3,10 @@
 // Live from realtime's /ws/track/{order}: a snapshot, then rider assigned,
 // location + ETA and status changes (a slow poll as a safety net). The map is
 // MapLibre over OpenFreeMap's free tiles (components/LiveMap.tsx).
-import { Text, api, cancelReasonKey, color, inZone, laterOrder, liveSocket, LoadError, loadFailure, nextLiveStatus, QuickChat, radius, shownStatus, space, StatusPill, textFont, trackingSteps, Txt, type, unwrap, useI18n, touch } from "@bhojango/mobile-core";
+import { Text, api, cancelReasonKey, color, inZone, laterOrder, liveSocket, LoadError, loadFailure, nextLiveStatus, QuickChat, radius, shownStatus, space, StatusPill, textFont, trackingSteps, Txt, type, unwrap, useI18n, touch, size, useScreenLayout } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CancelOrder, RefundLine } from "../../components/CancelOrder";
@@ -17,18 +17,23 @@ import { Icon } from "../../lib/icons";
 
 interface Live { status: string | null; pickup: Pt | null; dropoff: Pt | null; rider: Pt | null; trail: Pt[]; eta: Eta | null; searching: boolean; assigned: boolean; slow: boolean }
 
-const SHEET = 400; // the sheet's height over the map's bottom
 
-export default function Tracking() {
+/**
+ * Where the food is. R66: on a phone the status sheet rises over the map; on a tablet on its side (≥ 840 dp) the map and the
+ * status card sit side by side. `embedded`: the detail pane beside the orders list (the phone's layout inside the pane).
+ */
+export function TrackingView({ id, embedded = false }: { id: string; embedded?: boolean }) {
   const { t, time, number, distance } = useI18n();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight, expanded: wide } = useScreenLayout();
+  const sideBySide = wide && !embedded;
   // R58: the screen's real height (under the QA banner and the system bars), not the window's: the map's foot, with its
   // credit, must sit just above the sheet, not behind it.
   const [boxHeight, setBoxHeight] = useState(0);
   const screen = boxHeight || windowHeight;
   // Under the test banner this top inset is 0 (the banner has the status bar); in production it is the status bar.
-  const { top: safeTop, bottom: safeBottom } = useSafeAreaInsets();
+  const insets = useSafeAreaInsets();
+  const safeTop = embedded ? 0 : insets.top;
+  const safeBottom = embedded ? 0 : insets.bottom;
   const floatTop = safeTop + space[3];
   const [order, setOrder] = useState<Order | null>(null);
   /** What the order's load threw: 403/404 is "not found"; anything else (offline, our servers) gets Retry. */
@@ -165,7 +170,7 @@ export default function Tracking() {
     ? t("track.s_picked_up", { rider: t("track.your_rider") }) : t(`track.${headKey}`, headValues);
   // The door PIN only once the rider has the food (R27; the API holds it back before that too).
   const pin = order?.pin && status === "picked_up" ? order.pin : null;
-  const mapHeight = Math.max(360, screen - SHEET + 40);
+  const mapHeight = sideBySide ? screen : Math.max(size.mapMin, screen - size.sheet + size.avatar);
 
   if (cancelled && order) {
     // R55: a cancelled order: "Cancelled", why, and what happens to the money. No progress bar, no live map.
@@ -182,7 +187,7 @@ export default function Tracking() {
             <Text style={[type.label, { color: color.peacockDeep }]}>{t("track.report")}</Text>
           </Pressable>
         </ScrollView>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("track.back")} onPress={back} style={[styles.float, { top: floatTop, left: 20 }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("track.back")} onPress={back} style={[styles.float, { top: floatTop, left: space[5] }]}>
           <Icon name="back" />
         </Pressable>
       </View>
@@ -190,7 +195,7 @@ export default function Tracking() {
   }
 
   return (
-    <View testID="tracking" style={styles.screen} onLayout={(e) => setBoxHeight(Math.round(e.nativeEvent.layout.height))}>
+    <View testID="tracking" style={[styles.screen, sideBySide && { flexDirection: "row" }]} onLayout={(e) => setBoxHeight(Math.round(e.nativeEvent.layout.height))}>
       <LiveMap
         pickup={pickup}
         dropoff={dropoff}
@@ -198,19 +203,22 @@ export default function Tracking() {
         trail={live.trail}
         leg={finished ? null : status === "picked_up" ? "home" : "kitchen"}
         height={mapHeight}
-        coverBottom={40}
+        style={sideBySide ? { flex: 1 } : undefined}
+        coverBottom={sideBySide ? 0 : size.avatar}
         coverTop={floatTop + 44}
         labels={{ map: t("track.map"), kitchen: t("track.map_kitchen", { kitchen }), home: t("track.map_home"), rider: rider ? t("track.map_rider", { rider }) : t("track.your_rider") }}
       />
-      <Pressable accessibilityRole="button" accessibilityLabel={t("track.back")} onPress={back} style={[styles.float, { top: floatTop, left: 20 }]}>
-        <Icon name="back" />
-      </Pressable>
+      {embedded ? null : (
+        <Pressable accessibilityRole="button" accessibilityLabel={t("track.back")} onPress={back} style={[styles.float, { top: floatTop, left: space[5] }]}>
+          <Icon name="back" />
+        </Pressable>
+      )}
       {delivered ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push(`/report/${id}`)} style={[styles.float, { top: floatTop, right: 20, width: undefined, paddingHorizontal: space[5] }]}>
+        <Pressable accessibilityRole="button" onPress={() => router.push(`/report/${id}`)} style={[styles.float, { top: floatTop, right: space[5], width: undefined, paddingHorizontal: space[5] }]}>
           <Text style={type.label}>{t("track.help")}</Text>
         </Pressable>
       ) : null}
-      <ScrollView style={styles.sheet} contentContainerStyle={{ padding: space[6], paddingHorizontal: space[5], paddingBottom: space[6] + safeBottom, gap: space[5] }} accessibilityLabel={t("track.status")}>
+      <ScrollView style={sideBySide ? styles.card : styles.sheet} contentContainerStyle={{ padding: space[6], paddingHorizontal: space[5], paddingBottom: space[6] + safeBottom, gap: space[5] }} accessibilityLabel={t("track.status")}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: space[3] }}>
           <View style={{ flex: 1 }}>
             <Text testID="track-headline" style={[type.label, { color: color.muted }]}>{headline}</Text>
@@ -231,7 +239,7 @@ export default function Tracking() {
           </View>
           <View style={{ alignItems: "flex-end", gap: space[1] }}>
             {leftText ? <Text testID="distance-left" style={[type.label, { color: color.kohl }]}>{arriving ? leftText : t("track.away", { left: leftText })}</Text> : null}
-            {live.slow && !assigned ? <Text testID="slow-search" style={[type.small, { color: color.chili, maxWidth: 220, textAlign: "right" }]}>{t("track.s_slow_search")}</Text> : null}
+            {live.slow && !assigned ? <Text testID="slow-search" style={[type.small, { color: color.chili, maxWidth: size.rail, textAlign: "right" }]}>{t("track.s_slow_search")}</Text> : null}
             {/* R55: no separate "Finding a delivery partner" line: the steps say "Waiting for delivery partner" */}
           </View>
         </View>
@@ -327,7 +335,7 @@ export default function Tracking() {
 }
 
 const styles = StyleSheet.create({
-  report: { minHeight: 48, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: "center", justifyContent: "center", paddingHorizontal: space[4] },
+  report: { minHeight: touch.min, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: "center", justifyContent: "center", paddingHorizontal: space[4] },
   pinRow: {
     flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], borderRadius: radius.card,
     backgroundColor: color.peacockMist,
@@ -337,18 +345,24 @@ const styles = StyleSheet.create({
     position: "absolute", width: touch.min, height: touch.min, borderRadius: radius.pill, backgroundColor: color.white,
     alignItems: "center", justifyContent: "center", shadowColor: color.kohl, shadowOpacity: 0.1, shadowRadius: 14, elevation: 4,
   },
+  card: { width: size.pane, backgroundColor: color.white, shadowColor: color.kohl, shadowOpacity: 0.08, shadowRadius: space[8], elevation: 12 },
   sheet: {
-    position: "absolute", left: 0, right: 0, bottom: 0, height: SHEET, backgroundColor: color.white, // fixed-ok: a sheet over the map; its content scrolls inside it
+    position: "absolute", left: 0, right: 0, bottom: 0, height: size.sheet, backgroundColor: color.white, // fixed-ok: a sheet over the map; its content scrolls inside it
     borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
     shadowColor: color.kohl, shadowOpacity: 0.08, shadowRadius: 40, elevation: 12,
   },
-  track: { height: 8, borderRadius: radius.pill, backgroundColor: color.divider },
-  fill: { height: 8, borderRadius: radius.pill, backgroundColor: color.peacock },
-  knob: { position: "absolute", top: -6, width: 20, height: 20, marginLeft: -space[2], borderRadius: radius.pill, backgroundColor: color.kesar, borderWidth: 3, borderColor: color.white },
+  track: { height: size.dot, borderRadius: radius.pill, backgroundColor: color.divider },
+  fill: { height: size.dot, borderRadius: radius.pill, backgroundColor: color.peacock },
+  knob: { position: "absolute", top: -6, width: size.icon, height: size.icon, marginLeft: -space[2], borderRadius: radius.pill, backgroundColor: color.kesar, borderWidth: 3, borderColor: color.white },
   steps: { marginTop: space[4], gap: space[3] },
-  stepRow: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 24 },
-  dot: { width: 12, height: 12, borderRadius: radius.pill, backgroundColor: color.divider },
+  stepRow: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: size.iconMd },
+  dot: { width: size.dotLg, height: size.dotLg, borderRadius: radius.pill, backgroundColor: color.divider },
   dotDone: { backgroundColor: color.peacock },
-  dotNow: { backgroundColor: color.kesar, borderWidth: 3, borderColor: color.white, width: 16, height: 16, marginLeft: -space[1], marginRight: -space[1] },
-  avatar: { width: 52, height: 52, borderRadius: radius.pill, backgroundColor: color.peacockTint, alignItems: "center", justifyContent: "center" },
+  dotNow: { backgroundColor: color.kesar, borderWidth: 3, borderColor: color.white, width: size.iconXs, height: size.iconXs, marginLeft: -space[1], marginRight: -space[1] },
+  avatar: { width: size.avatarLg, height: size.avatarLg, borderRadius: radius.pill, backgroundColor: color.peacockTint, alignItems: "center", justifyContent: "center" },
 });
+
+export default function Tracking() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <TrackingView id={id} />;
+}

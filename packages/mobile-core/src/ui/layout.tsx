@@ -7,7 +7,9 @@
 import React, { Children, type ReactNode } from "react";
 import { useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 
-import { size, space, windowClassFor, type WindowClass } from "./responsive";
+import { measure, size, space, windowClassFor, type WindowClass } from "./responsive";
+
+export { measure };
 
 /** The screen's class from the window's width, live (a tablet turned, a foldable opened, split screen). */
 export function useWindowClass(): WindowClass {
@@ -22,8 +24,8 @@ export function useScreenLayout(): { width: number; height: number; cls: WindowC
 }
 
 /** Content kept to a readable measure and centred: a form (size.form) or a text page (size.content, the default). */
-export function Content({ measure, style, children }: { measure?: number; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
-  return <View style={[{ width: "100%", maxWidth: measure ?? size.content, alignSelf: "center" }, style]}>{children}</View>;
+export function Content({ measure: width, style, children }: { measure?: number; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
+  return <View style={[measure(width), style]}>{children}</View>;
 }
 
 /**

@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import { RuleTester } from "eslint";
 
-import { columnsFor, size, SIZE_RANGE, space, touch, windowClassFor } from "../src/ui/responsive";
+import { columnsFor, measure, size, SIZE_RANGE, space, touch, windowClassFor } from "../src/ui/responsive";
 import { setTypeWidth } from "../src/ui/type";
 
 const require = createRequire(import.meta.url);
@@ -58,4 +58,12 @@ test("no-raw-size: tokens, 0, 1, strings and computed pass; width/height literal
 test("the plugin turns no-raw-size on, and exempts only the size token file", () => {
   assert.equal(plugin.recommended.rules["bhojango-native/no-raw-size"], "error");
   assert.ok(plugin.recommended.ignores.some((g: string) => g.endsWith("src/ui/responsive.ts")));
+});
+
+test("measure: a page keeps its measure, centred; the default is the text page's", () => {
+  setTypeWidth(360);
+  assert.deepEqual(measure(size.form), { width: "100%", maxWidth: SIZE_RANGE.form[0], alignSelf: "center" });
+  assert.equal(measure().maxWidth, SIZE_RANGE.content[0]);
+  setTypeWidth(840);
+  assert.equal(measure(size.form).maxWidth, SIZE_RANGE.form[1]);
 });
