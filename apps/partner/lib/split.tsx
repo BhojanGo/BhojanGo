@@ -47,7 +47,8 @@ export function Split({ children }: { children: ReactNode }) {
       </InputBlock.Provider>
     );
   }
-  const compact = width < size.form * 2 || height < size.content;
+  // R66: at large text the full panel (display hero + its line) is taller than a tablet on its side: the hero ran into the brand row
+  const compact = width < size.form * 2 || height < size.content || fontScale >= 1.5;
   return (
     <InputBlock.Provider value={keyboard}>
     <Screen style={s.screen} edges={["left", "right", "bottom"]}>
