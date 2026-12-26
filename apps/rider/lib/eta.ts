@@ -1,6 +1,6 @@
 // R67: the minutes an offer takes, shown as TIME on the offer card. Never a dash when the offer has places: realtime's ETA when it
 // sent one; else the routing server's driving time for both legs; else an estimate from the distances, the way realtime's own
-// fallback works (backend/shared/providers/routing.py: straight line x 1.3 road factor at 25 km/h; the trip is already road km).
+// fallback works (backend/shared/providers/routing.py: straight line x ROAD_FACTOR at AVG_SPEED_KMH, below; the trip is already a road distance).
 // Before pickup the partner can't leave the kitchen before the food is ready, so that leg is the longer of the ride and the wait.
 // Pure: test/eta.test.ts.
 
