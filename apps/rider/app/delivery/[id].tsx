@@ -56,6 +56,8 @@ export default function Delivery() {
 
   // The other bags of a batch: one may still be cooking. Pick up only when all are ready.
   const [othersReady, setOthersReady] = useState(0);
+  // R66: the map beside the pane is the pane's own height (the window's ran past the screen's foot with the map credit)
+  const [paneH, setPaneH] = useState(0);
   const othersKey = others.join(",");
   useEffect(() => {
     const check = async () => {
@@ -206,7 +208,7 @@ export default function Delivery() {
   const creditInPanel = !expanded && fontScale() >= 1.5;
   const mapLayer = (
     <>
-      <RouteMap rider={rider} pickup={picked ? null : pickup} dropoff={drop} height={expanded ? height : mapH} visible={expanded ? height : mapH - touch.primary} done={picked} credit={creditInPanel ? "panel" : "map"}
+      <RouteMap rider={rider} pickup={picked ? null : pickup} dropoff={drop} height={expanded ? paneH || height : mapH} visible={expanded ? paneH || height : mapH - touch.primary} done={picked} credit={creditInPanel ? "panel" : "map"}
         label={t("rider.map.label")} />
       <Screen edges={["top"]} style={styles.top}>
         <View testID={picked ? "step-dropoff" : "step-pickup"} style={ui.pill}>
@@ -221,7 +223,7 @@ export default function Delivery() {
   return (
     <View testID="delivery-screen" style={[ui.screen, expanded && { flexDirection: "row" }]}>
       {/* R66: expanded (a tablet on its side): the route map beside the delivery's pane, the full height, nothing covering the map */}
-      {expanded ? <View style={styles.mapPane}>{mapLayer}</View> : mapLayer}
+      {expanded ? <View style={styles.mapPane} onLayout={(e) => setPaneH(Math.round(e.nativeEvent.layout.height))}>{mapLayer}</View> : mapLayer}
 
       {/* R66: the sheet ends above the system bar (a tablet's taskbar is taller than a phone's gesture bar) */}
       <View style={[ui.sheet, expanded ? [styles.pane, { marginBottom: space[3] + insets.bottom }] : { top: mapH - touch.primary, bottom: Math.max(10, insets.bottom + space[2]) }]}>
