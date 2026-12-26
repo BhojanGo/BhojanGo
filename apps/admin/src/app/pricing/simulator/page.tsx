@@ -45,7 +45,7 @@ function Simulator() {
   const cityInfo = markets?.flatMap((c) => c.regions.flatMap((r) => r.cities)).find((c) => c.code === city);
   const currency = markets?.find((c) => c.code === country)?.currency;
   const sym = currency ? moneySymbol(currency) : "";
-  const unit = markets ? markets.find((c) => c.code === country)?.distance_unit ?? "km" : ""; // R65: no unit until the country is known
+  const unit = markets?.find((c) => c.code === country)?.distance_unit ?? ""; // R65: no unit until the country is known (a role limited to another country never sees a guessed one)
   // A sales-tax country prices tax for an address (R15): the simulation asks for a ZIP code there.
   const needsZip = markets?.find((c) => c.code === country)?.tax_regime === "us_sales_tax";
 

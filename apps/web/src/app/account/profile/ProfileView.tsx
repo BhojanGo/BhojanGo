@@ -152,13 +152,13 @@ function Notifications() {
       {prefs === "error" && <p className="mt-3 text-muted">{t("account.notifications.unavailable")}</p>}
       {prefs && prefs !== "error" && (
         <div role="table" aria-labelledby="notifications-title" className="mt-3">
-          <div role="row" className="grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(3.5rem,auto))] gap-x-1 text-center text-caption text-muted md:grid-cols-[minmax(0,1fr)_repeat(3,minmax(5rem,auto))]">
-            <span role="columnheader"><span className="sr-only">{t("account.notifications.title")}</span></span>
+          <div role="row" className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-x-1 sm:grid-cols-[minmax(0,1fr)_repeat(3,minmax(3.5rem,auto))] text-center text-caption text-muted md:grid-cols-[minmax(0,1fr)_repeat(3,minmax(5rem,auto))]">
+            <span role="columnheader" className="col-span-3 sm:col-span-1"><span className="sr-only">{t("account.notifications.title")}</span></span>
             {CHANNELS.map((c) => <span key={c} role="columnheader">{t(`account.notifications.${c}`)}</span>)}
           </div>
           {KINDS.map((k) => (
-            <div key={k} role="row" className="grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(3.5rem,auto))] gap-x-1 items-center border-b border-[#EEF1F1] py-[14px] md:grid-cols-[minmax(0,1fr)_repeat(3,minmax(5rem,auto))]">
-              <span role="rowheader">
+            <div key={k} role="row" className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-x-1 sm:grid-cols-[minmax(0,1fr)_repeat(3,minmax(3.5rem,auto))] items-center border-b border-[#EEF1F1] py-[14px] md:grid-cols-[minmax(0,1fr)_repeat(3,minmax(5rem,auto))]">
+              <span role="rowheader" className="col-span-3 mb-2 text-left sm:col-span-1 sm:mb-0">
                 <b className="text-label">{t(`account.notifications.${k}`)}</b>
                 <span className="block text-small text-muted">{t(`account.notifications.${k}_note`)}</span>
               </span>

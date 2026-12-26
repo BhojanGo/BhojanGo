@@ -181,7 +181,7 @@ export function ConsoleShell({
               </Link>
             );
           })}
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
             <span className="text-label text-muted">City</span>
             <CityPicker country={current} value={city ?? null} onChange={(code) => router.push(toCity(current.code, code))} />
           </div>

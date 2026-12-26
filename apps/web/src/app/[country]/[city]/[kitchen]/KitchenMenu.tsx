@@ -209,10 +209,10 @@ export function KitchenMenu({ restaurant, categories, deliverTo, closed, closedL
               );
             })}
           </nav>
-          <label className="hidden min-h-10 w-[180px] shrink-0 items-center gap-2 rounded-full bg-[#F4F6F6] px-4 text-small text-muted focus-within:ring-2 focus-within:ring-[#0B5D66] md:flex lg:w-[200px] py-1.5">
+          <label className="hidden min-h-10 w-[180px] shrink-0 items-center gap-2 rounded-full bg-[#F4F6F6] px-4 text-small text-muted focus-within:ring-2 focus-within:ring-[#0B5D66] md:flex lg:w-[200px]">
             <Search size={16} color="#3D4A4E" />
             <span className="sr-only">{t("kitchen.search_menu")}</span>
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("kitchen.search_menu")} className="min-w-0 flex-grow bg-transparent text-[#111418] outline-none placeholder:text-muted" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("kitchen.search_menu")} className="min-w-0 flex-grow self-stretch bg-transparent text-[#111418] outline-none placeholder:text-muted" />
           </label>
         </div>
 
@@ -409,7 +409,7 @@ function Customise({ item, currency, onClose, onAdd }: { item: Item; currency: s
                       const price = Number(o.price);
                       const full = !on && !radio && (picks[g.name]?.length ?? 0) >= g.max_picks;
                       return (
-                        <label key={o.id} className={`flex h-[53px] cursor-pointer items-center gap-[14px] border-b border-[#EEF1F1] ${full ? "cursor-not-allowed opacity-50" : ""}`}>
+                        <label key={o.id} className={`relative flex min-h-[53px] cursor-pointer items-center gap-[14px] border-b py-1 border-[#EEF1F1] ${full ? "cursor-not-allowed opacity-50" : ""}`}>
                           <input type={radio ? "radio" : "checkbox"} name={g.id} checked={on} disabled={full} onChange={() => toggle(g, o.name)} className="peer sr-only" />
                           {radio ? (
                             <span aria-hidden="true" className={`flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border-2 peer-focus-visible:ring-2 peer-focus-visible:ring-[#0B5D66] peer-focus-visible:ring-offset-2 ${on ? "border-[#0B5D66]" : "border-[#C9D3D4]"}`}>
@@ -431,13 +431,13 @@ function Customise({ item, currency, onClose, onAdd }: { item: Item; currency: s
             })}
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-4 border-t border-[#E2E7E8] px-5 py-[18px] md:px-7">
+        <div className="flex shrink-0 flex-wrap items-center gap-4 border-t border-[#E2E7E8] px-5 py-[18px] md:px-7">
           <span className="flex min-h-14 items-center gap-1 rounded-full border-[1.5px] border-[#C9D3D4] px-2 py-1.5">
             <button type="button" aria-label={t("kitchen.less")} onClick={() => setQty((n) => Math.max(1, n - 1))} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#F4F6F6] md:h-10 md:w-10"><Minus /></button>
             <b aria-live="polite" className="w-5 text-center text-h3 tabular-nums">{qty}</b>
             <button type="button" aria-label={t("kitchen.more_qty")} onClick={() => setQty((n) => Math.min(20, n + 1))} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#F4F6F6] md:h-10 md:w-10"><Plus /></button>
           </span>
-          <button type="button" data-testid="dialog-add" disabled={!valid} onClick={add} className="min-h-14 flex-grow rounded-full bg-[#0B5D66] px-5 text-label tabular-nums text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
+          <button type="button" data-testid="dialog-add" disabled={!valid} onClick={add} className="min-h-14 min-w-[10rem] flex-grow rounded-full bg-[#0B5D66] px-5 text-label tabular-nums text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
             {t("kitchen.add_to_bag", { price: fmt(unit * qty) })}
           </button>
         </div>

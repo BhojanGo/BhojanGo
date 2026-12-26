@@ -465,7 +465,7 @@ function PricingPage() {
           {relevant.map((r) => (
             <button key={r.id} type="button" onClick={() => { setOpen(r.id); setAdding(false); }}
               className={`block w-full rounded-xl px-3 py-2.5 text-left text-small ${open === r.id ? "bg-peacock-tint" : "hover:bg-porcelain"}`}>
-              <div className="flex items-center justify-between gap-2"><b>{r.name ?? r.template.replace(/_/g, " ")}</b><Pill v={r} /></div>
+              <div className="flex flex-wrap items-center justify-between gap-2"><b className="min-w-0">{r.name ?? r.template.replace(/_/g, " ")}</b><Pill v={r} /></div>
               <div className="text-small" data-testid="row-source">{source(r, scope, names, kitchens, units(r.market_scope))}</div>
             </button>
           ))}

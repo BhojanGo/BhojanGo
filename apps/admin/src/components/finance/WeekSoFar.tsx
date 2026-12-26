@@ -24,7 +24,7 @@ export function WeekSoFar({ country }: { country: string }) {
   const w = q.data;
   const total = (rows: Row[]) => rows.reduce((n, r) => n + Number(r.to_pay), 0);
   return (
-    <section className="space-y-3 rounded-2xl bg-white p-6" aria-label="Week so far" data-testid="week-so-far">
+    <section className="min-w-0 space-y-3 rounded-2xl bg-white p-4 md:p-6" aria-label="Week so far" data-testid="week-so-far">
       <div className="flex flex-wrap items-baseline gap-3">
         <h2 className="m-0 text-h3">Week so far</h2>
         <span className="rounded-full bg-kesar-tint px-3 py-1 text-label text-kesar-ink" data-testid="week-so-far-not-final">Not final</span>
@@ -35,7 +35,7 @@ export function WeekSoFar({ country }: { country: string }) {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {([["Restaurants", w.restaurants, "restaurant_id"], ["Delivery partners", w.riders, "rider_id"]] as const).map(([title, rows, key]) => (
             <div key={title}>
-              <div className="flex justify-between text-label"><span>{title} · {rows.length}</span><span data-testid={`week-so-far-total-${key}`}>{money(String(total(rows)), w.currency, 2)}</span></div>
+              <div className="flex flex-wrap justify-between gap-x-3 text-label"><span>{title} · {rows.length}</span><span data-testid={`week-so-far-total-${key}`}>{money(String(total(rows)), w.currency, 2)}</span></div>
               {rows.length ? (
                 <table className="mt-2 w-full text-left text-small tabular-nums">
                   <tbody className="divide-y divide-line">

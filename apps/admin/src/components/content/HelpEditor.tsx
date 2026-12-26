@@ -262,7 +262,7 @@ export function HelpEditor({ article, prefill }: { article: HelpArticle | null; 
           </section>
 
           {editable ? (
-            <div data-sticky-actions className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white/95 px-4 py-3 shadow-float backdrop-blur">
+            <div data-sticky-actions className="md:sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white/95 px-4 py-3 shadow-float backdrop-blur">
               <button type="button" onClick={onPublish} disabled={!!busy || !ready || (!dirty && article?.status === "published" && !article.draft)}
                 className="min-h-11 rounded-full bg-peacock px-5 font-bold text-white disabled:opacity-40 py-1.5" data-testid="help-publish">
                 {busy === "publish" ? "Publishing…" : article?.status === "published" ? "Publish changes" : "Publish"}

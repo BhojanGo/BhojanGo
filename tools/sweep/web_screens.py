@@ -292,7 +292,15 @@ CHECK_JS = r"""(o) => {
   }
   // overlap: two texts drawn over each other (page coordinates; pinned bars are judged by "covered")
   const boxes = [];
-  for (const t of texts) { if (pinned(t.el)) continue; for (const q of t.rects) boxes.push({el: t.el, l: q.left + scrollX, t: q.top + scrollY, r: q.right + scrollX, b: q.bottom + scrollY}); }
+  // the part of a text a scroller or clipping box lets show (a line scrolled under an inner scroller's edge is not drawn there)
+  const clipOf = el => { let c = {l: -1e9, t: -1e9, r: 1e9, b: 1e9};
+    for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+      const s = cs(a); if (!/(hidden|clip|auto|scroll)/.test(s.overflowX + s.overflowY)) continue;
+      const q = a.getBoundingClientRect(); c = {l: Math.max(c.l, q.left), t: Math.max(c.t, q.top), r: Math.min(c.r, q.right), b: Math.min(c.b, q.bottom)}; }
+    return c; };
+  for (const t of texts) { if (pinned(t.el)) continue; const c = clipOf(t.el);
+    for (const q of t.rects) { const l = Math.max(q.left, c.l), tp = Math.max(q.top, c.t), r = Math.min(q.right, c.r), b = Math.min(q.bottom, c.b);
+      if (r - l > 1 && b - tp > 1) boxes.push({el: t.el, l: l + scrollX, t: tp + scrollY, r: r + scrollX, b: b + scrollY}); } }
   boxes.sort((a, b) => a.t - b.t);
   let overlaps = 0;
   for (let i = 0; i < boxes.length && overlaps < 4; i++) {
@@ -382,10 +390,11 @@ FOCUS_JS = r"""(el) => {
   if (document.activeElement !== el) return '';  // focus did not land (a field that cannot be typed in)
   if (clippedAway(el)) return '';  // inside a collapsed or clipped panel: nobody can tap it (the keyboard walk judges focus there)
   const r = el.getBoundingClientRect(), H = innerHeight, W = document.documentElement.clientWidth;
-  const tall = r.height > H - 2;  // a field taller than the window: its top must show
-  if (tall ? (r.top < -1 || r.top > H * 0.5) : (r.top < -1 || r.bottom > H + 1) || r.left < -1 || r.right > W + 1) return `outside the window (${Math.round(r.top)}..${Math.round(r.bottom)} of ${H})`;
+  // a text area taller than half the window: the caret starts on its first line, so its top lines must show
+  const tall = el.tagName === 'TEXTAREA' && r.height > H * 0.5;
+  if (tall ? (r.top < -1 || r.top > H - 48) : (r.top < -1 || r.bottom > H + 1) || r.left < -1 || r.right > W + 1) return `outside the window (${Math.round(r.top)}..${Math.round(r.bottom)} of ${H})`;
   for (const [fx, fy] of [[0.5, 0.5], [0.1, 0.5], [0.9, 0.5]]) {
-    const x = r.left + r.width * fx, y = r.top + r.height * fy;
+    const x = r.left + r.width * fx, y = tall ? r.top + 24 : r.top + r.height * fy;
     const top = document.elementFromPoint(x, y);
     if (top && top !== el && !el.contains(top) && !(top.contains(el) && top.tagName === 'LABEL')) {
       const box = el.closest('label,div');
@@ -582,7 +591,8 @@ class Worker:
         if act == "dish":
             for b in page.locator("main [data-testid=dish-add][data-choices]").all()[:3]:  # a dish with choices (by test id: labels are in the page's language)
                 try:
-                    b.click(timeout=3000)
+                    b.scroll_into_view_if_needed(timeout=3000)
+                    b.evaluate("e => e.click()")  # a sticky bar may sit over it at the window's top edge
                     page.wait_for_timeout(300)
                     if page.locator("[role=dialog]").count():
                         page.wait_for_timeout(300)
@@ -700,7 +710,11 @@ class Worker:
             seq: list[str] = []
             seen: set[str] = set()
             where = 0
-            for _ in range(min(total, 70) + 2):
+            presses = 0
+            while presses < min(total, 70) + 2 + 60:  # 60 more for the parts of date and time fields
+                presses += 1
+                if len(seen) > min(total, 70) + 2:
+                    break
                 page.keyboard.press("Tab")
                 k = page.evaluate(KEY_JS)
                 if k is None:
@@ -747,7 +761,7 @@ class Worker:
 # Designed exceptions, each with its reason (the apps' allow_ellipsis): (screen regex, rule, detail/element regex, why).
 ALLOW: list[tuple[str, str, str, str]] = [
     # (screen regex, rule, element/detail regex, why)
-    ("^(cities|home-new|home-signed-in)$", "market", r"Boise / Idaho",
+    ("^(cities|home|home-new|home-signed-in)$", "market", r"Boise / Idaho",
      "the local stack serves every host as its first country (packages/ui/sites.js), so /cities and a new "
      "visitor's home list the US cities there; one country per host is checked on the real hosts (web_hosts_qa.py)"),
     ("^markets-country$", "market", r"licen[cs]e",

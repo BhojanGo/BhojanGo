@@ -110,6 +110,15 @@ body {
 }
 
 /* R65: a field is never wider than its container (a select sizes itself to its longest option). */
-:is(select, input, textarea) {
+:is(select, input, textarea, label) {
   max-width: 100%;
+}
+/* a label around a wide field may shrink in a row (its field then fits); a visually hidden radio or checkbox sits
+   inside its label, so focusing it with Tab scrolls the label into view */
+/* a fieldset is as wide as its widest line by default (min-content): it shrinks like any box instead */
+:is(label, fieldset) {
+  min-width: 0;
+}
+label:has(> input.sr-only) {
+  position: relative;
 }

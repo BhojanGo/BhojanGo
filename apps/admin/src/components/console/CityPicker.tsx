@@ -57,22 +57,22 @@ export function CityPicker({
   }
 
   return (
-    <div ref={wrapRef} className="relative">
+    <div ref={wrapRef} className="relative min-w-0">
       <button
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex min-h-9 min-w-[200px] items-center gap-2 rounded-[10px] border-[1.5px] border-peacock bg-white px-3 text-label text-kohl py-1.5"
+        className="flex min-h-9 min-w-0 max-w-full md:min-w-[200px] items-center gap-2 rounded-[10px] border-[1.5px] border-peacock bg-white px-3 text-label text-kohl py-1.5"
       >
         {selected ? <span className={`h-2 w-2 rounded-full ${DOT[selected.status]}`} /> : null}
-        <span className="flex-grow text-left">{selected ? selected.name : "Pick a city"}</span>
+        <span className="min-w-0 flex-grow text-left">{selected ? selected.name : "Pick a city"}</span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
       {open && (
-        <div className="absolute right-0 z-[1000] mt-2 w-72 rounded-2xl border border-line bg-white p-2 shadow-[0_8px_24px_rgba(17,20,24,0.12)]">
+        <div className="absolute right-0 z-[1000] mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-2xl border border-line bg-white p-2 shadow-[0_8px_24px_rgba(17,20,24,0.12)]">
           <label className="flex min-h-10 items-center gap-2 rounded-full bg-porcelain px-3 py-1.5">
             <span className="sr-only">Search cities</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3D4A4E" strokeWidth="2" strokeLinecap="round" aria-hidden="true">

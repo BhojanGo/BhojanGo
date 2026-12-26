@@ -207,7 +207,7 @@ export default function CityPage() {
         parents={[{ name: city.country.name, settings: city.country.settings }, { name: city.region.name, settings: city.region.settings }]} />
 
       <div className="flex flex-wrap gap-6">
-        <section aria-label="Zones" className="flex flex-[4_1_300px] flex-col gap-1 rounded-2xl border border-line bg-white p-6">
+        <section aria-label="Zones" className="flex min-w-0 flex-[4_1_min(300px,100%)] flex-col gap-1 rounded-2xl border border-line bg-white p-4 md:p-6">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="m-0 text-h3">Zones · {city.zones.length}</h2>
             {canEdit && (

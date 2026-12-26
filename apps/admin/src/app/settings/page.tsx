@@ -80,7 +80,7 @@ function SettingsPage() {
             e.preventDefault();
             void act(() => adminApi.post("/user/admin/role-assignments", { email, role, scope: where || "*" }), `Granted ${ROLE_LABELS[role]} to ${email}.`);
           }}>
-            <label className="text-label">Email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 block h-10 w-64 rounded-lg border border-line px-2 font-normal" /></label>
+            <label className="text-label">Email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 block min-h-10 w-64 max-w-full rounded-lg border border-line px-2 font-normal" /></label>
             <label className="text-label">Role<select value={role} onChange={(e) => setRole(e.target.value)} className="mt-1 block min-h-10 rounded-lg border border-line px-2 font-normal py-1.5">
               {Object.entries(ROLE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
             <label className="text-label">Where<input placeholder="IN, IN-TG or IN-TG-HYD" value={where} onChange={(e) => setWhere(e.target.value.toUpperCase())} className="mt-1 block h-10 w-44 rounded-lg border border-line px-2 font-normal" /></label>
