@@ -134,6 +134,8 @@ const sizes = {
   dialog: [320, 560],
   form: [440, 560], // a form's measure
   measure: [640, 760], // a text page's measure
+  legal: [1024, 1024], // the legal pages' frame
+  wide: [1440, 1440], // the widest a full-bleed frame gets (the sign-in split)
 };
 
 /** A role's size in px at a viewport (or screen) width: min at 360, max at 1440, linear between. */

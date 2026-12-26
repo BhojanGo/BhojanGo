@@ -150,7 +150,7 @@ function DocumentView({ ctx, kind, doc, blocks }: { ctx: Context; kind: LegalKin
   return (
     <div className={PAGE}>
       <p className="mb-4 hidden text-h3 font-bold text-peacock print:block">{ctx.t("common.brand")}</p>
-      {showDraft(doc) ? <div className="mx-auto max-w-240 print:max-w-none"><DraftBanner text={ctx.t("legal.draft_banner")} /></div> : null}
+      {showDraft(doc) ? <div className="mx-auto max-w-legal print:max-w-none"><DraftBanner text={ctx.t("legal.draft_banner")} /></div> : null}
       <div className="lg:grid lg:grid-cols-[240px_minmax(0,720px)] lg:justify-center lg:gap-16 print:block">
         <aside className="hidden lg:block print:hidden">
           <nav aria-label={contentsLabel} className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pb-6" data-testid="legal-toc">

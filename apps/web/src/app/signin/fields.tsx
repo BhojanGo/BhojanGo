@@ -75,7 +75,8 @@ export function CodeBoxes({ onChange, legend }: { onChange: (code: string) => vo
   return (
     <fieldset className="m-0 mt-6 border-0 p-0">
       <legend className="mb-2 text-label">{legend}</legend>
-      <div className="flex gap-2 md:gap-[10px]">
+      {/* R66: six equal shares of the form's width, each at most w-14: the boxes grow with the screen but never past the form */}
+      <div className="grid max-w-form grid-cols-6 gap-2 md:gap-[10px]">
         {digits.map((d, i) => (
           <input
             key={i}
@@ -103,7 +104,7 @@ export function CodeBoxes({ onChange, legend }: { onChange: (code: string) => vo
               e.preventDefault();
               fill(i, e.clipboardData.getData("text"));
             }}
-            className="h-15 w-12 rounded-[14px] border-[1.5px] border-[#C9D3D4] text-center text-h2 outline-none focus:border-2 focus:border-[#0B5D66] md:h-16 md:w-14"
+            className="h-15 w-full min-w-0 max-w-14 rounded-[14px] border-[1.5px] border-[#C9D3D4] text-center text-h2 outline-none focus:border-2 focus:border-[#0B5D66] md:h-16"
           />
         ))}
       </div>

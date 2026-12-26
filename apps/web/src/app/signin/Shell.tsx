@@ -38,7 +38,7 @@ export async function Shell({ children }: { children: ReactNode }) {
   const { t } = await getContext();
   const p = await photos();
   return (
-    <div className="mx-auto grid max-w-240 grid-cols-1 md:grid-cols-2">
+    <div className="mx-auto grid max-w-wide grid-cols-1 md:grid-cols-2">
       {/* phone: two photos, at most a third of the screen */}
       <div className="grid h-[clamp(140px,30svh,260px)] grid-cols-2 gap-[6px] p-[6px] md:hidden" aria-hidden="true">
         <Tile src={p[0]} />
