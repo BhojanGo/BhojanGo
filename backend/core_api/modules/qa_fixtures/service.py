@@ -152,7 +152,7 @@ class Builder:
         a = kitchen.address or {}
         addr = Address(user_id=user.id, label="Home", street="QA Fixture, 1 Test Street", city=a.get("city", ""),
                        state=a.get("state", ""), postal_code=a.get("zip", "") or a.get("postal_code", ""),
-                       country=self.m["country"], lat=(kitchen.lat or 0) + 0.004, lng=(kitchen.lng or 0) + 0.004,
+                       country=self.m["country"], lat=(kitchen.lat or 0) + ADDRESS_OFFSET, lng=(kitchen.lng or 0) + ADDRESS_OFFSET,
                        is_default=True)
         self.db.add(addr)
         await self.db.flush()
@@ -422,6 +422,9 @@ async def create(db: AsyncSession, name: str, market: str) -> dict:
         signed_in = await b.person("customer", "Customer")
         rider = await b.rider() if f.arg not in ("pending_payment", "placed", "cancelled") else None
         o = await b.order(signed_in, k, f.arg, rider)
+        if rider and f.arg in PARTNER_AT:
+            await _partner_fix(rider, k, f.arg)  # R67: the tracking map shows the partner where they are, and the route
+            b.rec.setdefault("fixes", []).append(str(rider.id))
         b.ids.update(order_id=str(o.id), restaurant_id=str(k.id), **({"rider_id": str(rider.id)} if rider else {}))
         b.params["id"] = str(o.id)
     elif f.kind == "applicant":
@@ -528,6 +531,21 @@ async def _offer(rider: User, order: Order, kitchen: Restaurant, m: dict) -> Non
     await r.expire(f"rider:{rider.id}:state", ttl)
 
 
+# R67: where a tracked order's delivery partner is, as a fraction of the way from the kitchen to the drop-off (the drop-off is
+# the fixture address, 0.004 deg north-east of the kitchen): coming to the kitchen from the far side before pickup (negative),
+# at its door when the food is ready, 40% of the way home after pickup.
+PARTNER_AT = {"accepted": -1.5, "preparing": -1.0, "ready": -0.25, "picked_up": 0.4}
+ADDRESS_OFFSET = 0.004
+
+
+async def _partner_fix(rider: User, kitchen: Restaurant, status: str) -> None:
+    """The partner's last fix in realtime's Redis (dispatch.loc_key / update_location's shape), so the tracking snapshot has it."""
+    r = await get_realtime_redis()
+    k = PARTNER_AT[status] * ADDRESS_OFFSET
+    fix = {"driver_id": str(rider.id), "lat": (kitchen.lat or 0) + k, "lng": (kitchen.lng or 0) + k, "timestamp": _now().isoformat()}
+    await r.set(f"driver:{rider.id}:location", json.dumps(fix), ex=int(EXPIRY.total_seconds()))
+
+
 async def _busy(rider: User, order: Order) -> None:
     r = await get_realtime_redis()
     await r.hset(f"rider:{rider.id}:state", mapping={"status": "busy", "order_id": str(order.id)})
@@ -579,6 +597,9 @@ async def _remove_record(db: AsyncSession, rec: dict) -> dict[str, int]:
         o = rec["offer"]
         rt = await get_realtime_redis()
         await rt.delete(f"offer:{o['order']}", f"rider:{o['rider']}:state", f"rider:{o['rider']}:offer_lock")
+    if rec.get("fixes"):
+        rt = await get_realtime_redis()
+        await rt.delete(*[f"driver:{u}:location" for u in rec["fixes"]])
     if rec.get("closed"):
         await r.srem(CLOSED, rec["fixture_id"])
         if not await r.scard(CLOSED):  # the last fixture holding it closed: open it again (if still our pause)

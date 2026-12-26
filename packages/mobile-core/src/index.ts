@@ -27,6 +27,10 @@ export { belowZeroLines, type BelowZeroLine } from "@bhojango/ui/statement";
 // Round 5: the floating tab bar's geometry and the room every tab screen leaves for it.
 export { aboveTabBar, sceneEndSpace, TAB_BAR_BREATHING, TAB_BAR_GAP, TAB_BAR_HEIGHT, TAB_BAR_INSET_GAP, TAB_BAR_LIFT, tabBarBottom, tabBarClearance,
   tabBarZone, navZone, usesNavRail } from "./tabbar";
+// R67: the road route between two points (OSRM-compatible server from EXPO_PUBLIC_ROUTING_URL), the rider and customer maps
+export { parseMinutes, parseRoute, roadMinutes, roadRoute, routeUrl, routingBase, type Pt as RoadPt } from "./roads";
+// R67: fitting the route to a map, and the map's report of what it drew (the screen pipeline's map check)
+export { allInside, boundsAround, fitPadding, fitPoints, kmBetween, mapShowsId, okPoint, type LatLng, type LngLatBounds, type Padding } from "./mapfit";
 
 // P17: generated API client, session and bag.
 export { activeCountry, AdminAccountError, api, beforeSignOut, deployments, emailAuth, liveSocket, onDeploymentChange, sessionDeployment, urls, useSession, wsHeaders, wsUrl } from "./session";

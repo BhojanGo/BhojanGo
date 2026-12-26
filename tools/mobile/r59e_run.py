@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import capture_check as cc  # noqa: E402
 import layout_check as lc  # noqa: E402
 import r66_classes as rc  # noqa: E402
+import r67_sense as rs  # noqa: E402
 import market_wording as mw  # noqa: E402
 if os.environ.get("R64_PLATFORM") == "ios":  # R64: the same walk on an iOS simulator (tools/mobile/ios_matrix.py translates)
     import ios_matrix as m  # noqa: E402
@@ -615,6 +616,12 @@ class Run:
         if scr_cfg.get("no_spinner") or scr_cfg.get("enabled"):
             self.wait_ready(scr_cfg)  # R62: the bill loaded and Pay enabled before the picture (checkout was caught mid-load)
         settled = self.settle(scroll and top and (not self.LINKS() or getattr(self, "_moved", True)))
+        if (a.app, screen) in rs.MAPS:  # R67: a map fits its route after its tiles and a 0.6 s camera move: wait for its report (20 s at most)
+            for _ in range(20):
+                if not rs.map_state(self.dump(), a.app, screen):
+                    break
+                time.sleep(1)
+            settled = None
         mark("settle")
         png = d / f"{name}.png"
         sig = self.shape if self.fast() else ET.tostring  # R61: a ticking timer is not movement (see shape)
@@ -642,9 +649,12 @@ class Run:
         (d / f"{name}.classes.json").write_text(json.dumps(dict(cm, screen=screen, market=a.market, lang=a.lang)), encoding="utf-8")
         layout += rc.check(cm)
         wording = mw.check(root, a.market, a.lang)
+        # R67: basic sense: nothing chosen for the user, maps with their pins and route, no dash for a value, no sparse tablet pane
+        sense = rs.check(root, a.app, screen, self.W, self.H, self.dpi, self.pkg)
         scr = scr_cfg
         valid = cc.validity(root, scr, a.market, a.lang, signed_in=not scr.get("pre_login")) + cc.glyph_clip(png, root, pkg=self.pkg, regions=regions)
         valid += cc.settled_check(root, scr, self.pkg)  # R62: never a spinner or a disabled Pay
+        valid += sense
         if IOS:  # R64: an iPhone never reads "Google Pay" or "Play Store"; Apple Pay only in the US
             valid += cc.ios_wording(root, screen, a.market)
         self._bill_best = 0

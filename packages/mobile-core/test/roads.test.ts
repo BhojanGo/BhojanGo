@@ -1,8 +1,8 @@
-// node --test: R59, the rider map's road route (lib/roads.ts).
+// node --test: R59, the maps' road route (src/roads.ts; R67: shared by the rider and customer maps).
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { parseRoute, roadRoute, routeUrl, routingBase } from "../lib/roads.ts";
+import { parseRoute, roadRoute, routeUrl, routingBase } from "../src/roads.ts";
 
 test("no server unless an https address is set", async () => {
   assert.equal(routingBase(undefined), null);

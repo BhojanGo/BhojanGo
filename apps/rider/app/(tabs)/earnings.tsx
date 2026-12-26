@@ -100,7 +100,7 @@ export default function Earnings() {
               return (
                 <View key={d.date} style={styles.barCol}>
                   {/* R55: whole units on one line (a full amount wrapped as "52.5 0"); the chart's label reads the full amounts */}
-                  <Text testID={`bar-${d.date}`} numberOfLines={1} maxFontSizeMultiplier={DENSE_FONT_SCALE}
+                  <Text testID={future ? `bar-future-${d.date}` : `bar-${d.date}`} numberOfLines={1} maxFontSizeMultiplier={DENSE_FONT_SCALE}
                     style={[type.caption, num, { color: today ? night.text : night.muted }]}>{future ? "–" : cashShort(v, cur)}</Text>
                   <View style={{ width: "100%", borderRadius: space[2], height: future || v === 0 ? size.tick : Math.max(size.dot, (v / max) * size.thumbLg),
                     backgroundColor: today ? night.kesar : future ? night.raised : night.line }} />

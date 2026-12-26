@@ -6,7 +6,7 @@
 // "− 1 +" once added. Too far: "Too far to deliver · Pickup available" (locked to Pickup), or no adds at
 // all; closed: "Closed · opens 11:00 am", browse only.
 import { Text, color, LoadError, radius, Screen, Segmented, space, Txt, type, useBag, useI18n, type BagLine, touch, size, Content, Grid } from "@bhojango/mobile-core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -61,7 +61,7 @@ export function KitchenMenu({ id, embedded = false, withCart = false }: { id: st
   const [paneW, setPaneW] = useState(0);
   const { height: winH } = useWindowDimensions();
   const wide = paneW >= 2 * size.card + 3 * space[5];
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const sectionY = useRef<number[]>([]);
   const [tab, setTab] = useState(0);
 
