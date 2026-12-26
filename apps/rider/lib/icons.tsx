@@ -25,9 +25,9 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, size = 22, stroke = night.text, width = 2 }: { name: IconName; size?: number; stroke?: string; width?: number }) {
+export function Icon({ name, size = 22, stroke = night.text, weight = 2 }: { name: IconName; size?: number; stroke?: string; weight?: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={weight} strokeLinecap="round" strokeLinejoin="round">
       <Path d={PATHS[name]} />
       {name === "camera" ? <Circle cx={12} cy={13} r={3.5} /> : null}
     </Svg>

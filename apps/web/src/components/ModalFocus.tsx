@@ -35,8 +35,22 @@ export function ModalFocus() {
         last.focus();
       }
     }
+    // R66: a field that takes focus while only partly in the window (its foot under the window's edge, its head under a sticky
+    // header) is brought wholly into view: the browser scrolls only fields that are wholly out of sight.
+    function onFocus(e: FocusEvent) {
+      const el = e.target as HTMLElement | null;
+      if (!el || !el.matches?.("input,textarea,select")) return;
+      const r = el.getBoundingClientRect();
+      if (r.height > innerHeight * 0.5) return; // a tall text area: its first lines are enough
+      // instant: the page scrolls smoothly by default, and a field still gliding in is not yet where the typing happens
+      if (r.bottom > innerHeight || r.top < 0) el.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
     document.addEventListener("keydown", onKey, true);
-    return () => document.removeEventListener("keydown", onKey, true);
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("focusin", onFocus);
+    };
   }, []);
   return null;
 }

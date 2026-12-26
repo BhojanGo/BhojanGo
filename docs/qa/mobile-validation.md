@@ -53,20 +53,33 @@ user (wrapping, alignment, colour, wording). Contrast (WCAG AA) is checked by ey
 - QA's demo simulator places a Hyderabad order for the demo customers every few minutes (orders tab shows it), so
   tracking can be watched without creating data. Boise kitchens are closed at night (Mountain time): no cart or order then.
 
-## 6. The type scale (R59E; all three apps, in the theme: packages/mobile-core/src/ui/type.ts)
+## 6. The type scale and the responsive system (R66; all three apps: packages/mobile-core/src/ui/type.ts, responsive.ts, layout.tsx)
 
-One scale, in sp, the same on every screen; `type.<role>` is the only way to a size (lint `bhojango-native/no-raw-font-size`).
+Every size grows with the screen: `min` on a 360 dp screen, `max` from 840 dp, linear between (the window's shorter side;
+type in 0.5 dp steps), on top of the phone's text-size setting. `type.<role>` is the only way to a font size (lint
+`bhojango-native/no-raw-font-size`); `space[n]`, `touch.*` and `size.*` the only way to spacing, tap targets, widths and
+heights (lint `no-raw-spacing`, `no-raw-size`).
 
-| Role (`type.*`) | Use | Size | Weight | Cap on the Android text-size setting |
+| Role (`type.*`) | Use | 360 dp → 840 dp+ | Weight | Cap on the Android text-size setting |
 |---|---|---|---|---|
-| `display`, `h1` | Page title | 24 | bold | 1.3x |
-| `h2` | Section heading | 18 | semibold | 1.3x |
-| `h3` | Card title | 16 | semibold | 1.3x |
-| `body`, `bodyLg` | Body | 15 | regular | 2.0x |
-| `label`, `small` | Secondary, price (`label` is the semibold one: buttons, chips) | 14 | semibold / regular | 2.0x (`label`, `small`) |
-| `caption` | Caption, uppercase badges | 12 | bold | 1.5x |
+| `display`, `h1` | Page title | 22 → 30 | bold | 1.3x |
+| `h2` | Section heading | 18 → 24 | semibold | 1.3x |
+| `h3` | Card title | 16 → 20 | semibold | 1.3x |
+| `body` / `bodyLg` | Body | 15 → 17 / 15.5 → 18 | regular | 2.0x |
+| `label`, `small` | Secondary, price (`label` is the semibold one: buttons, chips) | 14 → 16 | semibold / regular | 2.0x |
+| `caption` | Caption, uppercase badges | 12 → 14 | bold | 1.5x |
 
-- **Tablets** (shorter side >= 600 dp, the restaurant tablet) are one step larger: 28 / 20 / 18 / 16 / 15 / 13.
+- **Spacing** `space[1..12]` = 4 8 12 16 20 24 32 48 at 360 dp, 1.5x from 840 dp (card padding 16 → 24, screen edge 20 → 30).
+  **Tap targets** `touch.min/primary/rider` 48/56/64 → 56/64/72. **Sizes** `size.*` (icons, thumbnails, pictures, maps, panes, a
+  form's measure) each with its own range in `SIZE_RANGE`.
+- **Screen classes** (Material, from the window's width, live): compact < 600 dp one column; medium 600–839 dp wider cards and
+  two-column grids (`Grid`); expanded ≥ 840 dp two panes, list + detail (`Panes`): restaurant list + menu, menu + cart, orders +
+  order detail, rider map + offer card, the kitchen board. Forms and text pages keep a measure (`Content`). Phones lock upright;
+  tablets and open foldables turn (`useOrientationLock`).
+- **The pipeline** walks small phone, Pixel 7, Pixel 8 Pro, an open foldable and an 8" and an 11" tablet, both orientations, for
+  every app; the screen-class check (tools/mobile/r66_classes.py) fails an expanded screen with one stretched phone column and
+  any medium/expanded screen whose text renders no larger than on the small phone. Side-by-side sheets (small | Pixel 8 Pro |
+  tablet): `side/` in the screens artifact.
 - **Caps** are `maxFontSizeMultiplier`, applied by the one `Text` (`@bhojango/mobile-core`, `src/ui/text.tsx`) from the size in
   its style: headings and titles 1.3, body and secondary 2.0. **Buttons, chips, segmented controls, the tab bar and the
   search hint** pass `CONTROL_FONT_SCALE` (1.5; `DENSE_FONT_SCALE` is the same number). Never `allowFontScaling={false}`.

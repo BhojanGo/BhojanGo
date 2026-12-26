@@ -79,7 +79,7 @@ function OrdersTable({ orders, onOpen, attention }: { orders: OpsOrder[]; onOpen
   }
   return (
     <div tabIndex={0} role="region" aria-label="Table" className="table-scroll rounded-2xl">
-      <table className="table-stack w-full text-left text-small tabular-nums [--stack-inset:1rem]">
+      <table className="table-stack table-stack-lg w-full text-left text-small tabular-nums [--stack-inset:1rem]">
         <thead className="text-caption text-muted"><tr>
           <th className="px-4 py-3">Order</th><th>Restaurant</th><th>Customer</th><th>Status</th><th>Delivery partner</th><th>Placed</th><th>Due</th><th>Total</th><th><span className="sr-only">Open</span></th>
         </tr></thead>
@@ -124,7 +124,7 @@ function Dispatch({ scope, city }: { scope: string; city: string | null }) {
         {map.data ? (
           <DispatchMap centre={map.data.centre} riders={map.data.riders} sos={map.data.sos}
             waiting={waiting.filter((o) => o.pickup).map((o) => ({ id: o.id, code: o.code, lat: o.pickup![0], lng: o.pickup![1], label: o.restaurant_name }))} />
-        ) : <div className="h-[460px] rounded-2xl bg-white p-6 text-muted">{map.error ? "Can't load the map for this city." : "Loading the map…"}</div>}
+        ) : <div className="h-116 rounded-2xl bg-white p-6 text-muted">{map.error ? "Can't load the map for this city." : "Loading the map…"}</div>}
         <p className="text-small text-muted">
           <span className="font-bold text-peacock">●</span> free · <span className="font-bold text-kesar">●</span> offered · <span className="font-bold">●</span> on a delivery · <span className="font-bold text-kesar">■</span> waiting for a delivery partner · <span className="font-bold text-chili">○</span> SOS
           {map.data ? ` · ${count(map.data.riders.length, "delivery partner")} online` : ""}

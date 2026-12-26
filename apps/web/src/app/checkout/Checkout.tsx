@@ -14,7 +14,7 @@ import { FairBill } from "@/components/FairBill";
 import { AddressPill } from "@/components/HeaderParts";
 import { Check, Clock, Close, Pin } from "@/components/Icons";
 import { foodSubtotal, useQuote, type DeliverTo } from "@/components/order/useQuote";
-import { useFitBelowHeader } from "@/lib/bottomSpace";
+import { BELOW_LG, useFitBelowHeader } from "@/lib/bottomSpace";
 import { api, authed, cartItems, coreFetch, priceChanges, useBag, useHydrated, useSession, type PriceChange } from "@/lib/client";
 import { tipPresetsOf, type TipPresets } from "@/lib/contract";
 import { photo } from "@/lib/format";
@@ -82,7 +82,7 @@ function StepHead({ n, done, title, action }: { n: number; done: boolean; title:
 
 function Radio({ on }: { on: boolean }) {
   return (
-    <span aria-hidden="true" className={`flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-[#0B5D66]" : "border-[#C9D3D4]"}`}>
+    <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-[#0B5D66]" : "border-[#C9D3D4]"}`}>
       {on && <span className="h-3 w-3 rounded-full bg-[#0B5D66]" />}
     </span>
   );
@@ -98,7 +98,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
   // R39: on a phone the checkout fills the screen below the header: its content scrolls inside, the Pay bar
   // sits under it (never over it), so nothing is ever hidden behind the button.
   const shell = useRef<HTMLDivElement>(null);
-  const fitHeight = useFitBelowHeader(shell);
+  const fitHeight = useFitBelowHeader(shell, BELOW_LG); // R66: the Pay bar (and its total) stays in view until the two columns
   const [rest, setRest] = useState<Restaurant | null>(null);
   const [addresses, setAddresses] = useState<Address[] | null>(null);
   // R42: the saved addresses couldn't load (BhojanGo unreachable): say so, never "set your address"
@@ -431,16 +431,16 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
   ) : null;
 
   const payButton = q && held === 0 ? (
-    <button type="button" onClick={() => setNonce((n) => n + 1)} className="min-h-[60px] w-full rounded-full bg-[#0B5D66] text-h3 text-white py-1.5">{t("checkout.fresh_price")}</button>
+    <button type="button" onClick={() => setNonce((n) => n + 1)} className="min-h-15 w-full rounded-full bg-[#0B5D66] text-h3 text-white py-1.5">{t("checkout.fresh_price")}</button>
   ) : (
-    <button type="button" disabled={!canPay} onClick={() => void pay()} aria-busy={busy} className="min-h-[60px] w-full rounded-full bg-[#0B5D66] text-h3 tabular-nums text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
+    <button type="button" disabled={!canPay} onClick={() => void pay()} aria-busy={busy} className="min-h-15 w-full rounded-full bg-[#0B5D66] text-h3 tabular-nums text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
       {busy ? t("checkout.paying") : payLabel}
     </button>
   );
 
   return (
-    <div ref={shell} data-testid="checkout-shell" className="max-md:flex max-md:flex-col" style={fitHeight ? { height: fitHeight } : undefined}>
-    <div data-testid="checkout-scroll" className="container-page relative pb-6 pt-4 md:pb-20 md:pt-6 max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto">
+    <div ref={shell} data-testid="checkout-shell" className="max-lg:flex max-lg:flex-col" style={fitHeight ? { height: fitHeight } : undefined}>
+    <div data-testid="checkout-scroll" className="container-page relative pb-6 pt-4 md:pt-6 lg:pb-20 max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-y-auto">
       <div className="mb-4 flex items-center justify-between text-body">
         <Link href={kitchenPath} className="inline-flex items-center gap-2 font-bold text-[#0B5D66]">
           <span aria-hidden="true">←</span> {t("checkout.back_to_menu")}
@@ -464,7 +464,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
           {rest?.pickup_enabled ? (
             <section className={card} aria-labelledby="how-h">
               <h2 id="how-h" className="m-0 text-h3">{t("checkout.how")}</h2>
-              <div role="radiogroup" aria-labelledby="how-h" className="mt-3 grid grid-cols-2 gap-2 md:max-w-[420px]">
+              <div role="radiogroup" aria-labelledby="how-h" className="mt-3 grid grid-cols-2 gap-2 md:max-w-pane">
                 {(["delivery", "pickup"] as const).map((k) => (
                   <button key={k} type="button" role="radio" aria-checked={how === k} data-testid={`how-${k}`} onClick={() => setHow(k)}
                     className={`h-12 rounded-full text-label font-bold ${how === k ? "bg-[#111418] text-white" : "border-[1.5px] border-[#C9D3D4] bg-white"}`}>
@@ -567,7 +567,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
           <section className={`${card} hidden md:block`} aria-label={t("checkout.when")}>
             <StepHead n={2} done title={t("checkout.when")} />
             <div className="mt-4 pl-[46px]">
-              <div className="flex max-w-[350px] items-center gap-3 rounded-2xl border-2 border-[#0B5D66] bg-[#EFF6F6] px-4 py-3">
+              <div className="flex max-w-pane items-center gap-3 rounded-2xl border-2 border-[#0B5D66] bg-[#EFF6F6] px-4 py-3">
                 <Radio on />
                 <span><b className="block">{t("checkout.asap")}</b>{(pickup ? readyAt : arrive) && <span className="text-small text-muted">{pickup ? readyAt : arrive}</span>}</span>
               </div>
@@ -582,16 +582,16 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
               {[0, ...presets].map((n) => {
                 const on = !other && bag.tip === n;
                 return (
-                  <button key={n} type="button" role="radio" aria-checked={on} onClick={() => { setTipTouched(true); setOther(false); bag.setTip(n); }} className={`py-1 min-h-11 rounded-full px-4 text-label tabular-nums md:h-[50px] md:px-5 ${on ? "bg-[#111418] text-white" : "border-[1.5px] border-[#C9D3D4] bg-white"}`}>
+                  <button key={n} type="button" role="radio" aria-checked={on} onClick={() => { setTipTouched(true); setOther(false); bag.setTip(n); }} className={`py-1 min-h-11 rounded-full px-4 text-label tabular-nums md:h-tap-lg md:px-5 ${on ? "bg-[#111418] text-white" : "border-[1.5px] border-[#C9D3D4] bg-white"}`}>
                     {n === 0 ? t("checkout.tip_none") : money(n)}
                   </button>
                 );
               })}
-              <button type="button" role="radio" aria-checked={other} onClick={() => { setTipTouched(true); setOther(true); }} className={`py-1 min-h-11 rounded-full px-4 text-label md:h-[50px] md:px-5 ${other ? "bg-[#111418] text-white" : "border-[1.5px] border-[#C9D3D4] bg-white"}`}>
+              <button type="button" role="radio" aria-checked={other} onClick={() => { setTipTouched(true); setOther(true); }} className={`py-1 min-h-11 rounded-full px-4 text-label md:h-tap-lg md:px-5 ${other ? "bg-[#111418] text-white" : "border-[1.5px] border-[#C9D3D4] bg-white"}`}>
                 {t("checkout.tip_other")}
               </button>
               {other && (
-                <label className="flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-[#0B5D66] px-4 md:h-[50px] py-1.5">
+                <label className="flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-[#0B5D66] px-4 md:h-tap-lg py-1.5">
                   <span className="sr-only">{t("checkout.tip_amount")}</span>
                   <input type="number" min={0} step="any" inputMode="decimal" autoFocus value={bag.tip || ""} onChange={(e) => bag.setTip(Math.max(0, Number(e.target.value) || 0))} placeholder={t("checkout.tip_amount")} className="w-24 bg-transparent text-label outline-none" />
                 </label>
@@ -678,7 +678,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
                 </p>
               )}
               {error && <p role="alert" className="m-0 mt-3 rounded-xl bg-[#F1E3E1] px-4 py-3 text-label text-[#8C1D18]">{error}</p>}
-              <div className="mt-4 hidden md:block">{changedNote}{payButton}</div>
+              <div className="mt-4 hidden lg:block">{changedNote}{payButton}</div>
             </div>
           </div>
         </aside>
@@ -701,7 +701,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
       )}
     </div>
     {/* R39: the phone's Pay bar: under the content, never over it */}
-    <div data-testid="pay-bar" className="shrink-0 border-t border-[#E2E7E8] bg-white px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 md:hidden">{changedNote}{payButton}</div>
+    <div data-testid="pay-bar" className="shrink-0 border-t border-[#E2E7E8] bg-white px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 lg:hidden">{changedNote}{payButton}</div>
     </div>
   );
 }
@@ -721,7 +721,7 @@ function Modal({ title, onClose, children, footer }: { title: string; onClose: (
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-[rgba(17,20,24,0.5)] md:items-center" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-labelledby={id} onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[calc(100dvh-12px)] w-full flex-col rounded-t-[28px] bg-white md:max-h-[calc(100dvh-48px)] md:w-[480px] md:rounded-[28px]">
+        className="flex max-h-[calc(100dvh-12px)] w-full flex-col rounded-t-[28px] bg-white md:max-h-[calc(100dvh-48px)] md:w-120 md:rounded-[28px]">
         <div className="flex shrink-0 items-center gap-3 px-6 pb-3 pt-5">
           <h2 id={id} className="m-0 flex-grow text-h2">{title}</h2>
           <button type="button" aria-label={t("common.close")} onClick={onClose} className="-mr-2 grid grid-cols-1 h-11 w-11 shrink-0 place-items-center rounded-full"><Close color="#3D4A4E" /></button>
@@ -816,7 +816,7 @@ function StripePay({ checkout, returnUrl, amount, onClose, onPaid }: { checkout:
           <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-4 min-h-12 rounded-full border-[1.5px] border-[#C9D3D4] px-6 font-bold py-1.5">{t("common.retry")}</button>
         </div>
       ) : (
-        <div ref={box} data-testid="stripe-payment-element" className={ready ? "min-h-[120px]" : "h-0 overflow-hidden"} />
+        <div ref={box} data-testid="stripe-payment-element" className={ready ? "min-h-30" : "h-0 overflow-hidden"} />
       )}
     </Modal>
   );

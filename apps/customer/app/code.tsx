@@ -1,5 +1,5 @@
 // CustomerOTP.html: six boxes, filled from the SMS where the phone allows.
-import { Text, Button, codeSendErrorText, color, errorMessage, formatPhoneUnbroken, radius, Screen, space, textFont, TextLink, Txt, type, useI18n, useSession, touch, useScrollToAnchorOnKeyboard } from "@bhojango/mobile-core";
+import { Text, Button, codeSendErrorText, color, errorMessage, formatPhoneUnbroken, radius, Screen, space, textFont, TextLink, Txt, type, useI18n, useSession, touch, useScrollToAnchorOnKeyboard, size, measure } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -46,7 +46,7 @@ export default function Code() {
       <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}>
         <Icon name="back" />
       </Pressable>
-      <ScrollView ref={scrollRef} onLayout={onScrollLayout} style={{ flex: 1 }} contentContainerStyle={[styles.body, compact && { gap: space[2] }]} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} onLayout={onScrollLayout} style={{ flex: 1 }} contentContainerStyle={[styles.body, compact && { gap: space[2] }, measure(size.form)]} keyboardShouldPersistTaps="handled">
         {/* R64: with the keyboard up the boxes and Verify always show; the title and this line scroll away whole when short of room */}
         <View collapsable={false} ref={keepRef("title")}>
           <Txt variant="h1" accessibilityRole="header" maxFontSizeMultiplier={compact ? 1.5 : undefined}>{t("signin.code_heading")}</Txt>
@@ -84,7 +84,7 @@ export default function Code() {
           style={styles.hidden}
         />
         <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
-          <Icon name="message" size={18} stroke={color.muted} />
+          <Icon name="message" size={size.iconSm} stroke={color.muted} />
           <Txt variant="small" style={{ color: color.muted }}>{t("signin.sms_autofill")}</Txt>
         </View>
         {error ? <Text style={[type.label, { color: color.chili }]}>{error}</Text> : null}
@@ -96,7 +96,7 @@ export default function Code() {
         )}
       </ScrollView>
       {compact ? null : (
-        <View style={{ padding: space[5] }}>
+        <View style={[{ padding: space[5] }, measure(size.form)]}>
           <Button testID="verify" title={t("signin.verify")} size="lg" block loading={busy} disabled={code.length !== 6} onPress={() => submit()} />
         </View>
       )}
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   sent: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space[2] },
   boxes: { flexDirection: "row", gap: space[2], marginTop: space[2] },
   box: {
-    flex: 1, minHeight: 60, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong,
+    flex: 1, minHeight: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong,
     alignItems: "center", justifyContent: "center",
   },
   boxActive: { borderColor: color.peacock, borderWidth: 2 },

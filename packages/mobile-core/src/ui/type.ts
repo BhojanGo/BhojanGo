@@ -2,10 +2,11 @@
 // This is the token file: the one place in the apps where a number may be a
 // font size (the bhojango-native/no-raw-font-size lint rule exempts it).
 //
-// THE TYPE SCALE (round 59, mobile-validation.md "The type scale"), in sp, the same on every screen:
-//   Page title 24 bold (display, h1) · Section heading 18 semibold (h2) · Card title 16 semibold (h3)
-//   Body 15 (body, bodyLg) · Secondary / price 14 (label semibold, small regular) · Caption 12 (uppercase badges).
-//   Tablets (shorter side >= 600 dp) are one step larger: 28 / 20 / 18 / 16 / 15 / 13.
+// THE TYPE SCALE (round 66: fluid, mobile-validation.md "The type scale"), in dp, growing with the screen:
+//   each role is `min` on a 360 dp screen and `max` from 840 dp up, linear between (rounded to 0.5 dp), measured on the
+//   window's shorter side: Page title 22→30 bold (display, h1) · Section heading 18→24 semibold (h2) · Card title 16→20
+//   semibold (h3) · Body 15→17 (body), 15.5→18 (bodyLg) · Secondary / price 14→16 (label semibold, small regular) ·
+//   Caption 12→14 (uppercase badges). So a small phone, a Pixel 8 Pro, a foldable and a tablet each read a size of their own.
 // Growth with the Android text-size setting (Text keeps allowFontScaling on; each role carries its cap, applied by
 // the Text component in ./text.tsx as maxFontSizeMultiplier):
 //   body and secondary up to 2.0x; page titles, section headings and card titles capped at 1.3x;
@@ -29,25 +30,22 @@ export type TypeRole = "display" | "h1" | "h2" | "h3" | "bodyLg" | "body" | "lab
 export type Script = "latin" | "devanagari" | "telugu" | "tamil" | "kannada" | "bengali";
 type Weight = "400" | "600" | "700";
 
-interface Spec { min: number; base: number; max: number; weight: Weight; lineHeight: number; tracking: number; cap: number; upper?: boolean }
+interface Spec { min: number; max: number; weight: Weight; lineHeight: number; tracking: number; cap: number; upper?: boolean }
 
-/** Window widths (dp, the shorter side) where headings step: smaller below SMALL_BELOW, larger from TABLET_FROM. */
-export const FLUID = Object.freeze({ minWidth: 360, maxWidth: 600 });
+/** R66: the fluid curve (dp, the window's shorter side): every role is its min at minWidth and its max from maxWidth up. */
+export const FLUID = Object.freeze({ minWidth: 360, maxWidth: 840 });
 
-/**
- * The scale (sizes and tracking in dp). min = a heading below 360 dp, base = a phone, max = a tablet;
- * body roles have min = base = max (one fixed size).
- */
+/** The scale (sizes and tracking in dp): min on a 360 dp screen, max from 840 dp, linear between (sizeAt). */
 export const TYPE_SCALE: Readonly<Record<TypeRole, Spec>> = {
-  display: { min: 24, base: 24, max: 28, weight: "700", lineHeight: 1.3, tracking: -0.3, cap: 1.3 },
-  h1: { min: 24, base: 24, max: 28, weight: "700", lineHeight: 1.3, tracking: -0.3, cap: 1.3 },
-  h2: { min: 18, base: 18, max: 20, weight: "600", lineHeight: 1.3, tracking: 0, cap: 1.3 },
-  h3: { min: 16, base: 16, max: 18, weight: "600", lineHeight: 1.35, tracking: 0, cap: 1.3 },
-  bodyLg: { min: 15, base: 15, max: 16, weight: "400", lineHeight: 1.5, tracking: 0, cap: 2 },
-  body: { min: 15, base: 15, max: 16, weight: "400", lineHeight: 1.5, tracking: 0, cap: 2 },
-  label: { min: 14, base: 14, max: 15, weight: "600", lineHeight: 1.45, tracking: 0, cap: 2 },
-  small: { min: 14, base: 14, max: 15, weight: "400", lineHeight: 1.45, tracking: 0, cap: 2 },
-  caption: { min: 12, base: 12, max: 13, weight: "700", lineHeight: 1.4, tracking: 0.6, cap: 1.5, upper: true },
+  display: { min: 22, max: 30, weight: "700", lineHeight: 1.3, tracking: -0.3, cap: 1.3 },
+  h1: { min: 22, max: 30, weight: "700", lineHeight: 1.3, tracking: -0.3, cap: 1.3 },
+  h2: { min: 18, max: 24, weight: "600", lineHeight: 1.3, tracking: 0, cap: 1.3 },
+  h3: { min: 16, max: 20, weight: "600", lineHeight: 1.35, tracking: 0, cap: 1.3 },
+  bodyLg: { min: 15.5, max: 18, weight: "400", lineHeight: 1.5, tracking: 0, cap: 2 },
+  body: { min: 15, max: 17, weight: "400", lineHeight: 1.5, tracking: 0, cap: 2 },
+  label: { min: 14, max: 16, weight: "600", lineHeight: 1.45, tracking: 0, cap: 2 },
+  small: { min: 14, max: 16, weight: "400", lineHeight: 1.45, tracking: 0, cap: 2 },
+  caption: { min: 12, max: 14, weight: "700", lineHeight: 1.4, tracking: 0.6, cap: 1.5, upper: true },
 };
 
 export const TYPE_ROLES = Object.keys(TYPE_SCALE) as TypeRole[];
@@ -101,10 +99,20 @@ export function scaledText(size: number, ratio: number | undefined, fontScale: n
   return { fontSize, lineHeight: Math.ceil(fontSize * r) };
 }
 
-/** The size of a role on a screen of this width (dp): body roles never change; headings step down below 360 and up from 600. */
+/** Where a screen of this width (dp) sits on the fluid curve: 0 at FLUID.minWidth or less, 1 at FLUID.maxWidth or more. */
+export function fluidT(width: number): number {
+  return Math.min(1, Math.max(0, (width - FLUID.minWidth) / (FLUID.maxWidth - FLUID.minWidth)));
+}
+
+/** min → max along the fluid curve at this width, rounded to `step` (0.5 dp for type, 1 dp for spacing and sizes). */
+export function fluid(min: number, max: number, width: number = currentWidth, step = 1): number {
+  return Math.round((min + (max - min) * fluidT(width)) / step) * step;
+}
+
+/** The size of a role on a screen of this width (dp, the shorter side): min at 360, max from 840, linear between, to 0.5 dp. */
 export function sizeAt(role: TypeRole, width: number): number {
   const s = TYPE_SCALE[role];
-  return width < FLUID.minWidth ? s.min : width >= FLUID.maxWidth ? s.max : s.base;
+  return fluid(s.min, s.max, width, 0.5);
 }
 
 // Loaded faces (useBrandFonts, loadScriptFonts). Android ignores fontWeight for custom fonts, so every weight is its own family.
@@ -183,9 +191,9 @@ export function setTypeWidth(width: number): void {
 export function typeWidth(): number {
   return currentWidth;
 }
-/** A tablet (shorter side >= 600 dp): headings step up, and lists may use two columns. */
+/** A tablet (shorter side >= 600 dp). Layout reads the window's class instead (useWindowClass in ./responsive). */
 export function isTablet(): boolean {
-  return currentWidth >= FLUID.maxWidth;
+  return currentWidth >= 600;
 }
 
 // ── font audit (dev only) ────────────────────────────────────────────────────
@@ -292,10 +300,11 @@ export function textStyles(a: object, b?: Record<string, readonly [TypeRole, Tex
  */
 export const KITCHEN_FLOOR = Object.freeze({ text: 18, big: 24, huge: 40 });
 
-/** A role at least `floor` dp (its line height follows the size). */
+/** A role at least `floor` dp on a 360 dp phone, 1.2x the floor from 840 dp (its line height follows the size). */
 export function kitchenStyleFor(role: TypeRole, floor: number, script: Script = "latin", width: number = FLUID.minWidth): TextStyle {
   const s = typeStyleFor(role, script, width);
-  const size = Math.max(floor, s.fontSize as number);
+  // R66: the floor itself follows the fluid curve (1.2x from 840 dp): a tablet's kitchen text was the small phone's size
+  const size = Math.max(fluid(floor, floor * 1.2, width, 0.5), s.fontSize as number);
   const lh = lineRatioFor(role, script);
   return { ...s, fontSize: size, lineHeight: Math.round(size * lh) };
 }

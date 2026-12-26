@@ -1,6 +1,6 @@
 // Favourites (GET /me/favourites): saved kitchens and dishes, as on the website's
 // account favourites. Reached from home (the heart) and from Account (link to /favourites).
-import { Text, Button, color, cuisineName, num, radius, Screen, space, Txt, type, useI18n, touch } from "@bhojango/mobile-core";
+import { Text, Button, color, cuisineName, num, radius, Screen, space, Txt, type, useI18n, touch, size, Grid, measure } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
@@ -30,7 +30,7 @@ export default function FavouritesScreen() {
         </Pressable>
         <Txt variant="h2" accessibilityRole="header">{t("favourites.title")}</Txt>
       </View>
-      <ScrollView contentContainerStyle={{ padding: space[5], paddingTop: space[2], gap: space[3], paddingBottom: space[12] }}
+      <ScrollView contentContainerStyle={[{ padding: space[5], paddingTop: space[2], gap: space[3], paddingBottom: space[12] }, measure(size.page)]}
         refreshControl={<RefreshControl refreshing={false} onRefresh={() => void load(true)} />}>
         {!list && loading ? <ActivityIndicator color={color.peacock} /> : null}
         {!list && error ? (
@@ -47,10 +47,11 @@ export default function FavouritesScreen() {
         ) : null}
 
         {kitchens.length ? <Txt variant="h2" accessibilityRole="header" style={{ marginTop: space[2] }}>{t("favourites.kitchens", { count: kitchens.length })}</Txt> : null}
+        <Grid min={size.card}>
         {kitchens.map((k) => (
           <View key={k.id} testID={`fav-kitchen-${k.slug}`}>
             <Pressable accessibilityRole="button" accessibilityLabel={k.name} onPress={() => router.push(`/restaurant/${k.id}`)} style={styles.kitchen}>
-              <KitchenCover name={k.name} cover={kitchenPhoto(k)} height={120} width={800} />
+              <KitchenCover name={k.name} cover={kitchenPhoto(k)} height={size.photo} resolution={800} />
               <View style={{ padding: space[4], gap: space[1] }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
                   <Txt variant="h3" style={{ flex: 1 }}>{k.name}</Txt>
@@ -61,11 +62,12 @@ export default function FavouritesScreen() {
                 </Text>
               </View>
             </Pressable>
-            <View style={{ position: "absolute", right: 12, top: 12 }}>
+            <View style={{ position: "absolute", right: space[3], top: space[3] }}>
               <FavouriteHeart kind="restaurant" id={k.id} name={k.name} />
             </View>
           </View>
         ))}
+        </Grid>
 
         {dishes.length ? <Txt variant="h2" accessibilityRole="header" style={{ marginTop: space[4] }}>{t("favourites.dishes", { count: dishes.length })}</Txt> : null}
         {dishes.map((d) => (
@@ -74,7 +76,7 @@ export default function FavouritesScreen() {
               disabled={!d.available}
               onPress={() => router.push({ pathname: "/item", params: { restaurantId: d.restaurant.id, itemId: d.id } })}
               style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space[3], opacity: d.available ? 1 : 0.5 }}>
-              {d.image_url ? <Thumb name={d.name} uri={d.image_url} size={56} /> : null}
+              {d.image_url ? <Thumb name={d.name} uri={d.image_url} size={size.avatarLg} /> : null}
               <View style={{ flex: 1 }}>
                 <Text style={type.label}>{d.name}</Text>
                 <Text style={[type.small, { color: color.muted }]}>{d.restaurant.name}</Text>

@@ -136,6 +136,37 @@ def glyph_clip(png_path, root: ET.Element, *, pkg: str | None = None, min_ink: i
             mark(c, nsb)
 
     mark(root, None)
+    # R66: a row scrolled under a fixed bar (a Save footer drawn over the form's foot) shows the bar's pixels, not its own: the bar's
+    # "Save" ink on the row's last pixel row was judged a cut "City" (pixel 7 at text 2.0). Fixed bars: app nodes outside every scroller,
+    # a band of the screen, not an ancestor of the row.
+    parent = {c: p_ for p_ in root.iter() for c in p_}
+    in_scroller: set = set()
+
+    def under(el, inside):
+        if inside:
+            in_scroller.add(el)
+        for c in el:
+            under(c, inside or el.get("scrollable") == "true")
+
+    under(root, False)
+    bars = []
+    for el in root.iter("node"):
+        b = _B.match(el.get("bounds", ""))
+        if el in in_scroller or not b or el.get("scrollable") == "true" or (pkg and el.get("package") != pkg):
+            continue
+        bx = tuple(map(int, b.groups()))
+        if 0 < (bx[2] - bx[0]) * (bx[3] - bx[1]) < W * H * 0.3 and any(c.get("clickable") == "true" or c is el for c in el.iter("node")):
+            bars.append((el, bx))
+
+    def covered(n, bx):
+        anc = set()
+        p_ = parent.get(n)
+        while p_ is not None:
+            anc.add(p_)
+            p_ = parent.get(p_)
+        return n in in_scroller and any(el not in anc and el is not n and min(bx[3], b_[3]) > max(bx[1], b_[1]) and min(bx[2], b_[2]) > max(bx[0], b_[0])
+                                        for el, b_ in bars)
+
     for n in root.iter("node"):
         if n in cut_by_edge:
             continue
@@ -146,6 +177,8 @@ def glyph_clip(png_path, root: ET.Element, *, pkg: str | None = None, min_ink: i
         if MAP_CREDIT.search(text):
             continue  # the map's own credit line is drawn by the map library, small, over tiles: not the app's text
         x0, y0, x1, y1 = map(int, m.groups())
+        if covered(n, (x0, y0, x1, y1)):
+            continue
         x0, x1, y0, y1 = max(0, x0), min(W, x1), max(0, y0), min(H, y1)
         if x1 - x0 < 16 or y1 - y0 < 14 or (x1 - x0) * (y1 - y0) > W * H * 0.25 or n.get("class") == "android.widget.EditText":
             continue

@@ -222,11 +222,11 @@ export function Tracking({ id }: { id: string }) {
     : pickupReady ? t("track.s_pickup_ready") : minutes != null ? t("track.minutes", { count: minutes }) : "—";
 
   return (
-    <div className={cancelled ? "container-page max-w-[720px] py-6" : "container-page grid grid-cols-1 max-md:px-0 md:grid-cols-[minmax(0,1fr)_440px] md:gap-6 md:py-6"}>
+    <div className={cancelled ? "container-page max-w-measure py-6" : "container-page grid grid-cols-1 max-md:px-0 md:grid-cols-[minmax(0,1fr)_440px] md:gap-6 md:py-6"}>
       {/* the map (R55: none for a cancelled order) */}
       {/* phone: the sheet below overlaps the map's last 32 px, so the map's controls and credits sit above it */}
       {!cancelled && (
-      <div className="relative h-[400px] overflow-hidden md:h-[760px] md:rounded-[28px] [&_.maplibregl-ctrl-bottom-left]:bottom-8 [&_.maplibregl-ctrl-bottom-right]:bottom-8 md:[&_.maplibregl-ctrl-bottom-left]:bottom-0 md:[&_.maplibregl-ctrl-bottom-right]:bottom-0">
+      <div className="relative h-100 overflow-hidden md:h-192 md:rounded-[28px] [&_.maplibregl-ctrl-bottom-left]:bottom-8 [&_.maplibregl-ctrl-bottom-right]:bottom-8 md:[&_.maplibregl-ctrl-bottom-left]:bottom-0 md:[&_.maplibregl-ctrl-bottom-right]:bottom-0">
         <LiveMap
           pickup={live.pickup ?? orderPickup}
           dropoff={isPickup ? null : live.dropoff ?? orderDropoff}
@@ -274,7 +274,7 @@ export function Tracking({ id }: { id: string }) {
           </div>
           <div className={`mt-4 grid ${isPickup ? "grid-cols-5" : "grid-cols-7"} gap-[6px]`} role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done} aria-valuetext={now0 >= 0 ? t(steps[now0]!.label) : undefined} aria-label={t("track.progress")}>
             {steps.map((x) => (
-              <span key={x.key} className={`h-[6px] rounded-full ${x.state === "done" ? "bg-[#0B5D66]" : x.state === "current" ? "bg-[#E8A93C]" : "bg-[#E2E7E8]"}`} />
+              <span key={x.key} className={`h-1.5 rounded-full ${x.state === "done" ? "bg-[#0B5D66]" : x.state === "current" ? "bg-[#E8A93C]" : "bg-[#E2E7E8]"}`} />
             ))}
           </div>
           <p className="m-0 mt-3 text-body text-muted [overflow-wrap:anywhere]">{[sub, onTheWay ? leftText && t("track.away", { left: leftText }) : null].filter(Boolean).join(" · ")}</p>
@@ -332,7 +332,7 @@ export function Tracking({ id }: { id: string }) {
                 const eta = x.key === "delivered" && !delivered && arrivesAt ? arrivesAt : null;
                 return (
                   <li key={x.key} className="flex items-center gap-[14px]" data-testid={`step-${x.key}`} data-state={x.state} aria-current={current ? "step" : undefined}>
-                    <span aria-hidden="true" className={`h-[14px] w-[14px] shrink-0 rounded-full ${isDone ? "bg-[#0B5D66]" : current ? "bg-[#E8A93C] shadow-[0_0_0_5px_#F6E7CC]" : "bg-[#C9D3D4]"}`} />
+                    <span aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 rounded-full ${isDone ? "bg-[#0B5D66]" : current ? "bg-[#E8A93C] shadow-[0_0_0_5px_#F6E7CC]" : "bg-[#C9D3D4]"}`} />
                     <b className={`flex-grow text-body ${isDone || current ? "" : "text-muted"}`}>{stepLabel(x)}</b>
                     <span className="text-small text-muted">
                       {x.at ? z.time(x.at) : current && x.key === "on_the_way" ? t("track.now") : eta ? `~${z.time(eta)}` : ""}
@@ -474,7 +474,7 @@ function Messages({ orderId, rider }: { orderId: string; rider: string }) {
   return (
     <section className="rounded-[24px] border border-[#E2E7E8] p-4 md:p-[22px]" aria-label={t("track.rider_card", { rider: name })}>
       <div className="flex items-center gap-[14px]">
-        <span aria-hidden="true" className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-[#E8A93C] text-h3 text-[#111418]">{name.trim()[0]?.toUpperCase()}</span>
+        <span aria-hidden="true" className="flex h-tap-lg w-13 shrink-0 items-center justify-center rounded-full bg-[#E8A93C] text-h3 text-[#111418]">{name.trim()[0]?.toUpperCase()}</span>
         <span className="min-w-0 flex-grow">
           <b className="block text-h3">{name}</b>
           <span className="text-small text-muted">{t("track.your_rider")}</span>

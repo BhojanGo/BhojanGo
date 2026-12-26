@@ -314,7 +314,7 @@ export function Addresses() {
             type="button"
             onClick={() => setEditing("new")}
             aria-expanded={editing === "new"}
-            className="flex min-h-[110px] items-center justify-center rounded-2xl border-[1.5px] border-dashed border-[#C9D3D4] p-4 font-bold text-[#0B5D66] hover:bg-[#F4F6F6]"
+            className="flex min-h-28 items-center justify-center rounded-2xl border-[1.5px] border-dashed border-[#C9D3D4] p-4 font-bold text-[#0B5D66] hover:bg-[#F4F6F6]"
           >
             + {t("account.addresses.add")}
           </button>

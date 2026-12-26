@@ -1,5 +1,5 @@
 // Tailwind preset from the design tokens: `presets: [require("@bhojango/ui/tailwind-preset")]`.
-const { color, dark, radius, shadow, font, fluid, typeScale, layout } = require("./tokens");
+const { color, dark, radius, shadow, font, fluid, typeScale, layout, fluidSpace, sizes } = require("./tokens");
 
 // Inter is self-hosted (apps/*/src/app/fonts.ts imports @fontsource-variable/inter,
 // whose @font-face family is "Inter Variable"); "Inter Fallback" is a local face
@@ -112,9 +112,25 @@ function layoutPlugin({ addComponents }) {
   });
 }
 
+// R66: Tailwind's spacing steps (0.5 … 96, 1 step = 4 px), each fluid from its usual size at 360 px to fluidSpace times it at
+// 1440 px: padding, margins, gaps, and the w-/h- steps all grow with the screen. 0 and px stay as they are.
+// Every whole step to 100 (400 px), then every 4th to 240 (960 px): a size that is no named token is still a step, never a raw length.
+const STEPS = [0.5, 1.5, 2.5, 3.5, ...Array.from({ length: 100 }, (_, i) => i + 1), ...Array.from({ length: 35 }, (_, i) => 104 + i * 4)];
+const spacing = { 0: "0px", px: "1px", ...Object.fromEntries(STEPS.map((n) => [String(n), fluidSize(n * 4, n * 4 * (n >= 1 ? fluidSpace : 1))])) };
+// Named sizes (tokens.js sizes): w-icon, h-tap, min-h-tap-lg, max-w-form, basis-card …
+const named = Object.fromEntries(Object.entries(sizes).map(([k, [lo, hi]]) => [k, fluidSize(lo, hi)]));
+
 module.exports = {
   theme: {
+    spacing,
     extend: {
+      width: named,
+      height: named,
+      minWidth: named,
+      minHeight: named,
+      maxHeight: named,
+      size: named,
+      flexBasis: named,
       colors: {
         peacock: { DEFAULT: color.peacock, deep: color.peacockDeep, tint: color.peacockTint, mist: color.peacockMist },
         kohl: color.kohl,
@@ -133,7 +149,7 @@ module.exports = {
         display: text,
         sans: text,
       },
-      maxWidth: { content: `${layout.page.maxWidth}px`, page: `${layout.page.maxWidth + 2 * layout.page.gutter.desktop}px` },
+      maxWidth: { ...spacing, ...named, content: `${layout.page.maxWidth}px`, page: `${layout.page.maxWidth + 2 * layout.page.gutter.desktop}px` },
     },
   },
   plugins: [typeScalePlugin, layoutPlugin],

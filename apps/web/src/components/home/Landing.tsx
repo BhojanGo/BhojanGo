@@ -40,15 +40,15 @@ export async function Landing() {
             <h1 className="m-0 whitespace-pre-line text-display">
               {t("home.hero_title")}
             </h1>
-            <p className="mt-[22px] max-w-[560px] text-body-lg text-muted">{t("home.hero_body")}</p>
+            <p className="mt-[22px] max-w-form text-body-lg text-muted">{t("home.hero_body")}</p>
             <div className="mt-9">
               <AddressBox size="hero" country={country?.code ?? null} />
             </div>
             <HintRow currentCountry={country?.code ?? null} countrySource={countrySource} hintSource={location.source} />
           </div>
           {(hero || bill) && (
-            <div className="relative min-w-0 md:h-[520px]">{/* R65: a phone stacks the photo and the card (at 200% text the card outgrew a fixed box) */}
-              <div className="relative h-[340px] w-full overflow-hidden rounded-[36px] bg-[#F6E7CC] md:absolute md:right-0 md:top-0 md:h-[480px] md:max-w-[480px] md:rounded-[48px]">
+            <div className="relative min-w-0 md:h-132">{/* R65: a phone stacks the photo and the card (at 200% text the card outgrew a fixed box) */}
+              <div className="relative h-85 w-full overflow-hidden rounded-[36px] bg-[#F6E7CC] md:absolute md:right-0 md:top-0 md:h-120 md:max-w-form md:rounded-[48px]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local WebP sizes from the photo library */}
                 {hero && <img src={hero} alt="" data-testid="landing-hero" className="block h-full w-full object-cover" />}
               </div>
@@ -57,7 +57,7 @@ export async function Landing() {
                   data-testid="who-gets"
                   data-city={bill.city}
                   data-total={bill.total}
-                  className="relative -mt-16 ml-4 w-[320px] max-w-[calc(100%-32px)] rounded-[24px] bg-white p-5 shadow-[0_2px_4px_rgba(17,20,24,0.06),0_24px_48px_rgba(17,20,24,0.14)] md:absolute md:bottom-0 md:left-0 md:ml-0 md:mt-0"
+                  className="relative -mt-16 ml-4 w-80 max-w-[calc(100%-32px)] rounded-[24px] bg-white p-5 shadow-[0_2px_4px_rgba(17,20,24,0.06),0_24px_48px_rgba(17,20,24,0.14)] md:absolute md:bottom-0 md:left-0 md:ml-0 md:mt-0"
                 >
                   <h2 className="m-0 text-caption text-[#0B5D66]">{t("bill.who_gets")}</h2>
                   <p className="mb-[14px] mt-1 text-small tabular-nums text-muted">

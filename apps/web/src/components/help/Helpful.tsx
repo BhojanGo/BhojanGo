@@ -77,10 +77,10 @@ export function Helpful({ articleId }: { articleId: string }) {
       {vote === null ? (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <h2 id="helpful-q" className="text-body-lg font-bold text-kohl">{t("helpcentre.helpful_question")}</h2>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {[true, false].map((h) => (
               <button key={String(h)} type="button" disabled={busy} onClick={() => send(h)}
-                className="min-h-11 min-w-[88px] rounded-pill border-[1.5px] border-line-strong bg-white px-5 text-label font-bold text-kohl hover:border-peacock hover:text-peacock disabled:opacity-50 py-1.5">
+                className="min-h-11 min-w-22 rounded-pill border-[1.5px] border-line-strong bg-white px-5 text-label font-bold text-kohl hover:border-peacock hover:text-peacock disabled:opacity-50 py-1.5">
                 {h ? t("helpcentre.yes") : t("helpcentre.no")}
               </button>
             ))}

@@ -21,7 +21,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Inp
       {label && <label htmlFor={inputId} className="text-label text-kohl">{label}</label>}
       <div className={cn(
         "flex items-center gap-2.5 bg-white px-4",
-        shape === "pill" ? "h-[54px] rounded-pill shadow-float" : "h-14 rounded-card border-[1.5px]",
+        shape === "pill" ? "h-14 rounded-pill shadow-float" : "h-14 rounded-card border-[1.5px]",
         shape === "field" && (error ? "border-chili" : "border-line-strong focus-within:border-peacock"),
       )}>
         {leading}

@@ -226,7 +226,7 @@ function Simulator() {
                   {!sim.data.draft.ok ? `Draft: ${sim.data.draft.message}.` : ""}
                 </p>
               )}
-              <div tabIndex={0} role="region" aria-label="Table" className="table-scroll"><table className="w-full min-w-[420px] border-collapse text-small tabular-nums">
+              <div tabIndex={0} role="region" aria-label="Table" className="table-scroll"><table className="w-full min-w-104 border-collapse text-small tabular-nums">
                 <thead>
                   <tr className="text-left text-caption text-muted">
                     <th className="py-2 font-bold">Line</th>

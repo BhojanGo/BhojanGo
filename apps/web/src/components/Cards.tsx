@@ -163,21 +163,21 @@ export function OfferCard({ o, i, t, currency, formatLocale, fallbackPhoto, href
   const img = photo(kitchenPhoto(o.restaurant as { photo_url?: string | null; cover_url?: string | null } | null) ?? fallbackPhoto ?? null, 800);
   return (
     // R27: at least 150 px, taller when a translated headline needs two lines (Telugu was cut off).
-    <Link href={href ?? (o.restaurant?.path as string | undefined) ?? "#kitchens"} style={{ background: OFFER_TINTS[i % 3] }} className="flex min-h-[150px] overflow-hidden rounded-[20px] text-[#111418] hover:text-[#111418]">
+    <Link href={href ?? (o.restaurant?.path as string | undefined) ?? "#kitchens"} style={{ background: OFFER_TINTS[i % 3] }} className="flex min-h-38 overflow-hidden rounded-[20px] text-[#111418] hover:text-[#111418]">
       <span className="flex min-w-0 flex-grow flex-col justify-center py-5 pl-6 pr-5 [overflow-wrap:anywhere]">
         <b className="text-h2">{offerTitle(o, t, currency, formatLocale)}</b>
         <span className="mt-1 text-small text-[#24383B]">{offerSubtitle(o, t, currency, formatLocale)}</span>
         <span className="mt-[10px] text-caption text-muted">{o.funded_by === "restaurant" ? t("common.kitchen_pays_caps") : t("common.bhojango_pays")}</span>
       </span>
-      {img && <span className="hidden w-[170px] shrink-0 sm:block"><Img src={img} /></span>}
+      {img && <span className="hidden w-43 shrink-0 sm:block"><Img src={img} /></span>}
     </Link>
   );
 }
 
 export function CuisineTile({ name, image, href }: { name: string; image: string | null; href: string }) {
   return (
-    <Link href={href} className="w-[72px] shrink-0 text-center text-[#111418] hover:text-[#111418] md:w-[120px]">
-      <span className="block h-[72px] w-[72px] overflow-hidden rounded-full border-[3px] border-white shadow-[0_0_0_1px_#E2E7E8] md:h-[150px] md:w-[120px]">
+    <Link href={href} className="w-18 shrink-0 text-center text-[#111418] hover:text-[#111418] md:w-30">
+      <span className="block h-18 w-18 overflow-hidden rounded-full border-[3px] border-white shadow-[0_0_0_1px_#E2E7E8] md:h-38 md:w-30">
         <KitchenPhoto src={photo(image, 400)} className="h-full w-full rounded-full" />
       </span>
       <span className="mt-[6px] block break-words text-label [hyphens:auto] md:mt-3">{name}</span>

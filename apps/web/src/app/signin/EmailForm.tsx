@@ -123,7 +123,7 @@ export function EmailForm({ country, next, hasPlace, initialMode = "signin" }: {
   if (mode === "code") {
     return (
       <form onSubmit={submitCode} noValidate aria-labelledby="email-code-heading">
-        <button type="button" onClick={() => { setMode(from); setError(null); }} className="inline-flex min-h-[44px] items-center gap-[6px] text-label">
+        <button type="button" onClick={() => { setMode(from); setError(null); }} className="inline-flex min-h-tap items-center gap-[6px] text-label">
           <span aria-hidden="true">←</span> {t("auth.use_other_email")}
         </button>
         <h2 id="email-code-heading" className="m-0 mt-2 text-h2">{t("auth.code_heading")}</h2>

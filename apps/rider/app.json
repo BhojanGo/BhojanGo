@@ -3,7 +3,7 @@
     "name": "BhojanGo Delivery",
     "slug": "bhojango-rider",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "assetBundlePatterns": [
@@ -61,6 +61,7 @@
         }
       ],
       "expo-secure-store",
+      "expo-screen-orientation",
       "expo-font",
       "@maplibre/maplibre-react-native",
       [

@@ -161,7 +161,7 @@ export function GetStarted({ countries, country, cities, city, apps, rules }: { 
   if (step === "code") {
     return (
       <form onSubmit={check} noValidate className="rounded-[20px] bg-[#14201F] p-5 sm:p-6" data-testid="gs-code-form" aria-labelledby={`${ids.code}-h`}>
-        <button type="button" onClick={() => { setStep("form"); setError(null); }} className="inline-flex min-h-[44px] items-center gap-2 text-label text-[#C4D0D2] hover:text-white">
+        <button type="button" onClick={() => { setStep("form"); setError(null); }} className="inline-flex min-h-tap items-center gap-2 text-label text-[#C4D0D2] hover:text-white">
           <span aria-hidden="true">←</span> {t("deliver_page.gs_change")}
         </button>
         <h3 id={`${ids.code}-h`} className="m-0 mt-2 text-h2">{t("deliver_page.gs_code_title")}</h3>
@@ -176,13 +176,13 @@ export function GetStarted({ countries, country, cities, city, apps, rules }: { 
           maxLength={6}
           value={otp}
           onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          className={`${field} max-w-[240px] text-center text-h2 tracking-[0.4em] tabular-nums`}
+          className={`${field} max-w-60 text-center text-h2 tracking-[0.4em] tabular-nums`}
         />
         <p className="m-0 mt-3 text-small text-[#C4D0D2]" aria-live="polite">
           {wait > 0 ? (
             t("deliver_page.gs_resend_in", { time: `0:${String(wait).padStart(2, "0")}` })
           ) : (
-            <button type="button" onClick={() => void send()} className="min-h-[44px] font-bold text-kesar-bright underline-offset-2 hover:underline">{t("deliver_page.gs_resend")}</button>
+            <button type="button" onClick={() => void send()} className="min-h-tap font-bold text-kesar-bright underline-offset-2 hover:underline">{t("deliver_page.gs_resend")}</button>
           )}
         </p>
         {error && <p role="alert" className="m-0 mt-3 rounded-[12px] bg-[#3B1A18] px-4 py-3 text-label text-[#FFD9D5]">{error}</p>}
@@ -220,7 +220,7 @@ export function GetStarted({ countries, country, cities, city, apps, rules }: { 
             <legend className="block p-0 text-label">{t("deliver_page.gs_vehicle")}</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {rules.vehicles.map((v) => (
-                <label key={v} className={`relative inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-full border-[1.5px] px-4 text-label has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-kesar-bright/60 ${vehicle === v ? "border-kesar-bright bg-[#2A2414] text-white" : "border-[#3A4D50] bg-[#14201F] text-[#C4D0D2] hover:border-[#5C7275]"}`}>
+                <label key={v} className={`relative inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full border-[1.5px] px-4 text-label has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-kesar-bright/60 ${vehicle === v ? "border-kesar-bright bg-[#2A2414] text-white" : "border-[#3A4D50] bg-[#14201F] text-[#C4D0D2] hover:border-[#5C7275]"}`}>
                   <input type="radio" name={ids.vehicle} value={v} checked={vehicle === v} onChange={() => setVehicle(v)} data-testid={`gs-vehicle-${v}`} className="sr-only" />
                   <span aria-hidden="true" className={`flex h-4 w-4 items-center justify-center rounded-full border-2 ${vehicle === v ? "border-kesar-bright" : "border-[#5C7275]"}`}>
                     {vehicle === v && <span className="h-2 w-2 rounded-full bg-kesar-bright" />}
@@ -314,7 +314,7 @@ function Done({ name, phone, country, apps, onOther }: { name: string; phone: st
               <rect width={qr.size} height={qr.size} fill="#fff" />
               <path d={qr.d} fill="#111418" />
             </svg>
-            <figcaption className="mt-2 max-w-[152px] text-small text-muted">{t("deliver_page.done_scan")}</figcaption>
+            <figcaption className="mt-2 max-w-38 text-small text-muted">{t("deliver_page.done_scan")}</figcaption>
           </figure>
         )}
         <div className="flex flex-1 flex-col gap-3">
@@ -329,7 +329,7 @@ function Done({ name, phone, country, apps, onOther }: { name: string; phone: st
           </Link>
         </div>
       </div>
-      <button type="button" onClick={() => void onOther()} className="mt-5 min-h-[44px] text-label text-peacock underline-offset-2 hover:underline">
+      <button type="button" onClick={() => void onOther()} className="mt-5 min-h-tap text-label text-peacock underline-offset-2 hover:underline">
         {t("deliver_page.done_other")}
       </button>
     </div>

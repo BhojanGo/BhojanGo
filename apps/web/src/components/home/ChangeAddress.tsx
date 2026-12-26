@@ -18,7 +18,7 @@ export function ChangeAddress({ country, children }: { country: string | null; c
         {children}
       </p>
       {open && (
-        <div id="change-address" className="mt-4 max-w-[600px]">
+        <div id="change-address" className="mt-4 max-w-form">
           <AddressBox size="sheet" country={country} autoFocus onPicked={() => setOpen(false)} />
         </div>
       )}

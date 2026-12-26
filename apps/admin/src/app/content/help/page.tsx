@@ -132,7 +132,7 @@ function HelpList() {
                 <tbody className="divide-y divide-line">
                   {list.data.map((a) => (
                     <tr key={a.id} className="hover:bg-porcelain">
-                      <td className="max-w-[360px] !pl-4 py-3">
+                      <td className="max-w-pane !pl-4 py-3">
                         <Link href={`/content/help/${a.id}`} className="font-bold text-kohl hover:text-peacock">{(a.draft ?? a.live).title}</Link>
                         <span className="block truncate text-muted">{a.slug}{a.live.popular ? ` · popular #${a.live.popular}` : ""}</span>
                       </td>

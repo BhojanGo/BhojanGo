@@ -93,7 +93,7 @@ export function CodeForm({ phone, country, next, hasPlace }: { phone: string; co
       </p>
       <fieldset className="m-0 mt-7 border-0 p-0">
         <legend className="sr-only">{t("signin.code_label")}</legend>
-        <div className="flex gap-2 md:gap-[10px]">
+        <div className="grid max-w-form grid-cols-6 gap-2 md:gap-[10px]">
           {digits.map((d, i) => (
             <input
               key={i}
@@ -121,7 +121,7 @@ export function CodeForm({ phone, country, next, hasPlace }: { phone: string; co
                 e.preventDefault();
                 fill(i, e.clipboardData.getData("text"));
               }}
-              className="h-[60px] w-[48px] rounded-[14px] border-[1.5px] border-[#C9D3D4] text-center text-h2 outline-none focus:border-2 focus:border-[#0B5D66] md:h-[70px] md:w-[62px]"
+              className="h-15 w-full min-w-0 max-w-16 rounded-[14px] border-[1.5px] border-[#C9D3D4] text-center text-h2 outline-none focus:border-2 focus:border-[#0B5D66] md:h-18"
             />
           ))}
         </div>

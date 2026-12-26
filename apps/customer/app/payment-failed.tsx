@@ -3,8 +3,7 @@
 // second line), and a status that doesn't load (or no order: opened by a link) shows
 // no load error, only the way back to the bag (and "Try again" when there is an order).
 import { Text,
-  appEnv, Button, color, errorMessage, num, radius, Screen, Sheet, space, textFont, Txt, type, useI18n,
-} from "@bhojango/mobile-core";
+  appEnv, Button, color, errorMessage, num, radius, Screen, Sheet, space, textFont, Txt, type, useI18n, size, measure } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -79,8 +78,8 @@ export default function PaymentFailed() {
 
   return (
     <Screen style={styles.screen}>
-      <View style={styles.sheet}>
-        <View style={styles.icon}><Icon name="alert" size={28} stroke={color.chili} /></View>
+      <View style={[styles.sheet, measure(size.content)]}>
+        <View style={styles.icon}><Icon name="alert" size={size.iconLg} stroke={color.chili} /></View>
         <Txt variant="h1" accessibilityRole="header">{t("app.payment_failed.title")}</Txt>
         <Txt testID="payment-failed-message" style={{ color: color.muted }}>
           {"text" in line ? line.text : t(line.key)}{" "}
@@ -127,6 +126,6 @@ export default function PaymentFailed() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.porcelain, justifyContent: "flex-end" },
   sheet: { backgroundColor: color.white, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, padding: space[6], gap: space[4] },
-  icon: { width: 56, height: 56, borderRadius: radius.pill, backgroundColor: color.chiliTint, alignItems: "center", justifyContent: "center" },
+  icon: { width: size.avatarLg, height: size.avatarLg, borderRadius: radius.pill, backgroundColor: color.chiliTint, alignItems: "center", justifyContent: "center" },
   held: { flexDirection: "row", justifyContent: "space-between", padding: space[4], borderRadius: radius.card, backgroundColor: color.porcelain },
 });

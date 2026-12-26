@@ -45,9 +45,9 @@ export function AccountShell({ children }: { children: ReactNode }) {
   const initial = (user.full_name || user.email || "?").trim()[0]?.toUpperCase();
   return (
     <div className="flex container-page flex-col gap-5 pb-[72px] pt-5 md:flex-row md:gap-10 md:pt-8">
-      <aside className="md:w-[260px] md:shrink-0">
+      <aside className="md:w-65 md:shrink-0">
         <div className="flex items-center gap-3 px-1 pb-4 md:pb-5 md:pt-1">
-          <span aria-hidden="true" className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-[#DDEBEC] text-h3 text-[#083F46]">
+          <span aria-hidden="true" className="flex h-tap-lg w-13 shrink-0 items-center justify-center rounded-full bg-[#DDEBEC] text-h3 text-[#083F46]">
             {initial}
           </span>
           <span className="min-w-0">

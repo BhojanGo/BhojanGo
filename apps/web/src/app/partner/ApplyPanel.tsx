@@ -74,7 +74,7 @@ export function ApplyPanel(props: PanelProps) {
       <div className={card} aria-busy="true" data-testid="partner-loading">
         <h2 id="apply-title" tabIndex={-1} className="m-0 text-h2 outline-none">{t("kitchen_join.form_title")}</h2>
         <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-          {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-[74px] animate-pulse rounded-card bg-porcelain" />)}
+          {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-19 animate-pulse rounded-card bg-porcelain" />)}
         </div>
       </div>
     );
@@ -84,7 +84,7 @@ export function ApplyPanel(props: PanelProps) {
     return (
       <div className={card} data-testid="partner-other-role">
         <h2 id="apply-title" tabIndex={-1} className="m-0 text-h2 outline-none">{t("kitchen_join.form_title")}</h2>
-        <p className="m-0 mt-3 max-w-[640px] text-body text-muted">{t(state === "delivery" ? "kitchen_join.delivery_note" : "kitchen_join.admin_note")}</p>
+        <p className="m-0 mt-3 max-w-measure text-body text-muted">{t(state === "delivery" ? "kitchen_join.delivery_note" : "kitchen_join.admin_note")}</p>
         <Button variant="secondary" className="mt-5" onClick={() => void signOut()}>{t("common.sign_out")}</Button>
       </div>
     );
@@ -236,11 +236,11 @@ function SignUpForm({ terms, visitorCity, onCreated }: { terms: Terms; visitorCi
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px] lg:gap-10">
         <form noValidate onSubmit={verify} className={card} aria-labelledby="apply-title" data-testid="partner-code">
           <h2 id="apply-title" tabIndex={-1} className="m-0 text-h2 outline-none">{t("kitchen_join.code_title")}</h2>
-          <p className="m-0 mt-2 max-w-[640px] text-body text-muted">{t("kitchen_join.code_sent", { email: sentTo })}</p>
+          <p className="m-0 mt-2 max-w-measure text-body text-muted">{t("kitchen_join.code_sent", { email: sentTo })}</p>
           <div ref={summary} tabIndex={-1} role="alert" aria-live="assertive" className="outline-none">
             {problem && <p data-testid="partner-form-error" className="m-0 mt-5 rounded-card bg-[#FCEDEA] p-3 text-label text-chili">{problem}</p>}
           </div>
-          <div className="mt-6 max-w-[320px]">
+          <div className="mt-6 max-w-pane">
             <Field id={`${id}-code`} label={t("kitchen_join.code_label")} error={null}>
               {(a) => <input {...a} name="code" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={6} value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} className={`${field} tracking-[0.3em]`} />}
@@ -248,8 +248,8 @@ function SignUpForm({ terms, visitorCity, onCreated }: { terms: Terms; visitorCi
           </div>
           <div className="mt-6 flex flex-wrap items-center gap-4">
             <Button type="submit" size="lg" loading={busy} disabled={code.length !== 6} data-testid="partner-verify">{t("kitchen_join.code_submit")}</Button>
-            <button type="button" onClick={() => (f.email.trim() ? void resend() : setSentTo(null))} disabled={busy} className="min-h-[44px] font-semibold text-peacock">{t("kitchen_join.code_resend")}</button>
-            <button type="button" onClick={() => { setSentTo(null); setProblem(null); }} className="min-h-[44px] font-semibold text-peacock">{t("kitchen_join.code_back")}</button>
+            <button type="button" onClick={() => (f.email.trim() ? void resend() : setSentTo(null))} disabled={busy} className="min-h-tap font-semibold text-peacock">{t("kitchen_join.code_resend")}</button>
+            <button type="button" onClick={() => { setSentTo(null); setProblem(null); }} className="min-h-tap font-semibold text-peacock">{t("kitchen_join.code_back")}</button>
           </div>
         </form>
         <NextSteps documents={terms.documents} />
@@ -318,7 +318,7 @@ function SignUpForm({ terms, visitorCity, onCreated }: { terms: Terms; visitorCi
         </div>
         <p className="m-0 mt-5 rounded-[12px] bg-peacock-mist px-4 py-3 text-body" data-testid="signup-terms">{t("kitchen_join.terms_payout")}</p>
         <div className="mt-5">
-          <label className="flex min-h-[44px] cursor-pointer items-start gap-3 text-body">
+          <label className="flex min-h-tap cursor-pointer items-start gap-3 text-body">
             <input type="checkbox" name="accept_terms" checked={f.accept_terms} onChange={(e) => set("accept_terms", e.target.checked)}
               aria-invalid={!!errors.accept_terms} aria-describedby={errors.accept_terms ? `${id}-consent-error` : undefined}
               className="mt-[3px] h-5 w-5 shrink-0 accent-peacock" />
@@ -437,7 +437,7 @@ function CustomerApply({ terms, visitorCity, who, defaultName, onSignOut }: {
   return (
     <form noValidate onSubmit={submit} className={card} aria-labelledby="apply-title" data-testid="partner-customer">
       <h2 id="apply-title" tabIndex={-1} className="m-0 text-h2 outline-none">{t("kitchen_join.customer_title")}</h2>
-      <p className="m-0 mt-2 max-w-[720px] text-body text-muted">{t("kitchen_join.customer_body", { who })}</p>
+      <p className="m-0 mt-2 max-w-measure text-body text-muted">{t("kitchen_join.customer_body", { who })}</p>
       {problem && <p role="alert" className="m-0 mt-5 rounded-card bg-[#FCEDEA] p-3 text-label text-chili">{problem}</p>}
       <div className="mt-6 grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-3">
         <Field id={`${id}-kitchen`} label={t("kitchen_join.kitchen_name")} hint={t("kitchen_join.kitchen_name_hint")} error={err("kitchen_name")}>
@@ -519,7 +519,7 @@ function MyApplication({ taxRegimes, created }: PanelProps & { created: string |
       <div className={card} data-testid="partner-app-status" data-status={app.status}>
         <h2 id="apply-title" tabIndex={-1} className="m-0 text-h2 outline-none">{t(live ? "kitchen_join.app_live_title" : "kitchen_join.app_paused_title")}</h2>
         <p className="m-0 mt-1 text-h3">{app.name}</p>
-        <p className="m-0 mt-3 max-w-[640px] text-body text-muted">
+        <p className="m-0 mt-3 max-w-measure text-body text-muted">
           {live ? t("kitchen_join.app_live_body", { phone: user?.phone ? formatPhone(user.phone) : who }) : t("kitchen_join.app_paused_body")}
         </p>
         {!live && <Link href="/help" className="mt-4 inline-flex min-h-12 items-center rounded-pill bg-peacock px-6 text-label text-white hover:text-white py-1.5">{t("footer.help")}</Link>}
@@ -551,7 +551,7 @@ function MyApplication({ taxRegimes, created }: PanelProps & { created: string |
               <li key={s.key}>
                 <button type="button" onClick={() => setOpen(s.key)} aria-current={on ? "step" : undefined}
                   aria-label={t("kitchen_join.step_open", { step: text.title })}
-                  className={`flex min-h-[52px] w-full items-center gap-3 rounded-card px-3 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-peacock ${on ? "bg-peacock-mist" : "hover:bg-porcelain"}`}>
+                  className={`flex min-h-tap-lg w-full items-center gap-3 rounded-card px-3 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-peacock ${on ? "bg-peacock-mist" : "hover:bg-porcelain"}`}>
                   <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-pill text-small font-semibold ${s.done ? "bg-peacock text-white" : on ? "border-2 border-peacock text-peacock" : "border-[1.5px] border-line-strong text-muted"}`}>
                     {s.done ? "✓" : i + 1}
                   </span>
@@ -885,7 +885,7 @@ function TaxBank({ app, gst, onSaved }: { app: Application; gst: boolean; onSave
           <div className="mt-1 flex flex-col gap-3 sm:flex-row">
             <input id={`${id}-gstin`} value={gstin} maxLength={15} autoComplete="off" aria-invalid={left && gstin.length > 0 && !ok} aria-describedby={`${id}-gstin-hint`}
               onBlur={() => setLeft(true)}
-              onChange={(e) => { setGstin(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, "")); setLeft(false); }} className={`${bare} uppercase tabular-nums sm:max-w-[320px]`} />
+              onChange={(e) => { setGstin(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, "")); setLeft(false); }} className={`${bare} uppercase tabular-nums sm:max-w-pane`} />
             <Button type="submit" loading={tax.busy} disabled={!ok}>{app.gstin ? t("partner.apply.update") : t("partner.apply.save_gstin")}</Button>
           </div>
           {left && gstin.length > 0 && !ok
@@ -902,7 +902,7 @@ function TaxBank({ app, gst, onSaved }: { app: Application; gst: boolean; onSave
           <label htmlFor={`${id}-pan`} className="text-label">{t("partner.apply.pan")}</label>
           <div className="mt-1 flex flex-col gap-3 sm:flex-row">
             <input id={`${id}-pan`} value={pan} maxLength={10} autoComplete="off" aria-describedby={`${id}-pan-hint`}
-              onChange={(e) => setPan(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, ""))} className={`${bare} uppercase tabular-nums sm:max-w-[320px]`} />
+              onChange={(e) => setPan(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, ""))} className={`${bare} uppercase tabular-nums sm:max-w-pane`} />
             <Button type="submit" loading={panSave.busy} disabled={!panOk}>{app.pan ? t("partner.apply.update") : t("partner.apply.save_pan")}</Button>
           </div>
           <p id={`${id}-pan-hint`} className="m-0 mt-1 text-small text-muted">{t("partner.apply.pan_hint")}</p>

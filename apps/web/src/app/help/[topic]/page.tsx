@@ -42,7 +42,7 @@ export default async function HelpTopicPage({ params }: Params) {
                 <p className="mt-1 text-body text-muted">{t(`helpcentre.topics.${topic}.body`)}</p>
               </div>
             </div>
-            <div className="w-full lg:w-[420px]">
+            <div className="w-full lg:w-104">
               <HelpSearch />
             </div>
           </div>

@@ -100,7 +100,7 @@ function CountryView() {
           <section aria-label="States and cities" className="rounded-2xl border border-line bg-white p-6">
             <h2 className="m-0 mb-2 text-h3">States and cities</h2>
             <div tabIndex={0} role="region" aria-label="Table" className="table-scroll">
-              <table className="w-full min-w-[640px] border-collapse text-small tabular-nums">
+              <table className="w-full min-w-160 border-collapse text-small tabular-nums">
                 <thead>
                   <tr className="text-left text-caption text-muted">
                     <th className="py-3 font-bold">Name</th>

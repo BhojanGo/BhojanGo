@@ -10,7 +10,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View }
 
 import { RiderMark } from "../lib/icons";
 import { ageOn, dateOrder, type DatePart } from "../lib/signup";
-import { night, radius, space, ui } from "../lib/theme";
+import { night, radius, space, formColumn, ui, touch } from "../lib/theme";
 
 type City = { code: string; name: string; region: string; country: string };
 type Rules = { min_age: number; vehicles: string[]; today: string };
@@ -87,7 +87,7 @@ export default function Join() {
   };
   return (
     <Screen testID="join-screen" style={ui.screen}>
-      <ScrollView contentContainerStyle={{ padding: space[5], gap: space[4] }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[formColumn, { padding: space[5], gap: space[4] }]} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}><RiderMark /><Text style={ui.bold}>{t("rider.brand")}</Text></View>
         <Text accessibilityRole="header" style={[ui.h1, { marginTop: space[6] }]}>{t("rider.join.title")}</Text>
         <Text style={[ui.body, { color: night.muted }]}>{t("rider.join.sub")}</Text>
@@ -156,9 +156,9 @@ export default function Join() {
 }
 
 const s = StyleSheet.create({
-  input: { minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, paddingHorizontal: space[4],
+  input: { minHeight: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, paddingHorizontal: space[4],
     color: night.text, backgroundColor: night.surface },
   city: { padding: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, backgroundColor: night.surface },
-  chip: { minHeight: 48, paddingHorizontal: space[5], justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5,
+  chip: { minHeight: touch.min, paddingHorizontal: space[5], justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5,
     borderColor: night.lineStrong, backgroundColor: night.surface },
 });

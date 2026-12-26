@@ -7,7 +7,10 @@ One leg = an app on a device at some text sizes for one market and language. R61
 emulator jobs (pack()), each booting ONE emulator and walking several legs on it one after another (screen size, density, text size,
 locale, time zone and GPS are all set at run time), balanced by their expected minutes. Every leg is kept; only the boots are shared.
 Devices: small 360x640 dp (1080x1920 @480), pixel7 (1080x2400 @420), pro Pixel 8 Pro (1344x2992 @489),
-tab tablet landscape (2560x1600 @320), tabp tablet portrait (1600x2560 @320). The tablet runs the partner app only.
+R66: every app on every device, the screen classes all covered: fold an open foldable upright (1840x2208 @420 = 701x841 dp,
+medium), foldl the same on its side (841x701 dp, expanded), tab8 an 8" tablet upright (1200x1920 @280 = 686x1097 dp, medium),
+tab8l on its side (1097x686 dp, expanded), tab an 11" tablet on its side (2560x1600 @320 = 1280x800 dp, expanded), tabp upright
+(800x1280 dp, medium). Phones stay upright (the apps lock them); tablets and foldables turn.
 Languages besides English run on pixel7 at 1.0 only: te/hi/ta in the India market, es in the US market.
 """
 from __future__ import annotations
@@ -21,10 +24,22 @@ DEVICES = {
     "small": {"w": 1080, "h": 1920, "dpi": 480, "profile": "pixel_6"},
     "pixel7": {"w": 1080, "h": 2400, "dpi": 420, "profile": "pixel_6"},
     "pro": {"w": 1344, "h": 2992, "dpi": 489, "profile": "pixel_6"},
+    "fold": {"w": 1840, "h": 2208, "dpi": 420, "profile": "pixel_tablet"},
+    "foldl": {"w": 2208, "h": 1840, "dpi": 420, "profile": "pixel_tablet"},
+    "tab8": {"w": 1200, "h": 1920, "dpi": 280, "profile": "pixel_tablet"},
+    "tab8l": {"w": 1920, "h": 1200, "dpi": 280, "profile": "pixel_tablet"},
     "tab": {"w": 2560, "h": 1600, "dpi": 320, "profile": "pixel_tablet"},
     "tabp": {"w": 1600, "h": 2560, "dpi": 320, "profile": "pixel_tablet"},
 }
-PHONE_ONLY = {"customer", "rider"}
+ALL_DEVICES = ",".join(DEVICES)
+PHONE_ONLY: set[str] = set()  # R66: every app adapts to tablets and foldables
+
+
+def window_class(dev: str) -> str:
+    """The Material window class of a device's window width in dp (compact < 600, medium < 840, expanded)."""
+    d = DEVICES[dev.removesuffix("opp")]
+    w = d["w"] * 160 / d["dpi"]
+    return "expanded" if w >= 840 else "medium" if w >= 600 else "compact"
 LANGS = {"te": "in", "hi": "in", "ta": "in", "es": "us"}
 
 
@@ -44,7 +59,7 @@ def legs(apps, devices, fonts, markets, langs, per_job=1, opposite=False, thin=F
     out = []
     for app in apps:
         for di, dev in enumerate(devices):
-            if dev in ("tab", "tabp") and app in PHONE_ONLY:
+            if DEVICES[dev]["profile"] == "pixel_tablet" and app in PHONE_ONLY:
                 continue
             thin_dev = thin and dev != "pixel7"
             dfonts = sorted({fonts[0], fonts[-1]}, key=fonts.index) if thin_dev else fonts
@@ -72,14 +87,15 @@ def legs(apps, devices, fonts, markets, langs, per_job=1, opposite=False, thin=F
 
 
 SCREENS = {app: v["screens"] for app, v in json.loads((Path(__file__).parent / "screens.json").read_text(encoding="utf-8"))["apps"].items()}
-PASS_S, SCREEN_S = 75, 11  # R61 measured with the fast walk: a pass's clean start and sign-in, then each screen (link, checks, scroll end)
+PASS_S, SCREEN_S = 75, 17  # a pass's clean start and sign-in, then each screen (link, checks, scroll end); R66 measured 11-15 min a
+# customer pass of 37 screens (every pane scrolled, the keyboard focus pictures), up from R61's 11 s a screen
 
 
 def cost(leg: dict) -> float:
     """Expected seconds of one leg: per text size, the pass's start and sign-in plus its screens (the tablet's bigger pictures: x1.25)."""
     n = len(leg["screens"].split(",")) if leg["screens"] != "-" else len(SCREENS[leg["app"]])
     per = PASS_S + SCREEN_S * n
-    return per * len(leg["fonts"].split(",")) * (1.25 if leg["profile"] == "pixel_tablet" else 1.0)
+    return per * len(leg["fonts"].split(",")) * (1.2 if leg["profile"] == "pixel_tablet" else 1.0)
 
 
 def pack(all_legs: list[dict], jobs: int) -> list[dict]:
@@ -126,7 +142,7 @@ def pack(all_legs: list[dict], jobs: int) -> list[dict]:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--apps", default="customer,rider,partner")
-    p.add_argument("--devices", default="small,pixel7,pro,tab,tabp")
+    p.add_argument("--devices", default=ALL_DEVICES)
     p.add_argument("--fonts", default="1.0,1.3,2.0")
     p.add_argument("--markets", default="us,in")
     p.add_argument("--langs", default="en", choices=["en", "all"])

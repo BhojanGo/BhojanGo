@@ -92,7 +92,7 @@ export function DeliveryPartners({ country }: { country: CountrySummary }) {
           <div className="text-small text-muted">Vehicles</div>
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-2">
             {VEHICLES.map(([k, label]) => (
-              <label key={k} className="inline-flex min-h-[32px] items-center gap-2 text-small text-kohl">
+              <label key={k} className="inline-flex min-h-8 items-center gap-2 text-small text-kohl">
                 <input type="checkbox" checked={f.vehicles.includes(k)}
                   onChange={(e) => setF({ ...f, vehicles: e.target.checked ? [...f.vehicles, k] : f.vehicles.filter((v) => v !== k) })} />
                 {label}

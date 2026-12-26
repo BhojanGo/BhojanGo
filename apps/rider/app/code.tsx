@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon } from "../lib/icons";
-import { night, radius, space, textFont, ui } from "../lib/theme";
+import { night, radius, space, textFont, formColumn, ui } from "../lib/theme";
 
 const RESEND_AFTER = 30;
 
@@ -58,7 +58,7 @@ export default function Code() {
       <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}>
         <Icon name="back" />
       </Pressable>
-      <ScrollView ref={scrollRef} onLayout={onScrollLayout} style={{ flex: 1 }} contentContainerStyle={[styles.body, compact && { gap: space[2] }]} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} onLayout={onScrollLayout} style={{ flex: 1 }} contentContainerStyle={[formColumn, styles.body, compact && { gap: space[2] }]} keyboardShouldPersistTaps="handled">
         {/* R64: with the keyboard up the boxes and Verify always show; the title and this line scroll away whole when short of room */}
         <View collapsable={false} ref={keepRef("title")}>
           <Text accessibilityRole="header" maxFontSizeMultiplier={compact ? 1.5 : undefined} style={ui.h1}>{t("rider.code.title")}</Text>
@@ -108,7 +108,8 @@ export default function Code() {
         )}
       </ScrollView>
       {compact ? null : (
-        <View style={{ padding: space[5] }}>
+        // R66: Verify keeps the form's width on a tablet (it stretched across the window under the boxes)
+        <View style={[formColumn, { padding: space[5] }]}>
           <Pressable testID="verify" accessibilityRole="button" disabled={code.length !== 6 || busy} onPress={() => submit()}
             style={[ui.cta, { opacity: code.length === 6 && !busy ? 1 : 0.5 }]}>
             <Text style={ui.ctaText}>{busy ? t("rider.code.checking") : t("rider.code.verify")}</Text>
@@ -125,7 +126,7 @@ const styles = StyleSheet.create({
   sent: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space[2] },
   boxes: { flexDirection: "row", gap: space[2], marginTop: space[2] },
   box: {
-    flex: 1, minHeight: 60, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, backgroundColor: night.surface,
+    flex: 1, minHeight: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, backgroundColor: night.surface,
     alignItems: "center", justifyContent: "center",
   },
   boxActive: { borderColor: night.kesar, borderWidth: 2 },

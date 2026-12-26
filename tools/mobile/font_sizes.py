@@ -46,8 +46,8 @@ import re
 import sys
 
 # The scale (packages/mobile-core/src/ui/type.ts TYPE_SCALE): each role's [min, max] in dp.
-SCALE = {"display": (32, 44), "h1": (24, 32), "h2": (20, 26), "h3": (16, 19), "bodyLg": (16, 16),
-         "body": (15, 15), "label": (14, 14), "small": (13, 13), "caption": (12, 12)}
+SCALE = {"display": (22, 30), "h1": (22, 30), "h2": (18, 24), "h3": (16, 20), "bodyLg": (15.5, 18),
+         "body": (15, 17), "label": (14, 16), "small": (14, 16), "caption": (12, 14)}  # R66: fluid 360 -> 840 dp
 CAPTION = 12
 MIN_READABLE = 13
 LINE = re.compile(r"FONT_AUDIT\s+(\S+)\s+([\w.:,]*)")

@@ -2,7 +2,7 @@
 // (the same /discover answer as home). R36: once something is typed the cuisine row goes, and
 // /discover/search answers with "Restaurants" (name, cuisine, tag) and "Dishes" (dish names: "curry" finds
 // every kitchen's curries), each dish with its kitchen, price and an add button.
-import { Text, api, color, Input, LoadError, radius, Screen, space, Txt, type, unwrap, useBag, useI18n, type CoreSchemas, touch } from "@bhojango/mobile-core";
+import { Text, api, color, Input, LoadError, radius, Screen, space, Txt, type, unwrap, useBag, useI18n, type CoreSchemas, touch, size, measure } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, SectionList, View } from "react-native";
@@ -67,7 +67,7 @@ export default function Search() {
   const count = restaurants.length + dishes.length;
   return (
     <Screen tab style={{ flex: 1, backgroundColor: color.porcelain }}>
-      <View style={{ padding: space[5], gap: space[4] }}>
+      <View style={[{ padding: space[5], gap: space[4] }, measure(size.content)]}>
         <Txt variant="h2" accessibilityRole="header">{t("tabs.search")}</Txt>
         <Input testID="search-input" shape="pill" placeholder={t("app.home.search_hint")} value={q} onChangeText={setQ} autoFocus
           accessibilityLabel={t("common.search_label")} />
@@ -83,7 +83,7 @@ export default function Search() {
             <CuisineRow tiles={tiles} selected={cuisine} onSelect={setCuisine} />
           </View>
         )}
-        contentContainerStyle={{ paddingHorizontal: space[5], gap: space[3], paddingBottom: bottom }}
+        contentContainerStyle={[{ paddingHorizontal: space[5], gap: space[3], paddingBottom: bottom }, measure(size.content)]}
         renderSectionHeader={({ section }) => section.title ? (
           <Txt testID={`search-${section.key}`} variant="h3" accessibilityRole="header" style={{ paddingTop: space[2] }}>{section.title}</Txt>
         ) : null}
@@ -130,7 +130,7 @@ function DishResult({ d, currency }: { d: Dish; currency: string | null }) {
     <Pressable testID={`dish-hit-${d.id}`} accessibilityRole="button" accessibilityLabel={`${d.name}, ${d.restaurant_name}${d.sold_out ? `, ${t("kitchen.sold_out")}` : ""}`}
       onPress={() => router.push(`/restaurant/${d.restaurant_id}`)}
       style={{ flexDirection: "row", alignItems: "center", gap: space[3], padding: space[3], borderRadius: radius.card, backgroundColor: color.white }}>
-      {pic ? <Photo uri={pic} label={d.name} style={{ width: 64, height: 64, borderRadius: radius.card }} /> : null}
+      {pic ? <Photo uri={pic} label={d.name} style={{ width: size.thumb, height: size.thumb, borderRadius: radius.card }} /> : null}
       <View style={{ flex: 1, gap: space[1] }}>
         <Text style={[type.label, { color: color.kohl }]}>{d.name}</Text>
         <Text testID="dish-hit-restaurant" style={[type.small, { color: color.muted }]}>{d.restaurant_name}</Text>

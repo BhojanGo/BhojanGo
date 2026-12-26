@@ -56,7 +56,7 @@ export function StatusPill({ status, fulfillment }: { status: string; fulfillmen
     : status === "cancelled"
       ? "bg-[#FCE8E6] text-[#8C1D18]"
       : "bg-[#DDEBEC] text-[#083F46]";
-  return <span className={`inline-flex py-1 min-h-[26px] shrink-0 items-center rounded-full px-[10px] text-caption ${cls}`}>{t(customerStatusKey(status, fulfillment))}</span>;
+  return <span className={`inline-flex py-1 min-h-7 shrink-0 items-center rounded-full px-[10px] text-caption ${cls}`}>{t(customerStatusKey(status, fulfillment))}</span>;
 }
 
 function OrderRow({ o, selected, onPick }: { o: Order; selected: boolean; onPick: () => void }) {

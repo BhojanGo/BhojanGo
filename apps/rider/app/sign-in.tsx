@@ -27,14 +27,15 @@ import { Text,
 import { router } from "expo-router";
 import "../lib/signin-position";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 
 import { RiderMark } from "../lib/icons";
-import { night, radius, space, ui } from "../lib/theme";
+import { night, radius, space, formColumn, ui, touch } from "../lib/theme";
 
 export default function SignIn() {
   // R64: the phone field and Send code (the input block) always sit above the keyboard; the hero scrolls away when short of room
   const { ref: scroll, onScrollLayout, anchorRef, relayout } = useScrollToAnchorOnKeyboard();
+  const short = useWindowDimensions().height < 760;
   const sendCode = useSession((s) => s.sendCode);
   const signOut = useSession((s) => s.signOut);
   // Spec 03: the countries are markets.json's; the phone country picks the server.
@@ -97,8 +98,9 @@ export default function SignIn() {
         <Text style={[ui.bold, { flex: 1 }]}>{t("rider.brand")}</Text>
         <LanguagePill tone="dark" />
       </View>
-      <ScrollView ref={scroll} onLayout={onScrollLayout} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={[ui.display, { marginTop: space[12] }]}>{t("rider.sign_in.hero")}</Text>
+      <ScrollView ref={scroll} onLayout={onScrollLayout} contentContainerStyle={[formColumn, styles.body]} keyboardShouldPersistTaps="handled">
+        {/* R66: on a short window (a small phone, a tablet on its side) the hero sits close under the brand so Send code is in view */}
+        <Text accessibilityRole="header" style={[ui.display, { marginTop: short ? space[2] : space[12] }]}>{t("rider.sign_in.hero")}</Text>
         <Text style={[ui.body, { color: night.muted, marginTop: space[3] }]}>{t("rider.sign_in.sub")}</Text>
         <View style={{ flex: 1, minHeight: space[6] }} />
         {unreachable ? <LoadError error={failure} onRetry={reload} tone="dark" /> : null}
@@ -146,14 +148,14 @@ export default function SignIn() {
 const styles = StyleSheet.create({
   body: { flexGrow: 1, padding: space[5], gap: space[3] },
   brandBar: { paddingHorizontal: space[5], paddingTop: space[5] },
-  brand: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 44 },
+  brand: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: touch.min },
   phone: { flexDirection: "row", gap: space[2] },
   cc: {
-    minHeight: 56, paddingHorizontal: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong,
+    minHeight: touch.primary, paddingHorizontal: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong,
     justifyContent: "center", backgroundColor: night.surface,
   },
   number: {
-    flex: 1, minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, paddingHorizontal: space[4],
+    flex: 1, minHeight: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: night.lineStrong, paddingHorizontal: space[4],
     letterSpacing: 0.5, color: night.text, backgroundColor: night.surface,
   },
 });

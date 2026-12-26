@@ -4,7 +4,7 @@
 // On a phone (portrait, lib/layout.ts) the three columns become tabs over one list,
 // and tapping an order opens its detail (the same card); Back returns to the list.
 // R27: a tablet held upright gets the same tabs, with the full cards in the list.
-import { Text, api, ApiError, fontScale, typeScript, LanguagePill, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n } from "@bhojango/mobile-core";
+import { Text, api, ApiError, fontScale, typeScript, LanguagePill, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n, size, Grid } from "@bhojango/mobile-core";
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 
@@ -23,7 +23,8 @@ export default function Orders() {
   const [pausing, setPausing] = useState(false);
   const { t: tr } = useI18n();
   const { clock } = useFormat();
-  const { narrow, portrait } = useLayout();
+  const { narrow, expanded } = useLayout();
+  const tabs = !expanded; // compact and medium: the tabbed board; expanded: the three columns
   const { height: winHeight } = useWindowDimensions();
   const fresh = orders.filter((o) => NEW.includes(o.status)).sort((a, b) => a.created_at.localeCompare(b.created_at));
   const cooking = orders.filter((o) => COOKING.includes(o.status));
@@ -62,8 +63,8 @@ export default function Orders() {
     <Screen testID="orders-screen" edges={["top", "right", "bottom"]} style={{ flex: 1 }}>
       {/* R61: on a phone the header and its notes (an outage line, a push warning) could fill the screen at a big text size and
           push the order tabs under the tab bar: they scroll in at most 45% of the height, the board keeps the rest. */}
-      <ScrollView testID="orders-head" style={narrow || portrait ? { flexGrow: 0, flexShrink: 0, maxHeight: Math.round(winHeight * 0.45) } : { flexGrow: 0 }}
-        scrollEnabled={narrow || portrait} contentContainerStyle={{ paddingBottom: gap || (failure && today) ? space[2] : 0 }}>
+      <ScrollView testID="orders-head" style={tabs ? { flexGrow: 0, flexShrink: 0, maxHeight: Math.round(winHeight * 0.45) } : { flexGrow: 0 }}
+        scrollEnabled={tabs} contentContainerStyle={{ paddingBottom: gap || (failure && today) ? space[2] : 0 }}>
         <Header today={today} onBusy={busy} onPause={() => (today?.paused ? pause(null, false) : setPausing(true))} onPickup={pickupToggle} />
         <PushOffBar />
         {/* R27: customers couldn't order for a while because this tablet wasn't connected: say when (for an hour). */}
@@ -81,7 +82,7 @@ export default function Orders() {
       </ScrollView>
       {failure && !today ? (
         <View style={{ flex: 1, padding: space[6] }}><LoadError error={failure} onRetry={() => refresh(kitchen.id)} fill /></View>
-      ) : narrow || portrait ? (
+      ) : tabs ? (
         <TabBoard fresh={fresh} cooking={cooking} ready={ready} defaultPrep={today?.prep_minutes ?? 20} act={act} cards={!narrow} />
       ) : (
       <View style={s.board}>
@@ -117,10 +118,10 @@ export default function Orders() {
 function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onBusy: () => void; onPause: () => void; onPickup: () => void }) {
   const { cash, clock } = useFormat();
   const { t: tr, opens, wall } = useI18n();
-  const { width, narrow: phone, portrait } = useLayout();
-  const compact = width < 1100; // a phone, or a small tablet
-  // A phone, or a tablet upright (R27): the name on one line, the status and the buttons below.
-  const narrow = phone || portrait;
+  const { narrow: phone, expanded, roomy } = useLayout();
+  const compact = !roomy; // short button labels unless the window has room for the long ones
+  // A phone, or a tablet that is not expanded (R27): the name on one line, the status and the buttons below.
+  const narrow = !expanded;
   const kitchen = useKitchen((s) => s.kitchen)!;
   const cur = today?.currency ?? kitchen.currency;
   const open = today && today.open_now && !today.paused;
@@ -148,7 +149,7 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
   // language sit beneath it, at every font size: beside the chips it wrapped to two squeezed lines.
   const stacked = narrow;
   const title = (
-    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: stacked ? undefined : narrow ? 200 : 0, minWidth: 0 }}>
+    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: stacked ? undefined : narrow ? size.rail : 0, minWidth: 0 }}>
       {/* R54: the restaurant's name is never cut off (it wraps); the buttons sit on their own row below */}
       <Text testID="kitchen-name" accessibilityRole="header" style={t.h1} {...(stacked ? { longText: true, numberOfLines: 1, ellipsizeMode: "tail" as const } : {})}>{today?.name ?? kitchen.name}</Text>
       <Text style={[phone ? t.muted : k.muted, { marginTop: space[1] }]}>
@@ -162,7 +163,7 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
   const chip = <RatingChip kitchenId={kitchen.id} />;
   const pill = <LanguagePill />; // the kitchen's country's languages (the account's country, Markets locales)
   const statusChip = (
-    <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1, alignSelf: "stretch" }, { minWidth: phone ? undefined : 240, minHeight: phone ? touch.min : KITCHEN_BUTTON }]}
+    <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1, alignSelf: "stretch" }, { minWidth: phone ? undefined : size.rail, minHeight: phone ? touch.min : KITCHEN_BUTTON }]}
       accessibilityLabel={status}>
       <View style={[s.dot, { backgroundColor: open ? color.peacock : tone.kesarInk }]} />
       <Text style={[phone ? type.label : k.label, { color: open ? color.peacockDeep : tone.kesarInk, flexShrink: 1 }]}>{status}</Text>
@@ -259,7 +260,7 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
       <ScrollView testID="order-detail" contentContainerStyle={{ padding: space[4], gap: space[3], paddingBottom: space[8] }}>
         <Pressable testID="order-back" accessibilityRole="button" accessibilityLabel={tr("common.back")} onPress={() => setOpenId(null)}
           hitSlop={8} style={s.back}>
-          <Icon name="back" size={20} />
+          <Icon name="back" size={size.icon} />
           <Text style={type.label}>{tr("common.back")}</Text>
         </Pressable>
         {NEW.includes(open.status) ? <NewCard order={open} first defaultPrep={defaultPrep} act={act} />
@@ -300,11 +301,12 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
       </>)}
       <ScrollView testID="order-list" contentContainerStyle={cards ? { padding: space[6], gap: space[3], paddingBottom: space[8] } : { padding: space[4], gap: space[3], paddingBottom: space[6] }}>
         {tab === "new" && fresh.length === 0 ? <Text style={k.muted}>{tr("partner.orders.new_empty")}</Text> : null}
-        {cards ? current.list.map((o, i) => (
+        {/* R66: a medium window (a tablet upright, a foldable) shows the full cards in two columns */}
+        {cards ? <Grid min={size.card} max={2}>{current.list.map((o, i) => (
           tab === "new" ? <NewCard key={o.id} order={o} first={i === 0} defaultPrep={defaultPrep} act={act} />
             : tab === "preparing" ? <CookingCard key={o.id} order={o} act={act} />
             : o.fulfillment === "pickup" ? <PickupReadyCard key={o.id} order={o} act={act} /> : <ReadyCard key={o.id} order={o} />
-        )) : current.list.map((o, i) => <OrderRow key={o.id} order={o} index={i} onOpen={() => setOpenId(o.id)} />)}
+        ))}</Grid> : current.list.map((o, i) => <OrderRow key={o.id} order={o} index={i} onOpen={() => setOpenId(o.id)} />)}
         {tab === "ready" ? <Text style={[k.muted, { textAlign: "center", marginTop: space[1] }]}>{tr("partner.orders.ready_note")}</Text> : null}
       </ScrollView>
     </View>
@@ -339,7 +341,7 @@ function OrderRow({ order: o, index, onOpen }: { order: Order; index: number; on
         <Text style={t.muted}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
       </View>
       <Text style={[fresh ? type.h3 : type.small, num, { color: tint }]}>{when}</Text>
-      <Icon name="chevron" size={18} stroke={color.muted} />
+      <Icon name="chevron" size={size.iconSm} stroke={color.muted} />
     </Pressable>
   );
 }
@@ -428,7 +430,7 @@ function PickupReadyCard({ order: o, act }: { order: Order; act: Act }) {
           <View style={{ flexDirection: "row", gap: space[2], alignItems: "center" }}>
             <TextInput testID="pickup-code-input" value={pin} onChangeText={(v) => { setPin(v.replace(/\D/g, "").slice(0, 4)); setWhy(null); }}
               keyboardType="number-pad" maxLength={4} accessibilityLabel={tr("partner.orders.enter_code")} placeholder="0000"
-              style={[type.h2, { flex: 1, minHeight: 56, letterSpacing: 8, textAlign: "center", borderRadius: space[3], borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white }]} />
+              style={[type.h2, { flex: 1, minHeight: touch.primary, letterSpacing: 8, textAlign: "center", borderRadius: space[3], borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white }]} />
             <Btn testID="pickup-hand-over" title={tr("partner.orders.hand_over")} kind="primary" height={KITCHEN_BUTTON} textStyle={k.label} busy={busy}
               onPress={() => { if (pin.length === 4) void handOver(); }} />
           </View>
@@ -482,7 +484,7 @@ function ReadyCard({ order: o }: { order: Order }) {
 
 const s = StyleSheet.create({
   header: {
-    minHeight: 80, paddingHorizontal: space[6], paddingVertical: space[2], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line,
+    minHeight: size.thumb, paddingHorizontal: space[6], paddingVertical: space[2], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line,
     flexDirection: "row", alignItems: "center", gap: space[4],
   },
   headerNarrow: { flexDirection: "column", alignItems: "stretch", paddingHorizontal: space[4], paddingVertical: space[3], gap: space[3] },
@@ -493,21 +495,21 @@ const s = StyleSheet.create({
   orderRow: { flexDirection: "row", alignItems: "center", gap: space[3], padding: space[4], borderRadius: radius.card, borderWidth: 1, borderColor: color.line,
     backgroundColor: color.white },
   back: { flexDirection: "row", alignItems: "center", gap: space[2], alignSelf: "flex-start", minHeight: touch.min },
-  status: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: 48, paddingVertical: space[1], paddingHorizontal: space[4], borderRadius: radius.pill, backgroundColor: color.peacockTint },
-  dot: { width: 8, height: 8, borderRadius: space[1] },
+  status: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: touch.min, paddingVertical: space[1], paddingHorizontal: space[4], borderRadius: radius.pill, backgroundColor: color.peacockTint },
+  dot: { width: size.dot, height: size.dot, borderRadius: space[1] },
   board: { flex: 1, flexDirection: "row", padding: space[6], gap: space[4] },
   col: { flex: 1, minWidth: 0, gap: space[3] },
-  colHead: { minHeight: 28, flexDirection: "row", alignItems: "center", gap: space[2] },
+  colHead: { minHeight: size.iconLg, flexDirection: "row", alignItems: "center", gap: space[2] },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space[3] },
   // R58: the card's title, then its status/time on the next line. Side by side, Tamil "ready at 5:28 pm" squeezed the title
   // ("#5AD4F8 · Srini R.") to a letter or two per line; stacked, the title has the whole card width in every language.
   head: { gap: space[1] },
   headTitle: { alignSelf: "stretch" },
   note: { padding: space[3], borderRadius: radius.chip, backgroundColor: tone.kesarSoft },
-  track: { height: 6, borderRadius: space[1], backgroundColor: color.divider },
-  fill: { height: 6, borderRadius: space[1], backgroundColor: color.kesar },
+  track: { height: size.dotSm, borderRadius: space[1], backgroundColor: color.divider },
+  fill: { height: size.dotSm, borderRadius: space[1], backgroundColor: color.kesar },
   rider: { flexDirection: "row", alignItems: "center", gap: space[3], padding: space[3], borderRadius: space[3], backgroundColor: color.porcelain },
-  avatar: { width: 40, height: 40, borderRadius: space[5], backgroundColor: color.peacockTint, alignItems: "center", justifyContent: "center" },
+  avatar: { width: size.avatar, height: size.avatar, borderRadius: space[5], backgroundColor: color.peacockTint, alignItems: "center", justifyContent: "center" },
   scrim: { flex: 1, backgroundColor: color.scrim, alignItems: "center", justifyContent: "center" },
-  sheet: { width: 640, maxWidth: "92%", backgroundColor: color.white, borderRadius: radius.sheet, padding: space[8], gap: space[4] },
+  sheet: { width: size.content, maxWidth: "92%", backgroundColor: color.white, borderRadius: radius.sheet, padding: space[8], gap: space[4] },
 });

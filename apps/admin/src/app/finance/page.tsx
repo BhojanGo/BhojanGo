@@ -248,7 +248,7 @@ function FinancePage() {
                           : "Carried to next week."}
                       </span>)) : null}
                     {(s.negative_weeks ?? 0) >= COLLECT_AFTER_WEEKS ? <span className="mt-1 inline-block rounded-full bg-kesar-tint px-2 py-0.5 text-caption text-kesar-ink">To collect · {count(s.negative_weeks ?? 0, "week")}</span> : null}</div></td>
-                  <td data-label="Transfer"><div className="min-w-0 max-w-[300px] text-right md:text-left"><span data-testid="statement-status" className={`block font-semibold ${STATUS_STYLE[s.shown_status ?? s.status] ?? ""}`}>{statementStatus(s)}</span>
+                  <td data-label="Transfer"><div className="min-w-0 max-w-pane text-right md:text-left"><span data-testid="statement-status" className={`block font-semibold ${STATUS_STYLE[s.shown_status ?? s.status] ?? ""}`}>{statementStatus(s)}</span>
                     {s.transfer_id ? <span className="block text-small text-muted">{s.transfer_id}{s.transferred_at ? ` · ${new Date(s.transferred_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}</span> : null}
                     {s.error && ["failed", "reversed"].includes(s.status) ? <span className="block text-small text-muted">{s.error}</span> : null}</div></td>
                   <td data-label="Payout set-up"><SetupPill state={s.payout_setup} /></td>

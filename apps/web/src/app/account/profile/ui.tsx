@@ -11,8 +11,9 @@ export const ghost = "flex min-h-11 max-w-full shrink-0 items-center justify-cen
 /** A labelled row: label | value (+ note) | action. Phone: the label sits above. */
 export function Row({ label, children, note, action }: { label: ReactNode; children: ReactNode; note?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-[#EEF1F1] py-4 md:flex-nowrap md:py-[18px]">
-      <span className="w-full text-label text-muted md:w-[200px] md:shrink-0">{label}</span>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-[#EEF1F1] py-4 md:py-[18px] lg:flex-nowrap">
+      {/* R66: the label beside the value only with the room for both (at 768 the side menu left the value one letter wide) */}
+      <span className="w-full text-label text-muted lg:w-50 lg:shrink-0">{label}</span>
       <span className="min-w-0 flex-grow">
         <b className="block break-words text-label">{children}</b>
         {note && <span className="mt-[2px] block text-small text-muted">{note}</span>}

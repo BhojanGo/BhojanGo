@@ -63,26 +63,27 @@ export function NotifyMe({
   const done = state === "done";
   const dark = variant === "band";
   const field = `h-12 min-w-0 rounded-full px-[18px] text-body outline-none ${dark ? "bg-[#1E2A2D] text-white placeholder:text-[#A9B8BA]" : "border border-[#E2E7E8] bg-white text-[#111418] placeholder:text-muted"}`;
+  // R66: the text beside the form only from 1024 px (at 768 the fields took the row and the text stood one word a line)
   return (
     <section
       id={source === "suggest_city" ? "suggest" : undefined}
       aria-label={t("notify.title")}
-      className={dark ? "rounded-[20px] bg-[#111418] px-6 py-5 text-white md:flex md:items-center md:gap-4" : "rounded-[20px] border border-[#E2E7E8] bg-[#F4F6F6] p-6"}
+      className={dark ? "rounded-[20px] bg-[#111418] px-6 py-5 text-white lg:flex lg:items-center lg:gap-4" : "rounded-[20px] border border-[#E2E7E8] bg-[#F4F6F6] p-6"}
     >
-      <p className={`m-0 text-h3 ${dark ? "md:flex-grow" : ""}`}>
+      <p className={`m-0 text-h3 ${dark ? "lg:flex-grow" : ""}`}>
         {title ?? (cityName ? t("notify.city_title", { city: cityName }) : t("notify.band_title"))}
       </p>
       {done ? (
-        <p role="status" className={`m-0 mt-3 font-bold md:mt-0 ${dark ? "text-[#E8A93C]" : "text-[#0B5D66]"}`}>
+        <p role="status" className={`m-0 mt-3 font-bold lg:mt-0 ${dark ? "text-[#E8A93C]" : "text-[#0B5D66]"}`}>
           {t("notify.done")}
         </p>
       ) : (
-        <form onSubmit={submit} className="mt-3 flex flex-col gap-2 md:mt-0">
+        <form onSubmit={submit} className="mt-3 flex flex-col gap-2 lg:mt-0">
           <div className="flex flex-col gap-2 sm:flex-row">
             {askCity && (
-              <input required aria-label={t("notify.city")} placeholder={t("notify.city")} value={city} onChange={(e) => setCity(e.target.value)} className={`${field} sm:w-[180px]`} />
+              <input required aria-label={t("notify.city")} placeholder={t("notify.city")} value={city} onChange={(e) => setCity(e.target.value)} className={`${field} sm:w-45`} />
             )}
-            <input required type="email" aria-label={t("notify.email")} placeholder={t("notify.email")} value={email} onChange={(e) => setEmail(e.target.value)} className={`${field} sm:w-[240px]`} />
+            <input required type="email" aria-label={t("notify.email")} placeholder={t("notify.email")} value={email} onChange={(e) => setEmail(e.target.value)} className={`${field} sm:w-60`} />
             <button type="submit" disabled={state === "busy"} className="min-h-12 shrink-0 rounded-full bg-[#E8A93C] px-6 font-bold text-[#111418] disabled:opacity-60 py-1.5">
               {t("notify.button")}
             </button>

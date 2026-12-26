@@ -87,7 +87,7 @@ function CountryTab({ active, onClick, children }: { active: boolean; onClick: (
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "box-border flex h-[52px] items-center gap-2 border-b-[3px] px-4 text-label",
+        "box-border flex h-tap-lg items-center gap-2 border-b-[3px] px-4 text-label",
         active ? "border-peacock font-bold text-peacock-deep" : "border-transparent font-semibold text-muted hover:text-kohl",
       )}
     >

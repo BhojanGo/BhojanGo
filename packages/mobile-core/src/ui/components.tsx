@@ -3,16 +3,17 @@
 import { billTotal, payeeOf, shownLines, type BillLine } from "@bhojango/ui/bill";
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import {
-  ActivityIndicator, Animated, Image, Keyboard, Modal, Platform, Pressable, StyleSheet, TextInput, View,
+  ActivityIndicator, Animated, Image, Keyboard, Modal, Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View,
   type LayoutChangeEvent, type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";
 
 import { billLineLabel } from "@bhojango/i18n";
 
 import { useI18n, useLocaleStore } from "../i18n";
 import { TAB_BAR_HEIGHT } from "../tabbar";
-import { color, dark, elevation, radius, space, textFont, touch } from "./theme";
+import { color, dark, elevation, radius, space, textFont, touch, size } from "./theme";
 import { keyboardOverlap } from "./keyboard-overlap";
 import { Text } from "./text";
 import { CONTROL_FONT_SCALE, field, num, textStyles, type, type TypeRole } from "./type";
@@ -314,7 +315,7 @@ export function Input({ label, hint, error, shape = "field", dark: onDark, trail
         style={[
           field.body,
           styles.input,
-          shape === "pill" ? { borderRadius: radius.pill, minHeight: 54, borderWidth: 0, ...elevation.float } : null,
+          shape === "pill" ? { borderRadius: radius.pill, minHeight: touch.primary, borderWidth: 0, ...elevation.float } : null,
           error ? { borderColor: color.chili } : null,
           onDark ? { backgroundColor: dark.raised, borderColor: dark.fieldBorder, color: dark.text } : null,
           trailing ? { paddingRight: space[8] * 2 } : null,
@@ -358,13 +359,18 @@ export function Sheet({ visible, onClose, title, children, footer }: {
     const hide = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide", () => setLift(0));
     return () => { show.remove(); hide.remove(); };
   }, []);
+  // R66: the sheet's foot clears the navigation bar or a tablet's taskbar (its buttons sat under it), and on a tablet the
+  // sheet is a column in the middle, not a band the window's width
+  const insets = useSafeAreaInsets();
+  const win = useWindowDimensions();
+  const side = Math.max(0, (win.width - size.content) / 2);
   return (
     <Modal transparent visible={visible} onRequestClose={onClose} animationType="fade">
       <View ref={frame} collapsable={false} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel={t("common.close")} />
       <Animated.View
         accessibilityViewIsModal
-        style={[styles.sheet, { bottom: lift, maxHeight: "100%", transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [400, 0] }) }] }]}
+        style={[styles.sheet, { bottom: lift, left: side, right: side, paddingBottom: space[6] + (lift ? 0 : insets.bottom), maxHeight: "100%", transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [400, 0] }) }] }]}
       >
         <View style={styles.grabber} />
         <Txt variant="h2" accessibilityRole="header">{title}</Txt>
@@ -442,7 +448,7 @@ const styles = StyleSheet.create({
     minHeight: touch.min, borderRadius: radius.chip, borderWidth: 1, borderColor: color.line, backgroundColor: color.white,
     paddingHorizontal: space[3], flexDirection: "row", alignItems: "center", gap: space[2],
   },
-  count: { minWidth: 20, minHeight: 20, borderRadius: radius.pill, backgroundColor: color.kesar, alignItems: "center", justifyContent: "center", paddingHorizontal: space[1] },
+  count: { minWidth: size.badge, minHeight: size.badge, borderRadius: radius.pill, backgroundColor: color.kesar, alignItems: "center", justifyContent: "center", paddingHorizontal: space[1] },
   segmented: { flexDirection: "row", padding: space[1], borderRadius: radius.pill, backgroundColor: color.porcelain },
   segment: { flex: 1, minHeight: touch.min, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: color.white, borderRadius: radius.card, overflow: "hidden" },
@@ -452,7 +458,7 @@ const styles = StyleSheet.create({
     marginTop: space[3], paddingTop: space[3], borderTopWidth: 1.5, borderStyle: "dashed", borderTopColor: color.lineStrong,
     flexDirection: "row", justifyContent: "space-between",
   },
-  pill: { minHeight: 28, borderRadius: radius.pill, paddingHorizontal: space[3], borderWidth: 1, alignSelf: "flex-start", justifyContent: "center" },
+  pill: { minHeight: size.iconLg, borderRadius: radius.pill, paddingHorizontal: space[3], borderWidth: 1, alignSelf: "flex-start", justifyContent: "center" },
   input: {
     height: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.fieldBorder,
     backgroundColor: color.white, paddingHorizontal: space[4], color: color.kohl,
@@ -462,11 +468,11 @@ const styles = StyleSheet.create({
     position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: color.white,
     borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, padding: space[6], gap: space[4], ...elevation.sheet,
   },
-  grabber: { alignSelf: "center", width: 40, height: 4, borderRadius: space[1], backgroundColor: color.lineStrong },
+  grabber: { alignSelf: "center", width: size.avatar, height: size.tick, borderRadius: space[1], backgroundColor: color.lineStrong },
   tabBar: {
     flexDirection: "row", alignItems: "center", gap: space[1], height: TAB_BAR_HEIGHT, paddingHorizontal: space[2], // fixed-ok: tabBarClearance() is computed from it; the labels are capped
     borderRadius: radius.pill, backgroundColor: color.kohl, alignSelf: "center", ...elevation.bar,
   },
-  tab: { minHeight: 48, minWidth: 52, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: space[2] },
+  tab: { minHeight: touch.min, minWidth: touch.min, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: space[2] },
   tabOn: { backgroundColor: color.peacock, paddingHorizontal: space[5] },
 });

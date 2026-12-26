@@ -1,7 +1,7 @@
 // PartnerOnboarding.html: the partner application. Steps on the left (and
 // your terms), the current step on the right: FSSAI licence, GST and bank,
 // menu, then we check everything and switch the kitchen on.
-import { Text, api, ApiError, field, LoadError, loadErrorText, Screen, space, type Translate, type, unwrap, useCountry, useI18n, useSession } from "@bhojango/mobile-core";
+import { Text, api, ApiError, field, LoadError, loadErrorText, Screen, space, type Translate, type, unwrap, useCountry, useI18n, useSession, size, touch } from "@bhojango/mobile-core";
 import * as DocumentPicker from "expo-document-picker";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -69,10 +69,10 @@ export default function Apply() {
   const kitchen = useKitchen((s) => s.kitchen);
   const signOut = useSession((s) => s.signOut);
   const { t: tr } = useI18n();
-  const { width, narrow: small, portrait } = useLayout();
+  const { expanded, roomy } = useLayout();
   // R27: a tablet upright scrolls the whole page like a phone (the steps, then the step's form).
-  const phone = small || portrait;
-  const narrow = width < 1000;
+  const phone = !expanded;
+  const narrow = !roomy;
   const gst = useCountry().country?.tax_regime === "gst"; // the kitchen's country (the account's: useKnownCountry)
   const id = kitchen?.id ?? "";
   const app = useLoad(async () => unwrap(await api.core.GET("/api/v1/restaurants/{restaurant_id}/application", { params: { path: { restaurant_id: id } } })), id);
@@ -106,7 +106,7 @@ export default function Apply() {
     <Screen style={{ flex: 1, backgroundColor: color.porcelain }}>
       <View style={[s.header, phone && { paddingHorizontal: space[4], paddingVertical: space[3] }]}>
         {/* R61: the title takes what the buttons leave, never less than 240: when they need the whole row (large text) they drop to the next line instead of squeezing the title to a letter a line */}
-        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 240, minWidth: 240 }}>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: size.rail, minWidth: size.rail }}>
           <Text accessibilityRole="header" style={t.h1}>{tr("partner.apply.title")}</Text>
           <Text style={t.muted}>{/* R63: each place once (an area named like its city is not said twice) */}
             {[a?.name ?? kitchen.name, a?.area, kitchen.city].filter((x, i, all) => x && all.findIndex((y) => y?.trim().toLowerCase() === x.trim().toLowerCase()) === i).join(" · ")}</Text>
@@ -120,7 +120,7 @@ export default function Apply() {
           cards' bottoms at 2.0. The cards grow with their text; nothing has a fixed height. */}
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: space[3] }} keyboardShouldPersistTaps="handled">
       <View style={phone ? { gap: space[3] } : { flexDirection: "row", alignItems: "flex-start", padding: narrow ? space[1] : space[3], gap: narrow ? space[4] : space[6] }}>
-        <View style={phone ? { gap: space[4] } : { width: narrow ? 240 : 320, gap: space[4] }}>
+        <View style={phone ? { gap: space[4] } : { width: narrow ? size.rail : size.pane, gap: space[4] }}>
           <View style={s.panel} accessibilityLabel={tr("partner.apply.steps_label")}>
             <View style={s.between}>
               <Text style={t.label}>{tr("partner.apply.progress")}</Text>
@@ -132,7 +132,7 @@ export default function Apply() {
                 <Pressable key={x.key} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setStep(x.key)}
                   style={[s.step, on && { backgroundColor: color.peacockMist }]}>
                   {x.done ? (
-                    <View style={[s.num, { backgroundColor: color.peacock, borderColor: color.peacock }]}><Icon name="check" size={14} stroke={color.white} width={3} /></View>
+                    <View style={[s.num, { backgroundColor: color.peacock, borderColor: color.peacock }]}><Icon name="check" size={size.iconXs} stroke={color.white} weight={3} /></View>
                   ) : (
                     <View style={[s.num, on && { borderColor: color.peacock }]}><Text maxFontSizeMultiplier={1.3} style={[type.label, { color: on ? color.peacock : color.muted }]}>{i + 1}</Text></View>
                   )}
@@ -228,13 +228,13 @@ function Fssai({ app: a, onSaved }: { app: Application; onSaved: () => Promise<v
       <Text style={t.big}>{tr("partner.apply.fssai_title")}</Text>
       <Text style={t.body}>{tr("partner.apply.fssai_sub")}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[4] }}>
-        <View style={{ flex: 1, minWidth: 220, gap: space[2] }}>
+        <View style={{ flex: 1, minWidth: size.rail, gap: space[2] }}>
           <Text style={t.label}>{tr("partner.apply.licence_number")}</Text>
           <TextInput disableFullscreenUI testID="fssai-number" accessibilityLabel={tr("partner.apply.licence_number")} value={num} keyboardType="number-pad" maxLength={17}
             onChangeText={(v) => setNum(v.replace(/\D/g, "").slice(0, 14).replace(/(\d{4})(?=\d)/g, "$1 "))} style={[field.bodyLg, s.input]} />
           <Text style={t.muted}>{tr("partner.apply.licence_number_hint")}</Text>
         </View>
-        <View style={{ flex: 1, minWidth: 220, gap: space[2] }}>
+        <View style={{ flex: 1, minWidth: size.rail, gap: space[2] }}>
           <Text style={t.label}>{tr("partner.apply.valid_until")}</Text>
           <TextInput disableFullscreenUI testID="fssai-until" accessibilityLabel={tr("partner.apply.valid_until")} value={until} onChangeText={setUntil} placeholder={tr("partner.apply.date_hint")}
             placeholderTextColor={color.muted} style={[field.bodyLg, s.input]} />
@@ -261,12 +261,12 @@ function Fssai({ app: a, onSaved }: { app: Application; onSaved: () => Promise<v
         </Pressable>
       )}
       <View style={s.info}>
-        <Icon name="info" size={20} stroke={color.peacockDeep} />
+        <Icon name="info" size={size.icon} stroke={color.peacockDeep} />
         <Text style={[t.muted, { flex: 1, color: color.kohl }]}>{tr("partner.apply.fssai_check")}</Text>
       </View>
       {msg ? <Text style={[type.small, { color: color.chili }]}>{msg}</Text> : null}
       <View style={{ flexDirection: "row", gap: space[3], justifyContent: "flex-end" }}>
-        <Btn testID="fssai-save" title={tr("partner.apply.save_continue")} kind="primary" height={56} busy={busy} disabled={digits.length !== 14 || !date} onPress={save} />
+        <Btn testID="fssai-save" title={tr("partner.apply.save_continue")} kind="primary" height={touch.primary} busy={busy} disabled={digits.length !== 14 || !date} onPress={save} />
       </View>
     </>
   );
@@ -325,13 +325,13 @@ function Permit({ permit, onSaved }: { app: Application; permit: FoodPermit; onS
       <Text style={t.body}>{tr("partner.apply.permit_sub")}</Text>
       {status ? <Text testID="permit-status" style={[type.label, { color: permit.status === "rejected" ? color.chili : color.peacock }]}>{status}</Text> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[4] }}>
-        <View style={{ flex: 1, minWidth: 220, gap: space[2] }}>
+        <View style={{ flex: 1, minWidth: size.rail, gap: space[2] }}>
           <Text style={t.label}>{tr("partner.apply.permit_number")}</Text>
           <TextInput disableFullscreenUI testID="permit-number" accessibilityLabel={tr("partner.apply.permit_number")} value={num} maxLength={40}
             autoCapitalize="characters" onChangeText={setNum} style={[field.bodyLg, s.input]} />
           <Text style={t.muted}>{tr("partner.apply.permit_number_hint")}</Text>
         </View>
-        <View style={{ flex: 1, minWidth: 220, gap: space[2] }}>
+        <View style={{ flex: 1, minWidth: size.rail, gap: space[2] }}>
           <Text style={t.label}>{tr("partner.apply.permit_expires")}</Text>
           <TextInput disableFullscreenUI testID="permit-expires" accessibilityLabel={tr("partner.apply.permit_expires")} value={until} onChangeText={setUntil}
             placeholder={tr("partner.apply.date_hint")} placeholderTextColor={color.muted} style={[field.bodyLg, s.input]} />
@@ -354,12 +354,12 @@ function Permit({ permit, onSaved }: { app: Application; permit: FoodPermit; onS
         </Pressable>
       )}
       <View style={s.info}>
-        <Icon name="info" size={20} stroke={color.peacockDeep} />
+        <Icon name="info" size={size.icon} stroke={color.peacockDeep} />
         <Text style={[t.muted, { flex: 1, color: color.kohl }]}>{tr("partner.apply.permit_check")}</Text>
       </View>
       {msg ? <Text style={[type.small, { color: color.chili }]}>{msg}</Text> : null}
       <View style={{ flexDirection: "row", gap: space[3], justifyContent: "flex-end" }}>
-        <Btn testID="permit-save" title={tr("partner.apply.save_continue")} kind="primary" height={56} busy={busy}
+        <Btn testID="permit-save" title={tr("partner.apply.save_continue")} kind="primary" height={touch.primary} busy={busy}
           disabled={num.trim().length < 3 || !date || !doc} onPress={save} />
       </View>
     </>
@@ -420,7 +420,7 @@ function GstBank({ app: a, onSaved }: { app: Application; onSaved: () => Promise
       <View style={{ flexDirection: "row", gap: space[3] }}>
         <TextInput disableFullscreenUI testID="gstin" accessibilityLabel={tr("partner.apply.gstin")} value={gstin} onChangeText={(v) => { setGstin(v.toUpperCase()); setGstLeft(false); }} onBlur={() => setGstLeft(true)} autoCapitalize="characters" maxLength={15}
           placeholder="36AABCU9603R1ZM" placeholderTextColor={color.muted} style={[field.bodyLg, s.input, { flex: 1 }]} />
-        <Btn title={a.gstin ? tr("partner.apply.update") : tr("partner.apply.save_gstin")} height={56} busy={busy} disabled={gstin.length !== 15} onPress={saveGst} />
+        <Btn title={a.gstin ? tr("partner.apply.update") : tr("partner.apply.save_gstin")} height={touch.primary} busy={busy} disabled={gstin.length !== 15} onPress={saveGst} />
       </View>
       {gstLeft && gstin.length > 0 && !gstOk
         ? <Text testID="gstin-error" accessibilityRole="alert" style={[type.label, { color: color.chili }]}>{tr("partner.apply.gstin_check")}</Text>
@@ -429,7 +429,7 @@ function GstBank({ app: a, onSaved }: { app: Application; onSaved: () => Promise
       <View style={{ flexDirection: "row", gap: space[3] }}>
         <TextInput disableFullscreenUI testID="pan" accessibilityLabel={tr("partner.apply.pan")} value={pan} onChangeText={(v) => setPan(v.toUpperCase())} autoCapitalize="characters" maxLength={10}
           placeholder="AABCU9603R" placeholderTextColor={color.muted} style={[field.bodyLg, s.input, { flex: 1 }]} />
-        <Btn testID="pan-save" title={a.pan ? tr("partner.apply.update") : tr("partner.apply.save_pan")} height={56} busy={busy} disabled={!panOk} onPress={savePan} />
+        <Btn testID="pan-save" title={a.pan ? tr("partner.apply.update") : tr("partner.apply.save_pan")} height={touch.primary} busy={busy} disabled={!panOk} onPress={savePan} />
       </View>
       <Text style={t.muted}>{tr("partner.apply.pan_hint")}</Text>
       <Text style={t.label}>{tr("partner.apply.bank")}</Text>
@@ -448,13 +448,13 @@ function GstBank({ app: a, onSaved }: { app: Application; onSaved: () => Promise
 }
 
 const s = StyleSheet.create({
-  header: { minHeight: 80, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[4] },
+  header: { minHeight: size.thumb, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[4] },
   panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[2] },
   between: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", columnGap: space[3], marginBottom: space[1] },
-  step: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: 52, paddingHorizontal: space[3], borderRadius: space[3] },
-  num: { minWidth: 28, minHeight: 28, paddingHorizontal: space[1], borderRadius: radius.pill, borderWidth: 2, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
-  input: { minHeight: 56, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
+  step: { flexDirection: "row", alignItems: "center", gap: space[3], minHeight: touch.min, paddingHorizontal: space[3], borderRadius: space[3] },
+  num: { minWidth: size.iconLg, minHeight: size.iconLg, paddingHorizontal: space[1], borderRadius: radius.pill, borderWidth: 2, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
+  input: { minHeight: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
   file: { flexDirection: "row", alignItems: "center", gap: space[3], padding: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: color.line },
-  pdf: { width: 44, height: 52, borderRadius: radius.chip, backgroundColor: color.chiliTint, alignItems: "center", justifyContent: "center" },
+  pdf: { width: size.avatar, height: touch.min, borderRadius: radius.chip, backgroundColor: color.chiliTint, alignItems: "center", justifyContent: "center" },
   info: { flexDirection: "row", gap: space[3], padding: space[4], borderRadius: radius.card, backgroundColor: color.peacockMist },
 });

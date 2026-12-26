@@ -140,7 +140,7 @@ export function AddressPill({ label, country, mobile, inline, stay }: { label: s
           </span>
         </button>
       ) : (
-        <button type="button" onClick={() => setOpen(true)} aria-label={t("header.change_address")} className="flex min-h-11 max-w-[260px] shrink-0 items-center gap-2 rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-4 text-label text-[#111418] py-1.5">
+        <button type="button" onClick={() => setOpen(true)} aria-label={t("header.change_address")} className="flex min-h-11 max-w-65 shrink-0 items-center gap-2 rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-4 text-label text-[#111418] py-1.5">
           <Pin size={16} color="#0B5D66" />
           <span className="[overflow-wrap:anywhere]">{label}</span>
           <Chevron size={14} color="#3D4A4E" />

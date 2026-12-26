@@ -3,7 +3,7 @@
 // R54 (the r53 review: a kitchen reads the tablet from across the counter): the board's text is at
 // least 18 dp, an order's number, items and countdown at least 24 dp (mobile-core KITCHEN_FLOOR),
 // and its buttons at least 56 dp tall.
-import { Text, KITCHEN_FLOOR, kitchenStyles, num, space, type Translate, useI18n } from "@bhojango/mobile-core";
+import { Text, KITCHEN_FLOOR, kitchenStyles, num, space, type Translate, useI18n, useWindowClass } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
 
@@ -89,16 +89,19 @@ export function NewCard({ order: o, first, defaultPrep, act, big = false }: { or
     setBusy(null);
   };
   const button = big ? 72 : KITCHEN_BUTTON;
+  // R66: a phone (compact window): the countdown goes under the order's name, not beside it; side by side the two squeezed each
+  // other onto three lines and Accept fell below the fold on a small phone
+  const stack = useWindowClass() === "compact";
   return (
-    <Card highlight={first} style={big ? { padding: space[6], gap: space[5] } : undefined}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space[3] }}>
+    <Card highlight={first} style={big ? { padding: stack ? space[4] : space[6], gap: stack ? space[4] : space[5] } : undefined}>
+      <View style={stack ? { gap: space[2] } : { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space[3] }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text testID="new-order-code" style={k.code}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
           <Text style={[k.muted, { marginTop: space[1] }]}>{tr(o.fulfillment === "pickup" ? "partner.orders.pickup_paid" : "partner.orders.delivery_paid", { time: clock(o.placed_at ?? o.created_at, o.time_zone) })}</Text>
           <PickupBadge order={o} />
         </View>
         {left != null ? (
-          <View testID="accept-timer" style={{ alignItems: "flex-end" }}
+          <View testID="accept-timer" style={stack ? { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: space[2] } : { alignItems: "flex-end" }}
             accessibilityLabel={left > 0 ? tr("partner.orders.left_to_accept", { min: tr("common.n_minutes", { count: Math.floor(left / 60) }), sec: tr("common.n_seconds", { count: left % 60 }) }) : tr("partner.orders.accept_now")}>
             <Text style={[big ? k.huge : k.timer, num]}>{acceptText(left, tr)}</Text>
             {left > 0 ? <Text style={k.caption}>{tr("partner.orders.to_accept")}</Text> : null}

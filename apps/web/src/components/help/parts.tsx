@@ -84,7 +84,7 @@ export function ArticleList({ items, dense }: { items: HelpCard[]; dense?: boole
       {items.map((a) => (
         <li key={a.slug}>
           <Link href={articleHref(a)}
-            className="group flex min-h-[56px] items-center gap-4 px-4 py-3.5 hover:bg-porcelain focus-visible:bg-porcelain sm:px-5">
+            className="group flex min-h-tap-xl items-center gap-4 px-4 py-3.5 hover:bg-porcelain focus-visible:bg-porcelain sm:px-5">
             <span className="min-w-0 flex-grow">
               <span className="block text-label font-semibold text-kohl group-hover:text-peacock-deep">{a.title}</span>
               {!dense && a.summary ? <span className="mt-0.5 block text-small text-muted">{a.summary}</span> : null}

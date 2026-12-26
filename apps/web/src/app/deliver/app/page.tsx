@@ -29,7 +29,7 @@ export default async function DeliveryApp({ searchParams }: { searchParams: Prom
 
   return (
     <div className="container-page py-12 md:py-16">
-      <div className="max-w-[640px]">
+      <div className="max-w-measure">
         <p className="m-0 text-caption text-peacock">{t("deliver_page.eyebrow")}</p>
         <h1 className="m-0 mt-3 text-h1">{t("deliver_page.app_title")}</h1>
         <p className="m-0 mt-3 text-body-lg text-muted">{t("deliver_page.app_lead")}</p>

@@ -33,7 +33,7 @@ export function NameForm({ next }: { next: string }) {
   }
 
   return (
-    <form data-testid="name-form" onSubmit={(e) => { e.preventDefault(); if (ok) void done(true); }} className="mx-auto w-full max-w-[440px]">
+    <form data-testid="name-form" onSubmit={(e) => { e.preventDefault(); if (ok) void done(true); }} className="mx-auto w-full max-w-form">
       <h1 className="m-0 text-h1">{t("signin.name_title")}</h1>
       <p className="m-0 mt-2 text-body text-muted">{t("signin.name_sub")}</p>
       <label htmlFor={`${id}-name`} className="mt-6 block text-label">{t("signin.name_label")}</label>

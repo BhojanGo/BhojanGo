@@ -16,9 +16,9 @@ const rule = require("../eslint/no-raw-font-size.js");
 const plugin = require("../eslint/index.js");
 const tokens = require("@bhojango/ui/tokens");
 
-test("the type scale: page title 24 bold, section 18 semibold, card 16 semibold, body 15, secondary 14, caption 12; tablet one step larger", () => {
+test("R66 the type scale: page title 22→30 bold, section 18→24, card 16→20, body 15→17, secondary 14→16, caption 12→14", () => {
   assert.deepEqual(Object.fromEntries(TYPE_ROLES.map((r) => [r, [...TYPE_RANGES[r]]])), {
-    display: [24, 28], h1: [24, 28], h2: [18, 20], h3: [16, 18], bodyLg: [15, 16], body: [15, 16], label: [14, 15], small: [14, 15], caption: [12, 13],
+    display: [22, 30], h1: [22, 30], h2: [18, 24], h3: [16, 20], bodyLg: [15.5, 18], body: [15, 17], label: [14, 16], small: [14, 16], caption: [12, 14],
   });
   const weights = Object.fromEntries(TYPE_ROLES.map((r) => [r, TYPE_SCALE[r].weight]));
   assert.deepEqual(weights, {
@@ -35,18 +35,28 @@ test("font-setting caps: body and secondary 2.0, headings and titles 1.3, button
   assert.equal(BODY_FONT_SCALE, 2);
   assert.equal(CONTROL_FONT_SCALE, 1.5);
   assert.equal(DENSE_FONT_SCALE, 1.5);
-  for (const w of [360, 412, 800]) {
+  for (let w = 320; w <= 900; w += 7) {
     for (const r of TYPE_ROLES) assert.equal(capForSize(sizeAt(r, w), w), TYPE_SCALE[r].cap, `${r} at ${w}`);
   }
   assert.equal(capForSize(undefined), 2);
   assert.equal(capForSize(40), 1.3, "kitchen figures");
 });
 
-test("tablets (shorter side >= 600 dp) are one step larger; phones, small ones included, use the base", () => {
+test("R66 fluid: min to 360 dp, max from 840 dp, linear between in 0.5 dp steps; a small phone, a Pixel 8 Pro and a tablet differ", () => {
   for (const r of TYPE_ROLES) {
-    for (const w of [320, 359, 360, 412, 440, 599]) assert.equal(sizeAt(r, w), TYPE_SCALE[r].base, `${r} at ${w}`);
-    for (const w of [600, 800, 1280]) assert.equal(sizeAt(r, w), TYPE_SCALE[r].max, `${r} on a tablet ${w}`);
+    for (const w of [300, 359, 360]) assert.equal(sizeAt(r, w), TYPE_SCALE[r].min, `${r} at ${w}`);
+    for (const w of [840, 1280]) assert.equal(sizeAt(r, w), TYPE_SCALE[r].max, `${r} at ${w}`);
+    let last = 0;
+    for (let w = 360; w <= 840; w += 10) {
+      const s = sizeAt(r, w);
+      assert.ok(s >= last, `${r} grows at ${w}`);
+      assert.equal(s * 2, Math.round(s * 2), `${r} at ${w} is a 0.5 step`);
+      last = s;
+    }
   }
+  assert.deepEqual([360, 448, 800].map((w) => sizeAt("body", w)), [15, 15.5, 17]);
+  assert.deepEqual([360, 448, 800].map((w) => sizeAt("h1", w)), [22, 23.5, 29.5]);
+  assert.ok(sizeAt("h1", 686) > sizeAt("h1", 448) && sizeAt("body", 686) > sizeAt("body", 360));
 });
 
 test("Inter for every role; caption is uppercase; the tokens follow the screen size", () => {
@@ -65,16 +75,16 @@ test("Inter for every role; caption is uppercase; the tokens follow the screen s
   assert.equal(typeWidth(), 360);
   for (const r of TYPE_ROLES) {
     const s = type[r];
-    assert.equal(s.fontSize, TYPE_SCALE[r].base, r);
+    assert.equal(s.fontSize, TYPE_SCALE[r].min, r);
     assert.ok((s.lineHeight ?? 0) >= (s.fontSize ?? 0), `${r} line height`);
     assert.ok((s.fontSize ?? 0) >= 12, `${r} is readable`);
   }
-  setTypeWidth(800);
+  setTypeWidth(840);
   try {
     for (const r of TYPE_ROLES) assert.equal(type[r].fontSize, TYPE_SCALE[r].max, r);
     const s = textStyles({ title: ["h3"] });
-    assert.equal(s.title.fontSize, 18);
-    assert.equal(field.h1.fontSize, 28);
+    assert.equal(s.title.fontSize, 20);
+    assert.equal(field.h1.fontSize, 30);
   } finally {
     setTypeWidth(360);
   }
@@ -180,13 +190,21 @@ test("R54: the kitchen's sizes never go under their floor, on any tablet, in any
       assert.ok((body.lineHeight as number) > (body.fontSize as number));
     }
   }
-  // above the floor the scale's own size stands (h1 is 32 on a tablet)
-  assert.equal(kitchenStyleFor("h1", KITCHEN_FLOOR.big, "latin", 1440).fontSize, 28);
+  // above the floor the scale's own size stands (h1 is 30 on a tablet)
+  assert.equal(kitchenStyleFor("h1", KITCHEN_FLOOR.big, "latin", 1440).fontSize, 30);
   setTypeWidth(834);
   const k = kitchenStyles({ body: ["bodyLg", KITCHEN_FLOOR.text, { color: "#111418" }] });
-  assert.equal(k.body.fontSize, 18);
+  assert.equal(k.body.fontSize, 21.5);
   assert.equal(k.body.color, "#111418");
   setTypeWidth(360);
+});
+
+test("R66: the kitchen floors grow with the window: a tablet's order text is larger than the small phone's", () => {
+  const at = (w: number) => kitchenStyleFor("bodyLg", KITCHEN_FLOOR.text, "latin", w).fontSize as number;
+  assert.equal(at(360), 18);
+  assert.ok(at(600) > at(360));
+  assert.equal(at(840), 21.5);
+  assert.equal(at(1440), 21.5);
 });
 
 // ── R59E: every Text comes from mobile-core and has a role ─────────────────

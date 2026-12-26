@@ -8,8 +8,7 @@
 // "<City>, ID"); anything else only "Set your delivery location" (it opens Change
 // city). Never a city we guessed, never a city we don't serve.
 import { CONTROL_FONT_SCALE, Text,
-  Button, color, cuisineName, LanguagePill, LoadError, radius, Screen, space, Txt, type, useBag, useCountry, useI18n, useSession, touch,
-} from "@bhojango/mobile-core";
+  Button, color, cuisineName, LanguagePill, LoadError, radius, Screen, space, Txt, type, useBag, useCountry, useI18n, useSession, touch, size, Grid, Panes, windowClassFor } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, PixelRatio, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
@@ -17,6 +16,7 @@ import { ActivityIndicator, PixelRatio, Pressable, RefreshControl, ScrollView, S
 import { HeartIcon } from "../../components/Heart";
 import { ActiveOrderBar, CuisineRow, OfferRow, OrderAgain } from "../../components/HomeSections";
 import { KitchenCard } from "../../components/KitchenCard";
+import { KitchenMenu } from "../../components/KitchenMenu";
 import { cityLabel } from "../../lib/cityLabel";
 import { kitchenPhoto } from "../../lib/plate";
 import { activeOrder, cuisineTiles, greetingZone, ofCuisine } from "../../lib/contract";
@@ -26,14 +26,15 @@ import { useDiscover } from "../../lib/restaurants";
 import { partOfDay, useWhere } from "../../lib/where";
 import { TabEnd, useTabBarOffsets, useTabBarSpace } from "../../lib/tabbar";
 
-const BAG_PILL = 48;
-
 // R59G: the one-line search hint must be fully readable on a 360 dp phone at 1.0, 1.3 and 2.0: 14 sp, capped at 1.15x.
 const HINT_FONT_SCALE = 1.15;
 
 export default function Home() {
-  const { width: winWidth, height: winHeight } = useWindowDimensions();
-  const columns = Math.min(winWidth, winHeight) >= 600 ? 2 : 1; // R59 font rule: a tablet uses two columns
+  const { width: winWidth } = useWindowDimensions();
+  // R66: the screen class decides the layout: one column, a grid of cards, or the kitchens beside the chosen kitchen's menu
+  const cls = windowClassFor(winWidth);
+  const expanded = cls === "expanded";
+  const [picked, setPicked] = useState<string | null>(null);
   const user = useSession((s) => s.user);
   const { t } = useI18n();
   const { country } = useCountry();
@@ -56,13 +57,14 @@ export default function Home() {
   const covers = useMemo(() => Object.fromEntries(kitchens.map((k) => [k.id, kitchenPhoto(k)])), [kitchens]);
   const tiles = useMemo(() => cuisineTiles(data?.cuisines, kitchens), [data, kitchens]);
   const shown = ofCuisine(kitchens, cuisine);
+  const chosen = picked && shown.some((k) => k.id === picked) ? picked : shown[0]?.id ?? null; // beside the menu: the first, until one is tapped
   const currency = data?.currency ?? market?.currency;
   const unit = data?.distance_unit;
 
   const first = (user?.full_name ?? "").trim().split(/\s+/)[0];
   const pod = partOfDay(greetingZone(market?.timezone, country?.timezone)); // the delivery address's clock
   // The bag pill floats just above the tab bar: when it shows, the scroll leaves room for it too.
-  const bottom = useTabBarSpace(bagCount > 0 ? [BAG_PILL] : []);
+  const bottom = useTabBarSpace(bagCount > 0 ? [touch.min] : []);
   const { above } = useTabBarOffsets();
   // A live city (GET /markets/locate: the drop point is inside an open zone): "<City>, <ST>".
   const st = market?.region_short_code || market?.country_code;
@@ -70,15 +72,14 @@ export default function Home() {
   const locating = status !== "ready" && status !== "failed";
   const changeCity = () => router.push("/where");
 
-  return (
-    <Screen tab style={{ flex: 1, backgroundColor: color.porcelain }}>
+  const list = (
       <ScrollView testID="home" contentContainerStyle={{ paddingBottom: bottom }}
         refreshControl={<RefreshControl refreshing={false} onRefresh={() => void reload()} />}>
         <View style={styles.top}>
           <LanguagePill />
           <View style={{ flexDirection: "row", gap: space[2] }}>
             <Pressable testID="open-favourites" accessibilityRole="button" accessibilityLabel={t("header.favourites")} onPress={() => router.push("/favourites")} style={styles.avatar}>
-              <HeartIcon on={false} size={20} />
+              <HeartIcon on={false} size={size.icon} />
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={t("common.your_account")} onPress={() => router.push("/account")} style={styles.avatar}>
               <Text style={type.label} maxFontSizeMultiplier={CONTROL_FONT_SCALE}>{initials(user?.full_name)}</Text>
@@ -87,7 +88,7 @@ export default function Home() {
         </View>
 
         <View testID="location-line" style={styles.where}>
-          <Icon name="pin" size={18} stroke={color.peacock} />
+          <Icon name="pin" size={size.iconSm} stroke={color.peacock} />
           {city ? (
             <>
               <Text testID="location-city" longText numberOfLines={1} ellipsizeMode="tail" style={[type.label, { color: color.kohl, flexShrink: 1 }]}>{city}</Text>
@@ -115,7 +116,7 @@ export default function Home() {
         </View>
 
         <Pressable testID="home-search" accessibilityRole="search" accessibilityLabel={t("common.search_label")} onPress={() => router.push("/search")} style={styles.search}>
-          <Icon name="search" size={18} stroke={color.muted} />
+          <Icon name="search" size={size.iconSm} stroke={color.muted} />
           {/* R63: two lines when a language needs them (Tamil was cut to "…"); the bar grows, never cuts */}
           <Text numberOfLines={2} maxFontSizeMultiplier={HINT_FONT_SCALE} style={[type.small, { color: color.muted, flex: 1 }]}>{t("app.home.search_hint")}</Text>
         </Pressable>
@@ -149,24 +150,35 @@ export default function Home() {
             <LoadError error={failure} onRetry={reload} />
           </View>
         ) : (
-          <View testID="kitchens" style={{ gap: space[4], paddingHorizontal: space[5], ...(columns > 1 ? { flexDirection: "row", flexWrap: "wrap" } : {}) }}>
+          <View testID="kitchens" style={{ paddingHorizontal: space[5] }}>
             {shown.length === 0 ? (
               <View testID="home-last">
                 <Txt style={{ color: color.muted }}>{kitchens.length ? t("home.no_filter_match") : t("home.no_kitchens")}</Txt>
               </View>
             ) : null}
-            {/* R59: a tablet shows the restaurants in two columns */}
-            {shown.map((k, i) => (
-              <View key={k.id} testID={i === shown.length - 1 ? "home-last" : undefined} style={columns > 1 ? { width: (winWidth - space[5] * 2 - space[4]) / 2 } : undefined}>
-                <KitchenCard k={k} currency={currency} unit={unit} columns={columns} />
-              </View>))}
+            {/* R66: one column on a phone; cards in a grid on medium; beside the chosen kitchen's menu a single column */}
+            {(() => {
+              const cards = shown.map((k, i) => (
+                <View key={k.id} testID={i === shown.length - 1 ? "home-last" : undefined}>
+                  <KitchenCard k={k} currency={currency} unit={unit} columns={cls === "compact" ? 1 : 2}
+                    onSelect={expanded ? setPicked : undefined} selected={expanded && k.id === chosen} />
+                </View>));
+              return expanded ? <View style={{ gap: space[4] }}>{cards}</View> : <Grid min={size.card} gap={space[4]}>{cards}</Grid>;
+            })()}
           </View>
         )}
         <TabEnd tab="home" />
       </ScrollView>
-      {bagCount > 0 ? (
+  );
+  return (
+    <Screen tab style={{ flex: 1, backgroundColor: color.porcelain }}>
+      {expanded ? (
+        <Panes listWidth={size.railLg} divider={color.line} list={list}
+          detail={chosen ? <KitchenMenu key={chosen} id={chosen} embedded /> : <View testID="pane-empty" style={{ flex: 1 }} />} />
+      ) : list}
+      {bagCount > 0 && !expanded ? (
         <Pressable testID="bag-pill" accessibilityRole="button" accessibilityLabel={t("common.bag_count", { count: bagCount })} onPress={() => router.push("/bag")} style={[styles.bagPill, { bottom: above }]}>
-          <Icon name="cart" size={18} stroke={color.white} />
+          <Icon name="cart" size={size.iconSm} stroke={color.white} />
           <Text maxFontSizeMultiplier={1.5} style={[type.label, { color: color.white }]}>{t("common.bag_count", { count: bagCount })}</Text>
         </Pressable>
       ) : null}
@@ -183,10 +195,10 @@ function Loading({ near }: { near?: string | null }) {
       {[0, 1].map((i) => (
         <View key={i} style={{ backgroundColor: color.white, borderRadius: radius.card, overflow: "hidden" }}>
           {/* fixed-ok: a loading placeholder block */}
-          <View style={{ height: 172, backgroundColor: color.divider }} />
+          <View style={{ height: size.photoLg, backgroundColor: color.divider }} />
           <View style={{ padding: space[4], gap: space[2] }}>
-            <View style={{ height: 18, width: "60%", borderRadius: space[2], backgroundColor: color.divider }} />
-            <View style={{ height: 12, width: "80%", borderRadius: space[2], backgroundColor: color.divider }} />
+            <View style={{ height: size.iconSm, width: "60%", borderRadius: space[2], backgroundColor: color.divider }} />
+            <View style={{ height: size.dotLg, width: "80%", borderRadius: space[2], backgroundColor: color.divider }} />
           </View>
         </View>
       ))}
@@ -213,7 +225,7 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   search: {
-    marginHorizontal: space[5], marginTop: space[4], minHeight: 48, paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.white,
+    marginHorizontal: space[5], marginTop: space[4], minHeight: touch.min, paddingVertical: space[2], borderRadius: radius.pill, backgroundColor: color.white,
     flexDirection: "row", alignItems: "center", gap: space[2], paddingHorizontal: space[4],
     borderWidth: 1, borderColor: color.line, // a hairline, not an Android elevation box
   },
@@ -221,7 +233,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[5], paddingTop: space[5], paddingBottom: space[3], flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: space[3],
   },
   bagPill: {
-    position: "absolute", right: space[5], height: BAG_PILL, paddingHorizontal: space[5], borderRadius: radius.pill, // fixed-ok: the clearance above it is computed from BAG_PILL; its one label is capped at 1.5x
+    position: "absolute", right: space[5], minHeight: touch.min, paddingHorizontal: space[5], borderRadius: radius.pill, // its one label is capped at 1.5x
     backgroundColor: color.peacock, flexDirection: "row", alignItems: "center", gap: space[2],
   },
 });

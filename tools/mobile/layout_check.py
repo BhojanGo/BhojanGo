@@ -151,6 +151,15 @@ def is_sticky(it: Item) -> bool:
     return it.text or it.tappable or bool(it.el.get("content-desc")) or bool(BAR_IDS.search(it.rid))
 
 
+def _shown(it):
+    """An item's box cut to its nearest scroller (what the screen can show of it); None when nothing of it shows."""
+    b = it.b
+    if it.sb is None:
+        return b
+    c = (max(b[0], it.sb[0]), max(b[1], it.sb[1]), min(b[2], it.sb[2]), min(b[3], it.sb[3]))
+    return c if c[2] > c[0] and c[3] > c[1] else None
+
+
 def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "static", allow_ellipsis: set[str] | None = None,
           must_show: list[str] | None = None, regions: list | None = None) -> list[dict]:
     """Findings for one dump. mode: "top" (a scroller at its start: headers and banners must not cover content), "end" (every scroller at
@@ -192,7 +201,10 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
                 continue  # two things on the same layer are an "overlap", not a "cover"
             if not s.text and all(abs(x - y) <= 2 for x, y in zip(s.b, t.b)):
                 continue  # R61: a wrapper with exactly the text's own box and no text of its own (the offline bar's live-region view) is the text's frame, not a cover
-            c = inter(t.b, s.b)
+            # R66: only what the scroller shows of the row: a line scrolled past the scroller's foot is not under a footer drawn
+            # below the scroller (the code screen's "Resend" line and its Verify bar, on the foldable at text 1.3)
+            shown = _shown(t) if not s.in_scroller else t.b
+            c = inter(shown, s.b) if shown else 0
             if c > covered:
                 covered, by = c, s
         if by is not None and ta and covered / ta > COVER_MIN:
@@ -211,8 +223,11 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
             # R63: inside a scroller too (a card in a scrolling page that cuts its own text at the bottom)
             if par is not None and par.tag == "node" and bounds(par) and par.get("scrollable") != "true":
                 pb = bounds(par)
+                # R66: a row that straddles its scroller's edge: uiautomator cuts the row's box at the edge but not its text's, so the
+                # text looks past its row. That cut is the scroll edge (judged by the end-of-scroll and never-whole checks), not a clip.
+                at_edge = t.sb is not None and (t.b[3] > t.sb[3] + 2 or t.b[1] < t.sb[1] - 2 or pb[3] >= t.sb[3] - 2 or pb[1] <= t.sb[1] + 2)
                 if pb and area(pb) and (t.b[2] > pb[2] + 2 or t.b[3] > pb[3] + 2 or t.b[0] < pb[0] - 2) and par.get("package") not in SYSTEM_PKGS \
-                        and area(pb) < width * height * 0.9:
+                        and area(pb) < width * height * 0.9 and not at_edge:
                     add("clipped", t, "runs past its container")
 
         inside_big_tap = any(a.get("clickable") == "true" and (bounds(a) is not None) and dp(bounds(a)[2] - bounds(a)[0]) >= TARGET_DP
@@ -251,8 +266,15 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
                 continue
             if not (o.text or o.tappable or BAR_IDS.search(o.rid)):
                 continue
-            ov = inter(t.b, o.b)
-            if area(o.b) and ov / area(o.b) > 0.95:
+            ob = o.b
+            if o.sb is not None and not (t.sb is not None and t.sb == o.sb):
+                # R66: a row of a list scrolled under its scroller's top edge reports its whole text box, above the list too: only what
+                # the scroller shows can be drawn over a field outside it (the search field above a two-column list on a foldable)
+                ob = (max(ob[0], o.sb[0]), max(ob[1], o.sb[1]), min(ob[2], o.sb[2]), min(ob[3], o.sb[3]))
+                if ob[2] <= ob[0] or ob[3] <= ob[1]:
+                    continue
+            ov = inter(t.b, ob)
+            if area(ob) and ov / area(ob) > 0.95:
                 continue  # a control inside the field itself (the password field's Show button)
             if area(t.b) and ov / area(t.b) > COVER_MIN:
                 add("input-covered", t, f"{ov * 100 // area(t.b)}% under {label(o.el)}")
@@ -290,9 +312,14 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
             if (a.b[0] >= b.b[0] - 2 and a.b[1] >= b.b[1] - 2 and a.b[2] <= b.b[2] + 2 and a.b[3] <= b.b[3] + 2) or \
                (b.b[0] >= a.b[0] - 2 and b.b[1] >= a.b[1] - 2 and b.b[2] <= a.b[2] + 2 and b.b[3] <= a.b[3] + 2):
                 continue  # one sits inside the other (a heart on a card's photo): nested by design
-            ov = inter(a.b, b.b)
-            small = min(area(a.b), area(b.b))
-            if small and ov / small >= 0.85 and max(area(a.b), area(b.b)) >= 3 * small:
+            # R66: what each shows: a row scrolled past its scroller's edge reports its whole text box (a card's rating "over" the row
+            # above it at the end of a list); only the parts inside the scroller can overlap
+            ab, bb = _shown(a), _shown(b)
+            if ab is None or bb is None:
+                continue
+            ov = inter(ab, bb)
+            small = min(area(ab), area(bb))
+            if small and ov / small >= 0.85 and max(area(ab), area(bb)) >= 3 * small:
                 continue  # R60: a small control inside a much bigger box, its touch area a few pixels over the edge (Show in the password field)
             if small and ov / small > OVERLAP_MIN and ov > 16:
                 # a sticky over scrolling content is "covered"/"hidden", not "overlap"
@@ -311,7 +338,11 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
                 continue  # an icon-sized control on a card or photo
             if max(area(a.b), area(b.b)) > 0.4 * width * height:
                 continue  # a map or a photo under the controls that float over it
-            ov, small = inter(a.b, b.b), min(area(a.b), area(b.b))
+            # R66: what each shows inside its scroller (a field scrolled up under the sign-in band reports its whole box)
+            ab_, bb_ = _shown(a), _shown(b)
+            if ab_ is None or bb_ is None:
+                continue
+            ov, small = inter(ab_, bb_), min(area(a.b), area(b.b))
             if small and ov / small >= 0.85 and max(area(a.b), area(b.b)) >= 2 * small:
                 continue  # R60: a button that lives inside a field (Show in the password field), at large text as tall as the field itself
             if small and ov / small > 0.3 and ov > 16 and a.in_scroller == b.in_scroller:

@@ -379,6 +379,50 @@ CHECK_JS = r"""(o) => {
   return {problems: out, counts: count, text: document.body.innerText, height: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight), lang: document.documentElement.lang};
 }"""
 
+# R66: the screen class of a page (Material: compact < 600 px, medium < 840, expanded): the size most of its visible text renders
+# at, the widest row of text (share of the window), and whether two columns of text sit side by side (panes, a grid, a table).
+CLASS_JS = r"""() => {
+  const W = innerWidth, H = innerHeight, out = [];
+  const walker = document.createTreeWalker(document.querySelector('main') || document.body, NodeFilter.SHOW_TEXT);
+  const seen = new Set();
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!n.textContent.trim()) continue;
+    const el = n.parentElement;
+    if (!el || seen.has(el)) continue;
+    seen.add(el);
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height || r.bottom < 0 || r.top > document.scrollingElement.scrollHeight) continue;
+    if (el.closest('header, nav, footer, [role=dialog]')) continue;
+    out.push({x: r.left, y: r.top + scrollY, w: r.width, h: r.height, fs: parseFloat(cs.fontSize)});
+  }
+  const counts = {};
+  for (const o of out) { const k = Math.round(o.fs * 2) / 2; counts[k] = (counts[k] || 0) + 1; }
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  // a block of text fills its container: the container (the nearest block) decides the row's width
+  const wide = out.filter(o => o.w > 0.75 * W).length;
+  let side = false;
+  const big = out.filter(o => o.w >= 0.2 * W).sort((a, b) => a.x - b.x);
+  for (let i = 0; i < big.length && !side; i++) for (let j = i + 1; j < big.length; j++) {
+    const a = big[i], c = big[j];
+    if (c.x >= a.x + a.w - 2 && Math.min(a.y + a.h, c.y + c.h) > Math.max(a.y, c.y)) { side = true; break; }
+  }
+  if (!side) {
+    const left = out.filter(o => o.x + o.w <= W * 0.55), right = out.filter(o => o.x >= W * 0.45);
+    side = left.some(a => right.some(c => Math.min(a.y + a.h, c.y + c.h) > Math.max(a.y, c.y)));
+  }
+  // each type role's rendered size (its first visible element): compared role by role across widths in the report
+  const roles = {};
+  for (const r of ['display', 'h1', 'h2', 'h3', 'body-lg', 'body', 'label', 'small']) {
+    const el = [...document.querySelectorAll('.text-' + r)].find(e => e.getClientRects().length && !e.closest('[role=dialog]'));
+    if (el) roles[r] = parseFloat(getComputedStyle(el).fontSize);
+  }
+  roles.base = parseFloat(getComputedStyle(document.body).fontSize);
+  return {cls: W >= 840 ? 'expanded' : W >= 600 ? 'medium' : 'compact', font: top ? +top[0] : null, roles, wide, side, texts: out.length,
+          widest: out.length ? Math.round(Math.max(...out.map(o => o.w)) / W * 100) / 100 : 0};
+}"""
+
 FOCUS_JS = r"""(el) => {
   const clippedAway = el => { const r = el.getBoundingClientRect();
     for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
@@ -566,6 +610,12 @@ class Worker:
             for e in errors[:2]:
                 problems.append({"rule": "errors", "el": "", "detail": e})
             problems += self.words(got["text"], {**task, "final": page.url.replace(base, "")})
+            if task["zoom"] == 1 and not task.get("down"):  # R66: the class check (sizes compared across widths in the report)
+                cm = page.evaluate(CLASS_JS)
+                row["classes"] = cm
+                if cm["cls"] == "expanded" and cm["texts"] >= 3 and not cm["side"] and cm["wide"] >= 3:
+                    problems.append({"rule": "phone-layout", "el": f"{cm['wide']} rows wider than 75% of {task['width']} px",
+                                     "detail": "an expanded window shows one stretched column: two panes, columns or a measure"})
             if task["deep"] and not task.get("down"):
                 problems += self.focus_inputs(page, vp, phone)
                 problems += self.keyboard(page)

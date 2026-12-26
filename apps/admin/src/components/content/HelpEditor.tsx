@@ -244,13 +244,13 @@ export function HelpEditor({ article, prefill }: { article: HelpArticle | null; 
                 <div className="mb-2 flex flex-wrap gap-1" aria-label="Formatting">
                   {TOOLS.map((t) => (
                     <button key={t.label} type="button" title={t.title} aria-label={t.title} onClick={() => tool(t)}
-                      className="min-h-9 min-w-[40px] rounded-lg border border-line px-2.5 text-small font-bold hover:bg-porcelain py-1.5">{t.label}</button>
+                      className="min-h-9 min-w-10 rounded-lg border border-line px-2.5 text-small font-bold hover:bg-porcelain py-1.5">{t.label}</button>
                   ))}
                 </div>
               ) : null}
               <label className="sr-only" htmlFor="help-body">Article text (Markdown)</label>
               <textarea id="help-body" ref={body} value={f.body} onChange={set("body")} readOnly={!editable} rows={24}
-                className={`${input} min-h-[420px] py-3 font-mono leading-relaxed`} data-testid="help-body" />
+                className={`${input} min-h-104 py-3 font-mono leading-relaxed`} data-testid="help-body" />
               <p className="m-0 mt-2 text-small text-muted">
                 ## heading · **bold** · *italic* · - list · 1. list · [text](/help/a/slug) · &gt; note. Plain text only: no HTML.
               </p>

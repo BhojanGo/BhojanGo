@@ -3,7 +3,7 @@
 // where the phone is ("Use my location", asked only when tapped); the country
 // is the pin's (Markets). Then the street, city, state, postal code, a name
 // (Home, Work) and delivery notes for the rider.
-import { Text, Button, color, Input, LoadError, radius, Screen, space, type, useI18n, touch, useStickyBar, useKeyboardOpen } from "@bhojango/mobile-core";
+import { Text, Button, color, Input, LoadError, radius, Screen, space, type, useI18n, touch, useStickyBar, useKeyboardOpen, size, measure } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Switch, View } from "react-native";
@@ -56,7 +56,7 @@ function PinPicker({ pin, onPin }: { pin: Pin | null; onPin: (p: Pin) => void })
           onPress={() => { onPin({ lat: a.lat, lng: a.lng, country: a.country, label: a.label, city: a.city_name, // R49: a street fills street and postcode
             ...(a.kind === "street" ? { street: a.street ?? undefined, postal: a.postal_code ?? undefined } : {}) }); setQ(""); }}
           style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: space[3], minHeight: touch.min, paddingHorizontal: space[2], borderRadius: space[3] }, pressed && { backgroundColor: color.peacockMist }]}>
-          <Icon name="pin" size={18} stroke={color.muted} />
+          <Icon name="pin" size={size.iconSm} stroke={color.muted} />
           <Text style={[type.label, { color: color.kohl, flex: 1 }]}>{a.label}</Text>
         </Pressable>
       ))}
@@ -65,12 +65,12 @@ function PinPicker({ pin, onPin }: { pin: Pin | null; onPin: (p: Pin) => void })
       ) : null}
       <Pressable testID="use-my-location" accessibilityRole="button" onPress={here} disabled={locating}
         style={{ flexDirection: "row", alignItems: "center", gap: space[2], minHeight: touch.min, opacity: locating ? 0.6 : 1 }}>
-        <Icon name="map" size={18} stroke={color.peacock} />
+        <Icon name="map" size={size.iconSm} stroke={color.peacock} />
         <Text style={[type.label, { color: color.peacock }]}>{locating ? t("address.locating") : t("address.use_my_location")}</Text>
       </Pressable>
       {pin ? (
         <View testID="pin-set" style={{ flexDirection: "row", alignItems: "center", gap: space[2], padding: space[3], borderRadius: radius.card, backgroundColor: color.peacockMist }}>
-          <Icon name="pin" size={18} stroke={color.peacockDeep} />
+          <Icon name="pin" size={size.iconSm} stroke={color.peacockDeep} />
           <Text style={[type.label, { color: color.peacockDeep, flex: 1 }]}>{t("account.addresses.location_set", { place: pin.label })}</Text>
         </View>
       ) : null}
@@ -136,7 +136,7 @@ function AddressForm({ address }: { address: Address | null }) {
           <Input testID="address-state" label={t("account.addresses.state")} value={state} onChangeText={setState} maxLength={100} />
           <Input testID="address-postal" label={t("account.addresses.postal_code")} value={postal} onChangeText={setPostal} maxLength={20} autoComplete="postal-code" />
           <Input testID="address-notes" label={t("account.addresses.notes")} value={notes} onChangeText={setNotes} maxLength={500} multiline />
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 48 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: touch.min }}>
             <Text style={[type.label, { color: color.kohl, flex: 1 }]}>{t("account.addresses.make_default")}</Text>
             <Switch testID="address-default-switch" accessibilityLabel={t("account.addresses.make_default")} value={isDefault} onValueChange={setIsDefault}
               trackColor={{ true: color.peacock, false: color.lineStrong }} thumbColor={color.white} />
@@ -149,7 +149,9 @@ function AddressForm({ address }: { address: Address | null }) {
       </ScrollView>
       {typing ? null : (
         <View onLayout={bar.onLayout} style={[{ position: "absolute", left: 0, right: 0, bottom: 0 }, { padding: space[5], paddingBottom: bar.padBottom(space[5]), backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line }]}>
-          <Button testID="save-address" title={t("common.save")} size="lg" block loading={busy} onPress={save} />
+          <View style={measure(size.form)}>
+            <Button testID="save-address" title={t("common.save")} size="lg" block loading={busy} onPress={save} />
+          </View>
         </View>
       )}
     </>

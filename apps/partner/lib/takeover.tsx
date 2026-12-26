@@ -3,7 +3,7 @@
 // Accept, while the tablet rings (lib/board.ts: loud and looping, no mute). It replaced the R48 bar
 // ("New order waiting: tap here"), which a busy kitchen could miss. Several waiting: the oldest first,
 // and how many more are behind it. The screen underneath stays as it was (a half-edited dish keeps its edits).
-import { Text, ApiError, loadErrorText, Screen, space, useI18n } from "@bhojango/mobile-core";
+import { Text, ApiError, loadErrorText, Screen, space, useI18n, size } from "@bhojango/mobile-core";
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
 
 import { NEW, useBoard } from "./board";
@@ -59,5 +59,6 @@ const s = StyleSheet.create({
     backgroundColor: color.chili, paddingHorizontal: space[6], paddingVertical: space[4], flexDirection: "row", alignItems: "center",
     justifyContent: "space-between", gap: space[4], flexWrap: "wrap",
   },
-  body: { padding: space[6], paddingBottom: space[8] + space[2], maxWidth: 980, width: "100%", alignSelf: "center" },
+  // R66: a text page's measure: a page-wide card stretched one order across a tablet on its side
+  body: { padding: space[6], paddingBottom: space[8] + space[2], maxWidth: size.content, width: "100%", alignSelf: "center" },
 });

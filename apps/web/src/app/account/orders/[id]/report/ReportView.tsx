@@ -30,6 +30,14 @@ async function uploadPhoto(file: File): Promise<string> {
 }
 
 
+/** R66: a focused field wholly inside the window, a little clear of its foot (see the note field below). */
+function keepInWindow(el: HTMLElement) {
+  requestAnimationFrame(() => {
+    const over = el.getBoundingClientRect().bottom - window.innerHeight;
+    if (over > 0) window.scrollBy({ top: over + 24, behavior: "instant" });
+  });
+}
+
 export function ReportView({ id }: { id: string }) {
   const t = useT();
   const f = useFormat();
@@ -74,7 +82,7 @@ export function ReportView({ id }: { id: string }) {
 
   if (done) {
     return (
-      <section aria-labelledby="report-done" className="max-w-[640px] rounded-3xl border border-[#E2E7E8] p-6 md:p-7">
+      <section aria-labelledby="report-done" className="max-w-measure rounded-3xl border border-[#E2E7E8] p-6 md:p-7">
         <h1 id="report-done" className="text-h1">
           {done.outcome === "refunded" ? t("account.report.refunded") : t("account.report.ticket")}
         </h1>
@@ -93,7 +101,7 @@ export function ReportView({ id }: { id: string }) {
   if (loaded?.order?.payment_in_dispute) {
     // R51: the customer's bank is deciding about this payment: no refund (and no second one) from us meanwhile
     return (
-      <section aria-labelledby="report-title" className="max-w-[640px] space-y-4">
+      <section aria-labelledby="report-title" className="max-w-measure space-y-4">
         <Link href={back} className="text-label">← {t("account.report.back")}</Link>
         <h1 id="report-title" className="mt-2 text-h1">{t("account.report.title")}</h1>
         {/* R55 (the r54 review): say what a dispute means, and offer support instead of a dead end */}
@@ -106,7 +114,7 @@ export function ReportView({ id }: { id: string }) {
     );
   }
   return (
-    <form onSubmit={send} aria-labelledby="report-title" className="max-w-[640px] space-y-5">
+    <form onSubmit={send} aria-labelledby="report-title" className="max-w-measure space-y-5">
       <div>
         <Link href={back} className="text-label">← {t("account.report.back")}</Link>
         <h1 id="report-title" className="mt-2 text-h1">{t("account.report.title")}</h1>
@@ -150,8 +158,11 @@ export function ReportView({ id }: { id: string }) {
         </div>
         <label className="block text-label">
           {t("account.report.more")}
+          {/* R66: the browser scrolls a focused field only as far as its own idea of the viewport, 2px past the window's foot here
+              (Tamil at 1440 x 900): measured against the window and scrolled the rest of the way */}
           <textarea value={note} maxLength={300} rows={3} onChange={(e) => setNote(e.target.value)}
-            className="mt-1 block w-full resize-y rounded-xl border-[1.5px] border-[#C9D3D4] bg-white px-3 py-3 font-normal text-[#111418] focus:border-[#0B5D66] focus:outline-none" />
+            onFocus={(e) => keepInWindow(e.currentTarget)}
+            className="mt-1 block w-full scroll-my-6 resize-y rounded-xl border-[1.5px] border-[#C9D3D4] bg-white px-3 py-3 font-normal text-[#111418] focus:border-[#0B5D66] focus:outline-none" />
         </label>
         {/* The browser's own file control says "Choose File / No file chosen" in its language,
             not the page's: a labelled button instead, with the chosen photo's name. */}
@@ -165,8 +176,8 @@ export function ReportView({ id }: { id: string }) {
             </label>
             {photo && (
               <span className="flex min-w-0 items-center gap-2 text-small">
-                <span className="max-w-[220px] [overflow-wrap:anywhere]">{photo.name}</span>
-                <button type="button" onClick={() => setPhoto(null)} className="min-h-[44px] font-bold text-[#0B5D66]">{t("account.report.photo_remove")}</button>
+                <span className="max-w-55 [overflow-wrap:anywhere]">{photo.name}</span>
+                <button type="button" onClick={() => setPhoto(null)} className="min-h-tap font-bold text-[#0B5D66]">{t("account.report.photo_remove")}</button>
               </span>
             )}
           </div>
@@ -178,7 +189,7 @@ export function ReportView({ id }: { id: string }) {
           type="submit"
           disabled={busy || !chosen || !reason}
           aria-describedby={!chosen || !reason ? "report-need" : undefined}
-          className="flex min-h-[52px] w-full items-center justify-center rounded-full bg-[#0B5D66] px-7 font-bold text-white hover:bg-[#083F46] disabled:opacity-50 md:w-auto py-1.5"
+          className="flex min-h-tap-lg w-full items-center justify-center rounded-full bg-[#0B5D66] px-7 font-bold text-white hover:bg-[#083F46] disabled:opacity-50 md:w-auto py-1.5"
         >
           {busy ? t("account.report.sending") : t("account.report.send")}
         </button>

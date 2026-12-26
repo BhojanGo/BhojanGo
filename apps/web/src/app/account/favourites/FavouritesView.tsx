@@ -92,7 +92,7 @@ function DishFav({ d, href }: { d: FavDish; href: string | null }) {
   const f = useFormat();
   const body = (
     <>
-      <Thumb src={photo(d.image_url, 400)} className="h-[72px] w-[72px] shrink-0 rounded-[14px] md:h-[84px] md:w-[84px]" />
+      <Thumb src={photo(d.image_url, 400)} className="h-18 w-18 shrink-0 rounded-[14px] md:h-21 md:w-21" />
       <span className="min-w-0 flex-grow">
         <b className="block text-label [overflow-wrap:anywhere]">{d.name}</b>
         <span className="block text-small text-muted [overflow-wrap:anywhere]">{d.restaurant.name}</span>

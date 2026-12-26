@@ -12,9 +12,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Linking, TurboModuleRegistry, View } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { roadRoute } from "./roads";
-import { night } from "./theme";
+import { night, size } from "./theme";
 
 
 import { Text, space, type } from "@bhojango/mobile-core";
@@ -92,8 +93,11 @@ export function RouteMap(props: Props) {
 }
 
 function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, center, credit = "map", onFail }: Props & { ML: MapLibre; onFail: () => void }) {
+  const insets = useSafeAreaInsets();
   const { Map, Camera, GeoJSONSource, Layer, Marker } = ML;
   const covered = height - Math.min(height, visible ?? height); // under the sheet
+  // R66: a map down to the window's foot (a tablet's pane beside it): the credit clears the navigation bar or taskbar
+  const foot = covered === 0 ? insets.bottom : 0;
   // R59: along the roads when a routing server is set (lib/roads.ts), else the straight line as before.
   const roadToKitchen = useRoad(done ? null : rider, done ? null : pickup);
   const roadOnward = useRoad(done ? rider : pickup, dropoff);
@@ -134,7 +138,7 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
         ) : null}
       </Map>
       {credit === "map" ? (
-        <MapCredit style={{ position: "absolute", right: 16, bottom: covered + 8, maxWidth: "80%", textAlign: "right" }} />
+        <MapCredit style={{ position: "absolute", right: 16, bottom: covered + foot + 8, maxWidth: "80%", textAlign: "right" }} />
       ) : null}
     </View>
   );
@@ -157,16 +161,16 @@ function bounds(pts: [number, number][]): [number, number, number, number] {
 function Pin({ kind }: { kind: "me" | "pickup" | "dropoff" }) {
   if (kind === "me") {
     return (
-      <Svg width={40} height={40} viewBox="-20 -20 40 40">
+      <Svg width={size.avatar} height={size.avatar} viewBox="-20 -20 40 40">
         <Circle r={18} fill={night.link} fillOpacity={0.25} />
         <Circle r={9} fill={night.link} stroke={night.ground} strokeWidth={3} />
       </Svg>
     );
   }
   return kind === "pickup" ? (
-    <Svg width={28} height={28} viewBox="-14 -14 28 28"><Circle r={11} fill={night.kesar} stroke={night.ground} strokeWidth={3} /></Svg>
+    <Svg width={size.iconLg} height={size.iconLg} viewBox="-14 -14 28 28"><Circle r={11} fill={night.kesar} stroke={night.ground} strokeWidth={3} /></Svg>
   ) : (
-    <Svg width={28} height={28} viewBox="-14 -14 28 28"><Rect x={-10} y={-10} width={20} height={20} rx={5} fill={night.text} stroke={night.ground} strokeWidth={2} /></Svg>
+    <Svg width={size.iconLg} height={size.iconLg} viewBox="-14 -14 28 28"><Rect x={-10} y={-10} width={20} height={20} rx={5} fill={night.text} stroke={night.ground} strokeWidth={2} /></Svg>
   );
 }
 

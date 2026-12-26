@@ -2,8 +2,7 @@
 // Up to the city's limit it's refunded at once to the original payment;
 // above it, support looks at it and gets back to you.
 import { Text,
-  api, ApiError, Button, color, type CoreSchemas, field, LoadError, radius, Screen, space, textStyles, type, unwrap, useFirstLoad, useI18n, touch, useStickyBar,
-} from "@bhojango/mobile-core";
+  api, ApiError, Button, color, type CoreSchemas, field, LoadError, radius, Screen, space, textStyles, type, unwrap, useFirstLoad, useI18n, touch, useStickyBar, size, measure } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -100,7 +99,7 @@ export default function Report() {
       ) : order.payment_in_dispute ? (
         // R51: the customer's bank is deciding about this payment: no refund (and no second one) from us meanwhile
         // R55 (the r54 review): say what a dispute means, and offer support instead of a dead end
-        <ScrollView contentContainerStyle={{ padding: space[5], gap: space[4] }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[{ padding: space[5], gap: space[4] }, measure(size.form)]} keyboardShouldPersistTaps="handled">
           <View testID="report-in-dispute" style={[s.card, { backgroundColor: color.peacockMist }]}>
             <Text accessibilityRole="header" style={s.h2}>{t("account.report.dispute_title")}</Text>
             <Text style={[type.body, { color: color.peacockDeep }]}>{t("account.report.dispute_body")}</Text>
@@ -109,7 +108,7 @@ export default function Report() {
         </ScrollView>
       ) : (
       <>
-      <ScrollView contentContainerStyle={{ padding: space[5], gap: space[5], paddingBottom: bar.clearance }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[{ padding: space[5], gap: space[5], paddingBottom: bar.clearance }, measure(size.form)]} keyboardShouldPersistTaps="handled">
         <View style={s.card}>
           <Text style={s.h2}>{t("account.report.which_items")}</Text>
           {items.map((i) => {
@@ -119,7 +118,7 @@ export default function Report() {
               <View key={i.menu_item_id} style={s.row}>
                 <Text style={[type.label, { flex: 1 }]}>{i.name} <Text style={s.muted}>· {t("account.report.ordered", { count: i.quantity })}</Text></Text>
                 <Pressable accessibilityRole="button" accessibilityLabel={t("kitchen.one_less", { name: i.name })} onPress={() => set(n - 1)} style={s.step}><Text style={s.stepText}>−</Text></Pressable>
-                <Text accessibilityLabel={`${t("account.report.how_many", { item: i.name })}: ${n}`} style={[type.h3, { width: 28, textAlign: "center" }]}>{n}</Text>
+                <Text accessibilityLabel={`${t("account.report.how_many", { item: i.name })}: ${n}`} style={[type.h3, { width: size.iconLg, textAlign: "center" }]}>{n}</Text>
                 <Pressable accessibilityRole="button" accessibilityLabel={t("kitchen.one_more", { name: i.name })} onPress={() => set(n + 1)} style={s.step}><Text style={s.stepText}>+</Text></Pressable>
               </View>
             );
@@ -169,8 +168,8 @@ const s = textStyles(StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: space[2] },
   step: { width: touch.min, height: touch.min, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.lineStrong, alignItems: "center", justifyContent: "center" },
   chip: { paddingHorizontal: space[4], height: touch.min, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white },
-  input: { minHeight: 52, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
-  photo: { height: 120, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: color.lineStrong, alignItems: "center", justifyContent: "center", overflow: "hidden" }, // fixed-ok: the photo drop box (an icon, no text)
+  input: { minHeight: touch.min, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4] },
+  photo: { height: size.photo, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: color.lineStrong, alignItems: "center", justifyContent: "center", overflow: "hidden" }, // fixed-ok: the photo drop box (an icon, no text)
   footer: { position: "absolute", left: 0, right: 0, bottom: 0, padding: space[5], backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line },
 }), {
   h1: ["h1", { color: color.kohl }],
@@ -214,7 +213,7 @@ function SupportChat({ orderId }: { orderId: string }) {
     <View style={s.card}>
       <Text style={type.label}>{t("account.report.chat_label")}</Text>
       <TextInput testID="support-message" accessibilityLabel={t("account.report.chat_label")} value={message} onChangeText={setMessage}
-        multiline maxLength={2000} autoFocus style={[field.body, s.input, { minHeight: 120, paddingVertical: space[3], textAlignVertical: "top" }]} />
+        multiline maxLength={2000} autoFocus style={[field.body, s.input, { minHeight: size.photo, paddingVertical: space[3], textAlignVertical: "top" }]} />
       {error ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: color.chili }]}>{error}</Text> : null}
       <Button testID="support-send" title={busy ? t("helpcentre.form_sending") : t("helpcentre.form_send")} loading={busy}
         disabled={message.trim().length < 10} onPress={() => void send()} />

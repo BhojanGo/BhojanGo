@@ -28,6 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import capture_check as cc  # noqa: E402
 import layout_check as lc  # noqa: E402
+import r66_classes as rc  # noqa: E402
 import market_wording as mw  # noqa: E402
 if os.environ.get("R64_PLATFORM") == "ios":  # R64: the same walk on an iOS simulator (tools/mobile/ios_matrix.py translates)
     import ios_matrix as m  # noqa: E402
@@ -139,7 +140,7 @@ class Run:
         m.sh(self.S, f'am start -a android.intent.action.VIEW -d "{self.cfg["scheme"]}:///{route}" {self.pkg}')
         self.wait_settled(wait + 4, since=before, least=0.8) if self.fast() else time.sleep(wait)
 
-    def show(self, rid: str, tries: int = 6) -> bool:
+    def show(self, rid: str, tries: int = 6, look_up: int = 0) -> bool:
         """Scroll until the node is fully inside the app window (a half-visible field is tapped at the wrong place).
         R61: a fixed band at the top (the partner sign-in's brand band at 2.0) covers a field scrolled past it: the visible top is
         below that band, and a field above it is brought back with a swipe the other way (the walk only ever swiped one way)."""
@@ -154,15 +155,26 @@ class Run:
                      and i.b[3] < vt + (vb - vt) * .5]
             vt = max([vt, *[b_ + int(self.dpi / 160 * 40) for b_ in bands]])  # the band's own padding below its words
             down = False
+            # R66: swipe on the scroller itself: a tablet form beside a photo column leaves the window's middle empty, and a swipe there
+            # moved nothing (the customer form on the 8" tablet on its side stayed at its foot, the phone field never came back)
+            scrollers = [lc.bounds(c) for c in root.iter("node") if c.get("scrollable") == "true" and lc.bounds(c)]
+            xs = [self.W // 2]
             if n is not None:
                 b = lc.bounds(n)
                 if b and b[1] >= vt and b[3] <= vb - 20 and b[3] > b[1]:
                     return True
                 down = bool(b) and b[1] < vt  # above the visible part: bring it down
-            if down:
-                m.sh(self.S, f"input swipe {self.W // 2} {int(self.H * .45)} {self.W // 2} {int(self.H * .7)} 250")
+                if b:
+                    xs = [(b[0] + b[2]) // 2]
             else:
-                m.sh(self.S, f"input swipe {self.W // 2} {int(self.H * .75)} {self.W // 2} {int(self.H * .45)} 250")
+                # not in the dump: a form left at its foot (look_up) has its field above, so look up first, then down; every scroller
+                down = _ < look_up
+                xs = [(sb[0] + sb[2]) // 2 for sb in scrollers] or xs
+            for x in xs:
+                if down:
+                    m.sh(self.S, f"input swipe {x} {int(self.H * .45)} {x} {int(self.H * .7)} 250")
+                else:
+                    m.sh(self.S, f"input swipe {x} {int(self.H * .75)} {x} {int(self.H * .45)} 250")
             time.sleep(.5 if self.fast() else .8)
         return False
 
@@ -171,14 +183,19 @@ class Run:
         x, y0 = self.W // 2, int(self.H * .35)
         m.sh(self.S, f"input swipe {x} {y0} {x} {y0 + int(self.H * frac)} 250")
 
-    def scroller_box(self, root=None):
-        """The biggest scrollable node of the app (px bounds): where a swipe must land (not on the keyboard or a bar)."""
+    def scroller_box(self, root=None, which: int = 0):
+        """The biggest scrollable node of the app (px bounds): where a swipe must land (not on the keyboard or a bar).
+        R66: `which` 1, 2: the next scrollers side by side with it (a tablet's second pane: the bill beside the bag's form), each at
+        least a tenth of the window and not inside a bigger one; None when there is no such pane."""
         root = root if root is not None else self.dump()
-        best = None
-        for n in root.iter("node"):
-            b = lc.bounds(n)
-            if n.get("scrollable") == "true" and b and n.get("package") == self.pkg and (best is None or lc.area(b) > lc.area(best)):
-                best = b
+        boxes = sorted((b for n in root.iter("node") if n.get("scrollable") == "true" and n.get("package") == self.pkg
+                        and (b := lc.bounds(n))), key=lc.area, reverse=True)
+        panes: list = []
+        for b in boxes:
+            if panes and (lc.area(b) < self.W * self.H / 10 or any(lc.inter(b, p) > 0 for p in panes)):
+                continue
+            panes.append(b)
+        best = panes[which] if which < len(panes) else None
         if best is not None:
             # R61: a sticky bar over the scroller's lower part (Save, a tab bar) takes the swipe: start above it, or the scroll never moves
             items, _parents = lc.flatten(root)
@@ -208,17 +225,23 @@ class Run:
         if box:
             m.sh(self.S, self.swipe_cmd(up, box, frac))
 
-    def scrolled(self, a: ET.Element, b: ET.Element) -> bool:
+    def scrolled(self, a: ET.Element, b: ET.Element, which: int = 0) -> bool:
         """Did the app's main scroller move between two dumps? Compares the vertical place of the nodes both dumps have inside the
         biggest scrollable node (a ticking timer or a sideways carousel is not a scroll; comparing whole dumps called them one)."""
         def tops(root):
             # R61: only the scroller's own content. The scroller node itself and buttons floating over it (Back, Save) never move,
             # and when they were the only nodes both dumps shared, a long scroll was judged "no movement": the end was called early.
-            best, area = None, -1
-            for n in root.iter("node"):
+            # R66: the pane being scrolled (`which`, as scroller_box counts them): the bill pane beside the form was judged by the form,
+            # which no longer moved, so its total was never reached (the 8" fold on its side at text 2.0)
+            nodes = sorted((n for n in root.iter("node") if n.get("scrollable") == "true" and n.get("package") == self.pkg and lc.bounds(n)),
+                           key=lambda n: lc.area(lc.bounds(n)), reverse=True)
+            panes: list = []
+            for n in nodes:
                 b_ = lc.bounds(n)
-                if n.get("scrollable") == "true" and b_ and n.get("package") == self.pkg and lc.area(b_) > area:
-                    best, area = n, lc.area(b_)
+                if panes and (lc.area(b_) < self.W * self.H / 10 or any(lc.inter(b_, lc.bounds(p)) > 0 for p in panes)):
+                    continue
+                panes.append(n)
+            best = panes[which] if which < len(panes) else (panes[0] if panes else None)
             if best is None:
                 return {}
             out = {}
@@ -238,15 +261,26 @@ class Run:
 
 
     def scroll_to(self, rid: str, tries=14) -> bool:
+        def drag(up: bool) -> None:
+            # R66: inside the scroller's lower half: the screen's middle was the partner sign-in band on a foldable at text 2.0 (a
+            # band over the form's top), and a drag that starts on it moves nothing (the Phone tab never came back into view)
+            root = self.dump()
+            box = self.scroller_box(root)
+            if not box:
+                m.swipe_up(self.S, .4) if up else self.swipe_down()
+                return
+            x, top, h = (box[0] + box[2]) // 2, box[1], box[3] - box[1]
+            y0, y1 = (top + int(h * .85), top + int(h * .5)) if up else (top + int(h * .5), top + int(h * .95))
+            m.sh(self.S, f"input swipe {x} {y0} {x} {y1} 350")
         for _ in range(tries):
             if m.find(self.dump(), rid=rid) is not None:
                 return True
-            m.swipe_up(self.S, .4)
+            drag(True)
             time.sleep(.5 if self.fast() else .8)
         for _ in range(tries):  # it may be above (a form scrolled to its focused field)
             if m.find(self.dump(), rid=rid) is not None:
                 return True
-            self.swipe_down()
+            drag(False)
             time.sleep(.5 if self.fast() else .8)
         return m.find(self.dump(), rid=rid) is not None
 
@@ -336,7 +370,7 @@ class Run:
             m.tap(S, rid="^way-phone$", wait=4)
             time.sleep(1.5)
         m.sh(S, "am force-stop com.android.chrome")  # a stray tap on Terms opens Chrome's first-run screen over the app
-        self.show("^phone$")
+        self.show("^phone$", tries=9, look_up=3)
         for _ in range(6):
             if m.find(self.dump(), rid=f"phone-country-{CC[a.market]}$") is not None:
                 break
@@ -347,18 +381,28 @@ class Run:
             say("phone digits did not take")
             m.screencap(S, self.out_dir() / f"{a.app}_signin-failed_{a.device}_f{a.font}_{a.market}_{a.lang}.png")
             return False
-        m.sh(S, "input keyevent 4")  # close the keyboard: at a large text size it covers the button
-        time.sleep(1)
+        if self.keyboard_up():  # R66: BACK only while the keyboard shows (with none up, BACK left the form and the phone came back empty)
+            m.sh(S, "input keyevent 4")  # close the keyboard: at a large text size it covers the button
+            time.sleep(1)
         if m.find(self.dump(), rid="^phone$") is None:  # BACK went further than the keyboard
             m.sh(S, f"am start -n {self.pkg}/.MainActivity")
             time.sleep(2)
+        n = m.find(self.dump(), rid="^phone$")
+        if n is not None and re.sub(r"\D", "", n.get("text", "")) != re.sub(r"\D", "", phone):  # the digits were lost: type them again
+            self.show("^phone$", tries=9, look_up=3)
+            m.type_into(S, "^phone$", phone)
+            if self.keyboard_up():
+                m.sh(S, "input keyevent 4")
+                time.sleep(1)
         self.show("^send-code$") or self.show("Send code")
         if not (m.tap(S, rid="^send-code$", wait=5) or m.tap(S, text="^Send code$", wait=5)):
             say("send-code button not found")
             m.screencap(S, self.out_dir() / f"{a.app}_signin-failed_{a.device}_f{a.font}_{a.market}_{a.lang}.png")
             say("on screen:", ", ".join(sorted({(n.get("resource-id") or "").split("/")[-1] + ("[off]" if n.get("enabled") == "false" else "") for n in self.dump().iter("node") if n.get("resource-id")}))[:600])
             return False
-        if m.wait_for(S, rid="^(code|verify|code-screen)$", seconds=75) is None and m.wait_for(S, text="6-digit", seconds=20) is None:
+        # R66: by id only: the text "6-digit" is on the sign-in form too ("We'll text you a 6-digit code"), so a Send that did not
+        # take was taken for the code screen and the sign-in form snapped as "code"
+        if m.wait_for(S, rid="^(code|code-boxes|code-screen)$", seconds=95) is None:
             say("code screen never showed")
             return False
         time.sleep(1.5)
@@ -591,6 +635,12 @@ class Run:
         mark("regions")
         scrollable = scroll and any(n.get("scrollable") == "true" for n in root.iter("node") if n.get("package") == self.pkg)
         layout = lc.check(root, self.W, self.H, self.dpi, mode="top" if scrollable else "static", must_show=lc.must_show_for(a.app, screen), regions=regions)
+        # R66: the screen class: an expanded window never shows one stretched phone column; the sizes are compared across legs (report)
+        cm = rc.metrics(root, self.W, self.H, self.dpi, self.pkg)
+        # R66: with the keyboard up a short window shows its compact layout on purpose (title folded, smaller lines): not compared
+        cm["keyboard"] = self.keyboard_up()
+        (d / f"{name}.classes.json").write_text(json.dumps(dict(cm, screen=screen, market=a.market, lang=a.lang)), encoding="utf-8")
+        layout += rc.check(cm)
         wording = mw.check(root, a.market, a.lang)
         scr = scr_cfg
         valid = cc.validity(root, scr, a.market, a.lang, signed_in=not scr.get("pre_login")) + cc.glyph_clip(png, root, pkg=self.pkg, regions=regions)
@@ -620,8 +670,10 @@ class Run:
             part = 0
             # R63: every part of a long screen is captured and checked (the bill, a form's foot): one swipe of less than a screen a
             # round (half a screen on a bill), a picture of each step (<name>.pN.webp) and its glyphs judged; the bill on its own too.
-            for _ in range(60):  # a long list at 2.0 on a small phone needs more of the shorter steps
-                box = self.scroller_box(end_root)
+            # R66: then each other pane side by side with it, to its end too (the tablet bill pane held the tip and the total)
+            which = 0
+            for _ in range(90):  # a long list at 2.0 on a small phone needs more of the shorter steps
+                box = self.scroller_box(end_root, which)
                 if not box:
                     reached = True
                     break
@@ -629,17 +681,23 @@ class Run:
                 time.sleep(.5)
                 nxt = self.dump()
                 seen.append(nxt)
-                moved = self.scrolled(end_root, nxt)
+                moved = self.scrolled(end_root, nxt, which)
                 end_root = nxt
                 if moved:
                     part += 1
                     valid += self.capture_part(d, name, part, nxt, scr, regions)
-                if not moved and scr.get("bill") and not getattr(self, "_still_once", False):
-                    self._still_once = True  # R62: a short bill swipe that did not take is not the end (checkout lost its tip and total)
+                if not moved and not getattr(self, "_still_once", False):
+                    # R62: a short bill swipe that did not take is not the end (checkout lost its tip and total). R66: any screen: the
+                    # closed restaurant's list on the foldable on its side was called ended mid-list after one still swipe
+                    self._still_once = True
                     continue
                 self._still_once = False
                 if not moved:
                     reached = True
+                    if self.scroller_box(end_root, which + 1):
+                        which += 1
+                        reached = False
+                        continue
                     break
             (d / f"{name}.end.xml").write_text(ET.tostring(end_root, encoding="unicode"), encoding="utf-8")
             # R61: a long menu at large text needs more than 5 rounds; judging the middle of the list as its end reported every row

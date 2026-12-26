@@ -8,7 +8,7 @@ import { appEnv, isTestEnvironment, type AppEnv } from "../env";
 import { LANGUAGES, useI18n, type Language } from "../i18n";
 import { deployments } from "../session";
 import type { SignInCountry } from "../signin-country";
-import { color, dark, elevation, radius, space, touch } from "./theme";
+import { color, dark, elevation, radius, space, touch, size } from "./theme";
 import { type } from "./type";
 import { Text } from "./text";
 
@@ -139,7 +139,7 @@ export function LanguagePill({ tone = "light", style }: { tone?: Tone; style?: S
 
 function Check({ stroke }: { stroke: string }) {
   return (
-    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={size.iconSm} height={size.iconSm} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
       <Path d="M5 12.5l4.5 4.5L19 7.5" />
     </Svg>
   );
@@ -211,19 +211,19 @@ export function WithTestBanner({ children, tone = "light", env = appEnv() }: { c
 
 const styles = StyleSheet.create({
   row: {
-    minHeight: 56, flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[4],
+    minHeight: touch.primary, flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[4],
     borderRadius: radius.card, borderWidth: 1.5,
   },
-  radio: { width: 22, height: 22, borderRadius: space[3], borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  dot: { width: 10, height: 10, borderRadius: space[1] },
+  radio: { width: size.icon, height: size.icon, borderRadius: space[3], borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  dot: { width: size.dotLg, height: size.dotLg, borderRadius: space[1] },
   pill: {
     minHeight: touch.min, flexDirection: "row", alignItems: "center", gap: space[2], paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1,
   },
   menu: {
-    position: "absolute", minWidth: 200, maxWidth: 280, paddingVertical: space[2], borderRadius: radius.card, borderWidth: 1, ...elevation.float,
+    position: "absolute", minWidth: size.columnLg, maxWidth: size.card, paddingVertical: space[2], borderRadius: radius.card, borderWidth: 1, ...elevation.float,
   },
-  option: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[4] },
-  cc: { minHeight: 56, paddingHorizontal: space[4], borderRadius: radius.card, borderWidth: 1.5, justifyContent: "center" },
+  option: { minHeight: touch.min, flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[4] },
+  cc: { minHeight: touch.primary, paddingHorizontal: space[4], borderRadius: radius.card, borderWidth: 1.5, justifyContent: "center" },
   banner: { paddingHorizontal: space[4], paddingVertical: space[2], alignItems: "center" },
   bannerLight: { backgroundColor: color.kesarBright },
   bannerDark: { backgroundColor: dark.raised },

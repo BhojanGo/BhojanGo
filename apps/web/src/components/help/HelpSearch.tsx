@@ -102,7 +102,7 @@ export function HelpSearch({ initial = "", suggestions = [], big = false }: { in
                 <ul className="flex flex-wrap gap-2">
                   {suggestions.slice(0, 4).map((a) => (
                     <li key={a.slug}>
-                      <Link href={articleHref(a)} className="inline-flex min-h-[40px] items-center rounded-pill border border-line px-3.5 text-small font-semibold text-peacock hover:bg-peacock-mist">{a.title}</Link>
+                      <Link href={articleHref(a)} className="inline-flex min-h-10 items-center rounded-pill border border-line px-3.5 text-small font-semibold text-peacock hover:bg-peacock-mist">{a.title}</Link>
                     </li>
                   ))}
                 </ul>

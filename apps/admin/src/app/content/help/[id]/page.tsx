@@ -15,7 +15,7 @@ export default function HelpArticlePage() {
       {a.isLoading ? (
         <div aria-busy="true" className="space-y-4">
           <div className="h-10 w-2/3 animate-pulse rounded-lg bg-white" />
-          <div className="h-[420px] animate-pulse rounded-2xl bg-white" />
+          <div className="h-104 animate-pulse rounded-2xl bg-white" />
         </div>
       ) : a.data ? (
         <HelpEditor key={a.data.id} article={a.data} />

@@ -7,12 +7,14 @@
 import { useEffect, useState, type RefObject } from "react";
 
 const PHONE = "(max-width: 767.98px)";
+/** R66: below the two-column layout (a tablet upright): checkout keeps its Pay bar here too, so the total is always in view. */
+export const BELOW_LG = "(max-width: 1023.98px)";
 
 /** The height (px) that fills the screen from below the header on a phone; null on wider screens. */
-export function useFitBelowHeader(ref: RefObject<HTMLElement | null>): number | null {
+export function useFitBelowHeader(ref: RefObject<HTMLElement | null>, query: string = PHONE): number | null {
   const [height, setHeight] = useState<number | null>(null);
   useEffect(() => {
-    const mq = window.matchMedia(PHONE);
+    const mq = window.matchMedia(query);
     let frame = 0;
     const fit = () => {
       cancelAnimationFrame(frame);
@@ -37,7 +39,7 @@ export function useFitBelowHeader(ref: RefObject<HTMLElement | null>): number | 
       window.removeEventListener("scroll", fit);
       mq.removeEventListener("change", fit);
     };
-  }, [ref]);
+  }, [ref, query]);
   return height;
 }
 

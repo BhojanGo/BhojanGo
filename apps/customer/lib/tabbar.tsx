@@ -4,7 +4,7 @@
 // ends its scroll with useTabBarSpace() (breathing room, plus floating things
 // stacked above the bar: the bag pill on home) in every state (list, empty,
 // loading, error).
-import { sceneEndSpace, TAB_BAR_GAP, tabBarBottom, tabBarZone } from "@bhojango/mobile-core";
+import { sceneEndSpace, TAB_BAR_GAP, tabBarBottom, tabBarZone, size } from "@bhojango/mobile-core";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -30,5 +30,5 @@ export function useTabBarOffsets(): { bar: number; zone: number; above: number }
  * once the screen is scrolled to the end, which proves the last item is not covered.
  */
 export function TabEnd({ tab }: { tab: "home" | "search" | "orders" | "account" }) {
-  return <View testID={`${tab}-end`} collapsable={false} style={{ height: 8, alignSelf: "stretch" }} />;
+  return <View testID={`${tab}-end`} collapsable={false} style={{ height: size.dot, alignSelf: "stretch" }} />;
 }

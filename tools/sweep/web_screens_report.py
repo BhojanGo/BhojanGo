@@ -41,6 +41,28 @@ def summary(rows: list[dict]) -> dict:
     return out
 
 
+def class_problems(rows: list[dict]) -> list[str]:
+    """R66: across widths, at zoom 100%: every type role a page renders (body, small, headings, and the page's base size) is larger
+    at 768 than at 360 and at 1440 than at 768 (a tablet never reads the small phone's sizes, a desktop never the tablet's).
+    Roles held at a floor (the admin console's 14 px minimum) may stay level; they never shrink."""
+    by: dict[tuple, dict] = collections.defaultdict(dict)
+    for r in rows:
+        c = r.get("classes")
+        if c and c.get("roles"):
+            by[(r["app"], r["screen"], r["who"], r["market"], r["lang"], r.get("scope") or "")][r["width"]] = c["roles"]
+    out = []
+    for k, w in sorted(by.items()):
+        for lo, hi in ((360, 768), (768, 1440)):
+            if lo not in w or hi not in w:
+                continue
+            for role in sorted(set(w[lo]) & set(w[hi])):
+                a, b = w[lo][role], w[hi][role]
+                floor = k[0] == "admin" and a <= 14.01 and role in ("small", "caption", "label")
+                if b < a - 0.01 or (b <= a + 0.01 and not floor):
+                    out.append(f"{k[0]} {k[1]} ({k[2]} {k[3]} {k[4]}): {role} {b} px at {hi} is not larger than {a} px at {lo}")
+    return out
+
+
 def write_md(rows: list[dict], out: str) -> str:
     s = summary(rows)
     lines = ["# Website and admin screens (R65)", ""]
@@ -69,6 +91,8 @@ def write_md(rows: list[dict], out: str) -> str:
         hosts = json.load(open(hp, encoding="utf-8"))
         lines += ["", "## QA hosts: the India redirect and the US / IN switch", "", "| Check | Result | Detail |", "|---|---|---|"]
         lines += [f"| {h['check']} | {h['result']} | {h['detail'].replace('|', '/')[:200]} |" for h in hosts]
+    cp = class_problems(rows)
+    lines += ["", "## Screen classes (R66): text grows 360 → 768 → 1440 px", "", f"Problems: {len(cp)}"] + [f"- {x}" for x in cp]
     skips = sorted({(r["app"], r["screen"], r.get("why", "")) for r in rows if r["result"] == "SKIP"})
     if skips:
         lines += ["", "## Skipped", ""] + [f"- {a} {b}: {c}" for a, b, c in skips]
@@ -126,6 +150,49 @@ def sheets(rows: list[dict], out: str) -> int:
     return n
 
 
+def side(rows: list[dict], out: str) -> int:
+    """R66: one sheet per page, phone 360 | tablet 768 | desktop 1440 at zoom 100%, drawn at one scale (the top 1100 px of each)."""
+    from PIL import Image, ImageDraw
+
+    os.makedirs(os.path.join(out, "side"), exist_ok=True)
+    # the same account and market in all three (an admin page seen by a city role at one width read "no access")
+    cands = collections.defaultdict(lambda: collections.defaultdict(dict))
+    for r in rows:
+        if r.get("shot") and r["zoom"] == 1 and r["lang"] == "en" and not r.get("down") and r["width"] in (360, 768, 1440):
+            cands[(r["app"], r["screen"])][(r.get("who"), r.get("market"))].setdefault(r["width"], r)
+    groups = {key: max(by_who.values(), key=lambda by: (len(by), sum(x["result"] != "PROBLEM" for x in by.values())))
+              for key, by_who in cands.items()}
+    n = 0
+    k, TOP = 0.5, 1100  # half size; the first 1100 css px of each page
+    for (app, screen), by in sorted(groups.items()):
+        ims = []
+        for w in (360, 768, 1440):
+            r = by.get(w)
+            im = None
+            if r:
+                try:
+                    im = Image.open(os.path.join(r["_dir"], r["shot"])).convert("RGB")
+                    im = im.crop((0, 0, im.width, min(im.height, TOP)))
+                    im = im.resize((int(im.width * k), int(im.height * k)))
+                except Exception:  # noqa: BLE001
+                    im = None
+            ims.append((w, r, im))
+        W = sum(int(w * k) for w, _r, _i in ims) + 20 * 4
+        H = int(TOP * k) + 50
+        sheet = Image.new("RGB", (W, H), "white")
+        d = ImageDraw.Draw(sheet)
+        x = 20
+        for w, r, im in ims:
+            d.text((x, 6), f"{app} {screen} · {w} px" + (f" · {r['who']} {r['market']}" if r else " · not captured"), fill="black")
+            if im:
+                sheet.paste(im, (x, 30))
+                d.rectangle([x - 2, 28, x + im.width + 1, 30 + im.height + 1], outline="red" if r["result"] == "PROBLEM" else "#9aa", width=2)
+            x += int(w * k) + 20
+        sheet.save(os.path.join(out, "side", f"{app}-{screen}.jpg"), quality=70)
+        n += 1
+    return n
+
+
 def main() -> int:
     src, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
@@ -134,9 +201,9 @@ def main() -> int:
     with open(os.path.join(out, "web-screens.json"), "w", encoding="utf-8") as f:
         json.dump([{k: v for k, v in r.items() if k != "_dir"} for r in rows], f, ensure_ascii=False)
     if "--sheets" in sys.argv:
-        print(f"{sheets(rows, out)} sheets")
+        print(f"{sheets(rows, out)} sheets, {side(rows, out)} side-by-side")
     print(md[:1500])
-    return 1 if any(r["result"] == "PROBLEM" for r in rows) else 0
+    return 1 if any(r["result"] == "PROBLEM" for r in rows) or class_problems(rows) else 0
 
 
 if __name__ == "__main__":
