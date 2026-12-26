@@ -154,7 +154,7 @@ export function ReportView({ id }: { id: string }) {
               left the last 2px under the window's edge) */}
           <textarea value={note} maxLength={300} rows={3} onChange={(e) => setNote(e.target.value)}
             onFocus={(e) => e.currentTarget.scrollIntoView({ block: "nearest", behavior: "instant" })}
-            className="mt-1 block w-full resize-y rounded-xl border-[1.5px] border-[#C9D3D4] bg-white px-3 py-3 font-normal text-[#111418] focus:border-[#0B5D66] focus:outline-none" />
+            className="mt-1 block w-full scroll-my-6 resize-y rounded-xl border-[1.5px] border-[#C9D3D4] bg-white px-3 py-3 font-normal text-[#111418] focus:border-[#0B5D66] focus:outline-none" />
         </label>
         {/* The browser's own file control says "Choose File / No file chosen" in its language,
             not the page's: a labelled button instead, with the chosen photo's name. */}
