@@ -437,7 +437,7 @@ function Customise({ item, currency, onClose, onAdd }: { item: Item; currency: s
             <b aria-live="polite" className="w-5 text-center text-h3 tabular-nums">{qty}</b>
             <button type="button" aria-label={t("kitchen.more_qty")} onClick={() => setQty((n) => Math.min(20, n + 1))} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#F4F6F6] md:h-10 md:w-10"><Plus /></button>
           </span>
-          <button type="button" data-testid="dialog-add" disabled={!valid} onClick={add} className="min-h-14 min-w-40 flex-grow rounded-full bg-[#0B5D66] px-5 text-label tabular-nums text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
+          <button type="button" data-testid="dialog-add" disabled={!valid} onClick={add} className="min-h-14 min-w-0 flex-grow sm:min-w-40 rounded-full bg-[#0B5D66] px-5 text-label tabular-nums text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
             {t("kitchen.add_to_bag", { price: fmt(unit * qty) })}
           </button>
         </div>

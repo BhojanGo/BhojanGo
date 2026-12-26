@@ -43,7 +43,7 @@ function Details({ user }: { user: User }) {
       <h2 id="details" className={h2}>{t("account.profile.details")}</h2>
       {editing ? (
         <form onSubmit={save} className="flex flex-wrap items-end gap-3 border-b border-[#EEF1F1] py-4">
-          <label className="min-w-55 flex-grow text-label text-muted">
+          <label className="min-w-0 basis-full flex-grow sm:basis-auto sm:min-w-55 text-label text-muted">
             {t("account.profile.name_label")}
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required autoFocus autoComplete="name" className={input} />
           </label>

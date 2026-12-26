@@ -42,7 +42,8 @@ export function ModalFocus() {
       if (!el || !el.matches?.("input,textarea,select")) return;
       const r = el.getBoundingClientRect();
       if (r.height > innerHeight * 0.5) return; // a tall text area: its first lines are enough
-      if (r.bottom > innerHeight || r.top < 0) el.scrollIntoView({ block: "nearest" });
+      // instant: the page scrolls smoothly by default, and a field still gliding in is not yet where the typing happens
+      if (r.bottom > innerHeight || r.top < 0) el.scrollIntoView({ block: "nearest", behavior: "instant" });
     }
     document.addEventListener("keydown", onKey, true);
     document.addEventListener("focusin", onFocus);

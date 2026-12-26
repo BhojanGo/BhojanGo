@@ -82,7 +82,7 @@ function LinkMessage({ msg }: { msg: { ok: boolean; text: string; link?: string 
       <p className={`m-0 text-small ${msg.ok ? "text-peacock" : "text-chili"}`}>{msg.text}</p>
       {msg.link ? (
         <input readOnly aria-label="Set-up link" value={msg.link} onFocus={(e) => e.currentTarget.select()}
-          className="min-h-9 w-full min-w-65 rounded-lg border border-line bg-porcelain px-2 text-small py-1.5" />
+          className="min-h-9 w-full min-w-0 sm:min-w-65 rounded-lg border border-line bg-porcelain px-2 text-small py-1.5" />
       ) : null}
     </div>
   );

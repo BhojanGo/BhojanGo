@@ -20,7 +20,7 @@ export function CityPicker({ cities, value, label }: { cities: { code: string; n
           value={value}
           aria-busy={pending}
           onChange={(e) => start(() => router.push(`/deliver?city=${encodeURIComponent(e.target.value)}#pay`, { scroll: false }))}
-          className="min-h-12 min-w-50 appearance-none rounded-[14px] border-[1.5px] border-line-strong bg-white pl-4 pr-10 text-label text-kohl focus:border-peacock focus:outline-none focus:ring-2 focus:ring-peacock/30 py-1.5"
+          className="min-h-12 w-full sm:w-auto sm:min-w-50 appearance-none rounded-[14px] border-[1.5px] border-line-strong bg-white pl-4 pr-10 text-label text-kohl focus:border-peacock focus:outline-none focus:ring-2 focus:ring-peacock/30 py-1.5"
         >
           {cities.map((c) => (
             <option key={c.code} value={c.code}>{`${c.name}, ${c.region}`}</option>
