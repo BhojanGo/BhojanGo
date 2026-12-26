@@ -12,7 +12,7 @@ import { color, Mark } from "./ui";
  * or a tablet held upright the panel becomes a band above the form. */
 export function Split({ children }: { children: ReactNode }) {
   const { t } = useI18n();
-  const { width, height, narrow, portrait } = useLayout();
+  const { width, height, expanded } = useLayout();
   // R58 (tab9 landscape): the keyboard covered "Send code" and nothing moved. Scroll to the end when it opens, so the
   // focused field and the button stay in view. On Android the app root already pads itself by the keyboard
   // (WithKeyboardInset), so the form is only padded here on iOS (padding twice left a gap and clipped the button on a
@@ -26,7 +26,7 @@ export function Split({ children }: { children: ReactNode }) {
   const keyboard = useScrollToAnchorOnKeyboard();
   const { ref: scroller, onScrollLayout: toEnd } = keyboard;
   // R27: a tablet upright gets the band too (a side panel would squeeze the form).
-  if (narrow || portrait) {
+  if (!expanded) {
     return (
       <InputBlock.Provider value={keyboard}>
       <Screen style={[s.screen, { flexDirection: "column" }]} edges={["left", "right", "bottom"]}>
@@ -47,7 +47,7 @@ export function Split({ children }: { children: ReactNode }) {
       </InputBlock.Provider>
     );
   }
-  const compact = width < 1000 || height < 600;
+  const compact = width < size.form * 2 || height < size.content;
   return (
     <InputBlock.Provider value={keyboard}>
     <Screen style={s.screen} edges={["left", "right", "bottom"]}>

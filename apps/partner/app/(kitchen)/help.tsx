@@ -5,9 +5,10 @@
 import { Text, api, ApiError, type CoreSchemas, field, LanguagePicker, LoadError, Screen, space, type, unwrap, useFirstLoad, useI18n, useSession, size, touch } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { useKitchen } from "../../lib/data";
+import { useLayout } from "../../lib/layout";
 import { Btn, color, radius, t } from "../../lib/ui";
 
 export default function Help() {
@@ -15,8 +16,8 @@ export default function Help() {
   const user = useSession((s) => s.user);
   const signOut = useSession((s) => s.signOut);
   const { t: tr } = useI18n();
-  const { width } = useWindowDimensions();
-  const stacked = width < 900; // a phone held sideways: one column
+  const { expanded } = useLayout();
+  const stacked = !expanded; // a phone, or a tablet upright: one column
   return (
     <Screen testID="help-screen" edges={["top", "right", "bottom"]} style={{ flex: 1 }}>
       <View style={s.header}><Text accessibilityRole="header" style={t.h1}>{tr("partner.help.title")}</Text></View>

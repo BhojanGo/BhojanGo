@@ -69,10 +69,10 @@ export default function Apply() {
   const kitchen = useKitchen((s) => s.kitchen);
   const signOut = useSession((s) => s.signOut);
   const { t: tr } = useI18n();
-  const { width, narrow: small, portrait } = useLayout();
+  const { expanded, roomy } = useLayout();
   // R27: a tablet upright scrolls the whole page like a phone (the steps, then the step's form).
-  const phone = small || portrait;
-  const narrow = width < 1000;
+  const phone = !expanded;
+  const narrow = !roomy;
   const gst = useCountry().country?.tax_regime === "gst"; // the kitchen's country (the account's: useKnownCountry)
   const id = kitchen?.id ?? "";
   const app = useLoad(async () => unwrap(await api.core.GET("/api/v1/restaurants/{restaurant_id}/application", { params: { path: { restaurant_id: id } } })), id);

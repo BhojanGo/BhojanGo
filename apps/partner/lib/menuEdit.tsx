@@ -83,15 +83,18 @@ function Sheet({ testID, title, onClose, children, footer, msg, dirty }: {
       { text: tr("partner.edit.discard"), style: "destructive", onPress: onClose },
     ]);
   };
-  const { width, height, narrow } = useLayout();
+  const { width, height, narrow, expanded } = useLayout();
   // R49 (the R48 rehearsal's S6/S19): the keyboard covered the Categories sheet and the hours sheet's Save on a
   // landscape tablet. With the keyboard up the sheet sits at the top, as tall as the space above it; the form
   // scrolls and the footer (Save) stays in sight.
   const kb = useKeyboardHeight();
   return (
     <Modal visible transparent animationType="fade" supportedOrientations={["landscape", "portrait"]} onRequestClose={leave}>
-      <View style={[s.scrim, kb > 0 && { justifyContent: "flex-start", paddingTop: space[2] }]}>
-        <View testID={testID} style={[s.sheet, { width: Math.min(size.page, width - (narrow ? 16 : 32)), maxHeight: kb > 0 ? height - kb - space[4] : height - 32 },
+      <View style={[s.scrim, expanded && { alignItems: "flex-end", justifyContent: "flex-start", padding: space[3] }, kb > 0 && { justifyContent: "flex-start", paddingTop: space[2] }]}>
+        {/* R66: expanded (a tablet on its side): the editor is a pane at the end, the list it edits stays in view beside it */}
+        <View testID={testID} style={[s.sheet, expanded
+          ? { width: size.form, flex: 1, maxHeight: kb > 0 ? height - kb - space[4] : height - 2 * space[3] }
+          : { width: Math.min(size.page, width - (narrow ? 16 : 32)), maxHeight: kb > 0 ? height - kb - space[4] : height - 32 },
           (narrow || kb > 0) && { padding: space[5] }]}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[3], marginBottom: space[3] }}>
             <Text accessibilityRole="header" style={[t.h1, { flex: 1 }]}>{title}</Text>

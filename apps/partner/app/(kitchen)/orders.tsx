@@ -4,7 +4,7 @@
 // On a phone (portrait, lib/layout.ts) the three columns become tabs over one list,
 // and tapping an order opens its detail (the same card); Back returns to the list.
 // R27: a tablet held upright gets the same tabs, with the full cards in the list.
-import { Text, api, ApiError, fontScale, typeScript, LanguagePill, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n, size } from "@bhojango/mobile-core";
+import { Text, api, ApiError, fontScale, typeScript, LanguagePill, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n, size, Grid } from "@bhojango/mobile-core";
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 
@@ -23,7 +23,8 @@ export default function Orders() {
   const [pausing, setPausing] = useState(false);
   const { t: tr } = useI18n();
   const { clock } = useFormat();
-  const { narrow, portrait } = useLayout();
+  const { narrow, expanded } = useLayout();
+  const tabs = !expanded; // compact and medium: the tabbed board; expanded: the three columns
   const { height: winHeight } = useWindowDimensions();
   const fresh = orders.filter((o) => NEW.includes(o.status)).sort((a, b) => a.created_at.localeCompare(b.created_at));
   const cooking = orders.filter((o) => COOKING.includes(o.status));
@@ -62,8 +63,8 @@ export default function Orders() {
     <Screen testID="orders-screen" edges={["top", "right", "bottom"]} style={{ flex: 1 }}>
       {/* R61: on a phone the header and its notes (an outage line, a push warning) could fill the screen at a big text size and
           push the order tabs under the tab bar: they scroll in at most 45% of the height, the board keeps the rest. */}
-      <ScrollView testID="orders-head" style={narrow || portrait ? { flexGrow: 0, flexShrink: 0, maxHeight: Math.round(winHeight * 0.45) } : { flexGrow: 0 }}
-        scrollEnabled={narrow || portrait} contentContainerStyle={{ paddingBottom: gap || (failure && today) ? space[2] : 0 }}>
+      <ScrollView testID="orders-head" style={tabs ? { flexGrow: 0, flexShrink: 0, maxHeight: Math.round(winHeight * 0.45) } : { flexGrow: 0 }}
+        scrollEnabled={tabs} contentContainerStyle={{ paddingBottom: gap || (failure && today) ? space[2] : 0 }}>
         <Header today={today} onBusy={busy} onPause={() => (today?.paused ? pause(null, false) : setPausing(true))} onPickup={pickupToggle} />
         <PushOffBar />
         {/* R27: customers couldn't order for a while because this tablet wasn't connected: say when (for an hour). */}
@@ -81,7 +82,7 @@ export default function Orders() {
       </ScrollView>
       {failure && !today ? (
         <View style={{ flex: 1, padding: space[6] }}><LoadError error={failure} onRetry={() => refresh(kitchen.id)} fill /></View>
-      ) : narrow || portrait ? (
+      ) : tabs ? (
         <TabBoard fresh={fresh} cooking={cooking} ready={ready} defaultPrep={today?.prep_minutes ?? 20} act={act} cards={!narrow} />
       ) : (
       <View style={s.board}>
@@ -117,10 +118,10 @@ export default function Orders() {
 function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onBusy: () => void; onPause: () => void; onPickup: () => void }) {
   const { cash, clock } = useFormat();
   const { t: tr, opens, wall } = useI18n();
-  const { width, narrow: phone, portrait } = useLayout();
-  const compact = width < 1100; // a phone, or a small tablet
-  // A phone, or a tablet upright (R27): the name on one line, the status and the buttons below.
-  const narrow = phone || portrait;
+  const { narrow: phone, expanded, roomy } = useLayout();
+  const compact = !roomy; // short button labels unless the window has room for the long ones
+  // A phone, or a tablet that is not expanded (R27): the name on one line, the status and the buttons below.
+  const narrow = !expanded;
   const kitchen = useKitchen((s) => s.kitchen)!;
   const cur = today?.currency ?? kitchen.currency;
   const open = today && today.open_now && !today.paused;
@@ -300,11 +301,12 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
       </>)}
       <ScrollView testID="order-list" contentContainerStyle={cards ? { padding: space[6], gap: space[3], paddingBottom: space[8] } : { padding: space[4], gap: space[3], paddingBottom: space[6] }}>
         {tab === "new" && fresh.length === 0 ? <Text style={k.muted}>{tr("partner.orders.new_empty")}</Text> : null}
-        {cards ? current.list.map((o, i) => (
+        {/* R66: a medium window (a tablet upright, a foldable) shows the full cards in two columns */}
+        {cards ? <Grid min={size.card} max={2}>{current.list.map((o, i) => (
           tab === "new" ? <NewCard key={o.id} order={o} first={i === 0} defaultPrep={defaultPrep} act={act} />
             : tab === "preparing" ? <CookingCard key={o.id} order={o} act={act} />
             : o.fulfillment === "pickup" ? <PickupReadyCard key={o.id} order={o} act={act} /> : <ReadyCard key={o.id} order={o} />
-        )) : current.list.map((o, i) => <OrderRow key={o.id} order={o} index={i} onOpen={() => setOpenId(o.id)} />)}
+        ))}</Grid> : current.list.map((o, i) => <OrderRow key={o.id} order={o} index={i} onOpen={() => setOpenId(o.id)} />)}
         {tab === "ready" ? <Text style={[k.muted, { textAlign: "center", marginTop: space[1] }]}>{tr("partner.orders.ready_note")}</Text> : null}
       </ScrollView>
     </View>

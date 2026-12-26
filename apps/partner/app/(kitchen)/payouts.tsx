@@ -42,10 +42,10 @@ function week(s: Statement, date: ReturnType<typeof useFormat>["date"]) {
 export default function Payouts() {
   const { cash, date } = useFormat();
   const { t: tr } = useI18n();
-  const { width, narrow, portrait } = useLayout();
+  const { narrow, roomy } = useLayout();
   // R27: the account above the statements on a phone, a tablet upright or a small tablet; side by
   // side only where the account panel is wide enough for "Set up payouts with Stripe" in full.
-  const stack = narrow || portrait || width < 1000;
+  const stack = !roomy;
   const kitchen = useKitchen((s) => s.kitchen)!;
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -132,7 +132,7 @@ export default function Payouts() {
           {data.failure ? <LoadError error={data.failure} onRetry={data.reload} /> : <ActivityIndicator accessibilityLabel={tr("common.loading")} color={color.peacock} />}
         </View>
       ) : (
-      <ScrollView contentContainerStyle={{ padding: narrow ? space[3] : width < 1000 ? space[4] : space[6], gap: narrow ? space[3] : space[4], flexDirection: stack ? "column" : "row", alignItems: "stretch" }}>
+      <ScrollView contentContainerStyle={{ padding: narrow ? space[3] : stack ? space[4] : space[6], gap: narrow ? space[3] : space[4], flexDirection: stack ? "column" : "row", alignItems: "stretch" }}>
         <View testID="payout-account" style={[s.panel, { flex: stack ? undefined : 1 }, narrow && { padding: space[4] }]}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], flexWrap: "wrap" }}>
             <Text style={[type.h3, { flexShrink: 1 }]}>{tr("partner.payouts.where")}</Text>

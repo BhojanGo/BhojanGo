@@ -49,8 +49,8 @@ function hourRows(h: Hours, day: (d: number) => string, hm: Clock, closed: strin
 export default function MenuScreen() {
   const { cash, menuCash, clock, date } = useFormat();
   const { t: tr } = useI18n();
-  const { width, narrow } = useLayout();
-  const stacked = width < 1000; // a phone (or a small tablet): the menu first, the store panels below
+  const { narrow, roomy } = useLayout();
+  const stacked = !roomy; // a phone (or a small tablet): the menu first, the store panels below
   const kitchen = useKitchen((s) => s.kitchen)!;
   const id = kitchen.id;
   const menu = useLoad(() => loadManage(id), id);
@@ -374,8 +374,8 @@ function DishPhoto({ item, currency, kitchenId, vegMarks, onClose, onSaved }: {
 }) {
   const { cash } = useFormat();
   const { t: tr } = useI18n();
-  const { width, height, narrow } = useLayout();
-  const wide = width >= 900;
+  const { width, height, narrow, expanded } = useLayout();
+  const wide = expanded;
   // The photo the dish will have: undefined = unchanged, null = removed, else a picked one.
   const [next, setNext] = useState<{ uri: string; url: string | null } | null | undefined>(undefined);
   const [busy, setBusy] = useState<"upload" | "save" | null>(null);

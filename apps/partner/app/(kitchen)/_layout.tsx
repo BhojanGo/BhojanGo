@@ -22,7 +22,8 @@ export default function KitchenLayout() {
   const kitchen = useKitchen((s) => s.kitchen);
   const path = usePathname();
   const { t } = useI18n();
-  const { narrow } = useLayout();
+  const { expanded } = useLayout();
+  const narrow = !expanded; // R66: the bottom tab bar on compact and medium windows, the side rail on expanded ones
   // The board's loop runs in the root layout (R27: on every screen).
   const waiting = useWaiting().count;
   const typing = useKeyboardOpen(); // the phone layout's bottom bar hides while the keyboard is open
@@ -103,8 +104,8 @@ export default function KitchenLayout() {
 const s = StyleSheet.create({
   screen: { flex: 1, flexDirection: "row", backgroundColor: tone.porcelain },
   // R63: wide enough for the longest one-word label (Telugu "Payouts") at the dense 1.5x cap; two lines for the rest, never "ORDE…"
-  rail: { width: size.column, backgroundColor: tone.rail, alignItems: "center", paddingVertical: space[5], gap: space[2] },
-  item: { width: size.thumbLg, minHeight: touch.rider, paddingVertical: space[2], paddingHorizontal: space[1], borderRadius: radius.card, alignItems: "center", justifyContent: "center", gap: space[1] },
+  rail: { width: size.column + space[2], backgroundColor: tone.rail, alignItems: "center", paddingVertical: space[5], gap: space[2] },
+  item: { width: size.column, minHeight: touch.rider, paddingVertical: space[2], paddingHorizontal: space[1], borderRadius: radius.card, alignItems: "center", justifyContent: "center", gap: space[1] },
   bar: { flexDirection: "row", backgroundColor: tone.rail, paddingHorizontal: space[2], paddingTop: space[2], paddingBottom: space[2], gap: space[1] },
   tab: { flex: 1, width: undefined, minHeight: touch.primary },
   applying: { flexDirection: "row", alignItems: "center", gap: space[4], backgroundColor: tone.rail, paddingHorizontal: space[4], paddingVertical: space[2] },

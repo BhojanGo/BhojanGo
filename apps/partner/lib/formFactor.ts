@@ -1,6 +1,6 @@
 // Phone or tablet, portrait or landscape: pure rules (no React Native) so
 // `node --test` can check them (test/formFactor.test.ts). lib/layout.ts applies
-// them: the screen lock at start, and the one breakpoint every screen reads.
+// them: the screen lock at start. The layout breakpoints are the shared window classes (lib/layout.ts).
 
 export type Size = { width: number; height: number };
 export type FormFactor = "phone" | "tablet";
@@ -25,14 +25,4 @@ export function lockFor(screen: Size): "portrait" | "free" {
 /** Taller than wide: a tablet upright (or a phone). The board shows one column at a time. */
 export function isPortrait(window: Size): boolean {
   return window.height > window.width;
-}
-
-/**
- * The one layout breakpoint, from the window: narrow (under 600 dp wide) is the phone
- * layout (one column, the orders list then an order's detail, a bottom tab bar);
- * anything wider keeps the tablet board. A tablet in a narrow split-screen pane
- * gets the phone layout too, which is what fits there.
- */
-export function isNarrow(window: Size): boolean {
-  return window.width < PHONE_MAX_DP;
 }
