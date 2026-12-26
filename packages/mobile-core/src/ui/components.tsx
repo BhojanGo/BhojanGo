@@ -16,7 +16,7 @@ import { TAB_BAR_HEIGHT } from "../tabbar";
 import { color, dark, elevation, radius, space, textFont, touch, size } from "./theme";
 import { keyboardOverlap } from "./keyboard-overlap";
 import { Text } from "./text";
-import { CONTROL_FONT_SCALE, field, num, textStyles, type, type TypeRole } from "./type";
+import { CONTROL_FONT_SCALE, DENSE_FONT_SCALE, field, num, textStyles, type, type TypeRole } from "./type";
 
 // ── text ──────────────────────────────────────────────────────────────────────
 
@@ -417,6 +417,31 @@ export function TabBar({ items, current, onSelect, testID = "tab-bar" }: {
   );
 }
 
+/** The colours of a NavRail: the customer's light rail and the rider's dark one. */
+export interface NavRailTone { bg: string; border: string; pill: string; activeFg: string; inactiveFg: string; activeLabel: string; inactiveLabel: string }
+
+/** R67: the side navigation rail for medium and expanded windows (the floating TabBar is for phones). Same testIDs as the bars. */
+export function NavRail({ items, current, onSelect, tone, testID = "nav-rail" }: {
+  items: TabItem[]; current: string; onSelect: (key: string) => void; tone: NavRailTone; testID?: string;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View testID={testID} collapsable={false} accessibilityRole="tablist"
+      style={[styles.rail, { width: size.navRail + insets.left, paddingLeft: insets.left, paddingTop: insets.top + space[4], paddingBottom: insets.bottom + space[4], backgroundColor: tone.bg, borderRightColor: tone.border }]}>
+      {items.map((t) => {
+        const on = t.key === current;
+        return (
+          <Pressable key={t.key} testID={`tab-${t.key}`} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: on }}
+            onPress={() => onSelect(t.key)} style={[styles.railItem, on && { backgroundColor: tone.pill }]}>
+            {t.icon(on ? tone.activeFg : tone.inactiveFg)}
+            <Text numberOfLines={2} maxFontSizeMultiplier={DENSE_FONT_SCALE} style={[type.caption, { color: on ? tone.activeLabel : tone.inactiveLabel, textAlign: "center" }]}>{t.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 // ── logo ─────────────────────────────────────────────────────────────────────
 
 export function LogoMark({ size = 40, tone = "teal" }: { size?: number; tone?: "teal" | "white" }) {
@@ -440,6 +465,8 @@ const text = textStyles({
 });
 
 const styles = StyleSheet.create({
+  rail: { alignItems: "center", gap: space[2], borderRightWidth: 1 },
+  railItem: { width: size.navRail - space[2], minHeight: touch.min, paddingVertical: space[2], paddingHorizontal: space[1], borderRadius: radius.card, alignItems: "center", justifyContent: "center", gap: space[1] },
   button: {
     minHeight: touch.min, borderRadius: radius.pill, borderWidth: 1.5, paddingHorizontal: space[6],
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[2],

@@ -22,8 +22,7 @@ export default function KitchenLayout() {
   const kitchen = useKitchen((s) => s.kitchen);
   const path = usePathname();
   const { t } = useI18n();
-  const { expanded } = useLayout();
-  const narrow = !expanded; // R66: the bottom tab bar on compact and medium windows, the side rail on expanded ones
+  const { narrow } = useLayout(); // R67: the bottom tab bar on compact windows only, the side rail on medium and expanded ones
   // The board's loop runs in the root layout (R27: on every screen).
   const waiting = useWaiting().count;
   const typing = useKeyboardOpen(); // the phone layout's bottom bar hides while the keyboard is open
