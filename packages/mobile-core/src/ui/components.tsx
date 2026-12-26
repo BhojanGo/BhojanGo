@@ -14,6 +14,7 @@ import { billLineLabel } from "@bhojango/i18n";
 import { useI18n, useLocaleStore } from "../i18n";
 import { TAB_BAR_HEIGHT } from "../tabbar";
 import { color, dark, elevation, radius, space, textFont, touch, size } from "./theme";
+import { fontScale } from "./fonts";
 import { keyboardOverlap } from "./keyboard-overlap";
 import { Text } from "./text";
 import { CONTROL_FONT_SCALE, DENSE_FONT_SCALE, field, num, textStyles, type, type TypeRole } from "./type";
@@ -417,6 +418,14 @@ export function TabBar({ items, current, onSelect, testID = "tab-bar" }: {
   );
 }
 
+/**
+ * The rail's width: wider at large text (up to a quarter), so a label like "Earnings" or "Account" keeps its word whole (R67: at
+ * text 2.0 they broke as "Earni ngs"). Screens that share the window with the rail subtract this.
+ */
+export function railWidth(): number {
+  return Math.round(size.navRail * Math.min(1.25, Math.max(1, fontScale(DENSE_FONT_SCALE))));
+}
+
 /** The colours of a NavRail: the customer's light rail and the rider's dark one. */
 export interface NavRailTone { bg: string; border: string; pill: string; activeFg: string; inactiveFg: string; activeLabel: string; inactiveLabel: string }
 
@@ -425,16 +434,17 @@ export function NavRail({ items, current, onSelect, tone, testID = "nav-rail" }:
   items: TabItem[]; current: string; onSelect: (key: string) => void; tone: NavRailTone; testID?: string;
 }) {
   const insets = useSafeAreaInsets();
+  const railW = railWidth();
   return (
     <View testID={testID} collapsable={false} accessibilityRole="tablist"
-      style={[styles.rail, { width: size.navRail + insets.left, paddingLeft: insets.left, backgroundColor: tone.bg, borderRightColor: tone.border }]}>
+      style={[styles.rail, { width: railW + insets.left, paddingLeft: insets.left, backgroundColor: tone.bg, borderRightColor: tone.border }]}>
       {/* R67: a short window (a tablet on its side with the keyboard up) scrolls the items instead of cutting the last one */}
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.railItems, { paddingTop: insets.top + space[4], paddingBottom: insets.bottom + space[4] }]}>
       {items.map((t) => {
         const on = t.key === current;
         return (
           <Pressable key={t.key} testID={`tab-${t.key}`} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: on }}
-            onPress={() => onSelect(t.key)} style={[styles.railItem, on && { backgroundColor: tone.pill }]}>
+            onPress={() => onSelect(t.key)} style={[styles.railItem, { width: railW - space[2] }, on && { backgroundColor: tone.pill }]}>
             {t.icon(on ? tone.activeFg : tone.inactiveFg)}
             <Text numberOfLines={2} maxFontSizeMultiplier={DENSE_FONT_SCALE} style={[type.small, { color: on ? tone.activeLabel : tone.inactiveLabel, textAlign: "center" }]}>{t.label}</Text>
           </Pressable>
@@ -470,7 +480,7 @@ const text = textStyles({
 const styles = StyleSheet.create({
   rail: { borderRightWidth: 1 },
   railItems: { alignItems: "center", gap: space[2] },
-  railItem: { width: size.navRail - space[2], minHeight: touch.min, paddingVertical: space[2], paddingHorizontal: space[1], borderRadius: radius.card, alignItems: "center", justifyContent: "center", gap: space[1] },
+  railItem: { minHeight: touch.min, paddingVertical: space[2], paddingHorizontal: space[1], borderRadius: radius.card, alignItems: "center", justifyContent: "center", gap: space[1] },
   button: {
     minHeight: touch.min, borderRadius: radius.pill, borderWidth: 1.5, paddingHorizontal: space[6],
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space[2],

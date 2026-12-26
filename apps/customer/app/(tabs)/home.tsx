@@ -8,7 +8,7 @@
 // "<City>, ID"); anything else only "Set your delivery location" (it opens Change
 // city). Never a city we guessed, never a city we don't serve.
 import { CONTROL_FONT_SCALE, Text,
-  Button, color, cuisineName, LanguagePill, LoadError, radius, Screen, space, Txt, type, useBag, useCountry, useI18n, useSession, touch, size, Panes, windowClassFor } from "@bhojango/mobile-core";
+  Button, color, cuisineName, LanguagePill, LoadError, radius, Screen, space, Txt, type, useBag, useCountry, useI18n, useSession, touch, size, Panes, railWidth, windowClassFor } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, PixelRatio, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
@@ -175,7 +175,7 @@ export default function Home() {
     <Screen tab style={{ flex: 1, backgroundColor: color.porcelain }}>
       {panes ? (
         // R67: on a medium window (beside the rail) the menu takes 55% so it is never narrower than a phone; expanded: the list pane's width
-        <Panes from="medium" listWidth={cls === "medium" ? Math.floor((winWidth - size.navRail) * 0.45) : size.railLg} divider={color.line} list={list}
+        <Panes from="medium" listWidth={cls === "medium" ? Math.floor((winWidth - railWidth()) * 0.45) : size.railLg} divider={color.line} list={list}
           detail={chosen ? <KitchenMenu key={chosen} id={chosen} embedded /> : <PickOne />} />
       ) : list}
       {bagCount > 0 && !chosen ? (

@@ -29,7 +29,8 @@ export default function Earnings() {
   const stack = fontScale() >= 1.5;
   const cls = useWindowClass();
   // two columns on expanded only: half a medium window cramped the figures ("DELIVERI/ES") and cut the chart's labels at text 1.3
-  const two = cls === "expanded";
+  // R67: at large text the week takes one wide column (beside the rail its half was too narrow for the day amounts at 2.0)
+  const two = cls === "expanded" && !stack;
   const { data: w, failure, reload } = useWeek();
   useFocusEffect(useCallback(() => void reload(), [reload]));
 
@@ -99,10 +100,8 @@ export default function Earnings() {
               const future = d.date > todayIso;
               return (
                 <View key={d.date} style={styles.barCol}>
-                  {/* R55: whole units on one line (a full amount wrapped as "52.5 0"); the chart's label reads the full amounts. R67: a column
-                      narrowed by the side rail shrinks the amount rather than cutting it ("₹…" at text 2.0) */}
+                  {/* R55: whole units on one line (a full amount wrapped as "52.5 0"); the chart's label reads the full amounts */}
                   <Text testID={future ? `bar-future-${d.date}` : `bar-${d.date}`} numberOfLines={1} maxFontSizeMultiplier={DENSE_FONT_SCALE}
-                    adjustsFontSizeToFit minimumFontScale={0.6}
                     style={[type.caption, num, { color: today ? night.text : night.muted }]}>{future ? "–" : cashShort(v, cur)}</Text>
                   <View style={{ width: "100%", borderRadius: space[2], height: future || v === 0 ? size.tick : Math.max(size.dot, (v / max) * size.thumbLg),
                     backgroundColor: today ? night.kesar : future ? night.raised : night.line }} />
