@@ -242,7 +242,7 @@ export default function CityPage() {
           ))}
         </section>
 
-        <section aria-label="Zone map" className="relative min-h-[460px] min-w-0 flex-[8_1_520px] overflow-hidden rounded-2xl border border-line bg-white">
+        <section aria-label="Zone map" className="relative min-h-116 min-w-0 flex-[8_1_520px] overflow-hidden rounded-2xl border border-line bg-white">
           <ZoneMap
             center={[city.center_lat, city.center_lng]}
             zones={city.zones}
@@ -295,7 +295,7 @@ export default function CityPage() {
 
           {naming && (
             <form
-              className="absolute bottom-4 left-4 z-[500] flex w-[300px] max-w-[calc(100%-32px)] flex-col gap-3 rounded-2xl bg-white p-5 shadow-[0_8px_24px_rgba(17,20,24,0.12)]"
+              className="absolute bottom-4 left-4 z-[500] flex w-75 max-w-[calc(100%-32px)] flex-col gap-3 rounded-2xl bg-white p-5 shadow-[0_8px_24px_rgba(17,20,24,0.12)]"
               onSubmit={(e) => {
                 e.preventDefault();
                 const color = PALETTE[city.zones.length % PALETTE.length];
@@ -370,7 +370,7 @@ function ZonePanel({
   const sym = moneySymbol(city.country.currency);
   const [minOrder, setMinOrder] = useState(zone.min_order ?? "");
   return (
-    <div className="absolute bottom-4 left-4 z-[500] box-border flex w-[300px] max-w-[calc(100%-32px)] flex-col gap-3 rounded-2xl bg-white p-5 shadow-[0_8px_24px_rgba(17,20,24,0.12)]">
+    <div className="absolute bottom-4 left-4 z-[500] box-border flex w-75 max-w-[calc(100%-32px)] flex-col gap-3 rounded-2xl bg-white p-5 shadow-[0_8px_24px_rgba(17,20,24,0.12)]">
       <div className="flex items-center justify-between">
         <b className="text-h3">{zone.name}</b>
         <StatusPill status={zone.status} />

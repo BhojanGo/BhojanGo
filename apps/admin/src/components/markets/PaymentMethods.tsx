@@ -67,7 +67,7 @@ export function PaymentMethods({ country }: { country: CountrySummary }) {
       <fieldset className="mt-4 grid gap-3 border-0 p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr))]" disabled={!editable || busy}>
         <legend className="sr-only">Payment methods in {country.name}</legend>
         {offered.map((m) => (
-          <label key={m.key} className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-line-soft p-3">
+          <label key={m.key} className="flex min-h-tap cursor-pointer items-center gap-3 rounded-xl border border-line-soft p-3">
             <input type="checkbox" checked={picked.includes(m.key)} onChange={() => toggle(m.key)} className="h-5 w-5 accent-[#0B5D66]" />
             <span><span className="block font-bold">{m.label}</span><span className="block text-small text-muted">{m.note}</span></span>
           </label>

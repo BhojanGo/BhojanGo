@@ -150,8 +150,8 @@ export function AddressBox({
         className={
           hero
             ? // A phone: the field full width, the button under it (the placeholder is never cut); from 640 px one pill.
-              "flex max-w-[660px] flex-col gap-3 sm:h-[60px] sm:flex-row sm:items-center sm:rounded-full sm:border sm:border-[#DDEBEC] sm:bg-white sm:pl-5 sm:pr-2 sm:shadow-[0_1px_2px_rgba(17,20,24,0.06),0_12px_32px_rgba(11,93,102,0.14)] md:h-[72px] md:pl-[26px]"
-            : "flex min-h-[52px] items-center gap-3 rounded-full border border-[#E2E7E8] bg-[#F4F6F6] py-1 pl-4 pr-2"
+              "flex max-w-measure flex-col gap-3 sm:h-15 sm:flex-row sm:items-center sm:rounded-full sm:border sm:border-[#DDEBEC] sm:bg-white sm:pl-5 sm:pr-2 sm:shadow-[0_1px_2px_rgba(17,20,24,0.06),0_12px_32px_rgba(11,93,102,0.14)] md:h-18 md:pl-[26px]"
+            : "flex min-h-tap-lg items-center gap-3 rounded-full border border-[#E2E7E8] bg-[#F4F6F6] py-1 pl-4 pr-2"
         }
       >
         <div
@@ -187,7 +187,7 @@ export function AddressBox({
         </button>
       </form>
       {shown.length > 0 && (
-        <ul id={listId} role="listbox" className="absolute left-0 right-0 top-[calc(100%+8px)] z-40 max-w-[660px] rounded-2xl border border-[#E2E7E8] bg-white p-2 shadow-[0_16px_40px_rgba(17,20,24,0.16)]">
+        <ul id={listId} role="listbox" className="absolute left-0 right-0 top-[calc(100%+8px)] z-40 max-w-measure rounded-2xl border border-[#E2E7E8] bg-white p-2 shadow-[0_16px_40px_rgba(17,20,24,0.16)]">
           {shown.map((a, i) => (
             <li key={`${a.city_code}-${a.label}`} role="option" aria-selected={i === active}>
               <button

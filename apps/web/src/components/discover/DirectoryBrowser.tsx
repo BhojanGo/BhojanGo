@@ -86,7 +86,7 @@ export function LandingDirectory({ dir, country }: { dir: Directory; country: st
           <h2 id="where-we-deliver" className="m-0 text-h1">{t("cities.title")}</h2>
           <p className="mt-[6px] text-body text-muted">{totalsLine(t, own.totals)}</p>
         </div>
-        <SearchField value={q} onChange={setQ} placeholder={t("home.find_your_city")} className="h-12 w-full md:w-[360px]" />
+        <SearchField value={q} onChange={setQ} placeholder={t("home.find_your_city")} className="h-12 w-full md:w-90" />
       </div>
       <div className="mt-6 grid grid-cols-1 gap-6">
         {shown.map((k) => (
@@ -161,7 +161,7 @@ function CityCard({ c, region, cover, country, choosing }: { c: DirCity; region:
       className="flex min-w-0 items-center gap-[14px] rounded-[18px] border border-[#E2E7E8] p-[14px] text-[#111418] hover:border-[#C9D3D4] hover:text-[#111418]"
     >
       {img ? (
-        <span className="block h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[14px] bg-[#EFF6F6]">
+        <span className="block h-18 w-18 shrink-0 overflow-hidden rounded-[14px] bg-[#EFF6F6]">
           {/* eslint-disable-next-line @next/next/no-img-element -- local WebP sizes from the photo library */}
           <img src={img} alt="" loading="lazy" className="block h-full w-full object-cover" />
         </span>
@@ -211,7 +211,7 @@ export function ChooseCity({ dir, covers, country, choosing }: { dir: Directory;
   return (
     <>
       <div className="mt-6">
-        <SearchField anchor="search" value={q} onChange={setQ} placeholder={t("cities.search")} className="h-[52px] w-full md:w-[480px]" />
+        <SearchField anchor="search" value={q} onChange={setQ} placeholder={t("cities.search")} className="h-tap-lg w-full md:w-120" />
       </div>
       {shown.map((k) => (
         <section key={k.code} aria-label={k.name} data-testid="choose-home" data-country={k.code} className="pt-8">
@@ -238,7 +238,7 @@ export function CitiesDirectory({ dir, covers, country, choosing }: { dir: Direc
   return (
     <>
       <div className="mt-6 flex flex-col gap-4 md:flex-row md:items-center">
-        <SearchField anchor="search" value={q} onChange={setQ} placeholder={t("cities.search")} className="h-[52px] w-full md:w-[480px]" />
+        <SearchField anchor="search" value={q} onChange={setQ} placeholder={t("cities.search")} className="h-tap-lg w-full md:w-120" />
         <button
           type="button"
           aria-pressed={liveOnly}

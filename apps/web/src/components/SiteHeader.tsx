@@ -37,7 +37,7 @@ export async function SiteHeader() {
   if (!place) {
     return (
       <header className="relative z-30 border-b border-[#E2E7E8] bg-white print:hidden">
-        <div className="flex min-h-[64px] flex-wrap container-page items-center gap-3 py-2 md:min-h-[76px] md:gap-5">
+        <div className="flex min-h-16 flex-wrap container-page items-center gap-3 py-2 md:min-h-19 md:gap-5">
           {brand}
           <span className="flex-grow" />
           <nav aria-label={t("header.where_we_deliver")} className="hidden items-center gap-5 lg:flex">
@@ -60,7 +60,7 @@ export async function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-[#E2E7E8] bg-white print:hidden">
       {/* desktop */}
-      <div className="hidden min-h-[76px] flex-wrap container-page items-center gap-4 py-2 md:flex">
+      <div className="hidden min-h-19 flex-wrap container-page items-center gap-4 py-2 md:flex">
         {brand}
         <SearchBox cityPath={place.city_path ?? null} placeholder={placeholder} />
         {countrySwitch}

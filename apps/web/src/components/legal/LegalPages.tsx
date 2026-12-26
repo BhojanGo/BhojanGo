@@ -104,7 +104,7 @@ function Unavailable({ ctx, kind, country, doc }: { ctx: Context; kind: LegalKin
   const others = (doc?.available_countries ?? []).filter((c) => c !== country);
   return (
     <div className={PAGE}>
-      <div className="mx-auto max-w-[720px]">
+      <div className="mx-auto max-w-measure">
         <DraftBanner text={ctx.t("legal.draft_banner")} />
         <h1 className="text-h1 text-kohl">{document}</h1>
         <p className="mt-4 text-body-lg text-[#24383B]" data-testid="legal-unavailable">
@@ -150,7 +150,7 @@ function DocumentView({ ctx, kind, doc, blocks }: { ctx: Context; kind: LegalKin
   return (
     <div className={PAGE}>
       <p className="mb-4 hidden text-h3 font-bold text-peacock print:block">{ctx.t("common.brand")}</p>
-      {showDraft(doc) ? <div className="mx-auto max-w-[1024px] print:max-w-none"><DraftBanner text={ctx.t("legal.draft_banner")} /></div> : null}
+      {showDraft(doc) ? <div className="mx-auto max-w-240 print:max-w-none"><DraftBanner text={ctx.t("legal.draft_banner")} /></div> : null}
       <div className="lg:grid lg:grid-cols-[240px_minmax(0,720px)] lg:justify-center lg:gap-16 print:block">
         <aside className="hidden lg:block print:hidden">
           <nav aria-label={contentsLabel} className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pb-6" data-testid="legal-toc">
@@ -158,7 +158,7 @@ function DocumentView({ ctx, kind, doc, blocks }: { ctx: Context; kind: LegalKin
             <TocLinks items={items} spy />
           </nav>
         </aside>
-        <article className="min-w-0 max-w-[720px] print:max-w-none" data-testid="legal-document">
+        <article className="min-w-0 max-w-measure print:max-w-none" data-testid="legal-document">
           <CountrySwitch ctx={ctx} kind={kind} current={doc.country} countries={doc.available_countries} />
           {older ? (
             <div role="note" className="mb-6 rounded-card border border-line-strong bg-porcelain px-4 py-3 text-body" data-testid="legal-older">
@@ -227,7 +227,7 @@ export async function LegalHistoryPage({ kind, searchParams }: { kind: LegalKind
   const versions = history?.versions ?? [];
   return (
     <div className={PAGE}>
-      <div className="mx-auto max-w-[720px]">
+      <div className="mx-auto max-w-measure">
         {showDraft(null) ? <DraftBanner text={ctx.t("legal.draft_banner")} /> : null}
         {country ? <CountrySwitch ctx={ctx} kind={kind} current={country} countries={history?.available_countries ?? []} history /> : null}
         <h1 className="text-h1 text-kohl">{ctx.t("legal.history_title", { document })}</h1>

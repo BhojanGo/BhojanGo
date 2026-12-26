@@ -61,11 +61,11 @@ export default async function Partner() {
           <div>
             <p className="m-0 text-caption text-peacock">{t("kitchen_join.eyebrow")}</p>
             <h1 className="m-0 mt-3 text-h1 [overflow-wrap:anywhere] sm:text-display">{t("kitchen_join.title")}</h1>
-            <p className="m-0 mt-4 max-w-[560px] text-body-lg text-muted">{t("kitchen_join.lead")}</p>
+            <p className="m-0 mt-4 max-w-form text-body-lg text-muted">{t("kitchen_join.lead")}</p>
             <div className="mt-7">
               <HeroAction />
             </div>
-            <dl aria-label={t("kitchen_join.facts_label")} className="m-0 mt-9 grid max-w-[560px] grid-cols-3 gap-3 sm:gap-6">
+            <dl aria-label={t("kitchen_join.facts_label")} className="m-0 mt-9 grid max-w-form grid-cols-3 gap-3 sm:gap-6">
               <Fact value="0%" label={t("kitchen_join.fact_commission_note")} testId="fact-commission" />
               <Fact value={t(weekly ? "kitchen_join.fact_weekly" : "kitchen_join.fact_biweekly")} label={t("kitchen_join.fact_payout_note")} />
               {openCities > 0 && (
@@ -189,11 +189,11 @@ export default async function Partner() {
         <div className="mt-4 divide-y divide-line border-y border-line">
           {faq.map((q) => (
             <details key={q} className="group py-1">
-              <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-h3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-peacock [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-tap-xl cursor-pointer list-none items-center justify-between gap-4 py-3 text-h3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-peacock [&::-webkit-details-marker]:hidden">
                 {t(`kitchen_join.faq_${q}_q`)}
                 <span aria-hidden="true" className="text-h2 leading-none text-peacock transition-transform group-open:rotate-45">+</span>
               </summary>
-              <p className="m-0 max-w-[760px] pb-5 text-body text-muted">{t(`kitchen_join.faq_${q}_a`)}</p>
+              <p className="m-0 max-w-measure pb-5 text-body text-muted">{t(`kitchen_join.faq_${q}_a`)}</p>
             </details>
           ))}
         </div>

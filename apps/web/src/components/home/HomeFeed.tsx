@@ -104,7 +104,7 @@ function ActiveOrderBar({ order, cover }: { order: Order; cover: string | null }
           <span className="hidden md:inline">{t("home.track_order")}</span>
         </span>
       </Link>
-      <div className="mt-[10px] hidden h-[6px] overflow-hidden rounded-full bg-[#E2E7E8] md:flex" role="progressbar" aria-label={t("home.active_order")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+      <div className="mt-[10px] hidden h-1.5 overflow-hidden rounded-full bg-[#E2E7E8] md:flex" role="progressbar" aria-label={t("home.active_order")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
         <span className="bg-[#0B5D66]" style={{ width: `${progress * 100}%` }} />
       </div>
     </section>
@@ -166,9 +166,9 @@ function OrderAgain({ orders, covers, cityName }: { orders: Order[]; covers: Rec
         {past.map((o) => {
           const items = (o.items as { name?: string; quantity?: number }[]).map((i) => ((i.quantity ?? 1) > 1 ? `${i.quantity} ${i.name}` : i.name)).join(", ");
           return (
-            <div key={o.id} className="flex w-[240px] shrink-0 items-center gap-[10px] rounded-[16px] border border-[#E2E7E8] p-[10px] md:w-auto md:gap-4 md:rounded-[20px] md:p-4">
+            <div key={o.id} className="flex w-60 shrink-0 items-center gap-[10px] rounded-[16px] border border-[#E2E7E8] p-[10px] md:w-auto md:gap-4 md:rounded-[20px] md:p-4">
               <OrderKitchenPhoto restaurantId={o.restaurant_id} known={covers[o.restaurant_id]}
-                className="block h-[52px] w-[52px] shrink-0 overflow-hidden rounded-[12px] md:h-[88px] md:w-[88px] md:rounded-[14px]" />
+                className="block h-tap-lg w-13 shrink-0 overflow-hidden rounded-[12px] md:h-22 md:w-22 md:rounded-[14px]" />
               <span className="min-w-0 flex-grow">
                 <b className="block text-label [overflow-wrap:anywhere]">{o.restaurant_name}</b>
                 <span className="mt-[2px] hidden text-small text-muted md:block [overflow-wrap:anywhere]">{items}</span>
@@ -183,7 +183,7 @@ function OrderAgain({ orders, covers, cityName }: { orders: Order[]; covers: Rec
                   onClick={() => void again(o)}
                   disabled={busy !== null}
                   aria-label={t("home.order_again_from", { kitchen: o.restaurant_name })}
-                  className="mt-1 inline-flex min-h-[44px] items-center text-label text-[#0B5D66] hover:underline disabled:opacity-60 md:min-h-0"
+                  className="mt-1 inline-flex min-h-tap items-center text-label text-[#0B5D66] hover:underline disabled:opacity-60 md:min-h-0"
                 >
                   {busy === o.id ? t("common.loading") : t("home.order_again_button")}
                 </button>

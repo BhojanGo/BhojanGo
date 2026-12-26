@@ -242,7 +242,7 @@ function LinkPhone({ countries, replacing, onDone, onCancel }: { countries: Coun
               {countries.map((c) => <option key={c.code} value={c.code}>{`${c.name} ${c.phone_code}`}</option>)}
             </select>
           </label>
-          <label htmlFor={id} className="min-w-[200px] flex-grow text-label text-muted">
+          <label htmlFor={id} className="min-w-50 flex-grow text-label text-muted">
             {t("signin.mobile")}
             <input id={id} type="tel" inputMode="tel" autoComplete="tel-national" autoFocus value={number} data-testid="link-phone"
               placeholder={phonePlaceholder(country?.code)} onChange={(e) => { const v = e.target.value; setNumber((n) => typePhone(n, v, country?.code)); }} className={input} />

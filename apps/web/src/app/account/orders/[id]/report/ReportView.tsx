@@ -74,7 +74,7 @@ export function ReportView({ id }: { id: string }) {
 
   if (done) {
     return (
-      <section aria-labelledby="report-done" className="max-w-[640px] rounded-3xl border border-[#E2E7E8] p-6 md:p-7">
+      <section aria-labelledby="report-done" className="max-w-measure rounded-3xl border border-[#E2E7E8] p-6 md:p-7">
         <h1 id="report-done" className="text-h1">
           {done.outcome === "refunded" ? t("account.report.refunded") : t("account.report.ticket")}
         </h1>
@@ -93,7 +93,7 @@ export function ReportView({ id }: { id: string }) {
   if (loaded?.order?.payment_in_dispute) {
     // R51: the customer's bank is deciding about this payment: no refund (and no second one) from us meanwhile
     return (
-      <section aria-labelledby="report-title" className="max-w-[640px] space-y-4">
+      <section aria-labelledby="report-title" className="max-w-measure space-y-4">
         <Link href={back} className="text-label">← {t("account.report.back")}</Link>
         <h1 id="report-title" className="mt-2 text-h1">{t("account.report.title")}</h1>
         {/* R55 (the r54 review): say what a dispute means, and offer support instead of a dead end */}
@@ -106,7 +106,7 @@ export function ReportView({ id }: { id: string }) {
     );
   }
   return (
-    <form onSubmit={send} aria-labelledby="report-title" className="max-w-[640px] space-y-5">
+    <form onSubmit={send} aria-labelledby="report-title" className="max-w-measure space-y-5">
       <div>
         <Link href={back} className="text-label">← {t("account.report.back")}</Link>
         <h1 id="report-title" className="mt-2 text-h1">{t("account.report.title")}</h1>
@@ -165,8 +165,8 @@ export function ReportView({ id }: { id: string }) {
             </label>
             {photo && (
               <span className="flex min-w-0 items-center gap-2 text-small">
-                <span className="max-w-[220px] [overflow-wrap:anywhere]">{photo.name}</span>
-                <button type="button" onClick={() => setPhoto(null)} className="min-h-[44px] font-bold text-[#0B5D66]">{t("account.report.photo_remove")}</button>
+                <span className="max-w-55 [overflow-wrap:anywhere]">{photo.name}</span>
+                <button type="button" onClick={() => setPhoto(null)} className="min-h-tap font-bold text-[#0B5D66]">{t("account.report.photo_remove")}</button>
               </span>
             )}
           </div>
@@ -178,7 +178,7 @@ export function ReportView({ id }: { id: string }) {
           type="submit"
           disabled={busy || !chosen || !reason}
           aria-describedby={!chosen || !reason ? "report-need" : undefined}
-          className="flex min-h-[52px] w-full items-center justify-center rounded-full bg-[#0B5D66] px-7 font-bold text-white hover:bg-[#083F46] disabled:opacity-50 md:w-auto py-1.5"
+          className="flex min-h-tap-lg w-full items-center justify-center rounded-full bg-[#0B5D66] px-7 font-bold text-white hover:bg-[#083F46] disabled:opacity-50 md:w-auto py-1.5"
         >
           {busy ? t("account.report.sending") : t("account.report.send")}
         </button>

@@ -121,7 +121,7 @@ export function CodeForm({ phone, country, next, hasPlace }: { phone: string; co
                 e.preventDefault();
                 fill(i, e.clipboardData.getData("text"));
               }}
-              className="h-[60px] w-[48px] rounded-[14px] border-[1.5px] border-[#C9D3D4] text-center text-h2 outline-none focus:border-2 focus:border-[#0B5D66] md:h-[70px] md:w-[62px]"
+              className="h-15 w-12 rounded-[14px] border-[1.5px] border-[#C9D3D4] text-center text-h2 outline-none focus:border-2 focus:border-[#0B5D66] md:h-18 md:w-16"
             />
           ))}
         </div>

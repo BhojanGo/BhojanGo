@@ -21,7 +21,7 @@ export default async function HelpNotFound() {
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {TOPICS.map((topic) => (
               <li key={topic}>
-                <Link href={`/help/${topic}`} className="flex min-h-[48px] items-center gap-3 rounded-xl px-3 text-label font-semibold text-kohl hover:bg-porcelain">
+                <Link href={`/help/${topic}`} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-label font-semibold text-kohl hover:bg-porcelain">
                   <span className="text-peacock"><TopicIcon topic={topic} size={20} /></span>
                   {t(`helpcentre.topics.${topic}.title`)}
                 </Link>

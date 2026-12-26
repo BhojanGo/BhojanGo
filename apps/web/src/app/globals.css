@@ -64,8 +64,8 @@
    wraps inside the map at large text instead of running off the screen. */
 @media (max-width: 767.98px) {
   .maplibregl-ctrl.maplibregl-ctrl-group button {
-    width: 44px;
-    height: 44px;
+    width: theme("width.tap");
+    height: theme("height.tap");
   }
 }
 .maplibregl-map .maplibregl-ctrl-bottom-right,

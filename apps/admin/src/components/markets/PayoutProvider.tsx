@@ -65,7 +65,7 @@ export function PayoutProvider({ country }: { country: CountrySummary }) {
             void save({ payout_provider: picked });
           }}
         >
-          <label className="min-w-[260px] text-small text-muted">
+          <label className="min-w-65 text-small text-muted">
             Payout provider
             <select
               value={picked}
@@ -99,7 +99,7 @@ export function PayoutProvider({ country }: { country: CountrySummary }) {
             void save({ payout_timezone: zone.trim() });
           }}
         >
-          <label className="min-w-[260px] text-small text-muted">
+          <label className="min-w-65 text-small text-muted">
             Payout time zone
             <input value={zone} required placeholder="America/Boise" onChange={(e) => { setZone(e.target.value); setDone(false); }}
               className="mt-1 block w-full rounded-lg border border-line px-3 py-2 text-small text-kohl" />

@@ -129,7 +129,7 @@ const noRawFontSize = {
 // An arbitrary value with a percentage or a viewport unit (max-w-[calc(100%-2rem)], h-[60dvh]) is a layout rule, not a size.
 const SIZE_UTIL = /^-?(?:min-|max-)?(?:w|h|size|basis)-\[([^\]]+)\]$/;
 const FIXED_LEN = /^-?\d*\.?\d+(?:px|rem|em)$/;
-const RELATIVE = /%|vw|vh|dvh|svh|lvh|vmin|vmax|var\(|theme\(|auto|fit-content|min-content|max-content/;
+const RELATIVE = /%|vw|vh|dvh|svh|lvh|vmin|vmax|var\(|theme\(|env\(|auto|fit-content|min-content|max-content/;
 const CSS_SIZE = /(?:^|[\s;{"'])(?:min-|max-)?(?:width|height)\s*:\s*-?\d*\.?\d+(?:px|rem|em)\b/i;
 const STYLE_KEYS = new Set(["width", "height", "minWidth", "maxWidth", "minHeight", "maxHeight", "flexBasis"]);
 

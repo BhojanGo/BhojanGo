@@ -141,7 +141,7 @@ export function Receipt({ id }: { id: string }) {
 
   return (
     <article aria-label={t("account.receipt.label", { code })} className="overflow-hidden rounded-3xl border border-[#E2E7E8]">
-      <div className="relative h-[140px] md:h-[160px]">
+      <div className="relative h-35 md:h-40">
         <Thumb src={photo(kitchenPhoto(kitchen), 800)} glyph={false} className="h-full w-full" />
         <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(17,20,24,0)_30%,rgba(17,20,24,0.75)_100%)]" />
         <div className="absolute bottom-[18px] left-5 right-5 text-white md:left-6">

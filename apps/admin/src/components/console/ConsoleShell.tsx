@@ -149,13 +149,13 @@ export function ConsoleShell({
       {hideScope ? null : <nav aria-label="Country" className="flex items-center gap-1 overflow-x-auto border-b border-line bg-white px-4 md:px-8 lg:px-12">
         {isGlobal && (
           <Link href={scopeHref ? scopeHref("*") : "/markets"} aria-current={country === "ALL" ? "page" : undefined}
-            className={`box-border flex py-1 min-h-[52px] shrink-0 items-center border-b-[3px] px-4 text-label ${country === "ALL" ? "border-peacock font-bold text-peacock-dark" : "border-transparent font-semibold text-muted"}`}>
+            className={`box-border flex py-1 min-h-tap-lg shrink-0 items-center border-b-[3px] px-4 text-label ${country === "ALL" ? "border-peacock font-bold text-peacock-dark" : "border-transparent font-semibold text-muted"}`}>
             All countries
           </Link>
         )}
         {countries?.map((c) => (
           <Link key={c.code} href={toCountry(c.code)} aria-current={c.code === country ? "page" : undefined}
-            className={`box-border flex py-1 min-h-[52px] shrink-0 items-center gap-2 border-b-[3px] px-4 text-label ${c.code === country ? "border-peacock font-bold text-peacock-dark" : "border-transparent font-semibold text-muted"}`}>
+            className={`box-border flex py-1 min-h-tap-lg shrink-0 items-center gap-2 border-b-[3px] px-4 text-label ${c.code === country ? "border-peacock font-bold text-peacock-dark" : "border-transparent font-semibold text-muted"}`}>
             <span className={`rounded-md px-1.5 py-0.5 text-caption ${c.code === country ? "bg-peacock-tint text-peacock-dark" : "bg-line-soft text-kohl"}`}>{c.code}</span>
             {c.name}
           </Link>
@@ -189,7 +189,7 @@ export function ConsoleShell({
       )}
 
       <div className="flex flex-grow">
-        <nav aria-label="Admin sections" className="box-border hidden w-[248px] shrink-0 flex-col gap-1 border-r border-line bg-white px-4 py-6 lg:flex">
+        <nav aria-label="Admin sections" className="box-border hidden w-62 shrink-0 flex-col gap-1 border-r border-line bg-white px-4 py-6 lg:flex">
           {sectionLinks}
         </nav>
         {menu && (
@@ -208,7 +208,7 @@ export function ConsoleShell({
           </div>
         )}
         <main className="box-border min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8 lg:px-12">
-          <div className="flex max-w-[1200px] flex-col gap-6">
+          <div className="flex max-w-content flex-col gap-6">
             {apiDown ? (
               // R42: the server isn't answering: say so above whatever the page managed to show
               <div role="alert" data-testid="api-down" className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-chili bg-danger-tint px-4 py-3 text-label">

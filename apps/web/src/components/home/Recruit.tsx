@@ -16,16 +16,16 @@ export function RecruitCards() {
       <div className="rounded-[28px] bg-[#EFF6F6] p-7 md:p-10">
         <div className="text-caption text-[#0B5D66]">{t("home.kitchens_eyebrow")}</div>
         <h2 className="mt-[10px] text-h1">{t("home.kitchens_title")}</h2>
-        <p className="mt-3 max-w-[440px] text-body leading-[1.5] text-muted">{t("home.kitchens_body")}</p>
-        <Link href="/partner" className="mt-5 inline-flex min-h-[52px] items-center rounded-full bg-[#0B5D66] px-6 font-bold text-white hover:bg-[#083F46] hover:text-white py-1.5">
+        <p className="mt-3 max-w-form text-body leading-[1.5] text-muted">{t("home.kitchens_body")}</p>
+        <Link href="/partner" className="mt-5 inline-flex min-h-tap-lg items-center rounded-full bg-[#0B5D66] px-6 font-bold text-white hover:bg-[#083F46] hover:text-white py-1.5">
           {t("home.kitchens_cta")}
         </Link>
       </div>
       <div className="rounded-[28px] bg-[#0C1416] p-7 text-[#F2F5F5] md:p-10">
         <div className="text-caption text-[#E8A93C]">{t("home.riders_eyebrow")}</div>
         <h2 className="mt-[10px] text-h1">{t("home.riders_title")}</h2>
-        <p className="mt-3 max-w-[440px] text-body leading-[1.5] text-[#A9B8BA]">{t("home.riders_body")}</p>
-        <Link href="/deliver" className="mt-5 inline-flex min-h-[52px] items-center rounded-full bg-[#E8A93C] px-6 font-bold text-[#111418] hover:text-[#111418] py-1.5">
+        <p className="mt-3 max-w-form text-body leading-[1.5] text-[#A9B8BA]">{t("home.riders_body")}</p>
+        <Link href="/deliver" className="mt-5 inline-flex min-h-tap-lg items-center rounded-full bg-[#E8A93C] px-6 font-bold text-[#111418] hover:text-[#111418] py-1.5">
           {t("home.riders_cta")}
         </Link>
       </div>

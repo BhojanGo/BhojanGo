@@ -90,7 +90,7 @@ export function GoogleSignIn({ clientId, country, next, hasPlace }: { clientId: 
         {t("signin.or")}
         <span className="h-px flex-grow bg-[#E2E7E8]" />
       </div>
-      <div ref={box} className="flex min-h-[44px] w-full justify-center" aria-busy={busy} />
+      <div ref={box} className="flex min-h-tap w-full justify-center" aria-busy={busy} />
       {busy && <p role="status" className="m-0 mt-2 text-center text-small text-muted">{t("signin.signing_in")}</p>}
       {wrong && <WrongCountryNotice site={wrong} />}
       {error && <p role="alert" className="m-0 mt-2 text-label text-[#8C1D18]">{error}</p>}

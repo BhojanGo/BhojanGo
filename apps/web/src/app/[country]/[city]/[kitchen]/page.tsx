@@ -189,7 +189,7 @@ export default async function KitchenPage({ params }: { params: Params }) {
           used to be pulled 44 px up into it, and the name's first line ran over the photo */}
       <section data-testid="kitchen-head" className="relative container-page">
         <div className="flex items-center gap-6 pt-5 md:pt-6">
-          <span className="hidden h-[120px] w-[120px] shrink-0 rounded-[28px] bg-white p-[6px] shadow-[0_10px_30px_rgba(17,20,24,0.18)] md:block">
+          <span className="hidden h-30 w-30 shrink-0 rounded-[28px] bg-white p-[6px] shadow-[0_10px_30px_rgba(17,20,24,0.18)] md:block">
             <span className="block h-full w-full overflow-hidden rounded-[22px]">
               {logo ? (
                 <Img src={logo} />

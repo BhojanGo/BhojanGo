@@ -38,7 +38,7 @@ export function FoodPermit({ country }: { country: CountrySummary }) {
   return (
     <section aria-label="Food permit" data-testid="food-permit-switch" className="space-y-3 rounded-2xl border border-line bg-white p-6">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="min-w-[240px] flex-1">
+        <div className="min-w-60 flex-1">
           <h2 className="m-0 text-h3">Food permit</h2>
           <p className="m-0 mt-1 text-small text-muted">Restaurants upload their health district&apos;s food establishment permit before they go
             live; an admin approves it, and an expired permit pauses the restaurant. A state can differ from the country.</p>
@@ -58,7 +58,7 @@ export function FoodPermit({ country }: { country: CountrySummary }) {
             const value = own === true ? "yes" : own === false ? "no" : "inherit";
             return (
               <li key={r.code} className="flex flex-wrap items-center gap-3 text-small">
-                <span className="min-w-[160px] flex-1 font-semibold">{r.name}</span>
+                <span className="min-w-40 flex-1 font-semibold">{r.name}</span>
                 <select aria-label={`Food permit in ${r.name}`} data-testid={`food-permit-${r.code}`} value={value} disabled={!editable || busy !== null}
                   onChange={(e) => {
                     const v = e.target.value === "yes" ? true : e.target.value === "no" ? false : null;

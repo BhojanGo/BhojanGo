@@ -12,9 +12,9 @@
 /* R65: the map's zoom buttons are 44 px on a phone, and the attribution wraps inside the map at large text. */
 @media (max-width: 767.98px) {
   .leaflet-bar a {
-    width: 44px !important;
-    height: 44px !important;
-    line-height: 44px !important;
+    width: theme("width.tap") !important;
+    height: theme("height.tap") !important;
+    line-height: theme("height.tap") !important;
   }
 }
 .leaflet-control-attribution {

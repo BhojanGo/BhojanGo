@@ -38,14 +38,14 @@ export async function Shell({ children }: { children: ReactNode }) {
   const { t } = await getContext();
   const p = await photos();
   return (
-    <div className="mx-auto grid max-w-[1440px] grid-cols-1 md:grid-cols-2">
+    <div className="mx-auto grid max-w-240 grid-cols-1 md:grid-cols-2">
       {/* phone: two photos, at most a third of the screen */}
       <div className="grid h-[clamp(140px,30svh,260px)] grid-cols-2 gap-[6px] p-[6px] md:hidden" aria-hidden="true">
         <Tile src={p[0]} />
         <Tile src={p[1]} />
       </div>
       {/* desktop: four photos and the promise */}
-      <div className="relative hidden overflow-hidden md:sticky md:top-0 md:block md:h-[calc(100svh-107px)] md:min-h-[420px]">
+      <div className="relative hidden overflow-hidden md:sticky md:top-0 md:block md:h-[calc(100svh-107px)] md:min-h-104">
         <div className="absolute inset-0 grid grid-cols-2 grid-rows-2 gap-2 p-2" aria-hidden="true">
           {[0, 1, 2, 3].map((i) => <Tile key={i} src={p[i]} />)}
         </div>
@@ -60,7 +60,7 @@ export async function Shell({ children }: { children: ReactNode }) {
         </div>
       </div>
       <div className="flex min-w-0 flex-col px-4 pb-10 pt-6 md:min-h-[calc(100svh-107px)] md:px-8 md:py-10 lg:px-12 xl:px-[96px]">
-        <div className="flex max-w-[440px] flex-grow flex-col md:justify-center">{children}</div>
+        <div className="flex max-w-form flex-grow flex-col md:justify-center">{children}</div>
         <p className="m-0 mt-8 text-small text-muted">
           {t("signin.agree_before")} <Link href="/terms">{t("signin.terms")}</Link> {t("signin.agree_and")} <Link href="/privacy">{t("signin.privacy")}</Link>.
         </p>

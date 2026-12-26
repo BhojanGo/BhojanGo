@@ -43,7 +43,7 @@ function Details({ user }: { user: User }) {
       <h2 id="details" className={h2}>{t("account.profile.details")}</h2>
       {editing ? (
         <form onSubmit={save} className="flex flex-wrap items-end gap-3 border-b border-[#EEF1F1] py-4">
-          <label className="min-w-[220px] flex-grow text-label text-muted">
+          <label className="min-w-55 flex-grow text-label text-muted">
             {t("account.profile.name_label")}
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required autoFocus autoComplete="name" className={input} />
           </label>
@@ -174,7 +174,7 @@ function Notifications() {
                       onClick={() => void flip(k, c)}
                       className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? "bg-[#0B5D66]" : "bg-[#C9D3D4]"}`}
                     >
-                      <span className={`absolute top-[3px] h-[22px] w-[22px] rounded-full bg-white transition-all ${on ? "left-[23px]" : "left-[3px]"}`} />
+                      <span className={`absolute top-[3px] h-6 w-6 rounded-full bg-white transition-all ${on ? "left-[23px]" : "left-[3px]"}`} />
                     </button>
                   </span>
                 );
@@ -249,7 +249,7 @@ function Privacy() {
 
       {confirming && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center bg-[rgba(17,20,24,0.45)] p-4 md:items-center" onMouseDown={(e) => e.target === e.currentTarget && setConfirming(false)}>
-          <div role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-body" className="w-full max-w-[480px] rounded-3xl bg-white p-6 shadow-[0_16px_40px_rgba(17,20,24,0.16)]">
+          <div role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-body" className="w-full max-w-form rounded-3xl bg-white p-6 shadow-[0_16px_40px_rgba(17,20,24,0.16)]">
             <h3 id="delete-title" className="text-h2">{t("account.privacy.confirm_title")}</h3>
             <p id="delete-body" className="mt-3 text-body text-[#24383B]">{t("account.privacy.confirm_body")}</p>
             <div className="mt-6 flex flex-wrap justify-end gap-[10px]">

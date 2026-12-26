@@ -56,12 +56,12 @@ export default async function Deliver({ searchParams }: { searchParams: Promise<
           <div>
             <p className="m-0 text-caption text-peacock">{t("deliver_page.eyebrow")}</p>
             <h1 className="m-0 mt-3 text-h1 [overflow-wrap:anywhere] sm:text-display">{t("deliver_page.title")}</h1>
-            <p className="m-0 mt-4 max-w-[560px] text-body-lg text-muted">{t("deliver_page.lead")}</p>
+            <p className="m-0 mt-4 max-w-form text-body-lg text-muted">{t("deliver_page.lead")}</p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <a href="#get-started" className="inline-flex min-h-[52px] items-center rounded-full bg-peacock px-7 text-label text-white hover:bg-peacock-deep hover:text-white py-1.5">
+              <a href="#get-started" className="inline-flex min-h-tap-lg items-center rounded-full bg-peacock px-7 text-label text-white hover:bg-peacock-deep hover:text-white py-1.5">
                 {t("deliver_page.get_started")}
               </a>
-              <a href="#pay" className="inline-flex min-h-[52px] items-center rounded-full border-[1.5px] border-line-strong bg-white px-6 text-label text-kohl hover:border-peacock hover:text-kohl py-1.5">
+              <a href="#pay" className="inline-flex min-h-tap-lg items-center rounded-full border-[1.5px] border-line-strong bg-white px-6 text-label text-kohl hover:border-peacock hover:text-kohl py-1.5">
                 {t("deliver_page.how_pay_works")}
               </a>
             </div>
@@ -81,7 +81,7 @@ export default async function Deliver({ searchParams }: { searchParams: Promise<
               />
             </div>
             {ok && ex && (
-              <div data-testid="hero-trip" className="absolute bottom-0 left-4 w-[300px] max-w-[calc(100%-32px)] rounded-[24px] bg-white p-5 shadow-[0_2px_4px_rgba(17,20,24,0.06),0_24px_48px_rgba(17,20,24,0.14)] lg:-left-6">
+              <div data-testid="hero-trip" className="absolute bottom-0 left-4 w-75 max-w-[calc(100%-32px)] rounded-[24px] bg-white p-5 shadow-[0_2px_4px_rgba(17,20,24,0.06),0_24px_48px_rgba(17,20,24,0.14)] lg:-left-6">
                 <p className="m-0 text-caption text-peacock">{t("deliver_page.hero_card_title", { city: ok.city.name })}</p>
                 <p className="m-0 mt-2 text-h3 tabular-nums">{t("deliver_page.hero_card_body", { amount: m(ex.total), distance: distance(ex.distance, ok.distance_unit, loc) })}</p>
                 {ok.hourly_floor && (
@@ -282,11 +282,11 @@ function Faq({ ok, t, m, loc, language, countryName }: { ok: DeliveryTerms; t: T
       <div className="mt-6 divide-y divide-line rounded-[24px] border border-line bg-white" data-testid="faq">
         {qa.map((x) => (
           <details key={x.id} className="group px-5 md:px-6">
-            <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 py-4 text-label [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-tap-xl cursor-pointer list-none items-center justify-between gap-4 py-4 text-label [&::-webkit-details-marker]:hidden">
               {x.q}
               <span aria-hidden="true" className="text-h3 text-peacock transition-transform group-open:rotate-45">+</span>
             </summary>
-            <p className="m-0 max-w-[760px] pb-5 text-body text-muted">{x.a}</p>
+            <p className="m-0 max-w-measure pb-5 text-body text-muted">{x.a}</p>
           </details>
         ))}
       </div>

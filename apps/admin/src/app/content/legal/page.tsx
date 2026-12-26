@@ -162,7 +162,7 @@ function Editor({ id, nextVersion, onClose }: { id: string; nextVersion: number;
                 <textarea rows={28} value={f.body} onChange={(e) => setForm({ ...f, body: e.target.value })} className={`${field} py-2 font-mono text-small leading-relaxed`} data-testid="legal-body" />
                 <span className="mt-1 block text-small font-normal text-muted">## starts a section (it goes in the table of contents), ### a sub-section; - for a list; **bold**; [text](/privacy) for a link; | a | b | for a table.</span>
               </label>
-            ) : <div className="mt-2 max-h-[720px] overflow-y-auto rounded-xl border border-line p-5"><MarkdownPreview source={f.body} /></div>}
+            ) : <div className="mt-2 max-h-180 overflow-y-auto rounded-xl border border-line p-5"><MarkdownPreview source={f.body} /></div>}
           </div>
           <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
             <button type="button" disabled={busy} onClick={() => setConfirming(true)} className="min-h-11 rounded-full bg-peacock px-5 text-label font-bold text-white disabled:opacity-60 py-1.5" data-testid="legal-publish">
@@ -194,7 +194,7 @@ function Editor({ id, nextVersion, onClose }: { id: string; nextVersion: number;
         <div className="space-y-4">
           <h3 className="m-0 text-h3">{d.title}</h3>
           {d.key_points.length ? <ul className="m-0 list-disc space-y-1 rounded-xl bg-porcelain py-3 pl-8 pr-4 text-body">{d.key_points.map((p, i) => <li key={i}>{p}</li>)}</ul> : null}
-          <div className="max-h-[720px] overflow-y-auto rounded-xl border border-line p-5"><MarkdownPreview source={d.body} /></div>
+          <div className="max-h-180 overflow-y-auto rounded-xl border border-line p-5"><MarkdownPreview source={d.body} /></div>
         </div>
       )}
       {msg ? <p role="status" className={`m-0 text-label ${msg.ok ? "text-peacock" : "text-chili"}`} data-testid="legal-msg">{msg.text}</p> : null}
@@ -255,7 +255,7 @@ function LegalPage() {
     <ConsoleShell section="Legal" country={country} region={region} city={city} scopeHref={(s) => `/content/legal?scope=${s.split("-")[0]}`}>
       <div>
         <h1 className="m-0 text-h1 tracking-[-0.8px]">Legal</h1>
-        <p className="m-0 mt-1 max-w-[760px] text-body text-muted">
+        <p className="m-0 mt-1 max-w-measure text-body text-muted">
           Terms of use and Privacy notice for each country, as the website and apps show them. Publishing a draft makes it the next version; older versions stay readable in the public version history. Outside production every document carries &ldquo;Draft: pending legal review&rdquo;.
         </p>
       </div>
@@ -272,7 +272,7 @@ function LegalPage() {
             {list.isError ? <p role="alert" className="text-label text-chili">{apiMessage(list.error)} <button type="button" className="font-semibold underline" onClick={() => void list.refetch()}>Try again</button></p> : null}
             {!list.isLoading && !groups.length ? <p className="text-body text-muted">No documents here yet. {editable.length ? "Start a draft above." : "A country manager for this country can start one."}</p> : null}
             <div className="relative table-scroll">
-              <table className="w-full min-w-[640px] text-left text-small" data-testid="legal-list">
+              <table className="w-full min-w-160 text-left text-small" data-testid="legal-list">
                 <thead className="text-caption text-muted"><tr><th className="py-2">Document</th><th>Country</th><th>Language</th><th>Status</th><th>In effect from</th><th>Updated</th><th><span className="sr-only">Open</span></th></tr></thead>
                 <tbody className="divide-y divide-line">
                   {groups.flat().map((d) => (

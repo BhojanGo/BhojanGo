@@ -67,7 +67,7 @@ function Sent({ title, body, onAgain }: { title: string; body: string; onAgain: 
       <div className="space-y-1.5">
         <p className="text-body-lg font-bold text-kohl">{title}</p>
         <p className="text-body text-muted">{body}</p>
-        <button type="button" onClick={onAgain} className="min-h-[44px] text-label font-bold text-peacock">{t("helpcentre.send_another")}</button>
+        <button type="button" onClick={onAgain} className="min-h-tap text-label font-bold text-peacock">{t("helpcentre.send_another")}</button>
       </div>
     </div>
   );
@@ -146,7 +146,7 @@ function ContactForm({ topic }: { topic?: HelpTopic }) {
           className="min-h-12 rounded-pill bg-peacock px-6 text-label font-bold text-white hover:bg-peacock-deep disabled:opacity-40 py-1.5">
           {busy ? t("helpcentre.form_sending") : t("helpcentre.form_send")}
         </button>
-        <Link href="/signin?next=/help%23contact" className="min-h-[44px] content-center text-label font-bold text-peacock">{t("helpcentre.sign_in_orders")}</Link>
+        <Link href="/signin?next=/help%23contact" className="min-h-tap content-center text-label font-bold text-peacock">{t("helpcentre.sign_in_orders")}</Link>
       </div>
       {error ? <p role="alert" className="text-small text-chili sm:col-span-2">{error}</p> : null}
     </form>
@@ -186,7 +186,7 @@ function SignedIn({ topic, customer }: { topic?: HelpTopic; customer: boolean })
         <fieldset className="space-y-3">
           <legend className="text-label font-bold text-kohl">{t("helpcentre.recent_orders")}</legend>
           {orders === null ? (
-            <div aria-hidden="true" className="grid grid-cols-1 gap-2 sm:grid-cols-2">{[0, 1].map((i) => <div key={i} className="h-[72px] animate-pulse rounded-card bg-porcelain" />)}</div>
+            <div aria-hidden="true" className="grid grid-cols-1 gap-2 sm:grid-cols-2">{[0, 1].map((i) => <div key={i} className="h-18 animate-pulse rounded-card bg-porcelain" />)}</div>
           ) : orders.length === 0 ? (
             <p className="text-body text-muted">{failed ? t("helpcentre.orders_error") : t("helpcentre.no_orders")}</p>
           ) : (
@@ -197,7 +197,7 @@ function SignedIn({ topic, customer }: { topic?: HelpTopic; customer: boolean })
                 const on = picked === o.id;
                 return (
                   <label key={o.id}
-                    className={`flex min-h-[72px] cursor-pointer items-center gap-3 rounded-card border-[1.5px] p-3.5 ${on ? "border-peacock bg-peacock-mist" : "border-line hover:bg-porcelain"}`}>
+                    className={`flex min-h-18 cursor-pointer items-center gap-3 rounded-card border-[1.5px] p-3.5 ${on ? "border-peacock bg-peacock-mist" : "border-line hover:bg-porcelain"}`}>
                     <input type="radio" name="help-order" value={o.id} checked={on} onChange={() => setPicked(o.id)} className="h-5 w-5 accent-peacock" />
                     <span className="min-w-0">
                       <span className="block text-label font-bold text-kohl [overflow-wrap:anywhere]">{o.restaurant_name}</span>

@@ -11,7 +11,7 @@ import { useHelpArticle } from "@/lib/content";
 function NewArticle() {
   const from = useSearchParams().get("from");
   const src = useHelpArticle(from);
-  if (from && src.isLoading) return <div aria-busy="true" className="h-[420px] animate-pulse rounded-2xl bg-white" />;
+  if (from && src.isLoading) return <div aria-busy="true" className="h-104 animate-pulse rounded-2xl bg-white" />;
   const c = src.data ? (src.data.draft ?? src.data.live) : null;
   return (
     <HelpEditor key={from ?? "blank"} article={null} prefill={c && src.data ? {

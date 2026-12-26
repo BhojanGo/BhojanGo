@@ -81,7 +81,7 @@ export default async function HelpArticlePage({ params }: Params) {
           <aside aria-labelledby="in-topic" className="space-y-4 lg:sticky lg:top-24 lg:self-start">
             <h2 id="in-topic" className="text-h3 text-kohl">{t("helpcentre.in_topic", { topic: topicName })}</h2>
             {inTopic.length ? <ArticleList items={inTopic} dense /> : null}
-            <Link href={`/help/${topic}`} className="inline-flex min-h-[44px] items-center text-label font-bold text-peacock">{t("helpcentre.all_in_topic")}</Link>
+            <Link href={`/help/${topic}`} className="inline-flex min-h-tap items-center text-label font-bold text-peacock">{t("helpcentre.all_in_topic")}</Link>
           </aside>
         </div>
         <div className="mt-12">

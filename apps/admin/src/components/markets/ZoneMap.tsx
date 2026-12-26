@@ -132,7 +132,7 @@ export function ZoneMap({
         title: `Corner ${i + 1}`,
         icon: leaflet.divIcon({
           className: "",
-          html: '<span style="display:block;width:14px;height:14px;border-radius:999px;background:#fff;border:3px solid #0B5D66;box-sizing:border-box"></span>',
+          html: '<span class="block size-full rounded-pill bg-white border-[3px] border-peacock box-border"></span>', // R66: sized by iconSize (the marker's box)
           iconSize: [14, 14],
           iconAnchor: [7, 7],
         }),
