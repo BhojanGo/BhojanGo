@@ -1120,7 +1120,9 @@
         "evening": "What's for dinner?",
         "night": "Something to keep you going?"
       },
-      "search_hint": "Search food or restaurants"
+      "search_hint": "Search food or restaurants",
+      "pick_title": "Pick a restaurant",
+      "pick_hint": "Tap one on the left: its menu opens here, with your bag beside it."
     },
     "out_of_area": {
       "cooking_in": "BhojanGo is cooking in {cities}.",

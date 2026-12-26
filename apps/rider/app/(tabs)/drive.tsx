@@ -17,7 +17,9 @@ import { BackgroundDisclosure } from "../../lib/disclosure";
 import { askForBackgroundLocation, askForLocation, hasBackgroundLocation, hasForegroundLocation, lastSentAt, prepareOfferAlerts, sendNow, setOfferNotice, setTrackingNotice, startTracking, stopTracking,
   trackingHere } from "../../lib/location";
 import { locationLost, mustGoOffline, SEND_EVERY_MS } from "../../lib/locationLogic";
+import { offerMinutes } from "../../lib/eta";
 import { MapCredit, RouteMap } from "../../lib/map";
+import { roadMinutes } from "../../lib/roads";
 import { PushOffCard } from "../../lib/pushOff";
 import { resumeTarget } from "../../lib/resume";
 import { useFormat, useLive, useLiveRider, useOnboarding, useWeek, type Offer } from "../../lib/rider";
@@ -277,7 +279,7 @@ export default function Drive() {
         onNoThanks={() => setDisclose(false)} />
       {expanded ? <View style={styles.mapPane}>{mapLayer}</View> : mapLayer}
       {status === "offered" && now?.offer ? (
-        <OfferSheet key={now.offer.order_id} offer={now.offer} onDone={() => void refresh()} onAccepted={(id) => { opened.current = id; }}
+        <OfferSheet key={now.offer.order_id} offer={now.offer} rider={fix} onDone={() => void refresh()} onAccepted={(id) => { opened.current = id; }}
           maxHeight={sheetMax} credit={creditInPanel} onHeight={setOfferH} paneStyle={paneStyle} expandedPane={expanded} />
       ) : (
         <View testID="drive-panel" style={[ui.sheet, paneStyle, { maxHeight: sheetMax }]} onLayout={(e) => setPanelH(Math.round(e.nativeEvent.layout.height))}>
@@ -331,8 +333,22 @@ export default function Drive() {
   );
 }
 
-function OfferSheet({ offer, onDone, onAccepted, maxHeight, credit, onHeight, paneStyle, expandedPane }: {
-  offer: Offer; onDone: () => void; onAccepted: (orderId: string) => void; maxHeight: number; credit: boolean; onHeight: (h: number) => void; paneStyle: StyleProp<ViewStyle>; expandedPane: boolean;
+/** R67: the routing server's driving minutes for the offer's two legs (each null until it answers, or with no server). */
+function useOfferRoad(rider: [number, number] | null, pickup: [number, number] | null | undefined, dropoff: [number, number] | null | undefined) {
+  const [road, setRoad] = useState<{ toKitchen: number | null; onward: number | null }>({ toKitchen: null, onward: null });
+  const k = JSON.stringify([rider?.map((v) => v.toFixed(3)), pickup, dropoff]);
+  useEffect(() => {
+    let live = true;
+    void Promise.all([rider && pickup ? roadMinutes(rider, pickup) : null, pickup && dropoff ? roadMinutes(pickup, dropoff) : null])
+      .then(([toKitchen, onward]) => live && setRoad({ toKitchen, onward }));
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [k]);
+  return road;
+}
+
+function OfferSheet({ offer, rider, onDone, onAccepted, maxHeight, credit, onHeight, paneStyle, expandedPane }: {
+  offer: Offer; rider: [number, number] | null; onDone: () => void; onAccepted: (orderId: string) => void; maxHeight: number; credit: boolean; onHeight: (h: number) => void; paneStyle: StyleProp<ViewStyle>; expandedPane: boolean;
 }) {
   const { cash, dist, unitFor } = useFormat();
   const { t } = useI18n();
@@ -344,7 +360,9 @@ function OfferSheet({ offer, onDone, onAccepted, maxHeight, credit, onHeight, pa
   const unit = offer.distance_unit ?? unitFor(cur);
   const tripKm = (offer.distance_km ?? 0) + (offer.trip_km ?? 0);
   const batch = offer.batch && offer.batch.length > 1 ? offer.batch : null;
-  const minutes = batch ? (offer.batch_minutes != null ? Math.round(offer.batch_minutes) : null) : offer.eta?.to_customer_minutes ?? null;
+  // R67: never a dash: realtime's ETA, else the routing server's driving time, else an estimate from the distances (lib/eta.ts)
+  const road = useOfferRoad(rider, offer.pickup, offer.dropoff);
+  const minutes = offerMinutes(offer, road);
   const pay = Number(offer.rider_pay ?? 0);
   // R49 (the R48 rehearsal's S10): no per-hour rate on a short trip (195.00 an hour for a 2-minute trip misleads)
   const rate = minutes && minutes >= RATE_MIN_MINUTES ? pay / (minutes / 60) : null;
@@ -393,9 +411,9 @@ function OfferSheet({ offer, onDone, onAccepted, maxHeight, credit, onHeight, pa
         <Ring left={left} total={total} />
       </View>
       <View style={ui.stats}>
-        <View style={ui.stat}><Text style={ui.statValue}>{dist(tripKm, unit)}</Text><Text style={ui.statLabel}>{t("rider.offer.distance")}</Text></View>
+        <View style={ui.stat}><Text testID="offer-distance" style={ui.statValue}>{dist(tripKm, unit)}</Text><Text style={ui.statLabel}>{t("rider.offer.distance")}</Text></View>
         <View style={[ui.stat, styles.statMid]}>
-          <Text style={ui.statValue}>{minutes ? t("rider.offer.minutes", { min: minutes }) : "–"}</Text>
+          <Text testID="offer-time" style={ui.statValue}>{minutes ? t("rider.offer.minutes", { min: minutes }) : "–"}</Text>
           <Text style={ui.statLabel}>{t("rider.offer.time")}</Text>
         </View>
         {rate ? (

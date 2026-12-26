@@ -30,7 +30,14 @@ export function parseRoute(json: unknown): Pt[] | null {
   return out;
 }
 
+/** R67: the route's driving time in minutes from an OSRM answer (routes[0].duration, seconds), or null. */
+export function parseMinutes(json: unknown): number | null {
+  const sec = (json as { routes?: { duration?: unknown }[] } | null)?.routes?.[0]?.duration;
+  return typeof sec === "number" && Number.isFinite(sec) && sec >= 0 ? sec / 60 : null;
+}
+
 const cache = new Map<string, Pt[] | null>();
+const minutes = new Map<string, number>();
 const TIMEOUT_MS = 4000;
 
 const key = (a: Pt, b: Pt) => [a[0].toFixed(3), a[1].toFixed(3), b[0].toFixed(4), b[1].toFixed(4)].join(",");
@@ -44,12 +51,21 @@ export async function roadRoute(a: Pt, b: Pt, base: string | null = routingBase(
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
     const res = await fetch(routeUrl(base, a, b), { signal: ctl.signal });
-    const route = res.ok ? parseRoute(await res.json()) : null;
+    const json: unknown = res.ok ? await res.json() : null;
+    const route = parseRoute(json);
+    const min = parseMinutes(json);
     if (route) cache.set(k, route);
+    if (route && min != null) minutes.set(k, min);
     return route;
   } catch {
     return null;
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** R67: the driving minutes from a to b by the routing server (the same request as roadRoute, cached), null with none or on failure. */
+export async function roadMinutes(a: Pt, b: Pt, base: string | null = routingBase()): Promise<number | null> {
+  const route = await roadRoute(a, b, base);
+  return route ? minutes.get(key(a, b)) ?? null : null;
 }

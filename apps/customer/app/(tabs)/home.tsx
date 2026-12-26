@@ -8,7 +8,7 @@
 // "<City>, ID"); anything else only "Set your delivery location" (it opens Change
 // city). Never a city we guessed, never a city we don't serve.
 import { CONTROL_FONT_SCALE, Text,
-  Button, color, cuisineName, LanguagePill, LoadError, radius, Screen, space, Txt, type, useBag, useCountry, useI18n, useSession, touch, size, Grid, Panes, windowClassFor } from "@bhojango/mobile-core";
+  Button, color, cuisineName, LanguagePill, LoadError, radius, Screen, space, Txt, type, useBag, useCountry, useI18n, useSession, touch, size, Panes, windowClassFor } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, PixelRatio, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
@@ -31,9 +31,10 @@ const HINT_FONT_SCALE = 1.15;
 
 export default function Home() {
   const { width: winWidth } = useWindowDimensions();
-  // R66: the screen class decides the layout: one column, a grid of cards, or the kitchens beside the chosen kitchen's menu
+  // R66: the screen class decides the layout. R67: from 600 dp the whole home (search, cuisines, offers, the kitchens) is the
+  // left pane and the right pane says "Pick a restaurant" until one is tapped: nothing is opened that the customer didn't choose.
   const cls = windowClassFor(winWidth);
-  const expanded = cls === "expanded";
+  const panes = cls !== "compact";
   const [picked, setPicked] = useState<string | null>(null);
   const user = useSession((s) => s.user);
   const { t } = useI18n();
@@ -57,7 +58,7 @@ export default function Home() {
   const covers = useMemo(() => Object.fromEntries(kitchens.map((k) => [k.id, kitchenPhoto(k)])), [kitchens]);
   const tiles = useMemo(() => cuisineTiles(data?.cuisines, kitchens), [data, kitchens]);
   const shown = ofCuisine(kitchens, cuisine);
-  const chosen = picked && shown.some((k) => k.id === picked) ? picked : shown[0]?.id ?? null; // beside the menu: the first, until one is tapped
+  const chosen = picked && shown.some((k) => k.id === picked) ? picked : null; // only the kitchen the customer tapped, never a default
   const currency = data?.currency ?? market?.currency;
   const unit = data?.distance_unit;
 
@@ -156,14 +157,14 @@ export default function Home() {
                 <Txt style={{ color: color.muted }}>{kitchens.length ? t("home.no_filter_match") : t("home.no_kitchens")}</Txt>
               </View>
             ) : null}
-            {/* R66: one column on a phone; cards in a grid on medium; beside the chosen kitchen's menu a single column */}
+            {/* R66: one column on a phone; R67: in the home pane beside the menu one column too (the pane is a phone's width) */}
             {(() => {
               const cards = shown.map((k, i) => (
                 <View key={k.id} testID={i === shown.length - 1 ? "home-last" : undefined}>
-                  <KitchenCard k={k} currency={currency} unit={unit} columns={cls === "compact" ? 1 : 2}
-                    onSelect={expanded ? setPicked : undefined} selected={expanded && k.id === chosen} />
+                  <KitchenCard k={k} currency={currency} unit={unit} columns={1}
+                    onSelect={panes ? setPicked : undefined} selected={panes && k.id === chosen} />
                 </View>));
-              return expanded ? <View style={{ gap: space[4] }}>{cards}</View> : <Grid min={size.card} gap={space[4]}>{cards}</Grid>;
+              return <View style={{ gap: space[4] }}>{cards}</View>;
             })()}
           </View>
         )}
@@ -172,17 +173,29 @@ export default function Home() {
   );
   return (
     <Screen tab style={{ flex: 1, backgroundColor: color.porcelain }}>
-      {expanded ? (
-        <Panes listWidth={size.railLg} divider={color.line} list={list}
-          detail={chosen ? <KitchenMenu key={chosen} id={chosen} embedded /> : <View testID="pane-empty" style={{ flex: 1 }} />} />
+      {panes ? (
+        <Panes from="medium" listWidth={size.railLg} divider={color.line} list={list}
+          detail={chosen ? <KitchenMenu key={chosen} id={chosen} embedded /> : <PickOne />} />
       ) : list}
-      {bagCount > 0 && !expanded ? (
+      {bagCount > 0 && !chosen ? (
         <Pressable testID="bag-pill" accessibilityRole="button" accessibilityLabel={t("common.bag_count", { count: bagCount })} onPress={() => router.push("/bag")} style={[styles.bagPill, { bottom: above }]}>
           <Icon name="cart" size={size.iconSm} stroke={color.white} />
           <Text maxFontSizeMultiplier={1.5} style={[type.label, { color: color.white }]}>{t("common.bag_count", { count: bagCount })}</Text>
         </Pressable>
       ) : null}
     </Screen>
+  );
+}
+
+/** R67: the right pane before a kitchen is tapped: what to do, in the middle of the space (never a kitchen picked for them). */
+function PickOne() {
+  const { t } = useI18n();
+  return (
+    <View testID="pane-empty" style={styles.pick}>
+      <Icon name="orders" size={size.iconXl} stroke={color.peacock} />
+      <Txt variant="h2" accessibilityRole="header" style={{ textAlign: "center" }}>{t("app.home.pick_title")}</Txt>
+      <Txt style={{ color: color.muted, textAlign: "center" }}>{t("app.home.pick_hint")}</Txt>
+    </View>
   );
 }
 
@@ -232,6 +245,7 @@ const styles = StyleSheet.create({
   sectionHead: {
     paddingHorizontal: space[5], paddingTop: space[5], paddingBottom: space[3], flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: space[3],
   },
+  pick: { flex: 1, alignItems: "center", justifyContent: "center", gap: space[3], padding: space[6], maxWidth: size.form, alignSelf: "center" },
   bagPill: {
     position: "absolute", right: space[5], minHeight: touch.min, paddingHorizontal: space[5], borderRadius: radius.pill, // its one label is capped at 1.5x
     backgroundColor: color.peacock, flexDirection: "row", alignItems: "center", gap: space[2],
