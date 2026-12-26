@@ -120,18 +120,25 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
   // city, before the offer came) stayed: the offer's bounds never took and the pins sat off-screen (R67's first run).
   const cam = useRef<CameraRef>(null);
   const [loaded, setLoaded] = useState(false);
-  const start = useMemo(() => (me ? { center: ll(me), zoom: 14.5 } : city ? { center: ll(city), zoom: 11.5 } : { zoom: 1 }), [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the first view only: a new initialViewState after load put the camera back on the city as the fit began
+  const [start] = useState(() => (me ? { center: ll(me), zoom: 14.5 } : city ? { center: ll(city), zoom: 11.5 } : { zoom: 1 }));
   useEffect(() => {
     if (!loaded || !cam.current) return;
     const padding = fitPadding({ top: TOP, right: 48 + coverRight, bottom: covered + 48, left: 48 }, height, width);
     const fit = boundsAround(pts);
-    try {
-      if (fit) cam.current.fitBounds(fit, { padding, duration: 600, easing: "ease" });
-      else if (me) cam.current.easeTo({ center: ll(me), zoom: 14.5, padding, duration: 600 });
-      else if (city) cam.current.jumpTo({ center: ll(city), zoom: 11.5, padding });
-    } catch {
-      // the native camera isn't attached yet: the next layout or change fits again
-    }
+    const move = () => {
+      try {
+        if (fit) cam.current?.fitBounds(fit, { padding, duration: 0 });
+        else if (me) cam.current?.jumpTo({ center: ll(me), zoom: 14.5, padding });
+        else if (city) cam.current?.jumpTo({ center: ll(city), zoom: 11.5, padding });
+      } catch {
+        // the native camera isn't attached yet: the next try fits
+      }
+    };
+    // now, and again once the first frames are drawn (a move asked for in the same frame as the load was dropped)
+    move();
+    const timers = [400, 1500, 4000].map((ms) => setTimeout(move, ms));
+    return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey, loaded]);
   // R67: what the map drew, for the screen pipeline (tools/mobile/map_check.py): the pins laid out, a route, every place in view
@@ -144,7 +151,7 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
       <Map style={{ flex: 1 }} mapStyle={STYLE} attribution={false} logo={false} compass={false} touchRotate={false} touchPitch={false}
-        onDidFailLoadingMap={onFail} onDidFinishLoadingMap={() => setLoaded(true)} onRegionDidChange={(e) => setView(e.nativeEvent.bounds)}>
+        onDidFailLoadingMap={onFail} onDidFinishLoadingMap={() => setLoaded(true)} onDidFinishLoadingStyle={() => setLoaded(true)} onDidFinishRenderingMapFully={() => setLoaded(true)} onRegionDidChange={(e) => setView(e.nativeEvent.bounds)}>
         <Camera ref={cam} initialViewState={start} maxZoom={16} />
         <GeoJSONSource id="to-kitchen" data={toKitchen}>
           <Layer id="to-kitchen" type="line" layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": night.link, "line-width": 5 }} />

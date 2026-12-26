@@ -1,6 +1,7 @@
 import { color, NavRail, TabBar, useI18n, useKeyboardOpen, usesNavRail, useSession, useWindowClass } from "@bhojango/mobile-core";
 import { Redirect, router, Tabs, usePathname } from "expo-router";
 import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "../../lib/icons";
 import { useTabBarOffsets } from "../../lib/tabbar";
@@ -19,6 +20,7 @@ export default function TabsLayout() {
   const status = useSession((s) => s.status);
   const { t } = useI18n();
   const { bar, zone } = useTabBarOffsets();
+  const insets = useSafeAreaInsets(); // R67: beside the rail the screens end above the system bar (no bottom bar takes it)
   const typing = useKeyboardOpen();
   const rail = usesNavRail(useWindowClass()); // R67: medium and expanded windows get a side rail, the floating bar is for phones
   const path = usePathname();
@@ -29,7 +31,7 @@ export default function TabsLayout() {
       // Every tab screen ends above the band the bar floats in (R8: nothing under the bar at rest);
       // each one leaves useTabBarSpace() at the end of its scroll. R66: while typing the bar is hidden, so its band
       // is given back (on a landscape tablet the band and the keyboard left the search list no height at all).
-      screenOptions={{ headerShown: false, sceneStyle: { paddingBottom: typing || rail ? 0 : zone, backgroundColor: color.porcelain } }}
+      screenOptions={{ headerShown: false, sceneStyle: { paddingBottom: typing ? 0 : rail ? insets.bottom : zone, backgroundColor: color.porcelain } }}
       tabBar={({ state }) => typing || rail ? null : (
         <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: bar, alignItems: "center" }}>
           <TabBar
