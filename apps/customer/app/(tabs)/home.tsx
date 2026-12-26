@@ -174,7 +174,8 @@ export default function Home() {
   return (
     <Screen tab style={{ flex: 1, backgroundColor: color.porcelain }}>
       {panes ? (
-        <Panes from="medium" listWidth={size.railLg} divider={color.line} list={list}
+        // R67: on a medium window (beside the rail) the menu takes 55% so it is never narrower than a phone; expanded: the list pane's width
+        <Panes from="medium" listWidth={cls === "medium" ? Math.floor((winWidth - size.navRail) * 0.45) : size.railLg} divider={color.line} list={list}
           detail={chosen ? <KitchenMenu key={chosen} id={chosen} embedded /> : <PickOne />} />
       ) : list}
       {bagCount > 0 && !chosen ? (
