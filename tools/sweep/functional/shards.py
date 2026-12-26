@@ -31,8 +31,13 @@ def registry() -> list:
     return [f for f in fw.REGISTRY if f.run is not None]
 
 
+# Pages whose functions need what another page's functions made, in the same run: they share a shard (and its order).
+TOGETHER = {"admin /finance/statements/[id]": "admin /finance"}  # prepare-approve (/finance) makes the statements it opens
+
+
 def unit(f) -> str:  # type: ignore[no-untyped-def]
-    return f"{f.app} {f.route}"
+    page = f"{f.app} {f.route}"
+    return TOGETHER.get(page, page)
 
 
 def select(fns: list, sel: dict | None) -> list:
@@ -40,7 +45,9 @@ def select(fns: list, sel: dict | None) -> list:
 
 
 def weights(fns: list) -> dict[str, float]:
-    known = json.load(open(TIMINGS, encoding="utf-8")) if os.path.exists(TIMINGS) else {}
+    known: dict[str, float] = {}
+    for page, secs in (json.load(open(TIMINGS, encoding="utf-8")) if os.path.exists(TIMINGS) else {}).items():
+        known[TOGETHER.get(page, page)] = known.get(TOGETHER.get(page, page), 0) + secs
     units = list(dict.fromkeys(unit(f) for f in fns))
     vals = sorted(known.values())
     fallback = vals[len(vals) // 2] if vals else 20.0
