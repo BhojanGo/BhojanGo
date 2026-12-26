@@ -143,7 +143,7 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
         </GeoJSONSource>
         <GeoJSONSource id="onward" data={onward}>
           <Layer id="onward" type="line" layout={{ "line-cap": "round", "line-join": "round" }}
-            paint={done ? { "line-color": night.link, "line-width": 5 } : { "line-color": night.kesar, "line-width": 4, "line-dasharray": [1, 2] }} />
+            paint={done ? { "line-color": night.link, "line-width": 5 } : { "line-color": night.kesar, "line-width": 4, "line-opacity": 0.85 }} />
         </GeoJSONSource>
         {ok(pickup) && !done ? (
           <Marker id="pickup" lngLat={ll(pickup)} anchor="center">

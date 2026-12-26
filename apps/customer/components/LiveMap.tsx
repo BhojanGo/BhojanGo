@@ -165,7 +165,7 @@ function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom
         </GeoJSONSource>
         <GeoJSONSource id="ahead" data={ahead}>
           <Layer id="ahead" type="line" layout={{ "line-cap": "round", "line-join": "round" }}
-            paint={{ "line-color": color.peacockDeep, "line-width": 4, "line-dasharray": [1, 2] }} />
+            paint={{ "line-color": color.peacockDeep, "line-width": 4, "line-opacity": 0.75 }} />
         </GeoJSONSource>
         {pickup ? (
           <Marker id="kitchen" lngLat={ll(pickup)} anchor="center">
