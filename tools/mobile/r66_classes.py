@@ -74,7 +74,12 @@ def metrics(root: ET.Element, W: int, H: int, dpi: int, pkg: str) -> dict:
         left = [b for b, _t in texts if b[2] <= W * 0.55]
         right = [b for b, _t in texts if b[0] >= W * 0.45]
         side = any(min(a[3], c[3]) > max(a[1], c[1]) for a in left for c in right) and bool(left) and bool(right)
-    return {"cls": window_class(W / dp), "width_dp": round(W / dp), "line_dp": line, "widest": round(widest, 2),
+    # each one-line string's rendered height (dp): the same strings compared across devices (cross_check)
+    lines = {}
+    for b, t in texts:
+        if "\n" not in t and len(lines) < 120 and (b[3] - b[1]) / dp < 60:
+            lines.setdefault(t[:60], round((b[3] - b[1]) / dp, 1))
+    return {"cls": window_class(W / dp), "width_dp": round(W / dp), "line_dp": line, "lines": lines, "widest": round(widest, 2),
             "wide_rows": len(wide), "side_by_side": side, "texts": len(texts)}
 
 
@@ -105,7 +110,12 @@ def cross_check(root: Path) -> tuple[list[str], list[str]]:
             if m["cls"] == "compact":
                 continue
             verdict = "OK"
-            if base and base.get("line_dp") and m.get("line_dp") and m["line_dp"] <= base["line_dp"]:
+            common = sorted(set((base or {}).get("lines", {})) & set(m.get("lines", {})))
+            if base and len(common) >= 3:  # the same strings on both: each one's line height, the median ratio
+                ratio = statistics.median(m["lines"][t] / base["lines"][t] for t in common if base["lines"][t])
+                if ratio <= 1.02:
+                    verdict = f"same-sizes: {len(common)} strings render {ratio:.2f}x their small-phone height"
+            elif base and base.get("line_dp") and m.get("line_dp") and m["line_dp"] <= base["line_dp"]:
                 verdict = f"same-sizes: text line {m['line_dp']} dp, small phone {base['line_dp']} dp"
             elif m["cls"] == "expanded" and base and not m["side_by_side"] and m["wide_rows"] >= WIDE_ROWS and base["wide_rows"] >= WIDE_ROWS:
                 verdict = "same-layout: one stretched column, as on the small phone"
