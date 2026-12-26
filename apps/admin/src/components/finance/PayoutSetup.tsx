@@ -82,7 +82,7 @@ function LinkMessage({ msg }: { msg: { ok: boolean; text: string; link?: string 
       <p className={`m-0 text-small ${msg.ok ? "text-peacock" : "text-chili"}`}>{msg.text}</p>
       {msg.link ? (
         <input readOnly aria-label="Set-up link" value={msg.link} onFocus={(e) => e.currentTarget.select()}
-          className="h-9 w-full min-w-[260px] rounded-lg border border-line bg-porcelain px-2 text-small" />
+          className="min-h-9 w-full min-w-[260px] rounded-lg border border-line bg-porcelain px-2 text-small py-1.5" />
       ) : null}
     </div>
   );
@@ -119,7 +119,7 @@ export function PayoutSetupPanel({ kind, id, name }: { kind: PayeeKind; id: stri
         {d.account?.updated_at ? ` Last heard from the provider ${new Date(d.account.updated_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.` : ""}
       </p>
       {d.account ? (
-        <dl className="grid gap-2 rounded-xl bg-porcelain p-4 text-small sm:grid-cols-3">
+        <dl className="grid grid-cols-1 gap-2 rounded-xl bg-porcelain p-4 text-small sm:grid-cols-3">
           <div><dt className="font-bold">Details sent</dt><dd>{d.account.details_submitted ? "Yes" : "Not yet"}</dd></div>
           <div><dt className="font-bold">Payouts enabled</dt><dd>{d.account.payouts_enabled ? "Yes" : "No"}</dd></div>
           <div><dt className="font-bold">Still needed</dt><dd>{d.account.requirements_due.length ? d.account.requirements_due.join(", ") : "Nothing"}</dd></div>

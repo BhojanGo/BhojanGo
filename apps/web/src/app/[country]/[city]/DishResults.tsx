@@ -27,7 +27,7 @@ export function DishResults({ dishes, currency, cityName }: { dishes: DishHit[];
       { menuItemId: d.id, name: d.name, unitPrice: Number(d.price), quantity: 1, picks: [], summary: "" });
   };
   return (
-    <ul className="m-0 mt-3 grid list-none gap-3 p-0 md:grid-cols-2" data-testid="dish-results">
+    <ul className="m-0 mt-3 grid grid-cols-1 list-none gap-3 p-0 md:grid-cols-2" data-testid="dish-results">
       {dishes.map((d) => {
         const orderable = d.open_now && (d.deliverable || d.pickup_only);
         const pic = photo(d.photo_url, 400);

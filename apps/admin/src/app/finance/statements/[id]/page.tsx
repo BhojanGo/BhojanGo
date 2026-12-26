@@ -51,13 +51,13 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
   return (
     <ConsoleShell section="Finance" country={cur === "INR" ? "IN" : "US"} hideScope>
       <div>
-        <div className="text-small text-muted"><Link href="/finance" className="text-peacock">Finance</Link> ▸ Restaurant statement</div>
+        <div className="text-small text-muted"><Link href="/finance" className="text-peacock underline">Finance</Link> ▸ Restaurant statement</div>
         <h1 className="m-0 mt-2 text-h1">{s?.payee_name ?? "Restaurant statement"}</h1>
         <p className="mt-1 text-small text-muted">Each order: food subtotal − commission − card processing fee (on the whole charge, tip included) = what the restaurant is paid.</p>
       </div>
       {st.isError ? <p role="alert">{apiMessage(st.error)}</p> : null}
       {s ? (
-        <div className="table-scroll">{/* R41: scrolls inside its card on a phone, never the page */}<table className="w-full rounded-2xl bg-white text-left" data-testid="statement-lines">
+        <div tabIndex={0} role="region" aria-label="Table" className="table-scroll">{/* R41: scrolls inside its card on a phone, never the page */}<table className="w-full rounded-2xl bg-white text-left" data-testid="statement-lines">
           <thead>
             <tr className="text-small text-muted">
               <th className="p-3">Order</th><th className="p-3">Delivered{s.timezone ? <span className="font-normal"> ({s.timezone})</span> : null}</th><th className="p-3 text-right">Food subtotal</th>
@@ -109,11 +109,11 @@ function PartnerStatement({ s }: { s: Statement }) {
   return (
     <ConsoleShell section="Finance" country={cur === "INR" ? "IN" : "US"} hideScope>
       <div>
-        <div className="text-small text-muted"><Link href="/finance" className="text-peacock">Finance</Link> ▸ Delivery partner statement</div>
+        <div className="text-small text-muted"><Link href="/finance" className="text-peacock underline">Finance</Link> ▸ Delivery partner statement</div>
         <h1 className="m-0 mt-2 text-h1">{s.payee_name ?? "Delivery partner statement"}</h1>
         <p className="mt-1 text-small text-muted">Each trip: the order&apos;s delivery fee (from the road distance) + 100% of the tip. BhojanGo never adds to or takes from it.</p>
       </div>
-      <div className="table-scroll">{/* R41: scrolls inside its card on a phone, never the page */}<table className="w-full rounded-2xl bg-white text-left" data-testid="statement-lines">
+      <div tabIndex={0} role="region" aria-label="Table" className="table-scroll">{/* R41: scrolls inside its card on a phone, never the page */}<table className="w-full rounded-2xl bg-white text-left" data-testid="statement-lines">
         <thead>
           <tr className="text-small text-muted">
             <th className="p-3">Order</th><th className="p-3">Delivered{s.timezone ? <span className="font-normal"> ({s.timezone})</span> : null}</th><th className="p-3 text-right">Road distance</th>

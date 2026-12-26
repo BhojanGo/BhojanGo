@@ -42,7 +42,7 @@ interface Loaded {
   bill: Bill | null;
 }
 
-const btn = "flex h-12 shrink-0 items-center whitespace-nowrap rounded-full px-5 font-bold";
+const btn = "flex min-h-12 shrink-0 items-center rounded-full px-5 font-bold py-1.5";
 const ghost = `${btn} border-[1.5px] border-[#C9D3D4] text-[#111418] hover:bg-[#F4F6F6] hover:text-[#111418] disabled:opacity-60`;
 
 export function Receipt({ id }: { id: string }) {

@@ -151,7 +151,7 @@ function Kitchens({ scope }: { scope: string }) {
           <p className="m-0 text-small text-muted">{q ? "Check the spelling, or clear the search." : "Restaurants show here once their application is approved (see Applications)."}</p>
         </div>
       ) : (
-        <div className="table-scroll rounded-2xl">
+        <div tabIndex={0} role="region" aria-label="Table" className="table-scroll rounded-2xl">
           <table className="table-stack w-full text-left text-small [--stack-inset:1rem]">
             <thead className="text-caption text-muted"><tr><th className="px-4 py-3">Restaurant</th><th>City</th><th>Cuisine</th><th>Rating</th><th>{licenceLabel}</th><th>Open</th></tr></thead>
             <tbody className="divide-y divide-line">
@@ -213,7 +213,7 @@ function Applications({ scope }: { scope: string }) {
     {/* R48 rehearsal: India's city ops saw this US box (with Boise's health district); only markets that ask for the permit */}
     {(markets ?? []).some((c) => c.settings?.food_permit_required && (parseScope(scope).country === "ALL" || c.code === parseScope(scope).country)) ? (
     <FoodPermits openFile={openFile} mayReview={(p) => can(me, "partners.edit", cities.find((c) => c.name === p.city)?.code ?? "")} />) : null}
-    <div className="grid gap-4 xl:grid-cols-[360px_1fr]">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[360px_1fr]">
       <section className="rounded-2xl bg-white p-2" aria-label="Restaurants applying">
         <div className="px-3 py-2 text-label">Applying · {mine.length}</div>
         {pending.isLoading ? <p aria-busy="true" className="px-3 pb-3 text-small text-muted">Loading applications…</p> : null}
@@ -240,7 +240,7 @@ function Applications({ scope }: { scope: string }) {
             <h3 className="m-0 text-label">Documents{country ? ` · what ${country.name} asks for` : ""}</h3>
             {country && marketDocs(country.settings).length === 0
               ? <p className="text-muted">No documents are set for {country.name}. Add them in Markets ▸ {country.name} ▸ Documents restaurants need.</p> : null}
-            <dl className="grid gap-2 sm:grid-cols-2" data-testid="application-docs">
+            <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2" data-testid="application-docs">
               {/* R48: the permit has its own line below; listing it here as "not collected" contradicted it */}
               {docs.filter((d) => !(permit && d.key === "health_permit")).map((d) => (
                 <div key={d.key}><dt className="font-bold">{d.label}</dt>
@@ -338,7 +338,7 @@ function PartnersPage() {
         <nav aria-label="Partners" className="ml-auto flex max-w-full overflow-x-auto rounded-full bg-white p-1">
           {TABS.map((t) => (
             <button key={t.key} type="button" onClick={() => router.replace(`/partners?scope=${scope}&tab=${t.key}`)} aria-current={tab === t.key ? "page" : undefined}
-              className={`h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-label ${tab === t.key ? "bg-kohl font-bold text-white" : "font-semibold text-muted"}`}>{t.label}</button>
+              className={`py-1 min-h-9 shrink-0 rounded-full px-4 text-label ${tab === t.key ? "bg-kohl font-bold text-white" : "font-semibold text-muted"}`}>{t.label}</button>
           ))}
         </nav>
       </div>

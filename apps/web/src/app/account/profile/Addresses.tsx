@@ -193,7 +193,7 @@ function AddressForm({ address, onDone, onCancel }: { address: Address | null; o
   return (
     <form onSubmit={save} aria-label={address ? t("account.addresses.edit_title") : t("account.addresses.new_title")} className="mt-4 rounded-2xl border border-[#E2E7E8] bg-[#FAFBFB] p-4 md:p-5">
       <h3 className="font-bold">{address ? t("account.addresses.edit_title") : t("account.addresses.new_title")}</h3>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <AreaPicker
           point={point}
           onPoint={(p) => {
@@ -291,7 +291,7 @@ export function Addresses() {
       {list === null && <p role="status" className="mt-3 text-muted">{t("account.loading")}</p>}
       {list === "error" && <p className="mt-3 text-muted">{t("account.addresses.unavailable")}</p>}
       {list !== null && list !== "error" && (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((a) => (
             <div key={a.id} className={`flex flex-col rounded-2xl p-4 ${a.is_default ? "bg-[#EFF6F6] shadow-[inset_0_0_0_1.5px_#0B5D66]" : "border border-[#E2E7E8]"}`}>
               <div className="flex items-baseline justify-between gap-2">

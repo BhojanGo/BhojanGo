@@ -28,7 +28,7 @@ type Application = {
   cuisines?: string[]; steps: Step[];
 };
 
-const bare = "block h-12 w-full rounded-card border-[1.5px] border-line-strong bg-white px-3 text-body font-normal text-kohl outline-none focus:border-peacock aria-[invalid=true]:border-chili";
+const bare = "block min-h-12 w-full rounded-card border-[1.5px] border-line-strong bg-white px-3 text-body font-normal text-kohl outline-none focus:border-peacock aria-[invalid=true]:border-chili py-1.5";
 const field = `mt-1 ${bare}`;
 const card = "rounded-[24px] border border-line bg-white p-5 shadow-[0_1px_2px_rgba(17,20,24,0.04)] md:p-8";
 const SENT_KEY = "bhojango.partner.code_sent_to"; // R48: sessionStorage, the email a sign-up code went to
@@ -73,7 +73,7 @@ export function ApplyPanel(props: PanelProps) {
     return (
       <div className={card} aria-busy="true" data-testid="partner-loading">
         <h2 id="apply-title" tabIndex={-1} className="m-0 text-h2 outline-none">{t("kitchen_join.form_title")}</h2>
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
           {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-[74px] animate-pulse rounded-card bg-porcelain" />)}
         </div>
       </div>
@@ -233,7 +233,7 @@ function SignUpForm({ terms, visitorCity, onCreated }: { terms: Terms; visitorCi
 
   if (sentTo) {
     return (
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px] lg:gap-10">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px] lg:gap-10">
         <form noValidate onSubmit={verify} className={card} aria-labelledby="apply-title" data-testid="partner-code">
           <h2 id="apply-title" tabIndex={-1} className="m-0 text-h2 outline-none">{t("kitchen_join.code_title")}</h2>
           <p className="m-0 mt-2 max-w-[640px] text-body text-muted">{t("kitchen_join.code_sent", { email: sentTo })}</p>
@@ -258,7 +258,7 @@ function SignUpForm({ terms, visitorCity, onCreated }: { terms: Terms; visitorCi
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_340px] lg:gap-10">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px] lg:gap-10">
       <form noValidate onSubmit={submit} className={card} aria-labelledby="apply-title" data-testid="partner-form">
         <h2 id="apply-title" tabIndex={-1} className="m-0 text-h2 outline-none">{t("kitchen_join.form_title")}</h2>
         <p className="m-0 mt-2 text-body text-muted">{t("kitchen_join.form_lead")}</p>
@@ -269,7 +269,7 @@ function SignUpForm({ terms, visitorCity, onCreated }: { terms: Terms; visitorCi
             </p>
           )}
         </div>
-        <div className="mt-6 grid gap-x-5 gap-y-4 md:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-2">
           <Field id={`${id}-kitchen`} label={t("kitchen_join.kitchen_name")} hint={t("kitchen_join.kitchen_name_hint")} error={err("kitchen_name")}>
             {(a) => <input {...a} name="kitchen_name" autoComplete="organization" value={f.kitchen_name} onChange={(e) => set("kitchen_name", e.target.value)} className={field} maxLength={120} />}
           </Field>
@@ -439,7 +439,7 @@ function CustomerApply({ terms, visitorCity, who, defaultName, onSignOut }: {
       <h2 id="apply-title" tabIndex={-1} className="m-0 text-h2 outline-none">{t("kitchen_join.customer_title")}</h2>
       <p className="m-0 mt-2 max-w-[720px] text-body text-muted">{t("kitchen_join.customer_body", { who })}</p>
       {problem && <p role="alert" className="m-0 mt-5 rounded-card bg-[#FCEDEA] p-3 text-label text-chili">{problem}</p>}
-      <div className="mt-6 grid gap-x-5 gap-y-4 md:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-3">
         <Field id={`${id}-kitchen`} label={t("kitchen_join.kitchen_name")} hint={t("kitchen_join.kitchen_name_hint")} error={err("kitchen_name")}>
           {(a) => <input {...a} value={f.kitchen_name} onChange={(e) => setF({ ...f, kitchen_name: e.target.value })} className={field} maxLength={120} />}
         </Field>
@@ -506,7 +506,7 @@ function MyApplication({ taxRegimes, created }: PanelProps & { created: string |
     return (
       <div className={card} aria-busy="true" data-testid="partner-app-loading">
         <h2 id="apply-title" tabIndex={-1} className="m-0 text-h2 outline-none">{t("kitchen_join.continue")}</h2>
-        <div className="mt-6 grid gap-3">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-12 animate-pulse rounded-card bg-porcelain" />)}</div>
+        <div className="mt-6 grid grid-cols-1 gap-3">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-12 animate-pulse rounded-card bg-porcelain" />)}</div>
       </div>
     );
   }
@@ -542,7 +542,7 @@ function MyApplication({ taxRegimes, created }: PanelProps & { created: string |
         <span className="text-label tabular-nums text-peacock">{t("kitchen_join.app_progress", { done: app.done, total: app.total })}</span>
       </div>
       <p className="m-0 mt-2 text-small text-muted" data-testid="partner-saved">{t("kitchen_join.app_saved", { who })}</p>
-      <div className="mt-6 grid gap-6 lg:grid-cols-[300px_1fr] lg:gap-10">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[300px_1fr] lg:gap-10">
         <ol className="m-0 list-none space-y-1 p-0" aria-label={t("partner.apply.steps_label")}>
           {app.steps.map((s, i) => {
             const on = s.key === current;
@@ -672,7 +672,7 @@ function Business({ app, onSaved }: { app: Application; onSaved: () => Promise<v
       <h3 className="m-0 text-h3">{t("kitchen_join.business_title")}</h3>
       <p className="m-0 mt-2 text-body text-muted">{t("kitchen_join.business_lead")}</p>
       {tried && invalid && <p role="alert" className="m-0 mt-4 text-label text-chili">{t("kitchen_join.business_errors")}</p>}
-      <div className="mt-4 grid gap-x-4 gap-y-3 md:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2">
         <div className="md:col-span-2">
           <FieldBare id={`${id}-street`} label={t("kitchen_join.street")} invalid={!!e("street")}>
             {(a) => <input {...a} autoComplete="street-address" value={f.street} onChange={set("street")} className={field} maxLength={200} />}
@@ -764,7 +764,7 @@ function Licence({ app, onSaved }: { app: Application; onSaved: () => Promise<vo
     <form noValidate onSubmit={save} aria-label={t("partner.apply.fssai_title")}>
       <h3 className="m-0 text-h3">{t("partner.apply.fssai_title")}</h3>
       <p className="m-0 mt-2 text-body text-muted">{t("partner.apply.fssai_sub")}</p>
-      <div className="mt-4 grid gap-x-4 gap-y-3 md:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2">
         <FieldBare id={`${id}-num`} label={t("partner.apply.licence_number")} hint={t("partner.apply.licence_number_hint")} invalid={false}>
           {(a) => <input {...a} inputMode="numeric" autoComplete="off" value={num} onChange={(e) => setNum(e.target.value.replace(/\D/g, "").slice(0, 14))} className={`${field} tabular-nums`} />}
         </FieldBare>
@@ -829,7 +829,7 @@ function Permit({ app, permit, onSaved }: { app: Application; permit: FoodPermit
       <h3 className="m-0 text-h3">{t("partner.apply.permit_title")}</h3>
       <p className="m-0 mt-2 text-body text-muted">{t("partner.apply.permit_sub")}</p>
       {status && <p data-testid="permit-status" role="status" className={`m-0 mt-3 text-label ${permit.status === "rejected" ? "text-chili" : "text-peacock"}`}>{status}</p>}
-      <div className="mt-4 grid gap-x-4 gap-y-3 md:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2">
         <FieldBare id={`${id}-num`} label={t("partner.apply.permit_number")} hint={t("partner.apply.permit_number_hint")} invalid={false}>
           {(a) => <input {...a} autoComplete="off" value={num} maxLength={40} data-testid="permit-number" onChange={(e) => setNum(e.target.value)} className={field} />}
         </FieldBare>

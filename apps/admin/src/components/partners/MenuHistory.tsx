@@ -46,7 +46,7 @@ export function MenuHistory({ restaurantId, currency, timeZone }: { restaurantId
       {q.isLoading ? <p className="text-small text-muted">Loading…</p> : null}
       {q.isSuccess && rows.length === 0 ? <p data-testid="menu-history-empty" className="text-small text-muted">No menu changes yet.</p> : null}
       {rows.length ? (
-        <div className="table-scroll mt-3">
+        <div tabIndex={0} role="region" aria-label="Table" className="table-scroll mt-3">
           <table className="table-stack w-full text-left text-small">
             <thead className="text-caption text-muted"><tr><th className="py-2 pr-3">When{timeZone ? ` (${timeZone})` : ""}</th><th>Who</th><th>What</th><th>Change</th></tr></thead>
             <tbody className="divide-y divide-line">

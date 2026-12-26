@@ -191,7 +191,7 @@ export function KitchenMenu({ restaurant, categories, deliverTo, closed, closedL
     <section className="container-page grid grid-cols-1 gap-12 pb-28 pt-2 lg:grid-cols-[minmax(0,1fr)_380px] lg:pb-[72px]">
       <div className="min-w-0">
         {/* chips + search */}
-        <div className={`sticky ${deliverTo ? "top-[126px] md:top-[76px]" : "top-0"} z-20 -mx-4 flex items-center gap-2 border-b border-[#E2E7E8] bg-white px-4 py-3 md:mx-0 md:px-0 md:py-4`}>
+        <div className={`sticky ${deliverTo ? "top-[126px] md:top-[76px]" : "top-0"} z-20 -mx-[16px] flex items-center gap-2 border-b border-[#E2E7E8] bg-white px-[16px] py-3 md:mx-0 md:px-0 md:py-4`}>
           <nav aria-label={t("kitchen.categories")} className="flex min-w-0 flex-grow gap-2 overflow-x-auto [scrollbar-width:none]">
             {categories.map((c) => {
               const on = c.key === active;
@@ -201,7 +201,7 @@ export function KitchenMenu({ restaurant, categories, deliverTo, closed, closedL
                   href={`#cat-${c.key}`}
                   aria-current={on ? "true" : undefined}
                   onClick={() => setActive(c.key)}
-                  className={`flex h-10 shrink-0 items-center rounded-full px-4 text-label ${on ? "bg-[#111418] text-white hover:text-white" : "border border-[#C9D3D4] text-[#111418] hover:text-[#111418]"}`}
+                  className={`flex py-1 min-h-10 shrink-0 items-center rounded-full px-4 text-label ${on ? "bg-[#111418] text-white hover:text-white" : "border border-[#C9D3D4] text-[#111418] hover:text-[#111418]"}`}
                 >
                   <span className="md:hidden">{c.name}</span>
                   <span className="hidden md:inline">{t("kitchen.category_count", { name: c.name, count: c.items.length })}</span>
@@ -436,7 +436,7 @@ function Customise({ item, currency, onClose, onAdd }: { item: Item; currency: s
             <b aria-live="polite" className="w-5 text-center text-h3 tabular-nums">{qty}</b>
             <button type="button" aria-label={t("kitchen.more_qty")} onClick={() => setQty((n) => Math.min(20, n + 1))} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-[#F4F6F6]"><Plus /></button>
           </span>
-          <button type="button" disabled={!valid} onClick={add} className="min-h-14 flex-grow rounded-full bg-[#0B5D66] px-5 text-label tabular-nums text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
+          <button type="button" data-testid="dialog-add" disabled={!valid} onClick={add} className="min-h-14 flex-grow rounded-full bg-[#0B5D66] px-5 text-label tabular-nums text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
             {t("kitchen.add_to_bag", { price: fmt(unit * qty) })}
           </button>
         </div>

@@ -5,8 +5,8 @@ import { forwardRef, useId, useRef, useState } from "react";
 
 import { useT } from "@/lib/i18n";
 
-export const fieldBox = "mt-2 block h-14 w-full rounded-[14px] border-[1.5px] border-[#C9D3D4] bg-white px-4 text-body-lg text-[#111418] outline-none focus:border-2 focus:border-[#0B5D66] aria-[invalid=true]:border-[#8C1D18]";
-export const primaryBtn = "mt-5 h-14 w-full rounded-full bg-[#0B5D66] px-[22px] text-label text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7]";
+export const fieldBox = "mt-2 block min-h-14 w-full rounded-[14px] border-[1.5px] border-[#C9D3D4] bg-white px-4 text-body-lg text-[#111418] outline-none focus:border-2 focus:border-[#0B5D66] aria-[invalid=true]:border-[#8C1D18] py-1.5";
+export const primaryBtn = "mt-5 min-h-14 w-full rounded-full bg-[#0B5D66] px-[22px] text-label text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5";
 export const textBtn = "min-h-[44px] text-label font-bold text-[#0B5D66] underline-offset-4 hover:underline";
 
 export function EmailField({ value, onChange, invalid, describedBy, autoFocus }: {

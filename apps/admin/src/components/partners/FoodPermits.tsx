@@ -39,7 +39,7 @@ export function FoodPermits({ mayReview, openFile }: { mayReview: (p: Permit) =>
         <p className="m-0 mt-1 text-small text-muted">The health district&apos;s food establishment permit (Boise: Central District Health). Check the number and the expiry date against the photo. A restaurant goes live only with an approved permit; the owner is reminded 30 days before it expires, and an expired permit pauses the restaurant until a renewed one is approved here.</p>
       </div>
       {list.data.length === 0 ? <p className="m-0 text-small text-muted">Nothing waiting.</p> : (
-        <div className="table-scroll"><table className="table-stack w-full text-left text-small tabular-nums [&_td]:pr-3 [&_th]:pr-3">
+        <div tabIndex={0} role="region" aria-label="Table" className="table-scroll"><table className="table-stack w-full text-left text-small tabular-nums [&_td]:pr-3 [&_th]:pr-3">
           <thead className="text-caption text-muted"><tr><th className="py-2">Restaurant</th><th>Permit</th><th>Expires</th><th>Permit file</th><th><span className="sr-only">Review</span></th></tr></thead>
           <tbody className="divide-y divide-line">
             {list.data.map((p) => (
@@ -50,11 +50,11 @@ export function FoodPermits({ mayReview, openFile }: { mayReview: (p: Permit) =>
                 <td data-label="Permit file">{p.document_key ? <button type="button" className="font-bold text-peacock" onClick={() => void openFile(p.document_key!)}>View permit</button> : "—"}</td>
                 <td className="stack-actions">{mayReview(p) ? (
                   <div className="flex flex-wrap items-center justify-end gap-2">
-                    <button type="button" onClick={() => void review(p, "approve")} className="h-9 rounded-full bg-peacock px-3 font-bold text-white">Approve permit</button>
+                    <button type="button" onClick={() => void review(p, "approve")} className="min-h-9 rounded-full bg-peacock px-3 font-bold text-white py-1.5">Approve permit</button>
                     <input aria-label={`Why ${p.name}'s permit is turned down`} placeholder="Why (the restaurant sees it)" value={why[p.restaurant_id] ?? ""}
                       onChange={(e) => setWhy({ ...why, [p.restaurant_id]: e.target.value })} className="h-9 w-48 rounded-full border border-line px-3" />
                     <button type="button" disabled={(why[p.restaurant_id] ?? "").trim().length < 3} onClick={() => void review(p, "reject")}
-                      className="h-9 rounded-full border border-line-strong px-3 font-bold text-chili disabled:opacity-40">Turn down</button>
+                      className="min-h-9 rounded-full border border-line-strong px-3 font-bold text-chili disabled:opacity-40 py-1.5">Turn down</button>
                   </div>
                 ) : <span data-testid="who-approves" className="text-small text-muted">{WHO_CAN["partners.edit"]}</span>}</td>
               </tr>

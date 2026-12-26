@@ -70,7 +70,7 @@ function CountrySwitch({ ctx, kind, current, countries, history }: {
       <span className="mr-1 text-label text-muted">{ctx.t("legal.country")}</span>
       {all.map((c) => (
         <Link key={c} href={`/${kind}${history ? "/history" : ""}?country=${c}`} aria-current={c === current ? "page" : undefined}
-          className={`inline-flex h-10 items-center rounded-full px-4 text-label ${c === current
+          className={`inline-flex py-1 min-h-10 items-center rounded-full px-4 text-label ${c === current
             ? "bg-kohl font-bold text-white" : "border border-line-strong bg-white font-semibold text-kohl hover:border-peacock"}`}>
           {countryName(ctx, c)}
         </Link>

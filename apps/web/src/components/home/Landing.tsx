@@ -73,7 +73,7 @@ export async function Landing() {
       </section>
 
       <section aria-label={t("home.how_it_works")} className="container-page">
-        <ol className="m-0 grid list-none gap-4 p-0 md:grid-cols-3 md:gap-6">
+        <ol className="m-0 grid grid-cols-1 list-none gap-4 p-0 md:grid-cols-3 md:gap-6">
           {steps.map((n) => (
             <li key={n} className="rounded-[24px] bg-[#F4F6F6] p-5 md:p-7">
               <div aria-hidden="true" className="text-h1 text-[#0B5D66]">{n}</div>

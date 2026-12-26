@@ -5,7 +5,7 @@ export function Prose({ title, updated, intro, sections }: {
   title: string; updated?: string; intro?: ReactNode; sections: { id: string; title: string; body: ReactNode }[];
 }) {
   return (
-    <div className="container-page grid gap-10 py-12 md:grid-cols-[240px_1fr]">
+    <div className="container-page grid grid-cols-1 gap-10 py-12 md:grid-cols-[240px_1fr]">
       <nav aria-label="On this page" className="hidden md:block">
         <ul className="sticky top-24 space-y-2 text-small">
           {sections.map((s) => <li key={s.id}><a href={`#${s.id}`} className="text-muted hover:text-peacock">{s.title}</a></li>)}

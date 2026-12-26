@@ -53,7 +53,7 @@ export function HelpContact({ topic }: { topic?: HelpTopic }) {
 function TopicSelect({ value, onChange, id }: { value: string; onChange: (v: HelpTopic) => void; id: string }) {
   const t = useT();
   return (
-    <select id={id} value={value} onChange={(e) => onChange(e.target.value as HelpTopic)} className={`${field} h-12`}>
+    <select id={id} value={value} onChange={(e) => onChange(e.target.value as HelpTopic)} className={`${field} min-h-12`}>
       {TOPICS.map((k) => <option key={k} value={k}>{t(`helpcentre.topics.${k}.title`)}</option>)}
     </select>
   );
@@ -118,14 +118,14 @@ function ContactForm({ topic }: { topic?: HelpTopic }) {
   }
   const ok = f.name.trim().length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim()) && f.message.trim().length >= 10;
   return (
-    <form onSubmit={submit} className="grid max-w-2xl gap-4 sm:grid-cols-2" data-testid="contact-form" noValidate>
+    <form onSubmit={submit} className="grid grid-cols-1 max-w-2xl gap-4 sm:grid-cols-2" data-testid="contact-form" noValidate>
       <label className="text-label font-semibold text-kohl">
         {t("helpcentre.form_name")}
-        <input value={f.name} onChange={set("name")} required minLength={2} maxLength={80} autoComplete="name" className={`${field} h-12`} />
+        <input value={f.name} onChange={set("name")} required minLength={2} maxLength={80} autoComplete="name" className={`${field} min-h-12`} />
       </label>
       <label className="text-label font-semibold text-kohl">
         {t("helpcentre.form_email")}
-        <input type="email" value={f.email} onChange={set("email")} required maxLength={200} autoComplete="email" inputMode="email" className={`${field} h-12`} />
+        <input type="email" value={f.email} onChange={set("email")} required maxLength={200} autoComplete="email" inputMode="email" className={`${field} min-h-12`} />
       </label>
       <label htmlFor={`${id}-topic`} className="text-label font-semibold text-kohl sm:col-span-2">
         {t("helpcentre.form_topic")}
@@ -186,11 +186,11 @@ function SignedIn({ topic, customer }: { topic?: HelpTopic; customer: boolean })
         <fieldset className="space-y-3">
           <legend className="text-label font-bold text-kohl">{t("helpcentre.recent_orders")}</legend>
           {orders === null ? (
-            <div aria-hidden="true" className="grid gap-2 sm:grid-cols-2">{[0, 1].map((i) => <div key={i} className="h-[72px] animate-pulse rounded-card bg-porcelain" />)}</div>
+            <div aria-hidden="true" className="grid grid-cols-1 gap-2 sm:grid-cols-2">{[0, 1].map((i) => <div key={i} className="h-[72px] animate-pulse rounded-card bg-porcelain" />)}</div>
           ) : orders.length === 0 ? (
             <p className="text-body text-muted">{failed ? t("helpcentre.orders_error") : t("helpcentre.no_orders")}</p>
           ) : (
-            <div className="grid gap-2 sm:grid-cols-2" data-testid="help-orders">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" data-testid="help-orders">
               {orders.map((o) => {
                 const at = o.placed_at ?? o.created_at;
                 const z = f.zone(o.time_zone);
@@ -223,7 +223,7 @@ function SignedIn({ topic, customer }: { topic?: HelpTopic; customer: boolean })
           </Link>
         ) : null}
         <button type="button" onClick={() => setWriting(true)}
-          className={`inline-flex h-12 items-center rounded-pill px-6 text-label font-bold ${order && (order.status === "delivered" || isActive(order.status)) ? "border-[1.5px] border-line-strong text-kohl hover:border-peacock" : "bg-peacock text-white hover:bg-peacock-deep"}`}>
+          className={`inline-flex py-1 min-h-12 items-center rounded-pill px-6 text-label font-bold ${order && (order.status === "delivered" || isActive(order.status)) ? "border-[1.5px] border-line-strong text-kohl hover:border-peacock" : "bg-peacock text-white hover:bg-peacock-deep"}`}>
           {order ? t("helpcentre.message_about_order") : t("helpcentre.message_support")}
         </button>
       </div>
@@ -257,7 +257,7 @@ function MessageForm({ topic, order, onBack }: { topic?: HelpTopic; order: Order
     }
   }
   return (
-    <form onSubmit={submit} className="grid max-w-2xl gap-4" data-testid="message-form">
+    <form onSubmit={submit} className="grid grid-cols-1 max-w-2xl gap-4" data-testid="message-form">
       {order ? <p className="text-body text-kohl">{t("helpcentre.about_order", { order: `${orderCode(order.id)} · ${order.restaurant_name}` })}</p> : null}
       <label htmlFor={`${id}-topic`} className="text-label font-semibold text-kohl">
         {t("helpcentre.form_topic")}

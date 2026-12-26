@@ -63,7 +63,7 @@ export function CityPicker({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-9 min-w-[200px] items-center gap-2 rounded-[10px] border-[1.5px] border-peacock bg-white px-3 text-label text-kohl"
+        className="flex min-h-9 min-w-[200px] items-center gap-2 rounded-[10px] border-[1.5px] border-peacock bg-white px-3 text-label text-kohl py-1.5"
       >
         {selected ? <span className={`h-2 w-2 rounded-full ${DOT[selected.status]}`} /> : null}
         <span className="flex-grow text-left">{selected ? selected.name : "Pick a city"}</span>

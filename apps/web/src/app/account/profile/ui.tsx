@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 
 export const card = "scroll-mt-24 rounded-3xl border border-[#E2E7E8] px-5 py-5 md:px-7 md:py-6";
 export const h2 = "text-h2";
-export const link = "shrink-0 font-bold text-[#0B5D66] hover:text-[#083F46] disabled:opacity-60";
-export const input = "mt-1 block h-11 w-full rounded-xl border-[1.5px] border-[#C9D3D4] bg-white px-3 text-body text-[#111418] focus:border-[#0B5D66] focus:outline-none";
-export const primary = "flex h-11 shrink-0 items-center justify-center rounded-full bg-[#0B5D66] px-5 font-bold text-white hover:bg-[#083F46] disabled:opacity-60";
-export const ghost = "flex h-11 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#C9D3D4] px-5 font-bold text-[#111418] hover:bg-[#F4F6F6] disabled:opacity-60";
+export const link = "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center font-bold md:min-h-6 md:min-w-6 text-[#0B5D66] hover:text-[#083F46] disabled:opacity-60";
+export const input = "mt-1 block min-h-11 w-full rounded-xl border-[1.5px] border-[#C9D3D4] bg-white px-3 text-body text-[#111418] focus:border-[#0B5D66] focus:outline-none";
+export const primary = "flex min-h-11 max-w-full shrink-0 items-center justify-center py-1.5 text-center rounded-full bg-[#0B5D66] px-5 font-bold text-white hover:bg-[#083F46] disabled:opacity-60";
+export const ghost = "flex min-h-11 max-w-full shrink-0 items-center justify-center py-1.5 text-center rounded-full border-[1.5px] border-[#C9D3D4] px-5 font-bold text-[#111418] hover:bg-[#F4F6F6] disabled:opacity-60";
 
 /** A labelled row: label | value (+ note) | action. Phone: the label sits above. */
 export function Row({ label, children, note, action }: { label: ReactNode; children: ReactNode; note?: ReactNode; action?: ReactNode }) {

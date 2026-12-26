@@ -32,7 +32,7 @@ export function WeekSoFar({ country }: { country: string }) {
       </div>
       {q.isError ? <p role="alert" className="m-0 text-small text-chili">The week so far didn&apos;t load.</p> : null}
       {w ? (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {([["Restaurants", w.restaurants, "restaurant_id"], ["Delivery partners", w.riders, "rider_id"]] as const).map(([title, rows, key]) => (
             <div key={title}>
               <div className="flex justify-between text-label"><span>{title} · {rows.length}</span><span data-testid={`week-so-far-total-${key}`}>{money(String(total(rows)), w.currency, 2)}</span></div>

@@ -81,7 +81,7 @@ export function Disputes({ country }: { country: string }) {
         <h2 className="m-0 text-h3">Chargebacks · {openCount} open</h2>
         <p className="m-0 mt-1 text-small text-muted">A customer&apos;s bank disputed these payments. Add evidence and send it before the due date. Only when the reason is the food&apos;s quality and the order was delivered would the restaurant bear the food if the bank sides with the customer, so only then is its share held from its next payout while the dispute is open; BhojanGo bears the rest. &ldquo;Not received&rdquo;, fraud, every other reason, and any order that wasn&apos;t delivered: BhojanGo bears it all and nothing is held. The delivery proof, and a refund that went out first, are added as evidence on their own.</p>
       </div>
-      <div className="table-scroll"><table className="table-stack w-full text-left text-small tabular-nums [&_td]:pr-3 [&_th]:pr-3">
+      <div tabIndex={0} role="region" aria-label="Table" className="table-scroll"><table className="table-stack w-full text-left text-small tabular-nums [&_td]:pr-3 [&_th]:pr-3">
         <thead className="text-caption text-muted"><tr><th className="py-2">Order</th><th>Restaurant</th><th>Disputed</th><th>Reason</th><th>Where it stands</th><th>Evidence due</th><th><span className="sr-only">Open</span></th></tr></thead>
         <tbody className="divide-y divide-line">
           {list.data.map((x) => (
@@ -93,7 +93,7 @@ export function Disputes({ country }: { country: string }) {
               <td data-label="Where it stands" data-testid="dispute-state" className={x.outcome === "lost" ? "text-chili" : x.outcome === "won" ? "text-peacock" : ""}>{disputeState(x)}</td>
               <td data-label="Evidence due">{x.outcome ? "—" : day(x.evidence_due_by)}</td>
               <td className="stack-actions text-right"><button type="button" onClick={() => { setOpen(open === x.id ? null : x.id); setMsg(null); }}
-                aria-expanded={open === x.id} className="h-9 rounded-full border border-line-strong px-3 text-label text-peacock">{open === x.id ? "Close" : "Evidence"}</button></td>
+                aria-expanded={open === x.id} className="min-h-9 rounded-full border border-line-strong px-3 text-label text-peacock py-1.5">{open === x.id ? "Close" : "Evidence"}</button></td>
             </tr>
           ))}
         </tbody>

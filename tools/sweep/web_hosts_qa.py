@@ -98,6 +98,11 @@ def main() -> int:
                     probs = [f"{x['rule']}: {x['el']} {x['detail']}" for x in got["problems"]]
                     if re.search(re.escape(other) + r"\s?\d", got["text"]):
                         probs.append(f"currency: {other} on the {market.upper()} host")
+                    # one country per host: the other country's seeded cities never show
+                    foreign = r"\b(Boise|Idaho|Nampa)\b" if market == "in" else r"\b(Hyderabad|Telangana|Warangal)\b"
+                    hit = re.search(foreign, got["text"])
+                    if hit:
+                        probs.append(f"market: {hit.group(0)} on the {market.upper()} host")
                     q.screenshot(path=f"{OUT}/hosts/{market}{path.replace('/', '-') or '-'}-{w}.jpg", type="jpeg", quality=55, full_page=True)
                     check(f"layout {host}{path} {w}", not probs, "; ".join(probs)[:300])
                     c.close()

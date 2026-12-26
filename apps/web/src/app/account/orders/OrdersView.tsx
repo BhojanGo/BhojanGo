@@ -56,7 +56,7 @@ export function StatusPill({ status, fulfillment }: { status: string; fulfillmen
     : status === "cancelled"
       ? "bg-[#FCE8E6] text-[#8C1D18]"
       : "bg-[#DDEBEC] text-[#083F46]";
-  return <span className={`inline-flex h-[26px] shrink-0 items-center whitespace-nowrap rounded-full px-[10px] text-caption ${cls}`}>{t(customerStatusKey(status, fulfillment))}</span>;
+  return <span className={`inline-flex py-1 min-h-[26px] shrink-0 items-center rounded-full px-[10px] text-caption ${cls}`}>{t(customerStatusKey(status, fulfillment))}</span>;
 }
 
 function OrderRow({ o, selected, onPick }: { o: Order; selected: boolean; onPick: () => void }) {
@@ -181,7 +181,7 @@ export function OrdersView() {
               type="button"
               aria-pressed={status === s}
               onClick={() => setStatus(s)}
-              className={`flex h-10 shrink-0 items-center rounded-full px-4 text-label ${status === s ? "bg-[#111418] text-white" : "border border-[#C9D3D4] text-[#111418]"}`}
+              className={`flex min-h-11 shrink-0 items-center rounded-full px-4 py-1 text-label md:min-h-10 ${status === s ? "bg-[#111418] text-white" : "border border-[#C9D3D4] text-[#111418]"}`}
             >
               {t(`account.orders.${s}`)}
             </button>
@@ -190,11 +190,11 @@ export function OrdersView() {
         <div className="mt-3 flex flex-wrap items-end gap-3 text-small text-muted">
           <label className="flex flex-col gap-1 font-bold">
             {t("account.orders.from")}
-            <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="min-h-10 rounded-xl border border-[#C9D3D4] px-3 text-small text-[#111418] py-1.5" />
+            <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="min-h-11 rounded-xl border border-[#C9D3D4] px-3 py-1.5 text-small text-[#111418] md:min-h-10" />
           </label>
           <label className="flex flex-col gap-1 font-bold">
             {t("account.orders.to")}
-            <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="min-h-10 rounded-xl border border-[#C9D3D4] px-3 text-small text-[#111418] py-1.5" />
+            <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="min-h-11 rounded-xl border border-[#C9D3D4] px-3 py-1.5 text-small text-[#111418] md:min-h-10" />
           </label>
           {(from || to) && (
             <button type="button" onClick={() => { setFrom(""); setTo(""); }} className="min-h-10 font-bold text-[#0B5D66] py-1.5">

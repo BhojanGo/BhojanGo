@@ -55,7 +55,7 @@ export default async function HelpArticlePage({ params }: Params) {
       <PageWidth className="pt-6 md:pt-8">
         <Breadcrumbs label={t("helpcentre.breadcrumb")}
           items={[{ href: "/help", text: t("helpcentre.title") }, { href: `/help/${topic}`, text: topicName }, { text: a.title }]} />
-        <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-12">
+        <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-12">
           <div className="min-w-0 space-y-6">
             <article className="rounded-card bg-white p-5 sm:p-8 lg:p-10" data-testid="help-article">
               <header className="space-y-3 border-b border-line pb-5">

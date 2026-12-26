@@ -47,7 +47,7 @@ export function FoodPermit({ country }: { country: CountrySummary }) {
           data-testid="food-permit-country"
           onClick={() => void save("country", () => marketsApi.updateCountry(country.code, { settings: { [SETTING]: !on } }),
             !on ? `${country.name} now asks for a food permit.` : `${country.name} no longer asks for a food permit.`)}
-          className={`h-10 rounded-full px-4 font-bold disabled:opacity-50 ${on ? "bg-peacock text-white" : "border border-line-strong text-ink"}`}>
+          className={`py-1 min-h-10 rounded-full px-4 font-bold disabled:opacity-50 ${on ? "bg-peacock text-white" : "border border-line-strong text-ink"}`}>
           {on ? "Required" : "Not required"}
         </button>
       </div>

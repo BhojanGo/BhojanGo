@@ -221,7 +221,7 @@ CHECK_JS = r"""(o) => {
     for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
       const s = getComputedStyle(a);
       if (s.clip === 'rect(0px, 0px, 0px, 0px)' || /inset\(50%\)/.test(s.clipPath)) return true;
-      if (!/(hidden|clip)/.test(s.overflowX + s.overflowY)) continue;
+      if (!/(hidden|clip|auto|scroll)/.test(s.overflowX + s.overflowY)) continue;
       const b = a.getBoundingClientRect();
       if (b.width <= 2 || b.height <= 2 || r.right <= b.left || r.left >= b.right || r.bottom <= b.top || r.top >= b.bottom) return true;
     }
@@ -246,7 +246,8 @@ CHECK_JS = r"""(o) => {
   // overflow: the document wider than the window
   const sw = document.documentElement.scrollWidth;
   if (sw > W + 1) {
-    const culprit = [...document.querySelectorAll('body *')].find(e => { const r = e.getBoundingClientRect(); if (r.right <= W + 1 || !vis(e)) return false;
+    const inScroller = e => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (/(auto|scroll|hidden|clip)/.test(cs(a).overflowX)) return true; return false; };
+    const culprit = [...document.querySelectorAll('body *')].find(e => { const r = e.getBoundingClientRect(); if (r.right <= W + 1 || !vis(e) || inScroller(e)) return false;
       const p = e.parentElement; return !p || p === document.body || p.getBoundingClientRect().right <= W + 1; });
     add('overflow', culprit, `page ${sw}px wide in a ${W}px window`);
   }
@@ -277,6 +278,10 @@ CHECK_JS = r"""(o) => {
     const x = s.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1;
     const y = s.webkitLineClamp && s.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + 1;
     if (x || y) add('truncated', el, x ? 'ellipsis' : `line clamp ${s.webkitLineClamp}`);
+    // cramped: wrapped lines closer than the text is tall (a line height in px that did not grow with the text)
+    const lh = parseFloat(s.lineHeight), fs = parseFloat(s.fontSize);
+    if (lh && fs && lh < fs * 0.98 && el.getClientRects().length && el.getBoundingClientRect().height > lh * 1.5)
+      add('cramped', el, `lines ${Math.round(lh)}px apart for ${Math.round(fs)}px text`);
   }
   // spill: a control's label past the control's edges
   const controls = [...document.querySelectorAll('button,[role=button],[role=tab],a[class*="rounded"],select')].filter(e => vis(e) && !quiet(e));
@@ -294,6 +299,7 @@ CHECK_JS = r"""(o) => {
     const a = boxes[i];
     for (let j = i + 1; j < boxes.length && boxes[j].t < a.b; j++) {
       const b = boxes[j]; if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      if (!!pinned(a.el) !== !!pinned(b.el)) continue;  // a bar fixed to the window over the page: the covered rule's
       const w = Math.min(a.r, b.r) - Math.max(a.l, b.l), h = Math.min(a.b, b.b) - Math.max(a.t, b.t);
       if (w <= 0 || h <= 0) continue;
       const small = Math.min((a.r - a.l) * (a.b - a.t), (b.r - b.l) * (b.b - b.t));
@@ -304,7 +310,12 @@ CHECK_JS = r"""(o) => {
   // targets: 44 x 44 on a phone, 24 x 24 wider; a smaller one passes with that much room around it (WCAG 2.5.8)
   const T = phone ? 44 : 24;
   const sel = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=tab],[role=checkbox],[role=radio],[role=switch],[role=menuitem],[role=option],label:has(input[type=checkbox]),label:has(input[type=radio])';
-  const targets = [...document.querySelectorAll(sel)].filter(e => !e.disabled && vis(e) && !quiet(e) && !(e.tagName === 'INPUT' && /checkbox|radio/.test(e.type) && e.closest('label')));
+  // an open modal dialog: only its own controls can be used (the page behind it is out of reach)
+  const modal = [...document.querySelectorAll('[aria-modal="true"]')].find(vis);
+  const targets = [...document.querySelectorAll(sel)].filter(e => !e.disabled && vis(e) && !quiet(e) && !(e.tagName === 'INPUT' && /checkbox|radio/.test(e.type) && e.closest('label'))
+    && (!modal || modal.contains(e)));
+  // a bar fixed to the window lines up with different content at every scroll position: being covered by it is judged
+  // by the covered rule, so it is not a neighbour of the page's own controls here
   const inSentence = e => { if (e.tagName !== 'A' || cs(e).display !== 'inline') return false; const p = e.parentElement; return p && (p.textContent || '').trim().length > (e.textContent || '').trim().length + 12; };
   // a control's hit area: its box and any absolutely placed part of it (a 32 px heart with a 44 px invisible ring)
   const hit = e => { const r = e.getBoundingClientRect(); let l = r.left, t = r.top, ri = r.right, bo = r.bottom;
@@ -317,7 +328,8 @@ CHECK_JS = r"""(o) => {
     if (inSentence(e)) continue;
     const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, hw = Math.max(r.width, T) / 2, hh = Math.max(r.height, T) / 2;
     const room = {l: cx - hw, r: cx + hw, t: cy - hh, b: cy + hh};
-    const crowded = rectsT.find(([f, q]) => f !== e && !f.contains(e) && !e.contains(f) && q.left < room.r && q.right > room.l && q.top < room.b && q.bottom > room.t);
+    const mine = !!pinned(e);
+    const crowded = rectsT.find(([f, q]) => f !== e && !f.contains(e) && !e.contains(f) && (mine || !pinned(f)) && q.left < room.r && q.right > room.l && q.top < room.b && q.bottom > room.t);
     if (crowded) add('small-target', e, `${Math.round(r.width)}x${Math.round(r.height)} px, next to ${label(crowded[0]).slice(0, 40)}`);
   }
 
@@ -362,11 +374,12 @@ FOCUS_JS = r"""(el) => {
     for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
       const s = getComputedStyle(a);
       if (s.clip === 'rect(0px, 0px, 0px, 0px)' || /inset\(50%\)/.test(s.clipPath)) return true;
-      if (!/(hidden|clip)/.test(s.overflowX + s.overflowY)) continue;
+      if (!/(hidden|clip|auto|scroll)/.test(s.overflowX + s.overflowY)) continue;
       const b = a.getBoundingClientRect();
       if (b.width <= 2 || b.height <= 2 || r.right <= b.left || r.left >= b.right || r.bottom <= b.top || r.top >= b.bottom) return true;
     }
     return false; };
+  if (document.activeElement !== el) return '';  // focus did not land (a field that cannot be typed in)
   if (clippedAway(el)) return '';  // inside a collapsed or clipped panel: nobody can tap it (the keyboard walk judges focus there)
   const r = el.getBoundingClientRect(), H = innerHeight, W = document.documentElement.clientWidth;
   const tall = r.height > H - 2;  // a field taller than the window: its top must show
@@ -393,7 +406,7 @@ KEY_JS = r"""() => {
     for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
       const s = getComputedStyle(a);
       if (s.clip === 'rect(0px, 0px, 0px, 0px)' || /inset\(50%\)/.test(s.clipPath)) return true;
-      if (!/(hidden|clip)/.test(s.overflowX + s.overflowY)) continue;
+      if (!/(hidden|clip|auto|scroll)/.test(s.overflowX + s.overflowY)) continue;
       const b = a.getBoundingClientRect();
       if (b.width <= 2 || b.height <= 2 || r.right <= b.left || r.left >= b.right || r.bottom <= b.top || r.top >= b.bottom) return true;
     }
@@ -412,12 +425,14 @@ TABBABLE_JS = r"""() => { const clippedAway = el => { const r = el.getBoundingCl
     for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
       const s = getComputedStyle(a);
       if (s.clip === 'rect(0px, 0px, 0px, 0px)' || /inset\(50%\)/.test(s.clipPath)) return true;
-      if (!/(hidden|clip)/.test(s.overflowX + s.overflowY)) continue;
+      if (!/(hidden|clip|auto|scroll)/.test(s.overflowX + s.overflowY)) continue;
       const b = a.getBoundingClientRect();
       if (b.width <= 2 || b.height <= 2 || r.right <= b.left || r.left >= b.right || r.bottom <= b.top || r.top >= b.bottom) return true;
     }
     return false; }; return [...document.querySelectorAll('a[href],button:not([disabled]),input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')]
-  .filter(e => e.checkVisibility({opacityProperty: true, visibilityProperty: true}) && !e.closest('[inert],[aria-hidden="true"]') && e.tabIndex >= 0 && (r => r.width > 1 && r.height > 1)(e.getBoundingClientRect()) && !clippedAway(e)).length; }"""
+  .filter(e => e.checkVisibility({opacityProperty: true, visibilityProperty: true}) && !e.closest('[inert],[aria-hidden="true"]') && e.tabIndex >= 0 && (r => r.width > 1 && r.height > 1)(e.getBoundingClientRect()) && !clippedAway(e))
+  .filter((e, i, all) => !(e.type === 'radio' && e.name) || all.findIndex(o => o.type === 'radio' && o.name === e.name && o.form === e.form) === i)
+  .length; }"""  # a radio group is one Tab stop (arrow keys move inside it)
 
 
 # ── one worker: a browser, its contexts per user and language ───────────────────────────────────────────────────────
@@ -452,6 +467,9 @@ class Worker:
         errors: list[str] = []
         page.on("pageerror", lambda e: errors.append(str(e)[:160]))
         page.on("console", lambda m: errors.append("console: " + m.text[:160]) if m.type == "error" and re.search(r"hydrat|did not match|Minified React error", m.text, re.I) else None)
+        # a failed server render reaches the browser only as a digest: name the request behind it
+        page.on("response", lambda r: errors.append(f"server {r.status}: {r.url[:160]}")
+                if r.status >= 500 and r.url.startswith((self.d["web"], self.d["admin"])) else None)
         self.contexts[key] = (ctx, page, errors)
         return self.contexts[key]
 
@@ -538,7 +556,7 @@ class Worker:
     # actions after the page loads
     def act(self, page, act: str, phone: bool) -> list[dict]:  # type: ignore[no-untyped-def]
         if act == "dish":
-            for b in page.locator("main button[aria-label^='Add ']").all()[:12]:
+            for b in page.locator("main [data-testid=dish-add]").all()[:40]:  # by test id: the label is in the page's language
                 try:
                     b.click(timeout=3000)
                     page.wait_for_timeout(300)
@@ -551,15 +569,23 @@ class Worker:
             return [{"rule": "state", "el": "", "detail": "no dish with choices to open"}]
         if act in ("bag", "bag-filled"):
             if act == "bag":
-                btn = page.locator("main button[aria-label^='Add ']").first
+                btn = page.locator("main [data-testid=dish-add]").first
                 try:
                     btn.click(timeout=4000)
-                    if page.locator("[role=dialog]").count():
-                        page.locator("[role=dialog] button").filter(has_text=re.compile("^Add to", re.I)).first.click(timeout=4000)
+                    page.wait_for_timeout(300)
+                    if page.locator("[role=dialog] [data-testid=dialog-add]").count():
+                        add = page.locator("[role=dialog] [data-testid=dialog-add]").first
+                        for g in page.locator("[role=dialog] [role=radiogroup], [role=dialog] fieldset").all():
+                            if add.is_enabled():
+                                break
+                            r = g.locator("input[type=radio], [role=radio]").first
+                            if r.count():
+                                r.click(timeout=2000)
+                        add.click(timeout=4000)
                 except Exception as e:  # noqa: BLE001
                     return [{"rule": "state", "el": "", "detail": f"could not add a dish: {str(e)[:120]}"}]
                 page.wait_for_timeout(400)
-                bar = page.locator("button[aria-haspopup=dialog]").filter(has_text=re.compile("bag", re.I))
+                bar = page.locator("[data-testid=cart-bar]")
                 if bar.count() and bar.first.is_visible():
                     bar.first.click()
                     page.wait_for_timeout(400)
@@ -616,7 +642,7 @@ class Worker:
 
     def focus_inputs(self, page, vp: dict, phone: bool) -> list[dict]:  # type: ignore[no-untyped-def]
         found = []
-        fields = page.locator("input:visible:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=submit]):not([tabindex=\"-1\"]), textarea:visible:not([tabindex=\"-1\"])")
+        fields = page.locator("input:visible:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=submit]):not([tabindex=\"-1\"]):not([disabled]):not([readonly]), textarea:visible:not([tabindex=\"-1\"]):not([disabled]):not([readonly])")
         n = min(fields.count(), 6)
         for i in range(n):
             f = fields.nth(i)
@@ -655,6 +681,8 @@ class Worker:
                     if seq:
                         break  # past the last control (back to the page)
                     continue
+                if seq and k["sig"] == seq[-1]:
+                    continue  # the parts of one field (a date's day, month and year)
                 if k["sig"] in seen:
                     break  # round again
                 seen.add(k["sig"])
@@ -694,11 +722,16 @@ class Worker:
 # Designed exceptions, each with its reason (the apps' allow_ellipsis): (screen regex, rule, detail/element regex, why).
 ALLOW: list[tuple[str, str, str, str]] = [
     # (screen regex, rule, element/detail regex, why)
-    ("^cities$", "market", r"Boise / Idaho",
-     "the local stack serves every host as its first country (packages/ui/sites.js), so /cities lists the US cities "
-     "there; one country per host is checked on the real hosts by the QA hosts leg (web_hosts_qa.py, /cities)"),
+    ("^(cities|home-new)$", "market", r"Boise / Idaho",
+     "the local stack serves every host as its first country (packages/ui/sites.js), so /cities and a new "
+     "visitor's home list the US cities there; one country per host is checked on the real hosts (web_hosts_qa.py)"),
     ("^markets-country$", "market", r"licen[cs]e",
      "the delivery-partner settings offer both spellings for the admin to choose the one the country's app uses"),
+    ("^content-help-(article|new)$", "market", r"postal code",
+     "the editor shows an article's shared text, written for every country (each country's own version is what the "
+     "website shows, and the website legs check it)"),
+    ("^signin-errors$", "phone", r"1234 567 890",
+     "the wrong number the check types to show the error, shown back as typed (no real number is grouped this way)"),
 ]
 
 

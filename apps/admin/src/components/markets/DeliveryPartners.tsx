@@ -79,7 +79,7 @@ export function DeliveryPartners({ country }: { country: CountrySummary }) {
         What the website&apos;s Deliver with BhojanGo page lists for {country.name}. Each document is a step the BhojanGo Delivery app
         asks for. Pay on that page comes from the pricing rules (delivery partner pay, minimum hourly pay, batch bonus).
       </p>
-      <fieldset disabled={!editable || busy} className="mt-4 grid gap-5 border-0 p-0 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
+      <fieldset disabled={!editable || busy} className="mt-4 grid gap-5 border-0 p-0 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]">
         <label className="text-small text-muted">
           Minimum age
           <input type="number" min={16} max={25} value={f.age} onChange={(e) => setF({ ...f, age: e.target.value })} className={input} />

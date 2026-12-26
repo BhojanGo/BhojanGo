@@ -13,7 +13,7 @@ import {
 } from "@/lib/content";
 import { useAdminMe, useMarkets } from "@/lib/markets";
 
-const select = "mt-1 block h-10 w-full rounded-lg border border-line bg-white px-2 text-label font-normal";
+const select = "mt-1 block min-h-10 w-full rounded-lg border border-line bg-white px-2 text-label font-normal py-1.5";
 
 export function StatusChip({ a }: { a: Pick<HelpArticle, "status" | "draft"> }) {
   const s = statusWords(a);
@@ -70,7 +70,7 @@ function HelpList() {
         ) : null}
       </div>
 
-      <section aria-label="Filters" className="grid gap-3 rounded-2xl bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
+      <section aria-label="Filters" className="grid grid-cols-1 gap-3 rounded-2xl bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
         <label className="text-label lg:col-span-1">Search
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title or slug"
             className="mt-1 block min-h-10 w-full rounded-lg border border-line px-2 font-normal py-1.5" />
@@ -124,7 +124,7 @@ function HelpList() {
         ) : (
           <>
             {/* Wide screens (1280 px and up): a table, scrolling inside the card if it ever needs to */}
-            <div className="table-scroll hidden xl:block">
+            <div tabIndex={0} role="region" aria-label="Table" className="table-scroll hidden xl:block">
               <table className="w-full text-left text-small [&_td]:px-3 [&_td]:align-top [&_th]:px-3 [&_th]:py-2.5">
                 <thead className="text-caption text-muted">
                   <tr><th className="!pl-4">Article</th><th>Topic</th><th>Country</th><th>Language</th><th>Status</th><th>Helpful</th><th className="!pr-4">Updated</th></tr>

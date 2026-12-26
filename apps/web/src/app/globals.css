@@ -63,13 +63,18 @@
 /* R65: the map's own controls (zoom, attribution) by the screen rules: 44 px buttons on a phone, and the attribution
    wraps inside the map at large text instead of running off the screen. */
 @media (max-width: 767.98px) {
-  .maplibregl-ctrl-group button {
+  .maplibregl-ctrl.maplibregl-ctrl-group button {
     width: 44px;
     height: 44px;
   }
 }
-.maplibregl-ctrl-attrib {
+.maplibregl-map .maplibregl-ctrl-bottom-right,
+.maplibregl-map .maplibregl-ctrl-bottom-left {
+  max-width: 100%;
+}
+.maplibregl-map .maplibregl-ctrl-attrib {
   max-width: calc(100% - 20px);
+  box-sizing: border-box;
 }
 .maplibregl-ctrl-attrib-inner {
   white-space: normal;
@@ -85,4 +90,21 @@
   html:has(nav[data-tabbar]) {
     scroll-padding-bottom: calc(4rem + 16px + env(safe-area-inset-bottom));
   }
+}
+
+/* R65: every field shows where the keyboard is. Many fields are drawn with outline-none; this ring (Peacock with a
+   white halo, visible on light and dark panels) outranks it, since it names the element as well as the state. */
+:is(input, textarea, select):focus-visible {
+  outline: 2px solid #0B5D66;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 4px #fff;
+}
+
+/* R65: a word longer than its line (a city name in a large heading at 200% text) breaks instead of running off the
+   screen; headings also let their box shrink to the screen. */
+body {
+  overflow-wrap: break-word;
+}
+:is(h1, h2, h3, h4) {
+  overflow-wrap: anywhere;
 }

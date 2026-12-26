@@ -70,7 +70,7 @@ export function OfferCeiling({ level, code, name, currency, settings, parents }:
         The most an offer a restaurant in {name} pays for itself may give, in {currency}. Restaurants can&apos;t start an offer above it.
         {level === "city" ? " Leave a box empty to use the country's." : " Cities can set their own."}
       </p>
-      <fieldset className="mt-4 grid gap-3 border-0 p-0 [grid-template-columns:repeat(auto-fill,minmax(200px,1fr))]" disabled={!editable || busy}>
+      <fieldset className="mt-4 grid gap-3 border-0 p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))]" disabled={!editable || busy}>
         <legend className="sr-only">Restaurant offer ceiling in {name}</legend>
         {CEILING_FIELDS.map((f) => {
           const from = inherited[f.key];

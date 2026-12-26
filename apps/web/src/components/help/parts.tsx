@@ -100,7 +100,7 @@ export function ArticleList({ items, dense }: { items: HelpCard[]; dense?: boole
 /** Articles as cards in a grid (popular articles). */
 export function ArticleGrid({ items }: { items: HelpCard[] }) {
   return (
-    <ul className="grid gap-3 md:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
       {items.map((a) => (
         <li key={a.slug}>
           <Link href={articleHref(a)}

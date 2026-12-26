@@ -133,7 +133,7 @@ export default function CityPage() {
                 aria-checked={city.status === s}
                 disabled={!canEdit || run.isPending}
                 onClick={() => city.status !== s && act(() => marketsApi.updateCity(code, { status: s }))}
-                className={`h-10 shrink-0 whitespace-nowrap rounded-full px-4 capitalize ${city.status === s ? "bg-peacock font-bold text-white" : "font-semibold text-muted"} disabled:cursor-not-allowed`}
+                className={`py-1 min-h-10 shrink-0 rounded-full px-4 capitalize ${city.status === s ? "bg-peacock font-bold text-white" : "font-semibold text-muted"} disabled:cursor-not-allowed`}
               >
                 {s}
               </button>
@@ -150,7 +150,7 @@ export default function CityPage() {
         </div>
       )}
 
-      <div className="grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
+      <div className="grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]">
         <div className="rounded-2xl border border-line bg-white p-6">
           <div className="text-label text-muted">Service hours and time zone</div>
           {editingHours ? (
@@ -167,7 +167,7 @@ export default function CityPage() {
               {/* R27: the city's own time zone: kitchen and delivery hours, order times and receipts are on its clock. */}
               <label className="text-small text-muted">Time zone<input required value={hours.timezone} placeholder="America/Boise" data-testid="city-timezone"
                 onChange={(e) => setHours({ ...hours, timezone: e.target.value })} className="mt-1 block w-44 rounded-lg border border-line px-2 py-1 text-small text-kohl" /></label>
-              <button type="submit" className="h-9 rounded-full bg-peacock px-4 text-label text-white">Save</button>
+              <button type="submit" className="min-h-9 rounded-full bg-peacock px-4 text-label text-white py-1.5">Save</button>
               <button type="button" onClick={() => setEditingHours(false)} className="h-9 px-2 text-label text-muted">Cancel</button>
             </form>
           ) : (
@@ -265,10 +265,10 @@ export default function CityPage() {
               </span>
               {mode === "draw" && (
                 <>
-                  <button type="button" disabled={!draft.length} onClick={() => setDraft(draft.slice(0, -1))} className="h-9 rounded-full px-3 font-semibold text-muted disabled:opacity-40">
+                  <button type="button" disabled={!draft.length} onClick={() => setDraft(draft.slice(0, -1))} className="min-h-9 rounded-full px-3 font-semibold text-muted disabled:opacity-40 py-1.5">
                     Undo
                   </button>
-                  <button type="button" disabled={draft.length < 3} onClick={() => setNaming(true)} className="h-9 rounded-full bg-peacock px-4 font-bold text-white disabled:opacity-40">
+                  <button type="button" disabled={draft.length < 3} onClick={() => setNaming(true)} className="min-h-9 rounded-full bg-peacock px-4 font-bold text-white disabled:opacity-40 py-1.5">
                     Finish shape
                   </button>
                 </>
@@ -277,12 +277,12 @@ export default function CityPage() {
                 <button
                   type="button"
                   onClick={() => act(() => marketsApi.updateZone(selected.id, { polygon: closed(draft) }), cancelMap)}
-                  className="h-9 rounded-full bg-peacock px-4 font-bold text-white"
+                  className="min-h-9 rounded-full bg-peacock px-4 font-bold text-white py-1.5"
                 >
                   Save shape
                 </button>
               )}
-              <button type="button" onClick={cancelMap} className="h-9 rounded-full px-3 font-semibold text-muted">
+              <button type="button" onClick={cancelMap} className="min-h-9 rounded-full px-3 font-semibold text-muted py-1.5">
                 Cancel
               </button>
             </div>

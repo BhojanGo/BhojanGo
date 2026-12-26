@@ -211,7 +211,7 @@ function AddRule({ family, scope, templates, rules, kitchens, names, onDone }: {
           <div className="flex flex-wrap gap-2">
             {matches.map((k) => (
               <button key={k.id} type="button" onClick={() => { setKitchen(k.id); setKitchenQ(k.name); }} aria-pressed={kitchen === k.id}
-                className={`h-9 rounded-full px-3 font-bold ${kitchen === k.id ? "bg-kohl text-white" : "border border-line-strong"}`}>{k.name} · {names[k.cityCode] ?? k.cityCode}</button>
+                className={`py-1 min-h-9 rounded-full px-3 font-bold ${kitchen === k.id ? "bg-kohl text-white" : "border border-line-strong"}`}>{k.name} · {names[k.cityCode] ?? k.cityCode}</button>
             ))}
           </div>
         </div>
@@ -237,7 +237,7 @@ function PreviewBox({ rule }: { rule: Rule }) {
         <>
           <p data-testid="preview-summary">{count(p.data.orders, "order")} · commission {m(p.data.commission_now)} → {m(p.data.commission_new)} · restaurant payouts{" "}
             <b className={diff >= 0 ? "text-peacock-dark" : "text-chili"}>{signed(diff)}</b></p>
-          <div className="table-scroll"><table className="w-full text-left"><thead className="text-caption text-muted"><tr><th className="py-1">Restaurant</th><th>Orders</th><th>Commission now</th><th>With this draft</th><th>Payout change</th></tr></thead>
+          <div tabIndex={0} role="region" aria-label="Table" className="table-scroll"><table className="w-full text-left"><thead className="text-caption text-muted"><tr><th className="py-1">Restaurant</th><th>Orders</th><th>Commission now</th><th>With this draft</th><th>Payout change</th></tr></thead>
             <tbody>{p.data.restaurants.map((x) => <tr key={x.name}><td>{x.name}</td><td>{x.orders}</td><td>{m(x.commission_now)}</td><td>{m(x.commission_new)}</td><td>{signed(Number(x.payout_difference))}</td></tr>)}</tbody></table></div>
         </>
       )}
@@ -436,12 +436,12 @@ function PricingPage() {
       <nav aria-label="Rule families" className="flex flex-wrap gap-1 rounded-2xl bg-white p-1">
         {FAMILIES.map((f) => (
           <button key={f.key} type="button" onClick={() => go(f.key)} aria-current={tab === f.key ? "page" : undefined}
-            className={`h-9 rounded-xl px-3 text-label ${tab === f.key ? "bg-kohl font-bold text-white" : "font-semibold text-muted"}`}>{f.label}</button>
+            className={`py-1 min-h-9 rounded-xl px-3 text-label ${tab === f.key ? "bg-kohl font-bold text-white" : "font-semibold text-muted"}`}>{f.label}</button>
         ))}
-        <Link href="/pricing/fees" className="flex h-9 items-center rounded-xl px-3 text-label font-semibold text-muted">Fees by level</Link>
-        <Link href={`/pricing/simulator${simCity ? `?city=${simCity}` : ""}`} className="flex h-9 items-center rounded-xl px-3 text-label font-semibold text-muted">Price simulator</Link>
+        <Link href="/pricing/fees" className="flex min-h-9 items-center rounded-xl px-3 text-label font-semibold text-muted py-1.5">Fees by level</Link>
+        <Link href={`/pricing/simulator${simCity ? `?city=${simCity}` : ""}`} className="flex min-h-9 items-center rounded-xl px-3 text-label font-semibold text-muted py-1.5">Price simulator</Link>
         <button type="button" onClick={() => go("approvals")} aria-current={tab === "approvals" ? "page" : undefined}
-          className={`h-9 rounded-xl px-3 text-label ${tab === "approvals" ? "bg-kohl font-bold text-white" : "font-semibold text-muted"}`}>
+          className={`py-1 min-h-9 rounded-xl px-3 text-label ${tab === "approvals" ? "bg-kohl font-bold text-white" : "font-semibold text-muted"}`}>
           Approvals {approvals.data?.length ? <span className="ml-1 rounded-full bg-kesar px-1.5 text-small text-white">{approvals.data.length}</span> : null}
         </button>
       </nav>
@@ -450,7 +450,7 @@ function PricingPage() {
       {tab === "promotion" && country === "ALL"
         ? (markets ?? []).map((c) => <OfferBudgets key={c.code} country={c.code} scope={scope} units={units(c.code)} />)
         : tab === "promotion" && country ? <OfferBudgets country={country} scope={scope} units={units(scope)} /> : null}
-      <div className="grid gap-4 xl:grid-cols-[420px_1fr]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[420px_1fr]">
         <section className="rounded-2xl bg-white p-2" aria-label="Rules">
           {mayAdd ? (
             <button type="button" onClick={() => { setAdding(true); setOpen(null); }} className="m-1 min-h-10 rounded-full bg-kohl px-4 text-label text-white py-1.5">Add</button>

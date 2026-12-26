@@ -69,7 +69,7 @@ function SettingsPage() {
                   <td data-label="Where">{a.scope === "*" ? "Everywhere" : a.scope}</td>
                   <td className="stack-actions text-right">{mayGrant && a.user_id !== me?.user_id && can(me, "admins.grant", a.scope === "*" ? "*" : a.scope) ? (
                     <button type="button" aria-label={`Remove ${a.full_name ?? a.email ?? "admin"} (${ROLE_LABELS[a.role] ?? a.role}, ${a.scope === "*" ? "everywhere" : a.scope})`}
-                      onClick={() => void act(() => adminApi.delete(`/user/admin/role-assignments/${a.id}`), "Removed.")} className="h-9 rounded-full border border-line-strong px-3 text-label text-chili">Remove</button>
+                      onClick={() => void act(() => adminApi.delete(`/user/admin/role-assignments/${a.id}`), "Removed.")} className="min-h-9 rounded-full border border-line-strong px-3 text-label text-chili py-1.5">Remove</button>
                   ) : null}</td></tr>
               ))}
             </tbody>

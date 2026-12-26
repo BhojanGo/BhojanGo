@@ -78,7 +78,7 @@ function OrdersTable({ orders, onOpen, attention }: { orders: OpsOrder[]; onOpen
     );
   }
   return (
-    <div className="table-scroll rounded-2xl">
+    <div tabIndex={0} role="region" aria-label="Table" className="table-scroll rounded-2xl">
       <table className="table-stack w-full text-left text-small tabular-nums [--stack-inset:1rem]">
         <thead className="text-caption text-muted"><tr>
           <th className="px-4 py-3">Order</th><th>Restaurant</th><th>Customer</th><th>Status</th><th>Delivery partner</th><th>Placed</th><th>Due</th><th>Total</th><th><span className="sr-only">Open</span></th>
@@ -90,7 +90,7 @@ function OrdersTable({ orders, onOpen, attention }: { orders: OpsOrder[]; onOpen
               <td data-label="Status"><span className="flex flex-wrap justify-end gap-1 md:justify-start"><span className="font-semibold">{STATUS[o.status] ?? o.status}</span> <Flags o={o} className="basis-full justify-end md:justify-start" /></span></td>
               <td data-label="Delivery partner">{o.rider ?? <span className="text-muted">—</span>}</td><td data-label="Placed">{clock(o.placed_at, o.time_zone)}</td><td data-label="Due">{clock(o.estimated_delivery_time, o.time_zone)}</td>
               <td data-label="Total">{money(o.total, o.currency, 2)}</td>
-              <td className="stack-actions pr-4"><button type="button" onClick={() => onOpen(o.id)} className="h-9 rounded-full border border-line-strong px-3 text-label hover:border-peacock">Open</button></td>
+              <td className="stack-actions pr-4"><button type="button" onClick={() => onOpen(o.id)} className="min-h-9 rounded-full border border-line-strong px-3 text-label hover:border-peacock py-1.5">Open</button></td>
             </tr>
           ))}
         </tbody>
@@ -119,7 +119,7 @@ function Dispatch({ scope, city }: { scope: string; city: string | null }) {
     }
   }
   return (
-    <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">
       <div className="space-y-3">
         {map.data ? (
           <DispatchMap centre={map.data.centre} riders={map.data.riders} sos={map.data.sos}
@@ -145,7 +145,7 @@ function Dispatch({ scope, city }: { scope: string; city: string | null }) {
               <div className="text-small"><b>{o.code}</b> · {o.restaurant_name} · {o.waiting_for_rider_min} min</div>
               {can(me, "dispatch.edit", city) ? (
                 <select aria-label={`Give ${o.code} to a delivery partner`} defaultValue="" onChange={(e) => e.target.value && void assign(o.id, e.target.value)}
-                  className="h-9 w-full rounded-lg border border-line px-2 text-small">
+                  className="min-h-9 w-full rounded-lg border border-line px-2 text-small py-1.5">
                   <option value="">{free.length ? "Give it to a free delivery partner…" : "No free delivery partner online"}</option>
                   {free.map((r) => <option key={r.rider_id} value={r.rider_id}>Delivery partner {r.rider_id.slice(0, 4)} · {r.km} km from the centre</option>)}
                 </select>
@@ -189,7 +189,7 @@ function Support({ scope, openId, setOpenId }: { scope: string; openId: string |
   const ticket = tickets.data?.find((t) => t.id === ticketId) ?? null;
   const zoneOf = useZoneOf();
   return (
-    <div className="grid gap-4 xl:grid-cols-[360px_1fr]">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[360px_1fr]">
       <aside className="space-y-3">
         <section className="rounded-2xl bg-white p-2" aria-label="Tickets">
           <div className="flex items-center justify-between px-3 py-2">
@@ -258,7 +258,7 @@ function TicketCase({ t, onDone }: { t: OpsTicket; onDone: () => void }) {
         <h2 className="m-0 text-h2">{ticketTitle(t)}</h2>
         <p className="text-small text-muted">{(TICKET_WORDS as Record<string, string>)[t.kind] ?? "Reported a problem"} {clock(t.created_at, zone)} · {t.status === "open" ? `waiting ${waited(t.created_at)}` : `resolved ${clock(t.resolved_at, zone)}`}</p>
       </div>
-      <dl className="grid gap-3 text-small sm:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-3 text-small sm:grid-cols-2">
         <div><dt className="font-bold">Who</dt><dd>{t.requester_name}{t.requester_role === "partner" && t.restaurant_name ? ` · ${t.restaurant_name}` : ""}</dd></div>
         {t.kind === "contact" ? (
           <div><dt className="font-bold">Reply to</dt><dd>{typeof t.details.email === "string" ? <a href={`mailto:${t.details.email}`} className="font-bold text-peacock">{t.details.email}</a> : <span className="text-muted">No email</span>}</dd></div>
@@ -429,7 +429,7 @@ function OrderCase({ id }: { id: string }) {
           </label>
         ))}
       </fieldset>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="text-label">Reason
           <select value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 block min-h-10 w-full rounded-lg border border-line px-2 font-normal py-1.5">
             {REFUND_REASONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
@@ -468,7 +468,7 @@ function OperationsPage() {
         <nav aria-label="Operations" className="ml-auto flex max-w-full overflow-x-auto rounded-full bg-white p-1">
           {TABS.map((t) => (
             <button key={t.key} type="button" onClick={() => go(t.key)} aria-current={tab === t.key ? "page" : undefined}
-              className={`h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-label ${tab === t.key ? "bg-kohl font-bold text-white" : "font-semibold text-muted"}`}>{t.label}</button>
+              className={`py-1 min-h-9 shrink-0 rounded-full px-4 text-label ${tab === t.key ? "bg-kohl font-bold text-white" : "font-semibold text-muted"}`}>{t.label}</button>
           ))}
         </nav>
       </div>

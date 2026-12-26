@@ -105,7 +105,7 @@ export function KitchenDocuments({ country }: { country: CountrySummary }) {
       {docs.length === 0 && <p className="mt-3 text-small text-muted">No documents listed yet.</p>}
       <ol className="m-0 mt-4 list-none space-y-3 p-0">
         {docs.map((d, i) => (
-          <li key={i} className="grid gap-3 rounded-xl border border-line-soft p-4 md:grid-cols-[1fr_2fr_auto] md:items-end">
+          <li key={i} className="grid grid-cols-1 gap-3 rounded-xl border border-line-soft p-4 md:grid-cols-[1fr_2fr_auto] md:items-end">
             <label className="text-small text-muted">
               Document <span className="font-mono text-caption">{d.key || "new"}</span>
               <input value={d.title[lang] ?? ""} placeholder={lang === "en" ? "e.g. Food licence" : d.title.en} disabled={!editable}
@@ -117,7 +117,7 @@ export function KitchenDocuments({ country }: { country: CountrySummary }) {
                 onChange={(e) => edit(i, "why", e.target.value)} maxLength={240} className={field} />
             </label>
             {editable && (
-              <div className="flex gap-1">
+              <div className="flex flex-wrap gap-1">
                 <button type="button" aria-label={`Move ${d.title.en || "document"} up`} disabled={i === 0} onClick={() => move(i, -1)}
                   className="h-10 w-10 rounded-full border border-line text-muted disabled:opacity-40">↑</button>
                 <button type="button" aria-label={`Move ${d.title.en || "document"} down`} disabled={i === docs.length - 1} onClick={() => move(i, 1)}

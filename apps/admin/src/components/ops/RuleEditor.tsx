@@ -29,10 +29,10 @@ function Field({ k, v, onChange, hint }: { k: string; v: V; onChange: (v: V) => 
         {rows.map((row, i) => (
           <div key={i} className="flex flex-wrap items-end gap-2 rounded-xl bg-porcelain p-2">
             {keys.map((rk) => <Field key={rk} k={rk} v={row[rk]} onChange={(nv) => onChange(rows.map((r, j) => (j === i ? { ...r, [rk]: nv } : r)))} />)}
-            <button type="button" onClick={() => onChange(rows.filter((_, j) => j !== i))} className="h-9 rounded-full px-3 text-label text-chili">Remove</button>
+            <button type="button" onClick={() => onChange(rows.filter((_, j) => j !== i))} className="min-h-9 rounded-full px-3 text-label text-chili py-1.5">Remove</button>
           </div>
         ))}
-        <button type="button" onClick={() => onChange([...rows, { ...(rows[rows.length - 1] ?? {}) }])} className="h-9 rounded-full border border-line-strong px-3 text-label">+ Add a row</button>
+        <button type="button" onClick={() => onChange([...rows, { ...(rows[rows.length - 1] ?? {}) }])} className="min-h-9 rounded-full border border-line-strong px-3 text-label py-1.5">+ Add a row</button>
       </fieldset>
     );
   }

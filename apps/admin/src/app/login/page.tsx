@@ -15,8 +15,8 @@ interface Tokens { access_token: string; refresh_token: string; user: User; admi
 interface Challenge { mfa_required: true; mfa_token: string; enrolment_required: boolean; email_code_sent: boolean }
 interface Enrol { account: string; secret: string; otpauth_uri: string; qr_svg: string }
 
-const field = "mt-1 block h-12 w-full rounded-2xl border-[1.5px] border-line-strong px-4 font-normal outline-none focus:border-peacock";
-const primary = "h-12 w-full rounded-full bg-peacock font-bold text-white hover:bg-peacock-dark disabled:opacity-60";
+const field = "mt-1 block min-h-12 w-full rounded-2xl border-[1.5px] border-line-strong px-4 font-normal outline-none focus:border-peacock py-1.5";
+const primary = "min-h-12 w-full rounded-full bg-peacock font-bold text-white hover:bg-peacock-dark disabled:opacity-60 py-1.5";
 const quiet = "min-h-[44px] text-label font-bold text-peacock underline-offset-4 hover:underline";
 
 const ADMIN_PERSONAS = ["admin", "super_admin"];

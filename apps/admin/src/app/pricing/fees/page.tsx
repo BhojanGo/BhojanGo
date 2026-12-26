@@ -134,7 +134,7 @@ function Fees() {
 
   const data = useQuery({
     queryKey: ["fees", level, scope],
-    enabled: !!scope,
+    enabled: !!scope && !!countryInfo, // R65: the money and distance units come from the country: wait for it
     queryFn: async () => (await adminApi.get<FeeLevel>("/user/rules/fees", { params: { level, scope_id: scope } })).data,
   });
   const market = level === "restaurant" ? city : scope;
@@ -161,28 +161,28 @@ function Fees() {
       <nav aria-label="Level" className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-2" data-testid="fee-levels">
         {LEVELS.map((l) => (
           <button key={l.key} type="button" onClick={() => go({ level: l.key })} aria-current={level === l.key ? "page" : undefined}
-            className={`h-9 rounded-xl px-3 text-label ${level === l.key ? "bg-kohl font-bold text-white" : "font-semibold text-muted"}`}>{l.label}</button>
+            className={`py-1 min-h-9 rounded-xl px-3 text-label ${level === l.key ? "bg-kohl font-bold text-white" : "font-semibold text-muted"}`}>{l.label}</button>
         ))}
         <span className="mx-2 h-6 w-px bg-line" />
         <select aria-label="Country" value={country} onChange={(e) => go({ country: e.target.value, region: "", city: "", restaurant: "" })}
-          className="h-9 rounded-xl border border-line px-2 text-label">
+          className="min-h-9 rounded-xl border border-line px-2 text-label py-1.5">
           {(markets ?? []).map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
         </select>
         {level !== "country" ? (
           <select aria-label="State" value={region} onChange={(e) => go({ region: e.target.value, city: "", restaurant: "" })}
-            className="h-9 rounded-xl border border-line px-2 text-label">
+            className="min-h-9 rounded-xl border border-line px-2 text-label py-1.5">
             {regions.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
           </select>
         ) : null}
         {level === "city" || level === "restaurant" ? (
           <select aria-label="City" value={city} onChange={(e) => go({ city: e.target.value, restaurant: "" })}
-            className="h-9 rounded-xl border border-line px-2 text-label">
+            className="min-h-9 rounded-xl border border-line px-2 text-label py-1.5">
             {cities.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
           </select>
         ) : null}
         {level === "restaurant" ? (
           <select aria-label="Restaurant" value={restaurant} onChange={(e) => go({ restaurant: e.target.value })}
-            className="h-9 rounded-xl border border-line px-2 text-label">
+            className="min-h-9 rounded-xl border border-line px-2 text-label py-1.5">
             {(restaurants.data ?? []).map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
           </select>
         ) : null}

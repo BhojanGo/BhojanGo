@@ -139,7 +139,7 @@ export function ReportView({ id }: { id: string }) {
           {REASONS.map((r) => (
             <label
               key={r}
-              className={`flex h-11 cursor-pointer items-center rounded-full px-4 text-label focus-within:ring-2 focus-within:ring-[#0B5D66] ${
+              className={`flex py-1 min-h-11 cursor-pointer items-center rounded-full px-4 text-label focus-within:ring-2 focus-within:ring-[#0B5D66] ${
                 reason === r ? "bg-[#111418] text-white" : "border border-[#C9D3D4] text-[#111418]"
               }`}
             >

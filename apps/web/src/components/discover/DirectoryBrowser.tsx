@@ -88,7 +88,7 @@ export function LandingDirectory({ dir, country }: { dir: Directory; country: st
         </div>
         <SearchField value={q} onChange={setQ} placeholder={t("home.find_your_city")} className="h-12 w-full md:w-[360px]" />
       </div>
-      <div className="mt-6 grid gap-6">
+      <div className="mt-6 grid grid-cols-1 gap-6">
         {shown.map((k) => (
           <div key={k.code} className="rounded-[24px] border border-[#E2E7E8] p-6">
             {k.regions.map((r, i) => (
@@ -243,7 +243,7 @@ export function CitiesDirectory({ dir, covers, country, choosing }: { dir: Direc
           type="button"
           aria-pressed={liveOnly}
           onClick={() => setLiveOnly((v) => !v)}
-          className={`inline-flex h-10 shrink-0 items-center self-start rounded-full px-4 text-label ${liveOnly ? "bg-[#111418] text-white" : "border border-[#C9D3D4] text-[#111418]"}`}
+          className={`inline-flex py-1 min-h-10 shrink-0 items-center self-start rounded-full px-4 text-label ${liveOnly ? "bg-[#111418] text-white" : "border border-[#C9D3D4] text-[#111418]"}`}
         >
           {t("cities.live_now")}
         </button>

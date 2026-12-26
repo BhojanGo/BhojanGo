@@ -78,7 +78,7 @@ export function HeroDish({ country }: { country: CountrySummary }) {
         The big photo on the website&apos;s landing page for visitors in {country.name}.{" "}
         {saved ? <>Now: <b className="text-kohl">{dishName(saved)}</b>.</> : "None chosen: the website shows its default photo."}
       </p>
-      <div role="radiogroup" aria-label="Library photos" className="mt-4 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(120px,1fr))]">
+      <div role="radiogroup" aria-label="Library photos" className="mt-4 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,120px),1fr))]">
         {SLUGS.map((slug) => {
           const on = picked === slug;
           return (

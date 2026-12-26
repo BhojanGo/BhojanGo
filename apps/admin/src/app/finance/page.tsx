@@ -197,7 +197,7 @@ function FinancePage() {
         </div>
         {can(me, "finance.edit", target) && weeks.data ? <p className="m-0 text-small text-muted">This week ({weekLabel(weeks.data.weeks[0].end, addDays(weeks.data.weeks[0].end, 7))}) can be prepared once it ends.</p> : null}
         {msg ? <p role="status" className={`text-label ${msg.ok ? "text-peacock" : "text-chili"}`}>{msg.text}</p> : null}
-        <div className="table-scroll"><table className="table-stack w-full text-left text-small tabular-nums [&_td]:pr-3 [&_th]:pr-3">
+        <div tabIndex={0} role="region" aria-label="Table" className="table-scroll"><table className="table-stack w-full text-left text-small tabular-nums [&_td]:pr-3 [&_th]:pr-3">
           <thead className="text-caption text-muted"><tr><th className="py-2">Week</th><th>Status</th><th>Orders</th><th>Restaurants</th><th>Delivery partners</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody className="divide-y divide-line">
             {(runs.data ?? []).map((r) => (
@@ -232,7 +232,7 @@ function FinancePage() {
         <section className="rounded-2xl bg-white p-6" aria-label="Statements">
           <h2 className="m-0 mb-3 text-h3">Statements · {weekLabel(run.data.period_start, run.data.period_end)}</h2>
           <p className="mb-3 text-small text-muted">Transfers go only to payout accounts that are ready. Anyone still onboarding waits and is paid as soon as their account is ready; send them a set-up link.</p>
-          <div className="table-scroll"><table className="table-stack w-full text-left text-small tabular-nums [&_td]:pr-3 [&_th]:pr-3">
+          <div tabIndex={0} role="region" aria-label="Table" className="table-scroll"><table className="table-stack w-full text-left text-small tabular-nums [&_td]:pr-3 [&_th]:pr-3">
             <thead className="text-caption text-muted"><tr><th className="py-2">Payee</th><th>Type</th><th>Amount</th><th>Transfer</th><th>Payout set-up</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody className="divide-y divide-line">
               {run.data.statements.map((s) => (
@@ -268,7 +268,7 @@ function FinancePage() {
         <section className="rounded-2xl bg-white p-6" aria-label="Restaurants to collect from" data-testid="to-collect">
           <h2 className="m-0 mb-1 text-h3">Restaurants to collect from</h2>
           <p className="mb-3 text-small text-muted">These restaurants&apos; statements have been below zero for {COLLECT_AFTER_WEEKS} weeks or more in a row: their sales haven&apos;t covered the refunds and offers they owe. Nothing is charged automatically; agree with the restaurant how it pays. Until then each week&apos;s sales keep coming off the balance.</p>
-          <div className="table-scroll"><table className="table-stack w-full text-left text-small tabular-nums [&_td]:pr-3 [&_th]:pr-3">
+          <div tabIndex={0} role="region" aria-label="Table" className="table-scroll"><table className="table-stack w-full text-left text-small tabular-nums [&_td]:pr-3 [&_th]:pr-3">
             <thead className="text-caption text-muted"><tr><th className="py-2">Restaurant</th><th>Owes</th><th>Weeks below zero</th><th>Since</th><th>Latest statement</th></tr></thead>
             <tbody className="divide-y divide-line">
               {collect.data.map((k) => (
@@ -288,7 +288,7 @@ function FinancePage() {
         <section className="rounded-2xl bg-white p-6" aria-label="Contribution per order">
           <h2 className="m-0 mb-1 text-h3">Contribution per order · {weekLabel(start, end)}</h2>
           <p className="mb-3 text-small text-muted">What BhojanGo keeps of an average delivered order: its platform fee (and any commission), less the offers it funds and the refunds it pays. The delivery fee and tips are the delivery partner&apos;s; card fees are paid by restaurants, out of their food and packaging.</p>
-          <div className="table-scroll"><table className="w-full text-left text-small tabular-nums">
+          <div tabIndex={0} role="region" aria-label="Table" className="table-scroll"><table className="w-full text-left text-small tabular-nums">
             <thead className="text-caption text-muted"><tr><th className="py-2">Per order</th>
               {contribution.data.cities.map((c) => <th key={c.city} className="text-right">{c.city} · {count(c.orders, "order")}</th>)}</tr></thead>
             <tbody className="divide-y divide-line tabular-nums">
@@ -311,7 +311,7 @@ function FinancePage() {
       {recon.data ? (
         <section className="rounded-2xl bg-white p-6" aria-label="Reconciliation">
           <h2 className="m-0 mb-3 text-h3">Reconciliation · {weekLabel(start, end)}</h2>
-          <div className="grid gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
             {([["Captured", "captured"], ["Refunded", "refunded"], ["Restaurants are owed", "restaurant_payable"], ["Delivery partners are owed", "rider_payable"], ["Minimum pay top-ups", "min_pay_top_ups"],
               ["Card fees (paid by restaurants)", "card_fees"], ["Tax owed", "tax_owed"], ["BhojanGo keeps", "platform_revenue"],
               ["Delivered GMV", "delivered_gmv"], ["Net collected", "net_collected"],

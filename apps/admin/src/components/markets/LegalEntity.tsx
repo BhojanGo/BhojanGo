@@ -67,7 +67,7 @@ export function LegalEntity({ country }: { country: CountrySummary }) {
           Required before launch: {missing.map((k) => LABELS[k]?.label ?? k).join(", ")}.
         </p>
       ) : null}
-      <div className="mt-4 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
+      <div className="mt-4 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))]">
         {keys.map((k) => (
           <label key={k} className="text-small font-bold">{LABELS[k].label}
             <input aria-label={LABELS[k].label} type={LABELS[k].type ?? "text"} value={values[k]} disabled={!editable || busy}

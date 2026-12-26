@@ -176,7 +176,7 @@ export function FavouritesView() {
       type="button"
       aria-pressed={show === s}
       onClick={() => setShow((v) => (v === s ? null : s))}
-      className={`flex h-10 shrink-0 items-center rounded-full px-4 text-label ${show === s ? "bg-[#111418] text-white" : "border border-[#C9D3D4] text-[#111418]"}`}
+      className={`flex py-1 min-h-10 shrink-0 items-center rounded-full px-4 text-label ${show === s ? "bg-[#111418] text-white" : "border border-[#C9D3D4] text-[#111418]"}`}
     >
       {label}
     </button>
@@ -198,7 +198,7 @@ export function FavouritesView() {
           {show !== "dishes" && (
             <section aria-label={t("favourites.kitchens", { count: kitchens.length })} className="mt-5">
               {kitchens.length ? (
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                   {kitchens.map((k) => <KitchenFav key={k.id} k={k} />)}
                 </div>
               ) : (
@@ -210,7 +210,7 @@ export function FavouritesView() {
             <section aria-labelledby="saved-dishes" className="mt-9">
               <h2 id="saved-dishes" className="text-h2">{t("favourites.saved_dishes")}</h2>
               {dishes.length ? (
-                <div className="mt-[14px] grid gap-3 xl:grid-cols-2">
+                <div className="mt-[14px] grid grid-cols-1 gap-3 xl:grid-cols-2">
                   {dishes.map((d) => <DishFav key={d.id} d={d} href={dishHref(d)} />)}
                 </div>
               ) : (

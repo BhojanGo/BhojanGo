@@ -582,12 +582,12 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
               {[0, ...presets].map((n) => {
                 const on = !other && bag.tip === n;
                 return (
-                  <button key={n} type="button" role="radio" aria-checked={on} onClick={() => { setTipTouched(true); setOther(false); bag.setTip(n); }} className={`h-11 rounded-full px-4 text-label tabular-nums md:h-[50px] md:px-5 ${on ? "bg-[#111418] text-white" : "border-[1.5px] border-[#C9D3D4] bg-white"}`}>
+                  <button key={n} type="button" role="radio" aria-checked={on} onClick={() => { setTipTouched(true); setOther(false); bag.setTip(n); }} className={`py-1 min-h-11 rounded-full px-4 text-label tabular-nums md:h-[50px] md:px-5 ${on ? "bg-[#111418] text-white" : "border-[1.5px] border-[#C9D3D4] bg-white"}`}>
                     {n === 0 ? t("checkout.tip_none") : money(n)}
                   </button>
                 );
               })}
-              <button type="button" role="radio" aria-checked={other} onClick={() => { setTipTouched(true); setOther(true); }} className={`h-11 rounded-full px-4 text-label md:h-[50px] md:px-5 ${other ? "bg-[#111418] text-white" : "border-[1.5px] border-[#C9D3D4] bg-white"}`}>
+              <button type="button" role="radio" aria-checked={other} onClick={() => { setTipTouched(true); setOther(true); }} className={`py-1 min-h-11 rounded-full px-4 text-label md:h-[50px] md:px-5 ${other ? "bg-[#111418] text-white" : "border-[1.5px] border-[#C9D3D4] bg-white"}`}>
                 {t("checkout.tip_other")}
               </button>
               {other && (
@@ -724,7 +724,7 @@ function Modal({ title, onClose, children, footer }: { title: string; onClose: (
         className="flex max-h-[calc(100dvh-12px)] w-full flex-col rounded-t-[28px] bg-white md:max-h-[calc(100dvh-48px)] md:w-[480px] md:rounded-[28px]">
         <div className="flex shrink-0 items-center gap-3 px-6 pb-3 pt-5">
           <h2 id={id} className="m-0 flex-grow text-h2">{title}</h2>
-          <button type="button" aria-label={t("common.close")} onClick={onClose} className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full"><Close color="#3D4A4E" /></button>
+          <button type="button" aria-label={t("common.close")} onClick={onClose} className="-mr-2 grid grid-cols-1 h-11 w-11 shrink-0 place-items-center rounded-full"><Close color="#3D4A4E" /></button>
         </div>
         <div data-testid="dialog-body" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-4">{children}</div>
         {footer ? <div className="shrink-0 border-t border-[#E2E7E8] px-6 pb-[max(16px,env(safe-area-inset-bottom))] pt-3">{footer}</div> : null}

@@ -84,7 +84,7 @@ function NewCountry() {
     setF({ ...f, payment_providers: f.payment_providers.includes(p) ? f.payment_providers.filter((x) => x !== p) : [...f.payment_providers, p] });
   return (
     <section aria-label="Add a country" className="rounded-2xl border border-line bg-white p-6">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <h2 className="m-0 flex-1 text-h3">Add a country</h2>
         {!open && (
           <button type="button" onClick={() => setOpen(true)} className="min-h-10 rounded-full bg-peacock px-4 text-label text-white py-1.5">
@@ -99,7 +99,7 @@ function NewCountry() {
       </p>
       {open && (
         <form
-          className="mt-4 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]"
+          className="mt-4 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))]"
           onSubmit={(e) => {
             e.preventDefault();
             void submit();
@@ -233,9 +233,9 @@ export default function AllCountriesPage() {
           const setup = cs.filter((x) => x.status === "draft").length;
           return (
             <article key={c.code} className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-6 tabular-nums">
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <span className="rounded-lg bg-line-soft px-2 py-1 text-label">{c.code}</span>
-                <div className="flex-grow">
+                <div className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]">
                   <div className="text-h2">{c.name}</div>
                   <div className="text-small text-muted">{countrySubtitle(c)}</div>
                 </div>
@@ -243,7 +243,7 @@ export default function AllCountriesPage() {
                   Open<span className="sr-only"> {c.name}</span>
                 </Link>
               </div>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-4 [overflow-wrap:anywhere] sm:grid-cols-4">
                 <div><div className="text-small text-muted">Status</div><div className="mt-1"><StatusPill status={c.status} /></div></div>
                 <div><div className="text-small text-muted">Cities open</div><div className="text-h2">{cs.filter((x) => x.status === "live" || x.status === "beta").length}</div></div>
                 <div><div className="text-small text-muted">Zones open</div><div className="text-h2">{openZones}<span className="text-label text-muted"> / {zones}</span></div></div>

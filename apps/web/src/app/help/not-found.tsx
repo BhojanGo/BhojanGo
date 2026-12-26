@@ -18,7 +18,7 @@ export default async function HelpNotFound() {
             <p className="text-body text-muted">{t("helpcentre.not_found_body")}</p>
           </div>
           <HelpSearch />
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {TOPICS.map((topic) => (
               <li key={topic}>
                 <Link href={`/help/${topic}`} className="flex min-h-[48px] items-center gap-3 rounded-xl px-3 text-label font-semibold text-kohl hover:bg-porcelain">

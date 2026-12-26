@@ -34,10 +34,10 @@ const ACTIONS: Record<string, string> = {
   "ordering.resumed": "Ordering resumed", "bulk_refund.requested": "Bulk refund asked for", "bulk_refund.approved": "Bulk refund approved",
   "bulk_refund.rejected": "Bulk refund rejected", "bulk_refund.done": "Bulk refund done", "customers.messaged": "Customers messaged",
 };
-const field = "mt-1 block h-10 rounded-lg border border-line px-2 font-normal";
-const primary = "h-10 rounded-full bg-peacock px-4 font-bold text-white disabled:opacity-40";
-const secondary = "h-10 rounded-full border border-line-strong px-4 font-bold disabled:opacity-40";
-const danger = "h-10 rounded-full bg-chili px-4 font-bold text-white disabled:opacity-40";
+const field = "mt-1 block min-h-10 rounded-lg border border-line px-2 font-normal py-1.5";
+const primary = "min-h-10 rounded-full bg-peacock px-4 font-bold text-white disabled:opacity-40 py-1.5";
+const secondary = "min-h-10 rounded-full border border-line-strong px-4 font-bold disabled:opacity-40 py-1.5";
+const danger = "min-h-10 rounded-full bg-chili px-4 font-bold text-white disabled:opacity-40 py-1.5";
 
 /** A reason, then "Yes, …" / "Cancel": every incident action goes through this step. */
 function Confirm({ title, children, yes, busy, onYes, onCancel, testId }: {
@@ -128,8 +128,8 @@ function OrderingPauses({ scope }: { scope: string }) {
               {choices.map((c) => <option key={c.code} value={c.code}>{c.label} ({c.code === "*" ? "all countries" : c.code})</option>)}
             </select>
           </label>
-          <label className="font-bold">Note for customers (optional)
-            <input aria-label="Note for customers" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Back by 9 pm" className={`${field} w-64`} />
+          <label className="max-w-full font-bold">Note for customers (optional)
+            <input aria-label="Note for customers" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Back by 9 pm" className={`${field} w-64 max-w-full`} />
           </label>
           <label className="font-bold">Until (optional)
             <input aria-label="Until" type="datetime-local" value={until} min={local(new Date())} onChange={(e) => setUntil(e.target.value)} className={field} />
@@ -197,7 +197,7 @@ function Kitchens({ scope }: { scope: string }) {
           </div>
           {!kitchen && q ? (
             <div className="flex flex-wrap gap-2">
-              {matches.map((k) => <button key={k.id} type="button" onClick={() => { setKitchen(k); setQ(k.name); }} className="h-9 rounded-full border border-line-strong px-3 text-small font-bold">{k.name}</button>)}
+              {matches.map((k) => <button key={k.id} type="button" onClick={() => { setKitchen(k); setQ(k.name); }} className="min-h-9 rounded-full border border-line-strong px-3 text-small font-bold py-1.5">{k.name}</button>)}
             </div>
           ) : null}
           {kitchen && confirming === "pause" ? (
@@ -285,7 +285,7 @@ function Refunds({ scope }: { scope: string }) {
               ...(preview.approval_reasons ?? []).includes("total_over_limit") && preview.auto_refund_total_limit ? [`above ${units.money(Number(preview.auto_refund_total_limit), 2)} in all`] : [],
             ].join(" and ")})</span></> : " · runs at once (within the city's limits)"}</p>
           {preview.count ? (
-            <div className="table-scroll max-h-64 overflow-auto"><table className="w-full text-left"><thead className="text-caption text-muted"><tr><th>Order</th><th>Restaurant</th><th>Status</th><th>Placed</th><th>Paid</th><th>Refund</th></tr></thead>
+            <div tabIndex={0} role="region" aria-label="Table" className="table-scroll max-h-64 overflow-auto"><table className="w-full text-left"><thead className="text-caption text-muted"><tr><th>Order</th><th>Restaurant</th><th>Status</th><th>Placed</th><th>Paid</th><th>Refund</th></tr></thead>
               <tbody>{preview.orders.map((o) => <tr key={o.order_id}><td>#{o.order_id.replace(/-/g, "").slice(0, 6).toUpperCase()}</td><td>{o.restaurant}</td><td>{o.status}</td><td>{when(o.placed_at)}</td><td>{m(o.paid)}</td><td>{m(o.amount)}</td></tr>)}</tbody></table></div>
           ) : null}
           {preview.count && !confirming ? <button type="button" onClick={() => setConfirming(true)} className={danger}>Refund {preview.count} order{preview.count === 1 ? "" : "s"}…</button> : null}
@@ -298,7 +298,7 @@ function Refunds({ scope }: { scope: string }) {
         </div>
       ) : null}
       {(list.data ?? []).length ? (
-        <div className="table-scroll"><table className="w-full text-left text-small" aria-label="Bulk refunds"><thead className="text-caption text-muted"><tr><th>Asked</th><th>City</th><th>Orders</th><th>Total</th><th>Refund</th><th>Reason</th><th>Status</th><th /></tr></thead>
+        <div tabIndex={0} role="region" aria-label="Table" className="table-scroll"><table className="w-full text-left text-small" aria-label="Bulk refunds"><thead className="text-caption text-muted"><tr><th>Asked</th><th>City</th><th>Orders</th><th>Total</th><th>Refund</th><th>Reason</th><th>Status</th><th /></tr></thead>
           <tbody>{(list.data ?? []).map((b) => (
             <tr key={b.id} data-testid="bulk-refund-row">
               <td>{when(b.created_at)}</td><td>{b.market_city}</td><td>{b.count}</td><td>{unitsFor(b.market_city, markets).money(b.total / 100, 2)}</td>

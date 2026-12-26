@@ -12,7 +12,7 @@ export function RecruitCards() {
   const user = useSession((s) => s.user);
   if (hydrated && user) return null;
   return (
-    <section aria-label={t("home.work_with_us")} className="grid container-page gap-4 pt-14 md:grid-cols-2 md:gap-6 md:pt-20">
+    <section aria-label={t("home.work_with_us")} className="grid container-page grid-cols-1 gap-4 pt-14 md:grid-cols-2 md:gap-6 md:pt-20">
       <div className="rounded-[28px] bg-[#EFF6F6] p-7 md:p-10">
         <div className="text-caption text-[#0B5D66]">{t("home.kitchens_eyebrow")}</div>
         <h2 className="mt-[10px] text-h1">{t("home.kitchens_title")}</h2>

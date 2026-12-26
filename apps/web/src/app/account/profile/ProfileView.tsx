@@ -100,7 +100,7 @@ function LanguageCountry() {
               type="button"
               aria-pressed={l === language}
               onClick={() => void choose(l)}
-              className={`flex h-10 items-center rounded-full px-4 text-label ${l === language ? "bg-[#111418] text-white" : "border border-[#C9D3D4] text-[#111418]"}`}
+              className={`flex py-1 min-h-10 items-center rounded-full px-4 text-label ${l === language ? "bg-[#111418] text-white" : "border border-[#C9D3D4] text-[#111418]"}`}
             >
               <span lang={l}>{name(l)}</span>
             </button>
@@ -152,12 +152,12 @@ function Notifications() {
       {prefs === "error" && <p className="mt-3 text-muted">{t("account.notifications.unavailable")}</p>}
       {prefs && prefs !== "error" && (
         <div role="table" aria-labelledby="notifications-title" className="mt-3">
-          <div role="row" className="grid grid-cols-[1fr_repeat(3,56px)] text-center text-caption text-muted md:grid-cols-[1fr_repeat(3,80px)]">
+          <div role="row" className="grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(3.5rem,auto))] gap-x-1 text-center text-caption text-muted md:grid-cols-[minmax(0,1fr)_repeat(3,minmax(5rem,auto))]">
             <span role="columnheader"><span className="sr-only">{t("account.notifications.title")}</span></span>
             {CHANNELS.map((c) => <span key={c} role="columnheader">{t(`account.notifications.${c}`)}</span>)}
           </div>
           {KINDS.map((k) => (
-            <div key={k} role="row" className="grid grid-cols-[1fr_repeat(3,56px)] items-center border-b border-[#EEF1F1] py-[14px] md:grid-cols-[1fr_repeat(3,80px)]">
+            <div key={k} role="row" className="grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(3.5rem,auto))] gap-x-1 items-center border-b border-[#EEF1F1] py-[14px] md:grid-cols-[minmax(0,1fr)_repeat(3,minmax(5rem,auto))]">
               <span role="rowheader">
                 <b className="text-label">{t(`account.notifications.${k}`)}</b>
                 <span className="block text-small text-muted">{t(`account.notifications.${k}_note`)}</span>
@@ -237,7 +237,7 @@ function Privacy() {
     <section id="privacy" aria-labelledby="privacy-title" className={card}>
       <h2 id="privacy-title" className={h2}>{t("account.privacy.title")}</h2>
       <div className="mt-4 flex flex-wrap gap-[10px]">
-        <button type="button" onClick={exportData} disabled={busy !== null} className={`${ghost} h-12`}>
+        <button type="button" onClick={exportData} disabled={busy !== null} className={`${ghost} min-h-12 py-1.5`}>
           {busy === "export" ? t("account.privacy.downloading") : t("account.privacy.download")}
         </button>
         <button type="button" onClick={() => setConfirming(true)} disabled={busy !== null} className="flex min-h-12 items-center rounded-full border-[1.5px] border-[#F1C9C4] px-5 font-bold text-[#B3261E] hover:bg-[#FCE8E6] disabled:opacity-60 py-1.5">

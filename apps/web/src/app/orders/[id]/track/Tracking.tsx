@@ -260,8 +260,8 @@ export function Tracking({ id }: { id: string }) {
         )}
         {/* phone: the summary */}
         {!cancelled && <section className="md:hidden" aria-label={t("track.status")}>
-          <div className="flex items-start justify-between gap-4">
-            <span>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <span className="min-w-0 [overflow-wrap:anywhere]">
               <span className="text-small text-muted" data-testid="eta-label">{heroLabel}</span>
               <b className="block text-h1 leading-none" data-testid="eta">{bigEta}</b>
             </span>
@@ -277,7 +277,7 @@ export function Tracking({ id }: { id: string }) {
               <span key={x.key} className={`h-[6px] rounded-full ${x.state === "done" ? "bg-[#0B5D66]" : x.state === "current" ? "bg-[#E8A93C]" : "bg-[#E2E7E8]"}`} />
             ))}
           </div>
-          <p className="m-0 mt-3 text-body text-muted">{[sub, onTheWay ? leftText && t("track.away", { left: leftText }) : null].filter(Boolean).join(" · ")}</p>
+          <p className="m-0 mt-3 text-body text-muted [overflow-wrap:anywhere]">{[sub, onTheWay ? leftText && t("track.away", { left: leftText }) : null].filter(Boolean).join(" · ")}</p>
         </section>}
 
         {/* desktop: the dark card */}

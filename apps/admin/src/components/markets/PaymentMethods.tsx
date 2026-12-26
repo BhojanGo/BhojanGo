@@ -64,7 +64,7 @@ export function PaymentMethods({ country }: { country: CountrySummary }) {
         ) : null}
       </div>
       <p className="mt-1 text-small text-muted">What checkout offers in {country.name}, on the website and in the app: the methods {providers || "its payment provider"} takes. Link and other extras a provider adds are never offered.</p>
-      <fieldset className="mt-4 grid gap-3 border-0 p-0 [grid-template-columns:repeat(auto-fill,minmax(180px,1fr))]" disabled={!editable || busy}>
+      <fieldset className="mt-4 grid gap-3 border-0 p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr))]" disabled={!editable || busy}>
         <legend className="sr-only">Payment methods in {country.name}</legend>
         {offered.map((m) => (
           <label key={m.key} className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-line-soft p-3">

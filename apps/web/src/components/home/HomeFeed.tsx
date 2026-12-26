@@ -162,7 +162,7 @@ function OrderAgain({ orders, covers, cityName }: { orders: Order[]; covers: Rec
         <h2 id="order-again" className="m-0 text-h2">{t("home.order_again")}</h2>
         <Link href="/account/orders" className="font-bold">{t("home.all_orders")}</Link>
       </div>
-      <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 md:mx-0 md:mt-4 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0 xl:grid-cols-3">
+      <div className="-mx-[16px] mt-3 flex gap-3 overflow-x-auto px-[16px] md:mx-0 md:mt-4 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0 xl:grid-cols-3">
         {past.map((o) => {
           const items = (o.items as { name?: string; quantity?: number }[]).map((i) => ((i.quantity ?? 1) > 1 ? `${i.quantity} ${i.name}` : i.name)).join(", ");
           return (
@@ -258,7 +258,7 @@ export function HomeFeed({
             ))}
           </p>
         </div>
-        <div role="group" aria-label={t("home.filters")} className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+        <div role="group" aria-label={t("home.filters")} className="-mx-[16px] flex gap-2 overflow-x-auto px-[16px] md:mx-0 md:px-0">
           {FILTERS.filter((f) => f !== "free" || freeDeliveryChip).map((f) => {
             const pressed = on.has(f);
             return (
@@ -268,7 +268,7 @@ export function HomeFeed({
                 aria-pressed={pressed}
                 aria-controls="kitchens"
                 onClick={() => toggle(f)}
-                className={`flex h-10 shrink-0 items-center rounded-full px-4 text-label ${pressed ? "bg-[#111418] text-white" : "border border-[#C9D3D4] text-[#111418]"}`}
+                className={`flex py-1 min-h-10 shrink-0 items-center rounded-full px-4 text-label ${pressed ? "bg-[#111418] text-white" : "border border-[#C9D3D4] text-[#111418]"}`}
               >
                 {t(`home.filter_${f}`)}
               </button>
@@ -302,7 +302,7 @@ export function HomeFeed({
           )}
         </div>
         {shown.length ? (
-          <div id="kitchens-list" className="mt-3 grid gap-[18px] sm:grid-cols-2 md:mt-5 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" aria-live="polite">
+          <div id="kitchens-list" className="mt-3 grid grid-cols-1 gap-[18px] sm:grid-cols-2 md:mt-5 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" aria-live="polite">
             {(all ? shown : shown.slice(0, SHOWN)).map((k) => (
               <KitchenCard key={k.id} k={k} t={t} currency={currency} formatLocale={formatLocale} distanceUnit={distanceUnit}
                 timeZone={timeZone} language={language} />

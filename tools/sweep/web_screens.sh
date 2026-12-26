@@ -32,4 +32,6 @@ else
   run all || status=1
 fi
 python "$ROOT/tools/mobile/hours.py" close >/dev/null 2>&1
+# the website's and console's server errors (a failed server render shows in the browser only as a digest)
+$COMPOSE logs --no-color --tail 3000 web admin 2>/dev/null | grep -iE "error|digest|unhandled|exception" | tail -300 > "$OUT/server-errors.log" || true
 exit $status

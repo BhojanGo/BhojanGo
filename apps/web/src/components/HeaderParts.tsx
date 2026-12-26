@@ -40,7 +40,7 @@ export function LanguageMenu() {
           aria-haspopup="menu"
           onClick={toggle}
           data-testid="language-pill"
-          className={`flex h-9 shrink-0 items-center gap-[6px] rounded-full px-3 text-label text-[#111418] md:h-10 ${open ? "border-[1.5px] border-[#0B5D66] bg-[#EFF6F6]" : "border border-[#E2E7E8] bg-white"}`}
+          className={`flex py-1 min-h-9 shrink-0 items-center gap-[6px] rounded-full px-3 text-label text-[#111418] md:h-10 ${open ? "border-[1.5px] border-[#0B5D66] bg-[#EFF6F6]" : "border border-[#E2E7E8] bg-white"}`}
         >
           <Globe size={18} color="#111418" />
           <span>{language.toUpperCase()}</span>
@@ -162,7 +162,7 @@ export function SearchBox({ cityPath, compact, placeholder }: { cityPath: string
         e.preventDefault();
         router.push(`${cityPath ?? "/cities"}?q=${encodeURIComponent(q.trim())}`);
       }}
-      className={`flex h-12 flex-grow items-center gap-[10px] rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-[18px] text-body text-muted ${compact ? "" : "min-w-0"}`}
+      className={`flex py-1 min-h-12 flex-grow items-center gap-[10px] rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-[18px] text-body text-muted ${compact ? "" : "min-w-0"}`}
     >
       <Search color="#3D4A4E" />
       <input aria-label={t("common.search_label")} value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder ?? t("common.search_placeholder")} className="min-w-0 flex-grow bg-transparent text-[#111418] outline-none placeholder:text-muted" />

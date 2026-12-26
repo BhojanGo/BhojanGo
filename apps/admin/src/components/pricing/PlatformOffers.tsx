@@ -100,7 +100,7 @@ function BudgetEditor({ row, units, mayEdit, onSaved }: { row: BudgetRow; units:
       <input aria-label={`Monthly budget for ${row.name}`} inputMode="decimal" value={value} placeholder="Shares the level above's"
         onChange={(e) => setValue(e.target.value)} className="h-9 w-40 rounded-lg border border-line px-2 text-small" />
       <button type="button" disabled={busy || !changed} onClick={() => void save()}
-        className="h-9 rounded-full bg-peacock px-3 text-caption font-bold text-white disabled:opacity-40">Save</button>
+        className="min-h-9 rounded-full bg-peacock px-3 text-caption font-bold text-white disabled:opacity-40 py-1.5">Save</button>
       {msg ? <span role="status" className={`text-caption ${msg.ok ? "text-peacock" : "text-chili"}`}>{msg.text}</span> : null}
     </span>
   );
@@ -133,7 +133,7 @@ export function OfferBudgets({ country, scope, units }: { country: string; scope
           country&apos;s; with none anywhere they don&apos;t run. Restaurants&apos; own offers aren&apos;t affected.
         </p>
       </div>
-      <div className="table-scroll">
+      <div tabIndex={0} role="region" aria-label="Table" className="table-scroll">
         <table className="w-full text-left text-small">
           <thead className="text-caption text-muted"><tr><th className="py-1">Place</th><th>Monthly budget</th><th>Spends from</th><th>Spent this month</th><th>Orders</th></tr></thead>
           <tbody>
