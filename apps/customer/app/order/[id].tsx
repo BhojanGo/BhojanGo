@@ -346,6 +346,7 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
         style={sideBySide ? { flex: 1 } : undefined}
         coverBottom={sideBySide ? safeBottom : collapsedH}
         creditBottom={sideBySide ? safeBottom : sheetH}
+        creditLeft={!sideBySide && shown ? space[5] + touch.min + space[2] : undefined}
         coverTop={floatTop + touch.min + space[2]}
         labels={{ map: t("track.map"), kitchen: t("track.map_kitchen", { kitchen }), home: t("track.map_home"), credit: t("track.map_credit"), rider: rider ? t("track.map_rider", { rider }) : t("track.your_rider") }}
       />

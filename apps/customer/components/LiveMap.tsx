@@ -53,6 +53,8 @@ export interface LiveMapProps {
   coverTop?: number;
   /** R69: where the sheet's top is now (pulled up, or open on a finished order): the credit sits just above it. Default coverBottom. */
   creditBottom?: number;
+  /** R69: with the sheet open the credit sits in the top band just right of the back button (Help is at the band's right end). */
+  creditLeft?: number;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -113,7 +115,7 @@ function useGlide(target: Pt | null | undefined): Pt | null {
   return pos;
 }
 
-function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom = 0, coverTop = 0, creditBottom, onFail }: LiveMapProps & { ML: MapLibre; onFail: () => void }) {
+function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom = 0, coverTop = 0, creditBottom, creditLeft, onFail }: LiveMapProps & { ML: MapLibre; onFail: () => void }) {
   const { Map, Camera, GeoJSONSource, Layer, Marker } = ML;
   const glided = useGlide(rider);
   const route = useMemo(() => routeLines({ pickup, dropoff, rider, trail, leg }), [pickup, dropoff, rider, trail, leg]);
@@ -188,7 +190,7 @@ function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom
         style={{ position: "absolute", left: 0, top: 0, width: size.hair, height: size.hair }} />
       <MapPins bounds={view} width={size2.w} height={size2.h} pins={{ kitchen: pickup, home: dropoff, rider: rider && glided ? glided : null }} />
       {/* R69: the compact credit in the map's bottom-right corner, just above the sheet: in the fit's margin, so never on a pin */}
-      <MapCredit bottom={creditBottom ?? coverBottom} ground={`${color.white}E6`} ink={color.kohl} label={labels.credit} />
+      <MapCredit bottom={creditBottom ?? coverBottom} left={creditLeft} ground={`${color.white}E6`} ink={color.kohl} label={labels.credit} />
     </View>
   );
 }

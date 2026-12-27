@@ -19,9 +19,11 @@ export const MAP_CREDIT = "© OpenStreetMap contributors · OpenMapTiles · Open
 export const MAP_CREDIT_URL = "https://www.openstreetmap.org/copyright";
 const OPEN_MS = 8000;
 
-export function MapCredit({ bottom = 0, right = 0, ground, ink, label }: {
+export function MapCredit({ bottom = 0, right = 0, left, ground, ink, label }: {
   /** dp from the map's bottom and right edges to the corner square: what covers the map there (a sheet, a pane). */
   bottom?: number; right?: number;
+  /** Instead of the right corner: dp from the map's left edge (a band whose right end holds a control, e.g. Help); the credit then opens to the right. */
+  left?: number;
   /** The mark's and the open credit's background and text colours (light maps: white and kohl; the rider's night map). */
   ground: string; ink: string;
   /** The control's spoken name, e.g. "Map credits". */
@@ -40,7 +42,8 @@ export function MapCredit({ bottom = 0, right = 0, ground, ink, label }: {
         <Text testID="map-attribution-text" accessibilityRole="link" maxFontSizeMultiplier={1.2}
           onPress={() => void Linking.openURL(MAP_CREDIT_URL).catch(() => undefined)}
           style={[type.small, {
-            position: "absolute", right: right + touch.min, bottom: bottom + space[2], maxWidth: "75%", color: ink, textAlign: "right",
+            position: "absolute", ...(left == null ? { right: right + touch.min, textAlign: "right" as const } : { left: left + touch.min }),
+            bottom: bottom + space[2], maxWidth: "75%", color: ink,
             backgroundColor: ground, paddingHorizontal: space[2], paddingVertical: space[1], borderRadius: space[1], overflow: "hidden",
           }]}>
           {MAP_CREDIT}
@@ -48,7 +51,7 @@ export function MapCredit({ bottom = 0, right = 0, ground, ink, label }: {
       ) : null}
       <Pressable testID="map-attribution" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }}
         onPress={() => setOpen((o) => !o)}
-        style={{ position: "absolute", right, bottom, width: touch.min, height: touch.min, alignItems: "flex-end", justifyContent: "flex-end", padding: space[2] }}>
+        style={{ position: "absolute", ...(left == null ? { right } : { left }), bottom, width: touch.min, height: touch.min, alignItems: left == null ? "flex-end" : "flex-start", justifyContent: "flex-end", padding: space[2] }}>
         <View pointerEvents="none">
           <Svg width={mark} height={mark} viewBox="0 0 24 24">
             <Circle cx={12} cy={12} r={11} fill={ground} />
