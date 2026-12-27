@@ -116,7 +116,8 @@
       "^load-error$"
      ],
      "link_screen": "/home",
-     "fixture": "customer-signed-in"
+     "fixture": "customer-signed-in",
+     "keep_scroll": true
     },
     {
      "id": "orders-error-offline",
