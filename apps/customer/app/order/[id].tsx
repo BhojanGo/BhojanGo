@@ -239,8 +239,9 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
         </View>
       </View>
       {pin ? (
-        <View style={styles.pinRow} accessibilityLabel={t("app.track.pin_a11y", { pin: pin.split("").join(" ") })}>
-          <Text style={[type.small, { color: color.muted, flex: 1 }]}>{t("track.pin_long")}</Text>
+        <View style={[styles.pinRow, dense && styles.pinStacked]} accessibilityLabel={t("app.track.pin_a11y", { pin: pin.split("").join(" ") })}>
+          {/* R68: at large text the PIN goes under its label; beside it the label was one or two words a line */}
+          <Text style={[type.small, { color: color.muted }, !dense && { flex: 1 }]}>{t("track.pin_long")}</Text>
           <Text testID="delivery-pin" style={[type.h2, { letterSpacing: 6, color: color.kohl }]}>{pin}</Text>
         </View>
       ) : null}
@@ -362,7 +363,7 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
         </ScrollView>
       ) : (
         <View testID="track-sheet" style={[styles.sheet, { height: sheetH }]} {...(shown ? {} : pan.panHandlers)} accessibilityLabel={t("track.status")}>
-          {finished ? <View style={{ height: space[5] }} /> : <Pressable testID="track-handle" accessibilityRole="button" accessibilityLabel={t(shown ? "app.track.sheet_less" : "app.track.sheet_more")}
+          {finished ? <View style={{ height: space[5] }} /> : <Pressable testID={shown ? "track-handle-open" : "track-handle"} accessibilityRole="button" accessibilityLabel={t(shown ? "app.track.sheet_less" : "app.track.sheet_more")}
             accessibilityState={{ expanded: shown }} onPress={() => setOpen((o) => !o)} style={styles.handleHit} {...pan.panHandlers}>
             <View style={styles.handle} />
           </Pressable>}
@@ -382,6 +383,7 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], borderRadius: radius.card,
     backgroundColor: color.peacockMist,
   },
+  pinStacked: { flexDirection: "column", alignItems: "flex-start", gap: space[1] },
   screen: { flex: 1, backgroundColor: color.mapGround },
   float: {
     position: "absolute", width: touch.min, height: touch.min, borderRadius: radius.pill, backgroundColor: color.white,

@@ -559,7 +559,7 @@
      ],
      "expect": [
       "^tracking$",
-      "^track-progress$"
+      "^(track-handle-open|track-card)$"
      ],
      "fixture": "order-preparing",
      "link_screen": "/order/{id}",
@@ -600,7 +600,7 @@
      ],
      "expect": [
       "^tracking$",
-      "^track-progress$"
+      "^(track-handle-open|track-card)$"
      ],
      "fixture": "order-picked-up",
      "link_screen": "/order/{id}",
