@@ -359,7 +359,7 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
       ) : (
         <View testID="track-sheet" style={[styles.sheet, { height: sheetH }]} {...(shown ? {} : pan.panHandlers)} accessibilityLabel={t("track.status")}>
           <Pressable testID="track-handle" accessibilityRole="button" accessibilityLabel={t(shown ? "app.track.sheet_less" : "app.track.sheet_more")}
-            accessibilityState={{ expanded: open }} onPress={() => setOpen((o) => !o)} style={styles.handleHit} {...pan.panHandlers}>
+            accessibilityState={{ expanded: shown }} onPress={() => setOpen((o) => !o)} style={styles.handleHit} {...pan.panHandlers}>
             <View style={styles.handle} />
           </Pressable>
           <ScrollView scrollEnabled={shown || collapsedH >= Math.round(screen * 0.5)} contentContainerStyle={{ paddingHorizontal: space[5], paddingBottom: space[6] + safeBottom, gap: space[5] }}>
