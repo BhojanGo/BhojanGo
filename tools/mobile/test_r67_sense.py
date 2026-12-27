@@ -115,3 +115,18 @@ def test_pins_must_be_in_the_open_map_on_a_phone():
     assert "map-attribution" in s.pins_in_view(credit, "rider", "drive-offer", W, H, "compact")[0]["detail"]
     assert s.pins_in_view(under, "rider", "drive-offer", W, H, "expanded") == []  # a tablet: the pane is beside the map
     assert s.pins_in_view(under, "customer", "tracking-picked-up-open", W, H, "compact") == []  # pulled up on purpose
+
+
+def test_a_tiled_map_shows_its_credit_control_on_screen():
+    W, H = 1080, 2400
+    base = node("route-map", bounds="[0,270][1080,2399]") + "</node>" + node("offer-sheet", bounds="[26,1400][1054,2316]") + "</node>" + node("map-pin-pickup", bounds="[400,700][402,702]") + "</node>"
+    good = _phone(base + node("map-attribution", bounds="[936,1256][1080,1400]") + "</node>")
+    assert s.credit_shown(good, "drive-offer", W, H) == []
+    assert "no credit" in s.credit_shown(_phone(base), "drive-offer", W, H)[0]["detail"]
+    under = _phone(base + node("map-attribution", bounds="[936,1900][1080,2044]") + "</node>")
+    assert "offer-sheet" in s.credit_shown(under, "drive-offer", W, H)[0]["detail"]
+    off = _phone(base + node("map-attribution", bounds="[1100,1256][1244,1400]") + "</node>")
+    assert "outside" in s.credit_shown(off, "drive-offer", W, H)[0]["detail"]
+    assert s.credit_shown(_phone(base), "tracking-picked-up-open", W, H) == []
+    no_tiles = _phone(node("route-map", bounds="[0,270][1080,2399]") + "</node>")
+    assert s.credit_shown(no_tiles, "drive-offer", W, H) == []

@@ -18,7 +18,7 @@ import { askForBackgroundLocation, askForLocation, hasBackgroundLocation, hasFor
   trackingHere } from "../../lib/location";
 import { locationLost, mustGoOffline, SEND_EVERY_MS } from "../../lib/locationLogic";
 import { offerMinutes } from "../../lib/eta";
-import { MapCredit, RouteMap } from "../../lib/map";
+import { RouteMap } from "../../lib/map";
 import { roadMinutes } from "../../lib/roads";
 import { PushOffCard } from "../../lib/pushOff";
 import { resumeTarget } from "../../lib/resume";
@@ -241,7 +241,6 @@ export default function Drive() {
   const online = status !== "offline";
   const today = w ? cash(w.today.total, w.currency) : "–";
   const statusText = online ? (city ? t("rider.drive.online_in", { city }) : t("rider.drive.online")) : t("rider.drive.offline");
-  // R61: under ~90 of map between the top pills and the sheet the credit line would sit on the pills (large text): it goes into the sheet
   // R61: the offer sheet is measured too (it had fixed 470/540 and at large text grew over the top pills and the banner)
   const offered = status === "offered" && !!now?.offer;
   const sheetH = offered ? offerH : panelH;
@@ -250,12 +249,11 @@ export default function Drive() {
   // R68: on a phone the offer is compact and shows, in this order, the money, distance and time, the pickup (the restaurant),
   // the drop-off and Pass / Accept; the map gets what's left above it, never less than a quarter of the window (R67's 60% cap
   // hid the restaurant and both stops). Only at large text does the sheet reach that limit: its details scroll, Pass and Accept
-  // stay at its foot. The map's credit goes into the sheet then (over the map it sat on the pickup pin).
+  // stay at its foot. R69: the map's credit is the compact control in the map's corner (lib/map.tsx), never in the sheet.
   const phoneOffer = !expanded && offered;
   const mapMin = Math.max(120, Math.round(screenH * 0.2));
   const sheetMax = expanded ? Math.max(size.map, screenH - 2 * space[3])
     : phoneOffer ? Math.max(size.map, screenH - topH - mapMin) : Math.max(size.map, screenH - topH - space[4]);
-  const creditInPanel = !expanded && (phoneOffer || screenH - sheetH - topH < 90);
   // R66: with an offer up the tab bar hides and the sheet ends at the window's foot: clear the system bar (a tablet's taskbar is
   // taller than a phone's gesture bar)
   const sysBottom = status === "offered" ? insets.bottom : 0;
@@ -264,7 +262,7 @@ export default function Drive() {
     <>
       <RouteMap rider={fix} pickup={now?.offer?.pickup} dropoff={now?.offer?.dropoff} height={screenH}
         visible={expanded ? screenH : screenH - sheetH - 10} top={topH}
-        center={cityCentre(w?.city)} label={t("rider.map.label")} credit={creditInPanel ? "panel" : "map"} />
+        center={cityCentre(w?.city)} label={t("rider.map.label")} creditLabel={t("rider.map.credit")} />
       <Screen tab style={styles.top} onLayout={(e) => setTopH(Math.round(e.nativeEvent.layout.height + e.nativeEvent.layout.y))}>
         <View testID={online ? "status-online" : "status-offline"} style={ui.pill} accessibilityLabel={statusText}>
           <View style={[styles.dot, { backgroundColor: online ? night.online : night.muted }]} />
@@ -288,7 +286,7 @@ export default function Drive() {
       {expanded ? <View style={styles.mapPane}>{mapLayer}</View> : mapLayer}
       {status === "offered" && now?.offer ? (
         <OfferSheet key={now.offer.order_id} offer={now.offer} rider={fix} onDone={() => void refresh()} onAccepted={(id) => { opened.current = id; }}
-          maxHeight={sheetMax} credit={creditInPanel} onHeight={setOfferH} paneStyle={paneStyle} expandedPane={expanded} />
+          maxHeight={sheetMax} onHeight={setOfferH} paneStyle={paneStyle} expandedPane={expanded} />
       ) : (
         <View testID="drive-panel" style={[ui.sheet, paneStyle, { maxHeight: sheetMax }]} onLayout={(e) => setPanelH(Math.round(e.nativeEvent.layout.height))}>
           <ScrollView style={expanded ? undefined : { flexGrow: 0 }} contentContainerStyle={[styles.panel, expanded && styles.panelPane]} showsVerticalScrollIndicator={false}>
@@ -333,7 +331,6 @@ export default function Drive() {
               <Text style={ui.ctaText}>{busy ? t("rider.drive.going_online") : t("rider.drive.go_online")}</Text>
             </Pressable>
           )}
-          {creditInPanel ? <MapCredit /> : null}
           </ScrollView>
         </View>
       )}
@@ -355,8 +352,8 @@ function useOfferRoad(rider: [number, number] | null, pickup: [number, number] |
   return road;
 }
 
-function OfferSheet({ offer, rider, onDone, onAccepted, maxHeight, credit, onHeight, paneStyle, expandedPane }: {
-  offer: Offer; rider: [number, number] | null; onDone: () => void; onAccepted: (orderId: string) => void; maxHeight: number; credit: boolean; onHeight: (h: number) => void; paneStyle: StyleProp<ViewStyle>; expandedPane: boolean;
+function OfferSheet({ offer, rider, onDone, onAccepted, maxHeight, onHeight, paneStyle, expandedPane }: {
+  offer: Offer; rider: [number, number] | null; onDone: () => void; onAccepted: (orderId: string) => void; maxHeight: number; onHeight: (h: number) => void; paneStyle: StyleProp<ViewStyle>; expandedPane: boolean;
 }) {
   const { cash, dist, unitFor } = useFormat();
   const { t } = useI18n();
@@ -471,7 +468,6 @@ function OfferSheet({ offer, rider, onDone, onAccepted, maxHeight, credit, onHei
         )}
       </View>
       {error ? <Text style={[type.label, { color: night.sosText }]}>{error}</Text> : null}
-      {credit ? <MapCredit /> : null}
       </ScrollView>
       <View style={{ flexDirection: "row", gap: space[3] }}>
         <Pressable testID="offer-pass" accessibilityRole="button" onPress={() => act("pass")} disabled={!!busy} style={styles.pass}>

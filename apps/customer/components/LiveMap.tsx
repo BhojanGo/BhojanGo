@@ -9,9 +9,9 @@
 // dev build) has no MLRN modules, and importing the package would throw. So it
 // is loaded only when its native module is there; otherwise (or if the style
 // can't load) the route is drawn on a plain ground as before.
-import { allInside, fitCamera, fitPadding, fitPoints, MapPins, mapShowsId, roadRoute, Text, uncovered, color, space, type, size, type LngLatBounds } from "@bhojango/mobile-core";
+import { allInside, fitCamera, fitPadding, fitPoints, MapCredit, MapPins, mapShowsId, roadRoute, uncovered, color, touch, size, type LngLatBounds } from "@bhojango/mobile-core";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Linking, TurboModuleRegistry, View, type StyleProp, type ViewStyle } from "react-native";
+import { TurboModuleRegistry, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, Path, Polyline, Rect } from "react-native-svg";
 
 import { type Pt } from "../lib/contract";
@@ -22,8 +22,6 @@ type MapLibre = typeof import("@maplibre/maplibre-react-native");
 
 const STYLE = "https://tiles.openfreemap.org/styles/liberty";
 // The tiles' credits; OSM's own wording first (a legal notice, the same in every language).
-const ATTRIBUTION = "© OpenStreetMap contributors · OpenMapTiles · OpenFreeMap";
-const COPYRIGHT = "https://www.openstreetmap.org/copyright";
 
 let loaded: MapLibre | null | undefined;
 /** The MapLibre module, or null when this build has no MapLibre native code. */
@@ -47,14 +45,12 @@ export interface LiveMapProps {
   trail: Pt[];
   /** Where the partner goes next: the kitchen before pickup, home after; null when finished. */
   leg: "kitchen" | "home" | null;
-  labels: { map: string; kitchen: string; home: string; rider: string };
+  labels: { map: string; kitchen: string; home: string; rider: string; credit: string };
   height: number;
   /** Room at the bottom covered by the sheet, so the markers stay in view. */
   coverBottom?: number;
   /** Room at the top taken by the status bar and the floating back button. */
   coverTop?: number;
-  /** R68: the credit in the top band beside the back button (a phone: at its foot it sat on the pins above the sheet). */
-  creditTop?: { top: number; left: number } | null;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -67,8 +63,6 @@ function line(points: Pt[]): GeoJSON.FeatureCollection {
   };
 }
 
-// R68: the credit in a phone's top band stays two lines at most (at text 2.0 it grew to four over the pins)
-const CREDIT_FONT_SCALE = 1.15;
 
 export function LiveMap(props: LiveMapProps) {
   const ML = mapLibre();
@@ -117,7 +111,7 @@ function useGlide(target: Pt | null | undefined): Pt | null {
   return pos;
 }
 
-function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom = 0, coverTop = 0, creditTop = null, onFail }: LiveMapProps & { ML: MapLibre; onFail: () => void }) {
+function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom = 0, coverTop = 0, onFail }: LiveMapProps & { ML: MapLibre; onFail: () => void }) {
   const { Map, Camera, GeoJSONSource, Layer, Marker } = ML;
   const glided = useGlide(rider);
   const route = useMemo(() => routeLines({ pickup, dropoff, rider, trail, leg }), [pickup, dropoff, rider, trail, leg]);
@@ -135,7 +129,7 @@ function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom
   const camera = useMemo(() => {
     // a plain centre and zoom worked out here (mobile-core fitCamera): MapLibre's bounds-with-padding left pins under the sheet
     // or out of view
-    const padding = fitPadding({ top: 40 + coverTop, right: 48, bottom: 48 + coverBottom, left: 48 }, size2.h, size2.w);
+    const padding = fitPadding({ top: 40 + coverTop, right: touch.min, bottom: touch.min + coverBottom, left: 48 }, size2.h, size2.w);
     const cam = fitCamera(pts, size2.w, size2.h, padding);
     return cam ? { ...cam, duration: 600 } : { zoom: 1 };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -191,21 +185,8 @@ function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom
       <View testID={mapShowsId(shown, route.done.length > 1 || route.ahead.length > 1, fit)} collapsable={false} pointerEvents="none"
         style={{ position: "absolute", left: 0, top: 0, width: size.hair, height: size.hair }} />
       <MapPins bounds={view} width={size2.w} height={size2.h} pins={{ kitchen: pickup, home: dropoff, rider: rider && glided ? glided : null }} />
-      <Text
-        testID="map-attribution"
-        accessibilityRole="link"
-        onPress={() => void Linking.openURL(COPYRIGHT).catch(() => undefined)}
-        maxFontSizeMultiplier={creditTop ? CREDIT_FONT_SCALE : undefined}
-        style={[type.small, {
-          // bottom right, just above the sheet: clear of the back button and the status bar
-          // (a map's credit sits at its foot); readable size, not the uppercase caption. R68: on a phone in the top band.
-          position: "absolute", right: 8, maxWidth: "80%", color: color.kohl, textAlign: "right",
-          ...(creditTop ? { top: creditTop.top, left: creditTop.left, maxWidth: undefined } : { bottom: coverBottom + 8 }),
-          backgroundColor: `${color.white}D9`, paddingHorizontal: space[2], paddingVertical: space[1], borderRadius: space[1], overflow: "hidden",
-        }]}
-      >
-        {ATTRIBUTION}
-      </Text>
+      {/* R69: the compact credit in the map's bottom-right corner, just above the sheet: in the fit's margin, so never on a pin */}
+      <MapCredit bottom={coverBottom} ground={`${color.white}E6`} ink={color.kohl} label={labels.credit} />
     </View>
   );
 }
