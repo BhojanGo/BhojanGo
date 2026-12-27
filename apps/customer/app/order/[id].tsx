@@ -210,7 +210,10 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
     );
   }
 
-  // R68: what the collapsed sheet shows (status, arrival, the door PIN), then the rest (progress, partner, steps, cancel)
+  // R68: what the collapsed sheet shows (status, arrival, the door PIN), then the rest (progress, partner, steps, cancel).
+  // At large text the collapsed phone sheet keeps to the status, the minutes and the PIN (with the short label), so the PIN
+  // shows without scrolling; the arrival time and the distance come back when the sheet is pulled up.
+  const brief = dense && !sideBySide && !shown;
   const summary = (
     <>
       {/* R68: at large text the distance goes under the arrival (beside it the headline was a few words a line) */}
@@ -228,12 +231,12 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
           ) : null}
           {pickupReady ? (
             <Text testID="pickup-ready-where" style={[type.small, { color: color.muted }]}>{pickupWhere}</Text>
-          ) : !finished && arrivesAt ? (
+          ) : !finished && arrivesAt && !brief ? (
             <Text style={[type.small, { color: color.muted }]}>{t("track.around", { time: time(arrivesAt, tz) })}</Text>
           ) : null}
         </View>
         <View style={{ alignItems: dense ? "flex-start" : "flex-end", gap: space[1] }}>
-          {leftText ? <Text testID="distance-left" style={[type.label, { color: color.kohl }]}>{arriving ? leftText : t("track.away", { left: leftText })}</Text> : null}
+          {leftText && !brief ? <Text testID="distance-left" style={[type.label, { color: color.kohl }]}>{arriving ? leftText : t("track.away", { left: leftText })}</Text> : null}
           {live.slow && !assigned ? <Text testID="slow-search" style={[type.small, { color: color.chili, maxWidth: size.rail, textAlign: "right" }]}>{t("track.s_slow_search")}</Text> : null}
           {/* R55: no separate "Finding a delivery partner" line: the steps say "Waiting for delivery partner" */}
         </View>
@@ -241,7 +244,7 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
       {pin ? (
         <View style={[styles.pinRow, dense && styles.pinStacked]} accessibilityLabel={t("app.track.pin_a11y", { pin: pin.split("").join(" ") })}>
           {/* R68: at large text the PIN goes under its label; beside it the label was one or two words a line */}
-          <Text style={[type.small, { color: color.muted }, !dense && { flex: 1 }]}>{t("track.pin_long")}</Text>
+          <Text style={[type.small, { color: color.muted }, !dense && { flex: 1 }]}>{t(brief ? "track.pin_short" : "track.pin_long")}</Text>
           <Text testID="delivery-pin" style={[type.h2, { letterSpacing: 6, color: color.kohl }]}>{pin}</Text>
         </View>
       ) : null}
