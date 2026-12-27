@@ -250,12 +250,12 @@ export default function Drive() {
   // R68: on a phone the offer is compact and shows, in this order, the money, distance and time, the pickup (the restaurant),
   // the drop-off and Pass / Accept; the map gets what's left above it, never less than a quarter of the window (R67's 60% cap
   // hid the restaurant and both stops). Only at large text does the sheet reach that limit: its details scroll, Pass and Accept
-  // stay at its foot.
+  // stay at its foot. The map's credit goes into the sheet then (over the map it sat on the pickup pin).
   const phoneOffer = !expanded && offered;
-  const mapMin = Math.max(140, Math.round(screenH * 0.25));
+  const mapMin = Math.max(120, Math.round(screenH * 0.2));
   const sheetMax = expanded ? Math.max(size.map, screenH - 2 * space[3])
     : phoneOffer ? Math.max(size.map, screenH - topH - mapMin) : Math.max(size.map, screenH - topH - space[4]);
-  const creditInPanel = !expanded && screenH - sheetH - topH < 90;
+  const creditInPanel = !expanded && (phoneOffer || screenH - sheetH - topH < 90);
   // R66: with an offer up the tab bar hides and the sheet ends at the window's foot: clear the system bar (a tablet's taskbar is
   // taller than a phone's gesture bar)
   const sysBottom = status === "offered" ? insets.bottom : 0;
@@ -408,15 +408,18 @@ function OfferSheet({ offer, rider, onDone, onAccepted, maxHeight, credit, onHei
       <ScrollView style={expandedPane ? { flexShrink: 1 } : { flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: expandedPane ? space[5] : space[3] }} showsVerticalScrollIndicator={false}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
         <View style={{ flex: 1 }}>
-          <Text style={[type.label, { letterSpacing: 1.4, color: night.kesar }]}>
-            {batch ? t("rider.offer.batch_title", { count: batch.length }) : t("rider.offer.new_delivery")}
-          </Text>
+          {/* R68: on a phone a single offer's "New delivery" title steps aside (the card is the offer; the money comes first) */}
+          {batch || expandedPane ? (
+            <Text style={[type.label, { letterSpacing: 1.4, color: night.kesar }]}>
+              {batch ? t("rider.offer.batch_title", { count: batch.length }) : t("rider.offer.new_delivery")}
+            </Text>
+          ) : null}
           <Text testID="offer-pay" style={[type.display, num, styles.pay, !expandedPane && { marginTop: 0 }]}>{cash(pay, cur)}</Text>
           <Text style={[ui.muted, { marginTop: expandedPane ? space[2] : 0 }]}>
             {[batch ? t("rider.offer.guaranteed_all") : t("rider.offer.guaranteed"), tip].filter(Boolean).join(" · ")}
           </Text>
         </View>
-        <Ring left={left} total={total} />
+        <Ring left={left} total={total} side={expandedPane ? size.thumb : touch.primary} />
       </View>
       <View style={[ui.stats, !expandedPane && { paddingVertical: space[3] }]}>
         <View style={ui.stat}><Text testID="offer-distance" style={ui.statValue}>{dist(tripKm, unit)}</Text><Text style={ui.statLabel}>{t("rider.offer.distance")}</Text></View>
@@ -492,11 +495,11 @@ function useSecondsLeft(expiresAt: string, total: number) {
   return left;
 }
 
-function Ring({ left, total }: { left: number; total: number }) {
+function Ring({ left, total, side }: { left: number; total: number; side: number }) {
   const { t } = useI18n();
   const c = 2 * Math.PI * 29;
   return (
-    <Svg width={size.thumb} height={size.thumb} viewBox="0 0 68 68" accessibilityLabel={t("rider.offer.seconds_left", { count: left })}>
+    <Svg width={side} height={side} viewBox="0 0 68 68" accessibilityLabel={t("rider.offer.seconds_left", { count: left })}>
       <Circle cx={34} cy={34} r={29} fill="none" stroke={night.line} strokeWidth={6} />
       <Circle cx={34} cy={34} r={29} fill="none" stroke={night.kesar} strokeWidth={6} strokeLinecap="round"
         strokeDasharray={`${(c * left) / total} ${c}`} transform="rotate(-90 34 34)" />
