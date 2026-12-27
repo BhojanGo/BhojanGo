@@ -180,7 +180,7 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
   // R68: on a phone the sheet starts collapsed (status, arrival, the door PIN) and the map, the whole screen behind it, fits the
   // partner, the route and home above it; a swipe up (or a tap on the handle) shows the progress and the steps. R67's sheet was
   // 400-520 dp tall and on a small phone left a strip of map with the partner and the route under it.
-  const collapsedH = Math.min(Math.round(screen * 0.5), size.iconLg + summaryH + space[4] + safeBottom);
+  const collapsedH = Math.min(Math.round(screen * 0.5), touch.min + summaryH + space[4] + safeBottom);
   const openH = Math.max(collapsedH, screen - floatTop - touch.min - space[3]);
   const shown = open || finished; // a finished order has nothing moving on the map: its sheet shows everything
   const sheetH = shown ? openH : collapsedH;
@@ -358,10 +358,10 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
         </ScrollView>
       ) : (
         <View testID="track-sheet" style={[styles.sheet, { height: sheetH }]} {...(shown ? {} : pan.panHandlers)} accessibilityLabel={t("track.status")}>
-          <Pressable testID="track-handle" accessibilityRole="button" accessibilityLabel={t(shown ? "app.track.sheet_less" : "app.track.sheet_more")}
+          {finished ? <View style={{ height: space[5] }} /> : <Pressable testID="track-handle" accessibilityRole="button" accessibilityLabel={t(shown ? "app.track.sheet_less" : "app.track.sheet_more")}
             accessibilityState={{ expanded: shown }} onPress={() => setOpen((o) => !o)} style={styles.handleHit} {...pan.panHandlers}>
             <View style={styles.handle} />
-          </Pressable>
+          </Pressable>}
           <ScrollView scrollEnabled={shown || collapsedH >= Math.round(screen * 0.5)} contentContainerStyle={{ paddingHorizontal: space[5], paddingBottom: space[6] + safeBottom, gap: space[5] }}>
             <View onLayout={(e) => setSummaryH(Math.round(e.nativeEvent.layout.height))} style={{ gap: space[4] }}>{summary}</View>
             {shown ? details : null}
@@ -389,7 +389,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
     shadowColor: color.kohl, shadowOpacity: 0.08, shadowRadius: 40, elevation: 12,
   },
-  handleHit: { alignItems: "center", justifyContent: "center", height: size.iconLg, alignSelf: "stretch" },
+  handleHit: { alignItems: "center", justifyContent: "center", minHeight: touch.min, alignSelf: "stretch" },
   handle: { width: space[12], height: space[1], borderRadius: radius.pill, backgroundColor: color.line },
   track: { height: size.dot, borderRadius: radius.pill, backgroundColor: color.divider },
   fill: { height: size.dot, borderRadius: radius.pill, backgroundColor: color.peacock },
