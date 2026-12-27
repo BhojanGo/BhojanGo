@@ -105,6 +105,7 @@ POLICY: dict[tuple[str, str], Policy] = {
     ("GET", "/api/v1/auth/providers"): public("which sign-in buttons to show, with the web's public OAuth client id"),
     ("GET", "/health"): public("probe"), ("GET", "/health/live"): public("probe"),
     ("GET", "/health/ready"): public("probe"), ("GET", "/metrics"): public("scraped inside the VPC"),
+    ("GET", "/route/v1/driving/{coords}"): public("R68: the maps' road line between two points, from our own OSRM"),
     **{("POST", f"/api/v1/auth/{p}"): public("signing in")
        for p in ("login", "phone", "refresh", "reset-password", "send-otp", "social-login", "verify-otp",
                  "email/sign-up", "email/code", "email/verify", "password/forgot", "password/reset/check",
