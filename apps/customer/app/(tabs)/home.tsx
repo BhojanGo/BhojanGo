@@ -45,6 +45,7 @@ export default function Home() {
   const { at } = useLocalSearchParams<{ at?: string }>();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const jumped = useRef(false);
+  const [headY, setHeadY] = useState<number | null>(null);
   const user = useSession((s) => s.user);
   const { t } = useI18n();
   const { country } = useCountry();
@@ -64,6 +65,15 @@ export default function Home() {
   const { data, kitchens, loading, error, failure, reload } = useDiscover(served ? point : null);
   const orders = useMyOrders();
   const active = activeOrder(orders);
+  // R68: the jump to the restaurants once they have loaded and their heading has a place (it can be laid out before the list)
+  useEffect(() => {
+    if (at !== "kitchens" || jumped.current || headY == null || !kitchens.length || loading) return;
+    const id = setTimeout(() => {
+      jumped.current = true;
+      scroller.current?.scrollTo({ y: headY, animated: false });
+    }, 300);
+    return () => clearTimeout(id);
+  }, [at, headY, kitchens.length, loading]);
   const covers = useMemo(() => Object.fromEntries(kitchens.map((k) => [k.id, kitchenPhoto(k)])), [kitchens]);
   const tiles = useMemo(() => cuisineTiles(data?.cuisines, kitchens), [data, kitchens]);
   const shown = ofCuisine(kitchens, cuisine);
@@ -139,12 +149,7 @@ export default function Home() {
         <CuisineRow tiles={tiles} selected={cuisine} onSelect={setCuisine} />
         <OfferRow offers={data?.offers ?? []} currency={currency} covers={covers} />
 
-        <View style={styles.sectionHead} onLayout={(e) => {
-          if (at !== "kitchens" || jumped.current || !kitchens.length) return;
-          jumped.current = true;
-          const y = e.nativeEvent.layout.y;
-          requestAnimationFrame(() => scroller.current?.scrollTo({ y, animated: false }));
-        }}>
+        <View style={styles.sectionHead} onLayout={(e) => setHeadY(Math.round(e.nativeEvent.layout.y))}>
           <Txt variant="h2" accessibilityRole="header">{cuisine ? t("app.home.cuisine_near", { cuisine: cuisineName(t, cuisine) }) : t("home.kitchens_near")}</Txt>
           {cuisine ? (
             <Text testID="clear-cuisine" accessibilityRole="button" onPress={() => setCuisine(null)} style={[type.label, { color: color.peacock }]}>
