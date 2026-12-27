@@ -22,7 +22,7 @@ import { notTakingKey } from "../lib/ordering";
 import { useTabBarOffsets, useTabBarSpace } from "../lib/tabbar";
 
 /** The kitchen's page: cover, facts, menu. `embedded`: a pane beside the restaurant list (no back button, no status-bar inset). `withCart`: the cart sits beside it (no bag bar). */
-export function KitchenMenu({ id, embedded = false, withCart = false }: { id: string; embedded?: boolean; withCart?: boolean }) {
+export function KitchenMenu({ id, embedded = false, withCart = false, onClose }: { id: string; embedded?: boolean; withCart?: boolean; onClose?: () => void }) {
   const { t, money, number } = useI18n();
   const dist = useCardDistance();
   const unit = useDiscoverStore((s) => s.data?.distance_unit ?? null);
@@ -145,8 +145,10 @@ export function KitchenMenu({ id, embedded = false, withCart = false }: { id: st
         renderItem={({ item }) => <Content>{dish(item)}</Content>}
       />
   );
-  const back = embedded ? null : (
-    <Pressable testID="kitchen-back" accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => (router.canGoBack() ? router.back() : router.replace("/home"))}
+  // R68: embedded beside the list, Back (onClose) closes the menu pane and the home goes back to the full-width grid
+  const back = embedded && !onClose ? null : (
+    <Pressable testID="kitchen-back" accessibilityRole="button" accessibilityLabel={t(embedded ? "common.close" : "common.back")}
+      onPress={() => (onClose ? onClose() : router.canGoBack() ? router.back() : router.replace("/home"))}
       style={[styles.round, wide ? styles.roundInline : { left: space[4], top: floatTop }]}>
       <Icon name="back" />
     </Pressable>

@@ -89,6 +89,31 @@
      "fixture": "customer-signed-in"
     },
     {
+     "id": "home-kitchens",
+     "kind": "screen",
+     "reach": [
+      {
+       "link": "home?at=kitchens",
+       "sleep": 6
+      }
+     ],
+     "allow_ellipsis": [
+      "order-again-name"
+     ],
+     "expect": [
+      "^home$",
+      "^kitchens$"
+     ],
+     "forbid": [
+      "^kitchen$",
+      "^item$",
+      "^load-error$"
+     ],
+     "link_screen": "/home?at=kitchens",
+     "fixture": "customer-signed-in",
+     "keep_scroll": true
+    },
+    {
      "id": "orders-error-offline",
      "kind": "error",
      "reach": [
@@ -522,6 +547,25 @@
      "via_test_link": true
     },
     {
+     "id": "tracking-preparing-open",
+     "kind": "step",
+     "reach": [],
+     "after_link": [
+      {
+       "tap": "^track-handle$",
+       "unless": "^track-card$",
+       "sleep": 2
+      }
+     ],
+     "expect": [
+      "^tracking$",
+      "^(track-handle-open|track-card)$"
+     ],
+     "fixture": "order-preparing",
+     "link_screen": "/order/{id}",
+     "via_test_link": true
+    },
+    {
      "id": "tracking-ready",
      "kind": "step",
      "reach": [],
@@ -538,6 +582,25 @@
      "reach": [],
      "expect": [
       "^tracking$"
+     ],
+     "fixture": "order-picked-up",
+     "link_screen": "/order/{id}",
+     "via_test_link": true
+    },
+    {
+     "id": "tracking-picked-up-open",
+     "kind": "step",
+     "reach": [],
+     "after_link": [
+      {
+       "tap": "^track-handle$",
+       "unless": "^track-card$",
+       "sleep": 2
+      }
+     ],
+     "expect": [
+      "^tracking$",
+      "^(track-handle-open|track-card)$"
      ],
      "fixture": "order-picked-up",
      "link_screen": "/order/{id}",

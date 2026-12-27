@@ -2,8 +2,8 @@
 
   auto-selected  (a) nothing is chosen that the customer didn't choose: a node marked selected must be navigation (a tab, the
                  rail, the menu's category tabs), a control's current option (sign-in way, delivery or pickup), a finished
-                 tracking step or the saved delivery address. On the customer's home with two panes (medium and expanded) the
-                 right pane is the "Pick a restaurant" state (pane-empty), never a kitchen opened for them (kitchen-pane).
+                 tracking step or the saved delivery address. The customer's home on a medium or expanded window never opens
+                 a kitchen's menu nobody tapped (kitchen-pane).
   map            (b) the offer and tracking maps report what they drew (a test id "map-shows-<pins>-route-fit", see
                  packages/mobile-core/src/mapfit.ts): the expected pins laid out, a route line, every place in view.
   dash-metric    (c) no value shown as a bare dash ("–") where the fixture has the data. A day that hasn't come yet on the
@@ -14,6 +14,12 @@
   broken-label   a one-word navigation label (a tab, the rail, the board's column tabs) broken over two lines ("Earni ngs",
                  "PAYOU TS") while its siblings stand on one: R67's own runs passed the layout checks with every rail label
                  at text 1.3 and 2.0 broken that way.
+  one-column     R68: the customer's home on an expanded window shows its kitchens in a grid of 2-3 columns until one is tapped
+                 (kitchen-grid-<n>), never one column with the rest of the window blank.
+  pin-hidden     R68: on a phone, a map state (the offer, tracking, the drive screen) shows every expected pin inside the open map:
+                 each pin's spot (map-pin-<name>, from packages/mobile-core/src/ui/map-pins.tsx) inside the map, inside the
+                 window and not under the sheet, the offer card, the status pills or the map's credit, by their bounds. A state with the
+                 sheet pulled up (*-open) covers the map on purpose.
 """
 from __future__ import annotations
 
@@ -72,12 +78,10 @@ def auto_selected(root: ET.Element, app: str, screen: str, cls: str) -> list[dic
         if n.get("selected") == "true" and not allowed(n):
             label = n.get("text") or n.get("content-desc") or _rid(n) or n.get("class", "")
             out.append(_f("auto-selected", label[:60], "marked chosen though the user chose nothing on this screen", n.get("bounds")))
-    if app == "customer" and screen == "home" and cls != "compact":
+    if app == "customer" and screen in ("home", "home-kitchens") and cls != "compact":
         ids = {_rid(n) for n in root.iter("node")}
         if "kitchen-pane" in ids:
             out.append(_f("auto-selected", "kitchen-pane", "the home opened a restaurant's menu nobody tapped"))
-        elif "pane-empty" not in ids and "kitchens" in ids:
-            out.append(_f("auto-selected", "pane-empty", "two panes but no 'Pick a restaurant' state on the right"))
     # an outer node and its children are one finding
     seen, uniq = set(), []
     for f in out:
@@ -158,7 +162,52 @@ def broken_label(root: ET.Element) -> list[dict]:
             if " " not in t and h > 1.5 * line][:3]
 
 
+def one_column(root: ET.Element, app: str, screen: str, cls: str) -> list[dict]:
+    if app != "customer" or screen not in ("home", "home-kitchens") or cls != "expanded":
+        return []
+    ids = [_rid(n) for n in root.iter("node")]
+    cards = sum(1 for i in ids if i.startswith("kitchen-card-"))
+    if "kitchens" in ids and cards >= 2 and not any(i.startswith("kitchen-grid-") for i in ids):
+        return [_f("one-column", "kitchens", f"{cards} kitchens in one column across a wide window")]
+    return []
+
+
+MAP_IDS = ("route-map", "track-map", "live-map")
+PIN = re.compile(r"^map-pin-([a-z]+)(-out)?$")
+PIN_NAMES = {"kitchen", "home", "rider", "pickup", "dropoff", "me"}
+COVERS = re.compile(r"^(offer-sheet|drive-panel|track-sheet|status-online|status-offline|today-total|map-attribution)$")
+
+
+def pins_in_view(root: ET.Element, app: str, screen: str, W: int, H: int, cls: str) -> list[dict]:
+    if cls != "compact" or screen.endswith("-open") or ((app, screen) not in MAPS and (app, screen) != ("rider", "drive")):
+        return []
+    nodes = list(root.iter("node"))
+    maps = [b for n in nodes if _rid(n) in MAP_IDS and (b := _box(n))]
+    if not maps:
+        return []  # no map at all: map_state says so
+    mb = maps[0]
+    want = (MAPS.get((app, screen)) or set()) & PIN_NAMES
+    covers = [(_rid(n), b) for n in nodes if COVERS.match(_rid(n)) and (b := _box(n))]
+    seen: dict[str, tuple[int, int, bool]] = {}
+    for n in nodes:
+        m, b = PIN.match(_rid(n)), _box(n)
+        if m and b and m.group(1) in PIN_NAMES:
+            seen[m.group(1)] = ((b[0] + b[2]) // 2, (b[1] + b[3]) // 2, bool(m.group(2)))
+    out = [_f("pin-hidden", name, "the pin's spot is not reported (map-pin-*): the map never said what it shows") for name in sorted(want - set(seen))]
+    for name, (x, y, off) in sorted(seen.items()):
+        if want and name not in want:
+            continue  # a pin this state doesn't promise (the partner far from an offer's stops)
+        if off or not (mb[0] <= x <= mb[2] and mb[1] <= y <= mb[3]) or not (0 <= x <= W and 0 <= y <= H):
+            out.append(_f("pin-hidden", name, "the pin is outside the map's view", f"[{x},{y}][{x},{y}]"))
+            continue
+        under = next((rid for rid, b in covers if b[0] <= x <= b[2] and b[1] <= y <= b[3]), None)
+        if under:
+            out.append(_f("pin-hidden", name, f"the pin is under {under}", f"[{x},{y}][{x},{y}]"))
+    return out[:3]
+
+
 def check(root: ET.Element, app: str, screen: str, W: int, H: int, dpi: int, pkg: str) -> list[dict]:
     cls = window_class(W, dpi)
     return (auto_selected(root, app, screen, cls) + map_state(root, app, screen) + dash_metric(root)
-            + sparse_pane(root, screen, W, H, dpi, pkg) + broken_label(root))
+            + sparse_pane(root, screen, W, H, dpi, pkg) + broken_label(root) + one_column(root, app, screen, cls)
+            + pins_in_view(root, app, screen, W, H, cls))

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { allInside, boundsAround, FIT_ROOM, fitCamera, fitPadding, fitPoints, mapShowsId, uncovered } from "../src/mapfit.ts";
+import { allInside, boundsAround, FIT_ROOM, fitCamera, fitPadding, fitPoints, mapShowsId, pinPoint, uncovered } from "../src/mapfit.ts";
 
 test("padding that fits is kept", () => {
   assert.deepEqual(fitPadding({ top: 128, right: 48, bottom: 100, left: 48 }, 800, 400), { top: 128, right: 48, bottom: 100, left: 48 });
@@ -64,4 +64,16 @@ test("fitCamera: the points land inside the free part of the map, not under the 
   assert.equal(fitCamera([], W, H, pad), null);
   assert.equal(fitCamera(pts, 0, H, pad), null);
   assert.ok(fitCamera([[17.41, 78.44]], 400, 800, { top: 0, right: 0, bottom: 0, left: 0 })!.zoom <= 16);
+});
+
+test("R68: a place's spot on the map from the bounds it shows", () => {
+  const b: [number, number, number, number] = [-116.3, 43.55, -116.1, 43.65];
+  assert.deepEqual(pinPoint(b, 400, 800, [43.65, -116.3]), { x: 0, y: 0 }); // top left
+  assert.deepEqual(pinPoint(b, 400, 800, [43.55, -116.1]), { x: 400, y: 800 }); // bottom right
+  const mid = pinPoint(b, 400, 800, [43.6, -116.2])!;
+  assert.equal(mid.x, 200);
+  assert.ok(Math.abs(mid.y - 400) <= 2, String(mid.y)); // Mercator: about the middle at a city's scale
+  assert.ok(pinPoint(b, 400, 800, [43.7, -116.2])!.y < 0); // north of the view: above the map
+  assert.equal(pinPoint(null, 400, 800, [43.6, -116.2]), null);
+  assert.equal(pinPoint(b, 0, 800, [43.6, -116.2]), null);
 });

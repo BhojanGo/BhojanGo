@@ -1,7 +1,7 @@
 // R59: the route on the rider's map (R67: and the customer's tracking map; moved here from apps/rider/lib) follows the roads (a straight line between two points cut across blocks).
 // Nothing in BhojanGo computes routes, and no paid service is added: when EXPO_PUBLIC_ROUTING_URL names an
-// OSRM-compatible server (QA uses OSRM's free public demo; production must name its own, because the demo's terms
-// forbid heavy use and the stops include a customer's address), the route is fetched from it; with none set, or on any
+// OSRM-compatible server (QA and production: the environment's own OSRM, passed on by its API, backend/core_api/road_route.py,
+// so a customer's address stays on our servers), the route is fetched from it; with none set, or on any
 // failure, the map keeps the straight line. Pure parts first (test/roads.test.ts).
 
 export type Pt = [number, number]; // [lat, lng]

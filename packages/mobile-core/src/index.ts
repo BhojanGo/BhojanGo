@@ -8,6 +8,7 @@ export { fontScale, loadScriptFonts, useBrandFonts } from "./ui/fonts";
 // R62: the cold start's [boot] log and the one splash rule of the three apps.
 export { BOOT_WAIT_MS, bootLog, FONT_WAIT_MS } from "./boot";
 export { useBootSplash } from "./ui/boot-splash";
+export { MapPins } from "./ui/map-pins";
 export { color, dark, displayFont, elevation, radius, size, space, textFont, touch } from "./ui/theme";
 export { columnsFor, SIZE_RANGE, SPACE_RANGE, TOUCH_RANGE, WINDOW_CLASS, windowClassFor } from "./ui/responsive";
 export type { SizeName, WindowClass } from "./ui/responsive";
@@ -30,7 +31,7 @@ export { aboveTabBar, sceneEndSpace, TAB_BAR_BREATHING, TAB_BAR_GAP, TAB_BAR_HEI
 // R67: the road route between two points (OSRM-compatible server from EXPO_PUBLIC_ROUTING_URL), the rider and customer maps
 export { parseMinutes, parseRoute, roadMinutes, roadRoute, routeUrl, routingBase, type Pt as RoadPt } from "./roads";
 // R67: fitting the route to a map, and the map's report of what it drew (the screen pipeline's map check)
-export { allInside, boundsAround, fitCamera, fitPadding, fitPoints, kmBetween, mapShowsId, okPoint, uncovered, type LatLng, type LngLatBounds, type Padding } from "./mapfit";
+export { allInside, boundsAround, fitCamera, fitPadding, fitPoints, kmBetween, mapShowsId, okPoint, pinPoint, uncovered, type LatLng, type LngLatBounds, type Padding } from "./mapfit";
 
 // P17: generated API client, session and bag.
 export { activeCountry, AdminAccountError, api, beforeSignOut, deployments, emailAuth, liveSocket, onDeploymentChange, sessionDeployment, urls, useSession, wsHeaders, wsUrl } from "./session";
