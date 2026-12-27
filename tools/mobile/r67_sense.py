@@ -20,6 +20,8 @@
                  each pin's spot (map-pin-<name>, from packages/mobile-core/src/ui/map-pins.tsx) inside the map, inside the
                  window and not under the sheet, the offer card, the status pills or the map's credit, by their bounds. A state with the
                  sheet pulled up (*-open) covers the map on purpose.
+  credit-hidden  R69: every map with tiles (it reports map-pin-*) shows its compact credit control (map-attribution, the "i" in
+                 its corner) inside the map and the window, not under a card; any window class.
 """
 from __future__ import annotations
 
@@ -206,8 +208,32 @@ def pins_in_view(root: ET.Element, app: str, screen: str, W: int, H: int, cls: s
     return out[:3]
 
 
+def credit_shown(root: ET.Element, screen: str, W: int, H: int) -> list[dict]:
+    """R69: a map with tiles (it reports its pins: map-pin-*) shows its credit control (map-attribution) inside the map and on the
+    screen, not under a card. Pulled-up sheets (*-open) cover the map on purpose."""
+    if screen.endswith("-open"):
+        return []
+    nodes = list(root.iter("node"))
+    if not any(PIN.match(_rid(n)) for n in nodes):
+        return []
+    maps = [b for n in nodes if _rid(n) in MAP_IDS and (b := _box(n))]
+    credit = next((b for n in nodes if _rid(n) == "map-attribution" and (b := _box(n))), None)
+    if not maps:
+        return []
+    if not credit:
+        return [_f("credit-hidden", "map-attribution", "the map shows no credit control")]
+    mb, (x, y) = maps[0], ((credit[0] + credit[2]) // 2, (credit[1] + credit[3]) // 2)
+    if not (mb[0] <= x <= mb[2] and mb[1] <= y <= mb[3]) or not (0 <= x <= W and 0 <= y <= H):
+        return [_f("credit-hidden", "map-attribution", "the credit control is outside the map or the screen", f"[{x},{y}][{x},{y}]")]
+    under = next((_rid(n) for n in nodes if COVERS.match(_rid(n)) and _rid(n) != "map-attribution" and (b := _box(n))
+                  and b[0] <= x <= b[2] and b[1] <= y <= b[3]), None)
+    if under:
+        return [_f("credit-hidden", "map-attribution", f"the credit control is under {under}", f"[{x},{y}][{x},{y}]")]
+    return []
+
+
 def check(root: ET.Element, app: str, screen: str, W: int, H: int, dpi: int, pkg: str) -> list[dict]:
     cls = window_class(W, dpi)
     return (auto_selected(root, app, screen, cls) + map_state(root, app, screen) + dash_metric(root)
             + sparse_pane(root, screen, W, H, dpi, pkg) + broken_label(root) + one_column(root, app, screen, cls)
-            + pins_in_view(root, app, screen, W, H, cls))
+            + pins_in_view(root, app, screen, W, H, cls) + credit_shown(root, screen, W, H))

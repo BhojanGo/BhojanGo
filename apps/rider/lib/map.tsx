@@ -10,7 +10,7 @@
 // and importing the package would throw. Then (or if the style can't load) the
 // route is drawn on a plain dark ground, with no made-up streets.
 import { useEffect, useMemo, useState } from "react";
-import { Linking, TurboModuleRegistry, View } from "react-native";
+import { TurboModuleRegistry, View } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -18,14 +18,11 @@ import { roadRoute } from "./roads";
 import { night, size } from "./theme";
 
 
-import { allInside, fitCamera, fitPadding, fitPoints, MapPins, mapShowsId, Text, uncovered, space, type, type LngLatBounds } from "@bhojango/mobile-core";
+import { allInside, fitCamera, fitPadding, fitPoints, MapCredit, MapPins, mapShowsId, touch, uncovered, type LngLatBounds } from "@bhojango/mobile-core";
 type Pt = [number, number] | null | undefined; // [lat, lng]
 type MapLibre = typeof import("@maplibre/maplibre-react-native");
 
 const STYLE = "https://tiles.openfreemap.org/styles/dark";
-// The tiles' credits; OSM's own wording first (a legal notice, the same in every language).
-const ATTRIBUTION = "© OpenStreetMap contributors · OpenMapTiles · OpenFreeMap";
-const COPYRIGHT = "https://www.openstreetmap.org/copyright";
 const TOP = 128; // the status pills over the map
 
 let loaded: MapLibre | null | undefined;
@@ -78,8 +75,8 @@ interface Props {
   done?: boolean;
   /** Where to look with no position and no stops: the partner's city (Markets' centre). */
   center?: Pt;
-  /** R61: "panel" when the map above the sheet is too short for the credit line (large text): the screen shows <MapCredit /> in the sheet instead. */
-  credit?: "map" | "panel";
+  /** R69: the map-credit control's spoken name, in the rider's language (rider.map.credit). */
+  creditLabel: string;
   /** R67: how much of the map's right side a pane covers (a tablet's offer card over the map): the route is fitted left of it. */
   coverRight?: number;
   /** R67: where the map shows below the status pills (their measured foot), for the fit. */
@@ -96,11 +93,12 @@ export function RouteMap(props: Props) {
   );
 }
 
-function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, center, credit = "map", coverRight = 0, top = TOP, onFail }: Props & { ML: MapLibre; onFail: () => void }) {
+function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, center, creditLabel, coverRight = 0, top = TOP, onFail }: Props & { ML: MapLibre; onFail: () => void }) {
   const insets = useSafeAreaInsets();
   const { Map, Camera, GeoJSONSource, Layer, Marker } = ML;
   const covered = height - Math.min(height, visible ?? height); // under the sheet
-  // R66: a map down to the window's foot (a tablet's pane beside it): the credit clears the navigation bar or taskbar
+  // R66: a map down to the window's foot (a tablet's pane beside it): the credit clears the navigation bar or taskbar (and the fit
+  // keeps the pins above it)
   const foot = covered === 0 ? insets.bottom : 0;
   // R59: along the roads when a routing server is set (lib/roads.ts), else the straight line as before.
   const roadToKitchen = useRoad(done ? null : rider, done ? null : pickup);
@@ -121,7 +119,7 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
   // R67: the camera's first view is the fit itself (the stops' bounds with the padding). Every later camera change was ignored
   // in R67's runs (as a prop or by its ref), so the map is remounted when the stops (to ~100 m) or its size change: the partner
   // moving never remounts it.
-  const padding = fitPadding({ top: top + 24, right: 48 + coverRight, bottom: covered + 48, left: 48 }, height, width);
+  const padding = fitPadding({ top: top + 24, right: touch.min + coverRight, bottom: covered + foot + touch.min, left: 48 }, height, width);
   // a plain centre and zoom worked out here (fitCamera): MapLibre's bounds-with-padding put the camera far north of the route
   const cam = fitCamera(pts, width, height, padding);
   const start = cam ?? (me ? { center: ll(me), zoom: 14.5 } : city ? { center: ll(city), zoom: 11.5 } : { zoom: 1 });
@@ -163,9 +161,8 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
       </Map>
       <View testID={mapShowsId(shown, route, fit)} collapsable={false} pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: size.hair, height: size.hair }} />
       <MapPins bounds={view} width={width} height={height} pins={{ pickup: ok(pickup) && !done ? pickup : null, dropoff: ok(dropoff) ? dropoff : null, me: ok(rider) ? rider : null }} />
-      {credit === "map" ? (
-        <MapCredit style={{ position: "absolute", right: 16 + coverRight, bottom: covered + foot + 8, maxWidth: "80%", textAlign: "right" }} />
-      ) : null}
+      {/* R69: the compact credit in the corner of the fit's margin (above the sheet, left of a pane): never on a pin, never moved */}
+      <MapCredit bottom={covered + foot} right={coverRight} ground={`${night.map}E6`} ink={night.text} label={creditLabel} />
     </View>
   );
 }
@@ -184,23 +181,6 @@ function Pin({ kind }: { kind: "me" | "pickup" | "dropoff" }) {
     <Svg width={size.iconLg} height={size.iconLg} viewBox="-14 -14 28 28"><Circle r={11} fill={night.kesar} stroke={night.ground} strokeWidth={3} /></Svg>
   ) : (
     <Svg width={size.iconLg} height={size.iconLg} viewBox="-14 -14 28 28"><Rect x={-10} y={-10} width={20} height={20} rx={5} fill={night.text} stroke={night.ground} strokeWidth={2} /></Svg>
-  );
-}
-
-/** The tiles' credit line (a legal notice): over the map, or in the sheet when the map is too short (R61). */
-export function MapCredit({ style }: { style?: object }) {
-  return (
-    <Text
-      testID="map-attribution"
-      accessibilityRole="link"
-      maxFontSizeMultiplier={1.2} // a credit line: it never grows with the text-size setting (it sat across the controls at 2.0)
-      onPress={() => void Linking.openURL(COPYRIGHT).catch(() => undefined)}
-      style={[type.small, {
-        color: night.muted, backgroundColor: `${night.map}CC`, paddingHorizontal: space[2], paddingVertical: space[1], borderRadius: space[1], overflow: "hidden", alignSelf: "flex-start",
-      }, style]}
-    >
-      {ATTRIBUTION}
-    </Text>
   );
 }
 

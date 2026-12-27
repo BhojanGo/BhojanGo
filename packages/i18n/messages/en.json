@@ -574,6 +574,7 @@
     "map": "Map of your order's route",
     "map_kitchen": "{kitchen} (pickup)",
     "map_home": "Your address (drop-off)",
+    "map_credit": "Map credits",
     "map_rider": "{rider}, your delivery partner",
     "map_failed": "The map can't load here. Your order is still being tracked.",
     "cancel": "Cancel order",
@@ -1230,7 +1231,8 @@
       "account": "Account"
     },
     "map": {
-      "label": "Route map"
+      "label": "Route map",
+      "credit": "Map credits"
     },
     "upload": {
       "failed": "The upload didn't go through. Try again."

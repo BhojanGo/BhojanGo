@@ -574,6 +574,7 @@
     "map": "Mapa de la ruta de tu pedido",
     "map_kitchen": "{kitchen} (recogida)",
     "map_home": "Tu dirección (entrega)",
+    "map_credit": "Créditos del mapa",
     "map_rider": "{rider}, tu repartidor",
     "map_failed": "El mapa no puede cargarse aquí. Tu pedido se sigue rastreando.",
     "cancel": "Cancelar pedido",
@@ -1230,7 +1231,8 @@
       "account": "Cuenta"
     },
     "map": {
-      "label": "Mapa de la ruta"
+      "label": "Mapa de la ruta",
+      "credit": "Créditos del mapa"
     },
     "upload": {
       "failed": "No se pudo subir. Inténtalo de nuevo."

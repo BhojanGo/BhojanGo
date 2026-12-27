@@ -9,6 +9,7 @@ export { fontScale, loadScriptFonts, useBrandFonts } from "./ui/fonts";
 export { BOOT_WAIT_MS, bootLog, FONT_WAIT_MS } from "./boot";
 export { useBootSplash } from "./ui/boot-splash";
 export { MapPins } from "./ui/map-pins";
+export { MAP_CREDIT, MAP_CREDIT_URL, MapCredit } from "./ui/map-credit";
 export { color, dark, displayFont, elevation, radius, size, space, textFont, touch } from "./ui/theme";
 export { columnsFor, SIZE_RANGE, SPACE_RANGE, TOUCH_RANGE, WINDOW_CLASS, windowClassFor } from "./ui/responsive";
 export type { SizeName, WindowClass } from "./ui/responsive";

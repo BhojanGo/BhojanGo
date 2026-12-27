@@ -345,9 +345,10 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
         height={mapHeight}
         style={sideBySide ? { flex: 1 } : undefined}
         coverBottom={sideBySide ? safeBottom : collapsedH}
+        creditBottom={sideBySide ? safeBottom : sheetH}
+        creditLeft={!sideBySide && shown ? space[5] + touch.min + space[2] : undefined}
         coverTop={floatTop + touch.min + space[2]}
-        creditTop={sideBySide || finished ? null : { top: floatTop, left: space[5] + touch.min + space[3] }}
-        labels={{ map: t("track.map"), kitchen: t("track.map_kitchen", { kitchen }), home: t("track.map_home"), rider: rider ? t("track.map_rider", { rider }) : t("track.your_rider") }}
+        labels={{ map: t("track.map"), kitchen: t("track.map_kitchen", { kitchen }), home: t("track.map_home"), credit: t("track.map_credit"), rider: rider ? t("track.map_rider", { rider }) : t("track.your_rider") }}
       />
       {embedded ? null : (
         <Pressable accessibilityRole="button" accessibilityLabel={t("track.back")} onPress={back} style={[styles.float, { top: floatTop, left: space[5] }]}>

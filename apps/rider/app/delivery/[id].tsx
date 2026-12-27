@@ -7,14 +7,14 @@
 // server is at, reloads after a refused action instead of insisting, and says so
 // plainly when the order is no longer this rider's.
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text, api, ApiError, field, LoadError, num, QuickChat, Screen, touch, type, unwrap, useI18n, useScreenLayout, fontScale } from "@bhojango/mobile-core";
+import { Text, api, ApiError, field, LoadError, num, QuickChat, Screen, touch, type, unwrap, useI18n, useScreenLayout } from "@bhojango/mobile-core";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon } from "../../lib/icons";
-import { MapCredit, RouteMap } from "../../lib/map";
+import { RouteMap } from "../../lib/map";
 import { useFormat, useLive, useOrder, useWeek } from "../../lib/rider";
 import { night, radius, space, textFont, ui, size } from "../../lib/theme";
 import { uploadFile } from "../../lib/upload";
@@ -204,12 +204,10 @@ export default function Delivery() {
   const dDrop = toDrop == null ? "" : dist(toDrop, unit);
   const count = items.reduce((n, i) => n + (i.quantity ?? 1), 0);
   const mapH = picked ? size.map : size.mapLg;
-  // R66: at large text the top pills wrap onto the short map and SOS sat on the credit line: the credit goes in the sheet
-  const creditInPanel = !expanded && fontScale() >= 1.5;
   const mapLayer = (
     <>
-      <RouteMap rider={rider} pickup={picked ? null : pickup} dropoff={drop} height={expanded ? paneH || height : mapH} visible={expanded ? paneH || height : mapH - touch.primary} done={picked} credit={creditInPanel ? "panel" : "map"}
-        label={t("rider.map.label")} />
+      <RouteMap rider={rider} pickup={picked ? null : pickup} dropoff={drop} height={expanded ? paneH || height : mapH} visible={expanded ? paneH || height : mapH - touch.primary} done={picked}
+        label={t("rider.map.label")} creditLabel={t("rider.map.credit")} />
       <Screen edges={["top"]} style={styles.top}>
         <View testID={picked ? "step-dropoff" : "step-pickup"} style={ui.pill}>
           <Text style={ui.pillText}>{[position, picked ? t("rider.delivery.step_drop") : t("rider.delivery.step_pickup")].filter(Boolean).join(" · ")}</Text>
@@ -314,7 +312,6 @@ export default function Delivery() {
             </>
           )}
           {msg ? <Text testID="delivery-message" style={[type.label, { color: night.sosText, marginTop: space[3] }]}>{msg}</Text> : null}
-          {creditInPanel ? <MapCredit style={{ marginHorizontal: space[5], marginBottom: space[2] }} /> : null}
         </ScrollView>
         <View style={{ padding: space[5], paddingTop: space[2] }}>
           {picked ? (
