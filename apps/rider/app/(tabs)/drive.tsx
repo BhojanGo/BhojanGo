@@ -257,12 +257,14 @@ export default function Drive() {
   // stay at its foot. R69: the map's credit is the compact control in the map's corner (lib/map.tsx), never in the sheet.
   const phoneOffer = !expanded && offered;
   const mapMin = Math.max(120, Math.round(screenH * 0.2));
-  const sheetMax = expanded ? Math.max(size.map, screenH - 2 * space[3])
-    : phoneOffer ? Math.max(size.map, screenH - topH - mapMin) : Math.max(size.map, screenH - topH - space[4]);
   // R66: with an offer up the tab bar hides and the sheet ends at the window's foot: clear the system bar (a tablet's taskbar is
   // taller than a phone's gesture bar)
   const sysBottom = status === "offered" ? insets.bottom : 0;
-  const paneStyle = expanded ? [styles.pane, { marginBottom: space[3] + sysBottom }] : { bottom: Math.max(10, sysBottom + space[2]) };
+  // R69: the sheet floats this far above the window's foot (the taskbar on a medium window): its height limit leaves it out
+  const lift = expanded ? 0 : Math.max(10, sysBottom + space[2]);
+  const sheetMax = expanded ? Math.max(size.map, screenH - 2 * space[3])
+    : phoneOffer ? Math.max(size.map, screenH - topH - mapMin - lift) : Math.max(size.map, screenH - topH - space[4] - lift);
+  const paneStyle = expanded ? [styles.pane, { marginBottom: space[3] + sysBottom }] : { bottom: lift };
   const mapLayer = (
     <>
       <RouteMap rider={fix} pickup={now?.offer?.pickup} dropoff={now?.offer?.dropoff} height={screenH}
