@@ -9,8 +9,8 @@
 // city). Never a city we guessed, never a city we don't serve.
 import { CONTROL_FONT_SCALE, DENSE_FONT_SCALE, fontScale, Text,
   Button, color, cuisineName, LanguagePill, LoadError, radius, Screen, space, Txt, type, useBag, useCountry, useI18n, useSession, touch, size, Panes, railWidth, windowClassFor } from "@bhojango/mobile-core";
-import { router } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, PixelRatio, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { HeartIcon } from "../../components/Heart";
@@ -41,6 +41,10 @@ export default function Home() {
   // the list pane was a few words wide (pills cut, the address gone, the search hint cut at 2.0): there the home is one pane
   const panes = cls === "expanded" || (cls === "medium" && fontScale() < DENSE_FONT_SCALE);
   const [picked, setPicked] = useState<string | null>(null);
+  // R68: /home?at=kitchens opens the home scrolled to its restaurants (a link to them; the pipeline's capture of the grid)
+  const { at } = useLocalSearchParams<{ at?: string }>();
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const jumped = useRef(false);
   const user = useSession((s) => s.user);
   const { t } = useI18n();
   const { country } = useCountry();
@@ -83,7 +87,7 @@ export default function Home() {
   const changeCity = () => router.push("/where");
 
   const list = (
-      <ScrollView testID="home" contentContainerStyle={{ paddingBottom: bottom }}
+      <ScrollView ref={scroller} testID="home" contentContainerStyle={{ paddingBottom: bottom }}
         refreshControl={<RefreshControl refreshing={false} onRefresh={() => void reload()} />}>
         <View style={styles.top}>
           <LanguagePill />
@@ -135,7 +139,12 @@ export default function Home() {
         <CuisineRow tiles={tiles} selected={cuisine} onSelect={setCuisine} />
         <OfferRow offers={data?.offers ?? []} currency={currency} covers={covers} />
 
-        <View style={styles.sectionHead}>
+        <View style={styles.sectionHead} onLayout={(e) => {
+          if (at !== "kitchens" || jumped.current || !kitchens.length) return;
+          jumped.current = true;
+          const y = e.nativeEvent.layout.y;
+          requestAnimationFrame(() => scroller.current?.scrollTo({ y, animated: false }));
+        }}>
           <Txt variant="h2" accessibilityRole="header">{cuisine ? t("app.home.cuisine_near", { cuisine: cuisineName(t, cuisine) }) : t("home.kitchens_near")}</Txt>
           {cuisine ? (
             <Text testID="clear-cuisine" accessibilityRole="button" onPress={() => setCuisine(null)} style={[type.label, { color: color.peacock }]}>

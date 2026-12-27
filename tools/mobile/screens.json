@@ -93,14 +93,8 @@
      "kind": "screen",
      "reach": [
       {
-       "link": "home",
+       "link": "home?at=kitchens",
        "sleep": 6
-      }
-     ],
-     "after_link": [
-      {
-       "scroll_to": "^home-end$",
-       "sleep": 2
       }
      ],
      "allow_ellipsis": [
@@ -115,7 +109,7 @@
       "^item$",
       "^load-error$"
      ],
-     "link_screen": "/home",
+     "link_screen": "/home?at=kitchens",
      "fixture": "customer-signed-in",
      "keep_scroll": true
     },
