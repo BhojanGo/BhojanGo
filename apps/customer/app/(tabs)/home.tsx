@@ -7,7 +7,7 @@
 // a live city "<City>, <ST> · Change" (ST: the state's short code from Markets,
 // "<City>, ID"); anything else only "Set your delivery location" (it opens Change
 // city). Never a city we guessed, never a city we don't serve.
-import { CONTROL_FONT_SCALE, Text,
+import { CONTROL_FONT_SCALE, DENSE_FONT_SCALE, fontScale, Text,
   Button, color, cuisineName, LanguagePill, LoadError, radius, Screen, space, Txt, type, useBag, useCountry, useI18n, useSession, touch, size, Panes, railWidth, windowClassFor } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -34,7 +34,9 @@ export default function Home() {
   // R66: the screen class decides the layout. R67: from 600 dp the whole home (search, cuisines, offers, the kitchens) is the
   // left pane and the right pane says "Pick a restaurant" until one is tapped: nothing is opened that the customer didn't choose.
   const cls = windowClassFor(winWidth);
-  const panes = cls !== "compact";
+  // R67: two panes on medium and expanded windows; at large text (1.5x+) a medium window beside the rail is a phone's width and
+  // the list pane was a few words wide (pills cut, the address gone, the search hint cut at 2.0): there the home is one pane
+  const panes = cls === "expanded" || (cls === "medium" && fontScale() < DENSE_FONT_SCALE);
   const [picked, setPicked] = useState<string | null>(null);
   const user = useSession((s) => s.user);
   const { t } = useI18n();
