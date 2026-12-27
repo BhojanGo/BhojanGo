@@ -18,7 +18,7 @@ import { roadRoute } from "./roads";
 import { night, size } from "./theme";
 
 
-import { allInside, fitCamera, fitPadding, fitPoints, mapShowsId, Text, uncovered, space, type, type LngLatBounds } from "@bhojango/mobile-core";
+import { allInside, fitCamera, fitPadding, fitPoints, MapPins, mapShowsId, Text, uncovered, space, type, type LngLatBounds } from "@bhojango/mobile-core";
 type Pt = [number, number] | null | undefined; // [lat, lng]
 type MapLibre = typeof import("@maplibre/maplibre-react-native");
 
@@ -162,6 +162,7 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
         ) : null}
       </Map>
       <View testID={mapShowsId(shown, route, fit)} collapsable={false} pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: size.hair, height: size.hair }} />
+      <MapPins bounds={view} width={width} height={height} pins={{ pickup: ok(pickup) && !done ? pickup : null, dropoff: ok(dropoff) ? dropoff : null, me: ok(rider) ? rider : null }} />
       {credit === "map" ? (
         <MapCredit style={{ position: "absolute", right: 16 + coverRight, bottom: covered + foot + 8, maxWidth: "80%", textAlign: "right" }} />
       ) : null}

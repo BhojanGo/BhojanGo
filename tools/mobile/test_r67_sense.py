@@ -38,8 +38,8 @@ def test_a_card_chosen_for_the_user_is_flagged():
 def test_home_with_panes_never_opens_a_restaurant():
     opened = tree(node("kitchens") + "</node>" + node("kitchen-pane") + "</node>")
     assert rules(s.auto_selected(opened, "customer", "home", "expanded")) == ["auto-selected"]
-    waiting = tree(node("kitchens") + "</node>" + node("pane-empty") + "</node>")
-    assert s.auto_selected(waiting, "customer", "home", "medium") == []
+    grid = tree(node("kitchens") + "</node>")
+    assert s.auto_selected(grid, "customer", "home", "medium") == []
     assert s.auto_selected(opened, "customer", "home", "compact") == []  # a phone has no panes
 
 
@@ -84,3 +84,32 @@ def test_broken_label_flags_a_one_word_tab_on_two_lines():
     two = node("column-ready", bounds="[0,0][200,200]") + node(text="Ready for pickup", bounds="[0,0][200,120]") + "</node></node>" \
         + node("column-new", bounds="[200,0][400,200]") + node(text="New", bounds="[200,0][400,60]") + "</node></node>"
     assert s.broken_label(tree(two)) == []
+
+
+def test_wide_home_uses_a_grid():
+    cards = node("kitchen-card-a") + "</node>" + node("kitchen-card-b") + "</node>"
+    one = tree(node("kitchens") + cards + "</node>")
+    assert rules(s.one_column(one, "customer", "home", "expanded")) == ["one-column"]
+    grid = tree(node("kitchens") + node("kitchen-grid-3") + cards + "</node></node>")
+    assert s.one_column(grid, "customer", "home", "expanded") == []
+    assert s.one_column(one, "customer", "home", "compact") == []  # a phone: one column
+
+
+def _phone(body: str) -> ET.Element:
+    return ET.fromstring(f'<hierarchy><node package="{PKG}" bounds="[0,0][1080,2400]">{body}</node></hierarchy>')
+
+
+def test_pins_must_be_in_the_open_map_on_a_phone():
+    W, H = 1080, 2400
+    base = node("route-map", bounds="[0,270][1080,2399]") + "</node>" + node("offer-sheet", bounds="[26,1400][1054,2316]") + "</node>"
+    good = _phone(base + node("map-pin-pickup", bounds="[400,700][402,702]") + "</node>" + node("map-pin-dropoff", bounds="[700,1200][702,1202]") + "</node>")
+    assert s.pins_in_view(good, "rider", "drive-offer", W, H, "compact") == []
+    under = _phone(base + node("map-pin-pickup", bounds="[400,700][402,702]") + "</node>" + node("map-pin-dropoff", bounds="[700,1800][702,1802]") + "</node>")
+    found = s.pins_in_view(under, "rider", "drive-offer", W, H, "compact")
+    assert rules(found) == ["pin-hidden"] and "offer-sheet" in found[0]["detail"]
+    out = _phone(base + node("map-pin-pickup-out", bounds="[400,270][402,272]") + "</node>" + node("map-pin-dropoff", bounds="[700,1200][702,1202]") + "</node>")
+    assert "outside" in s.pins_in_view(out, "rider", "drive-offer", W, H, "compact")[0]["detail"]
+    missing = _phone(base + node("map-pin-pickup", bounds="[400,700][402,702]") + "</node>")
+    assert "dropoff" in s.pins_in_view(missing, "rider", "drive-offer", W, H, "compact")[0]["node"]
+    assert s.pins_in_view(under, "rider", "drive-offer", W, H, "expanded") == []  # a tablet: the pane is beside the map
+    assert s.pins_in_view(under, "customer", "tracking-picked-up-open", W, H, "compact") == []  # pulled up on purpose

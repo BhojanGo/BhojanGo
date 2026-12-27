@@ -9,7 +9,7 @@
 // dev build) has no MLRN modules, and importing the package would throw. So it
 // is loaded only when its native module is there; otherwise (or if the style
 // can't load) the route is drawn on a plain ground as before.
-import { allInside, fitCamera, fitPadding, fitPoints, mapShowsId, roadRoute, Text, uncovered, color, space, type, size, type LngLatBounds } from "@bhojango/mobile-core";
+import { allInside, fitCamera, fitPadding, fitPoints, MapPins, mapShowsId, roadRoute, Text, uncovered, color, space, type, size, type LngLatBounds } from "@bhojango/mobile-core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, TurboModuleRegistry, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, Path, Polyline, Rect } from "react-native-svg";
@@ -185,6 +185,7 @@ function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom
       </Map>
       <View testID={mapShowsId(shown, route.done.length > 1 || route.ahead.length > 1, fit)} collapsable={false} pointerEvents="none"
         style={{ position: "absolute", left: 0, top: 0, width: size.hair, height: size.hair }} />
+      <MapPins bounds={view} width={size2.w} height={size2.h} pins={{ kitchen: pickup, home: dropoff, rider: rider && glided ? glided : null }} />
       <Text
         testID="map-attribution"
         accessibilityRole="link"

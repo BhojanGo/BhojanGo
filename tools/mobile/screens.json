@@ -522,6 +522,25 @@
      "via_test_link": true
     },
     {
+     "id": "tracking-preparing-open",
+     "kind": "step",
+     "reach": [],
+     "after_link": [
+      {
+       "tap": "^track-handle$",
+       "unless": "^track-card$",
+       "sleep": 2
+      }
+     ],
+     "expect": [
+      "^tracking$",
+      "^delivery-steps$"
+     ],
+     "fixture": "order-preparing",
+     "link_screen": "/order/{id}",
+     "via_test_link": true
+    },
+    {
      "id": "tracking-ready",
      "kind": "step",
      "reach": [],
@@ -538,6 +557,25 @@
      "reach": [],
      "expect": [
       "^tracking$"
+     ],
+     "fixture": "order-picked-up",
+     "link_screen": "/order/{id}",
+     "via_test_link": true
+    },
+    {
+     "id": "tracking-picked-up-open",
+     "kind": "step",
+     "reach": [],
+     "after_link": [
+      {
+       "tap": "^track-handle$",
+       "unless": "^track-card$",
+       "sleep": 2
+      }
+     ],
+     "expect": [
+      "^tracking$",
+      "^delivery-steps$"
      ],
      "fixture": "order-picked-up",
      "link_screen": "/order/{id}",

@@ -247,11 +247,14 @@ export default function Drive() {
   const sheetH = offered ? offerH : panelH;
   // R66: on an expanded window (a tablet on its side) the map and the offer / panel sit side by side: the pane takes the full height
   // beside the map, so nothing covers the route and Accept stays at the pane's foot
-  // R67: on a phone an offer keeps at least ~40% of the window for the map (the sheet covered all but a strip above it and the
-  // pins were never seen); its stops scroll, Pass and Accept stay at its foot
+  // R68: on a phone the offer is compact and shows, in this order, the money, distance and time, the pickup (the restaurant),
+  // the drop-off and Pass / Accept; the map gets what's left above it, never less than a quarter of the window (R67's 60% cap
+  // hid the restaurant and both stops). Only at large text does the sheet reach that limit: its details scroll, Pass and Accept
+  // stay at its foot.
   const phoneOffer = !expanded && offered;
+  const mapMin = Math.max(140, Math.round(screenH * 0.25));
   const sheetMax = expanded ? Math.max(size.map, screenH - 2 * space[3])
-    : Math.min(Math.max(size.map, screenH - topH - space[4]), phoneOffer ? Math.max(size.map, Math.round(screenH * 0.6)) : Infinity);
+    : phoneOffer ? Math.max(size.map, screenH - topH - mapMin) : Math.max(size.map, screenH - topH - space[4]);
   const creditInPanel = !expanded && screenH - sheetH - topH < 90;
   // R66: with an offer up the tab bar hides and the sheet ends at the window's foot: clear the system bar (a tablet's taskbar is
   // taller than a phone's gesture bar)
@@ -399,23 +402,23 @@ function OfferSheet({ offer, rider, onDone, onAccepted, maxHeight, credit, onHei
 
   const tip = Number(offer.tip ?? 0) > 0 ? t(batch ? "rider.offer.includes_tips" : "rider.offer.includes_tip", { amount: cash(offer.tip, cur) }) : null;
   return (
-    <View testID="offer-sheet" style={[ui.sheet, styles.offer, paneStyle, { maxHeight }]} onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height))}
+    <View testID="offer-sheet" style={[ui.sheet, styles.offer, !expandedPane && styles.offerPhone, paneStyle, { maxHeight }]} onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height))}
       accessibilityLabel={batch ? t("rider.offer.label_batch", { count: batch.length }) : t("rider.offer.label_single")}>
       {/* R61: the details scroll inside the sheet; Pass and Accept stay pinned under them */}
-      <ScrollView style={expandedPane ? { flexShrink: 1 } : { flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: space[5] }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={expandedPane ? { flexShrink: 1 } : { flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: expandedPane ? space[5] : space[3] }} showsVerticalScrollIndicator={false}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
         <View style={{ flex: 1 }}>
           <Text style={[type.label, { letterSpacing: 1.4, color: night.kesar }]}>
             {batch ? t("rider.offer.batch_title", { count: batch.length }) : t("rider.offer.new_delivery")}
           </Text>
-          <Text testID="offer-pay" style={[type.display, num, styles.pay]}>{cash(pay, cur)}</Text>
-          <Text style={[ui.muted, { marginTop: space[2] }]}>
+          <Text testID="offer-pay" style={[type.display, num, styles.pay, !expandedPane && { marginTop: 0 }]}>{cash(pay, cur)}</Text>
+          <Text style={[ui.muted, { marginTop: expandedPane ? space[2] : 0 }]}>
             {[batch ? t("rider.offer.guaranteed_all") : t("rider.offer.guaranteed"), tip].filter(Boolean).join(" · ")}
           </Text>
         </View>
         <Ring left={left} total={total} />
       </View>
-      <View style={ui.stats}>
+      <View style={[ui.stats, !expandedPane && { paddingVertical: space[3] }]}>
         <View style={ui.stat}><Text testID="offer-distance" style={ui.statValue}>{dist(tripKm, unit)}</Text><Text style={ui.statLabel}>{t("rider.offer.distance")}</Text></View>
         <View style={[ui.stat, styles.statMid]}>
           <Text testID="offer-time" style={ui.statValue}>{minutes ? t("rider.offer.minutes", { min: minutes }) : "–"}</Text>
@@ -428,11 +431,11 @@ function OfferSheet({ offer, rider, onDone, onAccepted, maxHeight, credit, onHei
           </View>
         ) : null}
       </View>
-      <View style={{ gap: space[4] }}>
-        <View style={styles.stop}>
+      <View testID="offer-stops" style={{ gap: expandedPane ? space[4] : space[3] }}>
+        <View style={styles.stop} testID="offer-pickup">
           <View style={[styles.stopDot, { backgroundColor: night.kesar, borderRadius: radius.pill }]} />
           <View style={{ flex: 1 }}>
-            <Text style={ui.bold}>{offer.restaurant_name}</Text>
+            <Text testID="offer-restaurant" style={ui.bold}>{offer.restaurant_name}</Text>
             <Text style={ui.muted}>
               {[batch ? t("rider.offer.pickup_of", { count: batch.length }) : t("rider.offer.pickup"), dist(offer.distance_km, unit),
                 ready == null ? t("rider.offer.being_prepared") : ready <= 0 ? t("rider.offer.ready_now") : t("rider.offer.ready_in", { min: ready }),
@@ -453,7 +456,7 @@ function OfferSheet({ offer, rider, onDone, onAccepted, maxHeight, credit, onHei
             </View>
           </View>
         )) : (
-        <View style={styles.stop}>
+        <View style={styles.stop} testID="offer-dropoff">
           <View style={[styles.stopDot, { backgroundColor: night.text, borderRadius: space[1] }]} />
           <View style={{ flex: 1 }}>
             <Text style={ui.bold}>{offer.drop_area ? t("rider.offer.near_title", { area: offer.drop_area }) : t("rider.offer.dropoff")}</Text>
@@ -513,6 +516,7 @@ const styles = StyleSheet.create({
   pane: { position: "relative", left: 0, right: 0, bottom: 0, width: size.pane, margin: space[3], marginLeft: 0, alignSelf: "stretch", flexShrink: 0 },
   bg: { padding: space[4], borderRadius: radius.card, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg },
   offer: { paddingTop: space[6], paddingHorizontal: space[6], paddingBottom: space[6], gap: space[5] },
+  offerPhone: { paddingTop: space[4], paddingHorizontal: space[5], paddingBottom: space[4], gap: space[3] },
   pay: { color: night.text, marginTop: space[2] },
   statMid: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: night.divider },
   stop: { flexDirection: "row", gap: space[4] },

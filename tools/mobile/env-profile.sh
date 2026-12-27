@@ -18,9 +18,9 @@ case "$PROFILE" in
     CORE="https://api.qa.bhojango.com"
     REALTIME="https://rt.qa.bhojango.com"
     WEB="https://qa.bhojango.com"
-    # R59: the rider map's road route (apps/rider/lib/roads.ts). OSRM's free public demo, for QA only: production
-    # names its own server, because the demo's terms forbid heavy use and the stops include a customer's address.
-    ROUTING="https://router.project-osrm.org" ;;
+    # R68: the maps' road route from QA's own OSRM (Boise and Hyderabad), passed on by the API
+    # (backend/core_api/road_route.py). The public demo throttled the pipeline's emulators (straight lines).
+    ROUTING="$CORE" ;;
   local)
     CORE="http://localhost:8001"
     REALTIME="http://localhost:8004"

@@ -1120,9 +1120,7 @@
         "evening": "¿Qué hay de cena?",
         "night": "¿Algo para seguir?"
       },
-      "search_hint": "Busca comida o restaurantes",
-      "pick_title": "Elige un restaurante",
-      "pick_hint": "Toca uno a la izquierda: su menú se abre aquí."
+      "search_hint": "Busca comida o restaurantes"
     },
     "out_of_area": {
       "cooking_in": "BhojanGo ya está en {cities}.",
@@ -1147,6 +1145,8 @@
     },
     "track": {
       "progress": "Progreso: {step}, paso {n} de {total}",
+      "sheet_more": "Ver el progreso del pedido",
+      "sheet_less": "Ocultar el progreso del pedido",
       "step_placed": "Pedido",
       "step_cooking": "Cocinando",
       "step_picked": "Recogido",

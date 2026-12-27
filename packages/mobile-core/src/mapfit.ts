@@ -102,3 +102,18 @@ export function uncovered(b: LngLatBounds | null | undefined, height: number, wi
 export function mapShowsId(pins: readonly string[], route: boolean, fit: boolean): string {
   return ["map-shows", ...[...pins].sort(), ...(route ? ["route"] : []), ...(fit ? ["fit"] : [])].join("-");
 }
+
+/**
+ * R68: where a place sits in a `width` x `height` map that shows the bounds `b` (Web Mercator, no rotation or tilt, which the
+ * maps turn off): px from the map's top left, or null before the map has reported its bounds or its size. The pipeline reads it
+ * (MapPins below the map, testID map-pin-<name>) and checks the spot against the cards' real bounds on screen.
+ */
+export function pinPoint(b: LngLatBounds | null | undefined, width: number, height: number, p: LatLng): { x: number; y: number } | null {
+  if (!b || b.length !== 4 || !b.every(Number.isFinite) || !(width > 0) || !(height > 0)) return null;
+  const [w, s, e, n] = b;
+  if (!(e > w) || !(n > s)) return null;
+  const merc = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+  const x = ((p[1] - w) / (e - w)) * width;
+  const y = ((merc(n) - merc(p[0])) / (merc(n) - merc(s))) * height;
+  return { x: Math.round(x), y: Math.round(y) };
+}
