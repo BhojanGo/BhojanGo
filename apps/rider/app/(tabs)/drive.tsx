@@ -69,6 +69,10 @@ export default function Drive() {
   const [topH, setTopH] = useState(120);
   const [panelH, setPanelH] = useState(300);
   const [offerH, setOfferH] = useState(470);
+  // R69: the sheets' measured top edges (in the screen, like the map): on a medium window the card floats above the window's
+  // foot, so its height alone said the map was covered less than it is (the map credit's corner sat under the card)
+  const [offerTop, setOfferTop] = useState<number | null>(null);
+  const [panelTop, setPanelTop] = useState<number | null>(null);
   const { expanded } = useScreenLayout();
   const insets = useSafeAreaInsets();
 
@@ -244,6 +248,7 @@ export default function Drive() {
   // R61: the offer sheet is measured too (it had fixed 470/540 and at large text grew over the top pills and the banner)
   const offered = status === "offered" && !!now?.offer;
   const sheetH = offered ? offerH : panelH;
+  const sheetTop = (offered ? offerTop : panelTop) ?? screenH - sheetH;
   // R66: on an expanded window (a tablet on its side) the map and the offer / panel sit side by side: the pane takes the full height
   // beside the map, so nothing covers the route and Accept stays at the pane's foot
   // R68: on a phone the offer is compact and shows, in this order, the money, distance and time, the pickup (the restaurant),
@@ -261,7 +266,7 @@ export default function Drive() {
   const mapLayer = (
     <>
       <RouteMap rider={fix} pickup={now?.offer?.pickup} dropoff={now?.offer?.dropoff} height={screenH}
-        visible={expanded ? screenH : screenH - sheetH - 10} top={topH}
+        visible={expanded ? screenH : Math.min(screenH - sheetH, sheetTop) - 10} top={topH}
         center={cityCentre(w?.city)} label={t("rider.map.label")} creditLabel={t("rider.map.credit")} />
       <Screen tab style={styles.top} onLayout={(e) => setTopH(Math.round(e.nativeEvent.layout.height + e.nativeEvent.layout.y))}>
         <View testID={online ? "status-online" : "status-offline"} style={ui.pill} accessibilityLabel={statusText}>
@@ -286,9 +291,9 @@ export default function Drive() {
       {expanded ? <View style={styles.mapPane}>{mapLayer}</View> : mapLayer}
       {status === "offered" && now?.offer ? (
         <OfferSheet key={now.offer.order_id} offer={now.offer} rider={fix} onDone={() => void refresh()} onAccepted={(id) => { opened.current = id; }}
-          maxHeight={sheetMax} onHeight={setOfferH} paneStyle={paneStyle} expandedPane={expanded} />
+          maxHeight={sheetMax} onHeight={(h, y) => { setOfferH(h); setOfferTop(y); }} paneStyle={paneStyle} expandedPane={expanded} />
       ) : (
-        <View testID="drive-panel" style={[ui.sheet, paneStyle, { maxHeight: sheetMax }]} onLayout={(e) => setPanelH(Math.round(e.nativeEvent.layout.height))}>
+        <View testID="drive-panel" style={[ui.sheet, paneStyle, { maxHeight: sheetMax }]} onLayout={(e) => { setPanelH(Math.round(e.nativeEvent.layout.height)); setPanelTop(Math.round(e.nativeEvent.layout.y)); }}>
           <ScrollView style={expanded ? undefined : { flexGrow: 0 }} contentContainerStyle={[styles.panel, expanded && styles.panelPane]} showsVerticalScrollIndicator={false}>
           <Text testID="drive-title" style={ui.h2}>
             {busyWith ? t("rider.drive.busy_title") : online ? t("rider.drive.looking_title") : t("rider.drive.offline_title")}
@@ -353,7 +358,7 @@ function useOfferRoad(rider: [number, number] | null, pickup: [number, number] |
 }
 
 function OfferSheet({ offer, rider, onDone, onAccepted, maxHeight, onHeight, paneStyle, expandedPane }: {
-  offer: Offer; rider: [number, number] | null; onDone: () => void; onAccepted: (orderId: string) => void; maxHeight: number; onHeight: (h: number) => void; paneStyle: StyleProp<ViewStyle>; expandedPane: boolean;
+  offer: Offer; rider: [number, number] | null; onDone: () => void; onAccepted: (orderId: string) => void; maxHeight: number; onHeight: (h: number, y: number) => void; paneStyle: StyleProp<ViewStyle>; expandedPane: boolean;
 }) {
   const { cash, dist, unitFor } = useFormat();
   const { t } = useI18n();
@@ -399,7 +404,7 @@ function OfferSheet({ offer, rider, onDone, onAccepted, maxHeight, onHeight, pan
 
   const tip = Number(offer.tip ?? 0) > 0 ? t(batch ? "rider.offer.includes_tips" : "rider.offer.includes_tip", { amount: cash(offer.tip, cur) }) : null;
   return (
-    <View testID="offer-sheet" style={[ui.sheet, styles.offer, !expandedPane && styles.offerPhone, paneStyle, { maxHeight }]} onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height))}
+    <View testID="offer-sheet" style={[ui.sheet, styles.offer, !expandedPane && styles.offerPhone, paneStyle, { maxHeight }]} onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height), Math.round(e.nativeEvent.layout.y))}
       accessibilityLabel={batch ? t("rider.offer.label_batch", { count: batch.length }) : t("rider.offer.label_single")}>
       {/* R61: the details scroll inside the sheet; Pass and Accept stay pinned under them */}
       <ScrollView style={expandedPane ? { flexShrink: 1 } : { flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: expandedPane ? space[5] : space[3] }} showsVerticalScrollIndicator={false}>
