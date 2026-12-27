@@ -4,7 +4,7 @@
 // On a phone (portrait, lib/layout.ts) the three columns become tabs over one list,
 // and tapping an order opens its detail (the same card); Back returns to the list.
 // R27: a tablet held upright gets the same tabs, with the full cards in the list.
-import { Text, api, ApiError, fontScale, typeScript, LanguagePill, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n, size, Grid } from "@bhojango/mobile-core";
+import { Text, api, ApiError, LanguagePill, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n, size, Grid } from "@bhojango/mobile-core";
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 
@@ -278,11 +278,12 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
   const current = tabs.find((x) => x.key === tab)!;
   // R61: at large text, or in an Indian script on a phone, three tabs do not fit across: they scroll sideways in one row, so the
   // words stay whole and the row keeps one tab's height (stacked, they pushed "Ready" under the tab bar on a small phone at 2.0)
-  const bigText = fontScale() >= 1.5 || (!cards && typeScript() !== "latin");
-  const tabsStyle = [s.tabs, cards && { paddingHorizontal: space[6], paddingTop: space[4], gap: space[3] }];
-  const row = (kids: ReactNode) => bigText ? (
+  // R67: always that row: the tabs share the width when they fit and scroll when they don't ("Preparing" broke as "Prepa ring"
+  // on a small phone at text 1.0, and "Ready for pickup" stood three lines beside the side rail on a medium tablet)
+  const tabsStyle = [s.tabs, { flexGrow: 1 }, cards && { paddingHorizontal: space[6], paddingTop: space[4], gap: space[3] }];
+  const row = (kids: ReactNode) => (
     <ScrollView horizontal accessibilityRole="tablist" style={{ flexGrow: 0 }} contentContainerStyle={tabsStyle} showsHorizontalScrollIndicator={false}>{kids}</ScrollView>
-  ) : <View accessibilityRole="tablist" style={tabsStyle}>{kids}</View>;
+  );
   return (
     <View style={{ flex: 1 }}>
       {row(<>
@@ -292,8 +293,8 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
           const badge: [string, string] = x.key === "new" && !on && x.list.length > 0 ? [color.chili, color.white] : x.badge;
           return (
             <Pressable key={x.key} testID={`column-${x.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={x.title}
-              onPress={() => setTab(x.key)} style={[s.tab, cards && { minHeight: KITCHEN_BUTTON }, bigText && { flexGrow: 0, flexShrink: 0, flexBasis: "auto", paddingHorizontal: space[4] }, on && s.tabOn]}>
-              <Text style={[cards ? k.label : type.label, { color: on ? color.kohl : color.muted, flexShrink: bigText ? 0 : 1 }]}>{x.short}</Text>
+              onPress={() => setTab(x.key)} style={[s.tab, cards && { minHeight: KITCHEN_BUTTON }, { flexGrow: 1, flexShrink: 0, flexBasis: "auto", paddingHorizontal: space[4] }, on && s.tabOn]}>
+              <Text style={[cards ? k.label : type.label, { color: on ? color.kohl : color.muted, flexShrink: 0 }]}>{x.short}</Text>
               <Count n={x.list.length} bg={badge[0]} fg={badge[1]} />
             </Pressable>
           );

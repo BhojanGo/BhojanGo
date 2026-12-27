@@ -18,7 +18,7 @@ import { roadRoute } from "./roads";
 import { night, size } from "./theme";
 
 
-import { Text, space, type } from "@bhojango/mobile-core";
+import { allInside, fitCamera, fitPadding, fitPoints, mapShowsId, Text, uncovered, space, type, type LngLatBounds } from "@bhojango/mobile-core";
 type Pt = [number, number] | null | undefined; // [lat, lng]
 type MapLibre = typeof import("@maplibre/maplibre-react-native");
 
@@ -80,6 +80,10 @@ interface Props {
   center?: Pt;
   /** R61: "panel" when the map above the sheet is too short for the credit line (large text): the screen shows <MapCredit /> in the sheet instead. */
   credit?: "map" | "panel";
+  /** R67: how much of the map's right side a pane covers (a tablet's offer card over the map): the route is fitted left of it. */
+  coverRight?: number;
+  /** R67: where the map shows below the status pills (their measured foot), for the fit. */
+  top?: number;
 }
 
 export function RouteMap(props: Props) {
@@ -92,7 +96,7 @@ export function RouteMap(props: Props) {
   );
 }
 
-function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, center, credit = "map", onFail }: Props & { ML: MapLibre; onFail: () => void }) {
+function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, center, credit = "map", coverRight = 0, top = TOP, onFail }: Props & { ML: MapLibre; onFail: () => void }) {
   const insets = useSafeAreaInsets();
   const { Map, Camera, GeoJSONSource, Layer, Marker } = ML;
   const covered = height - Math.min(height, visible ?? height); // under the sheet
@@ -103,60 +107,68 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
   const roadOnward = useRoad(done ? rider : pickup, dropoff);
   const toKitchen = useMemo(() => line(!done ? (roadToKitchen ? [rider, ...roadToKitchen] : [rider, pickup]) : []), [done, rider, pickup, roadToKitchen]);
   const onward = useMemo(() => line(roadOnward ?? (done ? [rider, dropoff] : [pickup, dropoff])), [done, rider, pickup, dropoff, roadOnward]);
-  const stops = [done ? null : pickup, dropoff].filter(ok);
-  const pts = [rider, ...stops].filter(ok);
-  // Fit the stops (and the partner) when there are stops; else follow the partner, else the city.
+  const route = toKitchen.features.length + onward.features.length > 0;
+  // R67: the camera fits the stops (and the partner when near them: an old or far fix zoomed the map out to the city or the
+  // world), and the same camera is kept until the places change: a new camera on every render (the offer's countdown, a
+  // measured sheet) restarted its animation each time and the map never left the city.
+  const [width, setWidth] = useState(0);
+  const pts = fitPoints([done ? null : pickup, dropoff], rider);
   const me = ok(rider) ? rider : null;
   const city = ok(center) ? center : null;
-  const camera = cameraFor(stops.length ? bounds(pts) : null, me, city, covered);
+  // what decides the first view: the stops (to ~100 m), whether the partner is in it, and the room (with no stops: the partner, else the city)
+  const stopsKey = [done ? null : pickup, dropoff].filter(ok).map((p) => `${p[0].toFixed(3)},${p[1].toFixed(3)}`).join(";");
+  const viewKey = [stopsKey || me?.map((v) => v.toFixed(2)).join(",") || "city", pts.length, covered, coverRight, top, height, width].join("|");
+  // R67: the camera's first view is the fit itself (the stops' bounds with the padding). Every later camera change was ignored
+  // in R67's runs (as a prop or by its ref), so the map is remounted when the stops (to ~100 m) or its size change: the partner
+  // moving never remounts it.
+  const padding = fitPadding({ top: top + 24, right: 48 + coverRight, bottom: covered + 48, left: 48 }, height, width);
+  // a plain centre and zoom worked out here (fitCamera): MapLibre's bounds-with-padding put the camera far north of the route
+  const cam = fitCamera(pts, width, height, padding);
+  const start = cam ?? (me ? { center: ll(me), zoom: 14.5 } : city ? { center: ll(city), zoom: 11.5 } : { zoom: 1 });
+  // R67: what the map drew, for the screen pipeline (tools/mobile/map_check.py): the pins laid out, a route, every place in view
+  const [laid, setLaid] = useState<Record<string, boolean>>({});
+  const [view, setView] = useState<LngLatBounds | null>(null);
+  const pin = (k: string) => () => setLaid((l) => (l[k] ? l : { ...l, [k]: true }));
+  const shown = [ok(pickup) && !done && laid.pickup ? "pickup" : null, ok(dropoff) && laid.dropoff ? "dropoff" : null, ok(rider) && laid.me ? "me" : null]
+    .filter((x): x is string => !!x);
+  // every place inside the part of the map that is seen: not under the pills, the sheet or a pane
+  const fit = pts.length > 0 && allInside(uncovered(view, height, width, { top, right: coverRight, bottom: covered, left: 0 }), pts);
   return (
-    <View style={{ flex: 1 }}>
-      <Map style={{ flex: 1 }} mapStyle={STYLE} attribution={false} logo={false} compass={false} touchRotate={false} touchPitch={false}
-        onDidFailLoadingMap={onFail}>
-        <Camera {...camera} maxZoom={16} />
+    <View style={{ flex: 1 }} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
+      <Map key={viewKey} style={{ flex: 1 }} mapStyle={STYLE} attribution={false} logo={false} compass={false} touchRotate={false} touchPitch={false}
+        onDidFailLoadingMap={onFail} onRegionDidChange={(e) => setView(e.nativeEvent.bounds)}>
+        <Camera initialViewState={start} maxZoom={16} {...start} duration={0} />
         <GeoJSONSource id="to-kitchen" data={toKitchen}>
           <Layer id="to-kitchen" type="line" layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": night.link, "line-width": 5 }} />
         </GeoJSONSource>
         <GeoJSONSource id="onward" data={onward}>
           <Layer id="onward" type="line" layout={{ "line-cap": "round", "line-join": "round" }}
-            paint={done ? { "line-color": night.link, "line-width": 5 } : { "line-color": night.kesar, "line-width": 4, "line-dasharray": [1, 2] }} />
+            paint={done ? { "line-color": night.link, "line-width": 5 } : { "line-color": night.kesar, "line-width": 4, "line-opacity": 0.85 }} />
         </GeoJSONSource>
         {ok(pickup) && !done ? (
           <Marker id="pickup" lngLat={ll(pickup)} anchor="center">
-            <View testID="map-pickup"><Pin kind="pickup" /></View>
+            <View testID="map-pickup" collapsable={false} onLayout={pin("pickup")}><Pin kind="pickup" /></View>
           </Marker>
         ) : null}
         {ok(dropoff) ? (
           <Marker id="dropoff" lngLat={ll(dropoff)} anchor="center">
-            <View testID="map-dropoff"><Pin kind="dropoff" /></View>
+            <View testID="map-dropoff" collapsable={false} onLayout={pin("dropoff")}><Pin kind="dropoff" /></View>
           </Marker>
         ) : null}
         {ok(rider) ? (
           <Marker id="me" lngLat={ll(rider)} anchor="center">
-            <View testID="map-me"><Pin kind="me" /></View>
+            <View testID="map-me" collapsable={false} onLayout={pin("me")}><Pin kind="me" /></View>
           </Marker>
         ) : null}
       </Map>
+      <View testID={mapShowsId(shown, route, fit)} collapsable={false} pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: size.hair, height: size.hair }} />
       {credit === "map" ? (
-        <MapCredit style={{ position: "absolute", right: 16, bottom: covered + foot + 8, maxWidth: "80%", textAlign: "right" }} />
+        <MapCredit style={{ position: "absolute", right: 16 + coverRight, bottom: covered + foot + 8, maxWidth: "80%", textAlign: "right" }} />
       ) : null}
     </View>
   );
 }
 
-function cameraFor(fit: [number, number, number, number] | null, me: [number, number] | null, city: [number, number] | null, covered: number) {
-  const padding = { top: TOP, right: 0, bottom: covered, left: 0 };
-  if (fit) return { bounds: fit, padding: { top: TOP, right: 48, bottom: covered + 48, left: 48 }, duration: 600 };
-  if (me) return { center: ll(me), zoom: 14.5, padding, duration: 600 };
-  if (city) return { center: ll(city), zoom: 11.5, padding, duration: 0 };
-  return { zoom: 1 };
-}
-
-function bounds(pts: [number, number][]): [number, number, number, number] {
-  const pad = 0.002;
-  const lats = pts.map((p) => p[0]), lngs = pts.map((p) => p[1]);
-  return [Math.min(...lngs) - pad, Math.min(...lats) - pad, Math.max(...lngs) + pad, Math.max(...lats) + pad];
-}
 
 function Pin({ kind }: { kind: "me" | "pickup" | "dropoff" }) {
   if (kind === "me") {
@@ -205,7 +217,11 @@ function DrawnMap({ rider, pickup, dropoff, height, visible, done = false, label
   };
   const r = xy(rider), a = xy(pickup), b = xy(dropoff);
   const seg = (p: [number, number], q: [number, number]) => `M${p[0]} ${p[1]} L${q[0]} ${q[1]}`;
+  const drawn = [a && !done ? "pickup" : null, b ? "dropoff" : null, r ? "me" : null].filter((x): x is string => !!x);
+  const route = (!!r && !!a && !done) || (!!a && !!b) || (done && !!r && !!b);
   return (
+    <>
+    <View testID={mapShowsId(drawn, route, drawn.length > 0)} collapsable={false} pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: size.hair, height: size.hair }} />
     <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" accessibilityLabel={label}>
       <Rect width={W} height={H} fill={night.map} />
       {r && a && !done ? <Path d={seg(r, a)} stroke={night.link} strokeWidth={4} strokeLinecap="round" fill="none" /> : null}
@@ -217,5 +233,6 @@ function DrawnMap({ rider, pickup, dropoff, height, visible, done = false, label
       {a ? <Circle cx={a[0]} cy={a[1]} r={11} fill={night.kesar} stroke={night.ground} strokeWidth={3} /> : null}
       {b ? <Rect x={b[0] - 10} y={b[1] - 10} width={20} height={20} rx={5} fill={night.text} /> : null}
     </Svg>
+    </>
   );
 }

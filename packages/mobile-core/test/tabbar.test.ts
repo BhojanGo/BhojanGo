@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  aboveTabBar, sceneEndSpace, TAB_BAR_BREATHING, TAB_BAR_GAP, TAB_BAR_HEIGHT, TAB_BAR_INSET_GAP, TAB_BAR_LIFT, tabBarBottom, tabBarClearance, tabBarZone,
+  aboveTabBar, sceneEndSpace, TAB_BAR_BREATHING, TAB_BAR_GAP, TAB_BAR_HEIGHT, TAB_BAR_INSET_GAP, TAB_BAR_LIFT, tabBarBottom, tabBarClearance, tabBarZone, navZone, usesNavRail,
 } from "../src/tabbar.ts";
 
 test("the bar floats at the design's lift, higher only where the system navigation needs it", () => {
@@ -51,4 +51,13 @@ test("R8: screens end above the bar's band, so nothing sits under the bar at res
   }
   assert.equal(sceneEndSpace(), TAB_BAR_BREATHING);
   assert.equal(sceneEndSpace([48]), TAB_BAR_BREATHING + 48 + TAB_BAR_GAP);
+});
+
+test("R67: a rail replaces the bar on medium and expanded windows, and reserves no bottom band", () => {
+  assert.equal(usesNavRail("compact"), false);
+  assert.equal(usesNavRail("medium"), true);
+  assert.equal(usesNavRail("expanded"), true);
+  assert.equal(navZone("compact", 0), tabBarZone(0));
+  assert.equal(navZone("medium", 34), 0);
+  assert.equal(navZone("expanded", 0), 0);
 });

@@ -5,10 +5,10 @@
 // "Pickup · 5% fee"); every dish has a visible "+" (on its photo's corner, or round), which becomes
 // "− 1 +" once added. Too far: "Too far to deliver · Pickup available" (locked to Pickup), or no adds at
 // all; closed: "Closed · opens 11:00 am", browse only.
-import { Text, color, LoadError, radius, Screen, Segmented, space, Txt, type, useBag, useI18n, type BagLine, touch, size, Content } from "@bhojango/mobile-core";
-import { useEffect } from "react";
+import { Text, color, LoadError, radius, Screen, Segmented, space, Txt, type, useBag, useI18n, type BagLine, touch, size, Content, Grid } from "@bhojango/mobile-core";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { router } from "expo-router";
-import { ActivityIndicator, Pressable, SectionList, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FavouriteHeart } from "./Heart";
@@ -55,6 +55,15 @@ export function KitchenMenu({ id, embedded = false, withCart = false }: { id: st
     if (lockPickup && bag.fulfillment !== "pickup") setHow("pickup");
   }, [lockPickup, bag.fulfillment, setHow]);
   const blocked = closedBlock ?? (tooFar && !pickupOn ? t("common.too_far") : null);
+  // R67: a pane at least two dish cards wide (the menu beside the cart on a tablet on its side) gets the wide page: a short
+  // header (the photo at most a quarter of the window's height, the facts beside it), the categories as tabs that stay at
+  // the top, and the dishes in a grid. Narrower: the phone's page.
+  const [paneW, setPaneW] = useState(0);
+  const { height: winH } = useWindowDimensions();
+  const wide = paneW >= 2 * size.card + 3 * space[5];
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const sectionY = useRef<number[]>([]);
+  const [tab, setTab] = useState(0);
 
   if (!menu) {
     return (
@@ -79,18 +88,13 @@ export function KitchenMenu({ id, embedded = false, withCart = false }: { id: st
     : card?.pickup_fee_min ? t("kitchen.pickup_fee_min", { pct: pickupPct, min: money(card.pickup_fee_min, r.currency) })
     : t("kitchen.pickup_fee", { pct: pickupPct });
   const mine = bag.restaurantId === r.id ? bag.lines : [];
-  return (
-    <View testID={embedded ? "kitchen-pane" : "kitchen"} style={{ flex: 1, backgroundColor: color.porcelain }}>
-      <SectionList
-        sections={menu.categories.map((c) => ({ title: c.name || t("kitchen.more"), data: c.items }))}
-        keyExtractor={(i) => i.id}
-        stickySectionHeadersEnabled={false}
-        contentContainerStyle={{ paddingBottom: space[12] * 2.5 + (embedded ? tabSpace : bottom) }}
-        ListHeaderComponent={
-          <View>
-            <KitchenCover name={r.name} cover={kitchenPhoto(r)} height={size.photoLg} resolution={1600} />
-            <Content style={styles.head}>
-              <Txt variant="h1" accessibilityRole="header">{r.name}</Txt>
+  const sections = menu.categories.map((c) => ({ title: c.name || t("kitchen.more"), data: c.items }));
+  const dish = (item: MenuItem, inGrid = false) => (
+    <DishRow item={item} restaurant={{ id: r.id, name: r.name }} currency={r.currency} blocked={blocked} inGrid={inGrid}
+      lines={mine.filter((l) => l.menuItemId === item.id)} otherCart={bag.restaurantId != null && bag.restaurantId !== r.id} />
+  );
+  const facts = (
+    <>
               <Text testID="kitchen-meta" style={[type.label, { color: color.kohl }]}>{meta}</Text>
               {offer ? (
                 <View testID="kitchen-offer" style={styles.offer}>
@@ -118,23 +122,95 @@ export function KitchenMenu({ id, embedded = false, withCart = false }: { id: st
               {!open && avail?.closed_note ? <Txt testID="kitchen-closed-note" variant="small" style={{ color: color.muted }}>{avail.closed_note}</Txt> : null}
               {!open ? <Txt testID={forNow ? "kitchen-closed-for-now" : undefined} variant="small" style={{ color: color.chili }}>{t(forNow ? "kitchen.closed_for_now_note" : notTaking ? (stuck ? "kitchen.temporarily_unavailable_note" : "kitchen.not_taking_orders_note") : "kitchen.closed_note")}</Txt> : null}
               {r.description ? <Txt variant="small" style={{ color: color.muted }}>{r.description}</Txt> : null}
+    </>
+  );
+  const phonePage = (
+      <SectionList
+        sections={sections}
+        keyExtractor={(i) => i.id}
+        stickySectionHeadersEnabled={false}
+        contentContainerStyle={{ paddingBottom: space[12] * 2.5 + (embedded ? tabSpace : bottom) }}
+        ListHeaderComponent={
+          <View>
+            <KitchenCover name={r.name} cover={kitchenPhoto(r)} height={size.photoLg} resolution={1600} />
+            <Content style={styles.head}>
+              <Txt variant="h1" accessibilityRole="header">{r.name}</Txt>
+              {facts}
             </Content>
           </View>
         }
         renderSectionHeader={({ section }) => (
           <Content><Txt variant="h2" accessibilityRole="header" style={{ paddingHorizontal: space[5], paddingTop: space[6], paddingBottom: space[2] }}>{section.title}</Txt></Content>
         )}
-        renderItem={({ item }) => <Content><DishRow item={item} restaurant={{ id: r.id, name: r.name }} currency={r.currency} blocked={blocked}
-          lines={mine.filter((l) => l.menuItemId === item.id)} otherCart={bag.restaurantId != null && bag.restaurantId !== r.id} /></Content>}
+        renderItem={({ item }) => <Content>{dish(item)}</Content>}
       />
-      {embedded ? null : (
-        <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => (router.canGoBack() ? router.back() : router.replace("/home"))} style={[styles.round, { left: space[4], top: floatTop }]}>
-          <Icon name="back" />
-        </Pressable>
-      )}
-      <View style={{ position: "absolute", right: space[4], top: floatTop }}>
-        <FavouriteHeart kind="restaurant" id={r.id} name={r.name} size={touch.min} testID="kitchen-heart" />
-      </View>
+  );
+  const back = embedded ? null : (
+    <Pressable testID="kitchen-back" accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => (router.canGoBack() ? router.back() : router.replace("/home"))}
+      style={[styles.round, wide ? styles.roundInline : { left: space[4], top: floatTop }]}>
+      <Icon name="back" />
+    </Pressable>
+  );
+  const heart = <FavouriteHeart kind="restaurant" id={r.id} name={r.name} size={touch.min} testID="kitchen-heart" />;
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = e.nativeEvent.contentOffset.y + space[6]; // a section counts once its heading reaches the top
+    let i = 0;
+    sectionY.current.forEach((top, n) => { if (top <= y) i = n; });
+    if (i !== tab) setTab(i);
+  };
+  const goTo = (i: number) => {
+    setTab(i);
+    scroller.current?.scrollTo({ y: Math.max(0, (sectionY.current[i] ?? 0) - space[2]), animated: true });
+  };
+  const coverH = Math.min(size.photoLg, Math.round(winH * 0.25));
+  // the category tabs (with Back) in a bar above the scroller: always in view while the header and the dishes scroll under it
+  const tabBar = (
+    <View testID="menu-tabs" style={[styles.tabs, { paddingTop: (embedded ? 0 : insets.top) + space[2] }]}>
+      {back}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: space[2], paddingRight: space[5], alignItems: "center" }}>
+        {sections.map((sec, i) => (
+          <Pressable key={`${sec.title}${i}`} testID={`menu-tab-${i}`} accessibilityRole="tab" accessibilityState={{ selected: i === tab }} onPress={() => goTo(i)}
+            style={[styles.tab, i === tab && styles.tabOn]}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.5} style={[type.label, { color: i === tab ? color.white : color.kohl }]}>{sec.title}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  );
+  const widePage = (
+    <View style={{ flex: 1 }}>
+      {tabBar}
+      <ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={64}
+        contentContainerStyle={{ paddingBottom: space[12] * 2.5 + (embedded ? tabSpace : bottom) }}>
+        <View testID="kitchen-head" style={[styles.wideHead, { paddingTop: space[4] }]}>
+          <View style={{ width: size.railLg, height: coverH, borderRadius: radius.card, overflow: "hidden" }}>
+            <KitchenCover name={r.name} cover={kitchenPhoto(r)} height={coverH} rounded={radius.card} resolution={800} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: space[2] }}>
+            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[3] }}>
+              <Txt variant="h1" accessibilityRole="header" style={{ flex: 1 }}>{r.name}</Txt>
+              {heart}
+            </View>
+            {facts}
+          </View>
+        </View>
+        {sections.map((sec, i) => (
+          <View key={`${sec.title}${i}`} testID={`menu-section-${i}`} onLayout={(e) => { sectionY.current[i] = e.nativeEvent.layout.y; }}>
+            <Txt variant="h2" accessibilityRole="header" style={{ paddingHorizontal: space[5], paddingTop: space[6], paddingBottom: space[3] }}>{sec.title}</Txt>
+            <Grid width={paneW} min={size.card} max={3} gap={space[4]} style={{ paddingHorizontal: space[5] }}>
+              {sec.data.map((item) => <View key={item.id} style={{ flex: 1 }}>{dish(item, true)}</View>)}
+            </Grid>
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  );
+  return (
+    <View testID={embedded ? "kitchen-pane" : "kitchen"} style={{ flex: 1, backgroundColor: color.porcelain }}
+      onLayout={(e) => setPaneW(Math.round(e.nativeEvent.layout.width))}>
+      {wide ? widePage : phonePage}
+      {wide ? null : back}
+      {wide ? null : <View style={{ position: "absolute", right: space[4], top: floatTop }}>{heart}</View>}
       {inBag > 0 && !withCart ? (
         <Pressable testID="view-bag" accessibilityRole="button" onPress={() => router.push("/bag")} style={[styles.bagBar, { bottom: embedded ? above : Math.max(space[6], bottom + space[3]) }]}>
           {/* As the website's bar: "View cart", then the summary; no "·" between them (R12). */}
@@ -148,8 +224,10 @@ export function KitchenMenu({ id, embedded = false, withCart = false }: { id: st
   );
 }
 
-function DishRow({ item, restaurant, currency, blocked, lines, otherCart }: {
+function DishRow({ item, restaurant, currency, blocked, lines, otherCart, inGrid = false }: {
   item: MenuItem; restaurant: { id: string; name: string }; currency: string; blocked: string | null; lines: BagLine[]; otherCart: boolean;
+  /** R67: a cell of the wide page's grid: no side margins, as tall as its row */
+  inGrid?: boolean;
 }) {
   const { t, money, time } = useI18n();
   const bag = useBag();
@@ -202,7 +280,7 @@ function DishRow({ item, restaurant, currency, blocked, lines, otherCart }: {
       accessibilityState={{ disabled: off }}
       disabled={off}
       onPress={open}
-      style={[styles.item, off && { opacity: 0.5 }]}
+      style={[styles.item, inGrid && styles.itemCell, off && { opacity: 0.5 }]}
     >
       <View style={{ flex: 1, gap: space[1] }}>
         <Text style={[type.label, { color: color.kohl }]}>{item.name}</Text>
@@ -238,6 +316,17 @@ const styles = StyleSheet.create({
     marginHorizontal: space[5], marginBottom: space[3], padding: space[4], borderRadius: radius.card, backgroundColor: color.white,
     flexDirection: "row", gap: space[3], alignItems: "center",
   },
+  itemCell: { flex: 1, marginHorizontal: 0, marginBottom: 0 },
+  // R67: the wide page's header (photo beside the facts) and its category tabs (they stay at the top while the dishes scroll)
+  wideHead: { flexDirection: "row", gap: space[5], paddingHorizontal: space[5], paddingBottom: space[4], backgroundColor: color.white, alignItems: "flex-start" },
+  tabs: {
+    flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[5], paddingVertical: space[2],
+    backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line,
+  },
+  tab: { minHeight: touch.min, minWidth: size.chipMin, paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1, borderColor: color.line,
+    alignItems: "center", justifyContent: "center", backgroundColor: color.white },
+  tabOn: { backgroundColor: color.peacock, borderColor: color.peacock },
+  roundInline: { position: "relative", flexShrink: 0, borderWidth: 1, borderColor: color.line },
   dishPhotoWrap: { width: size.artLg, height: size.art },
   dishPhoto: { width: size.artLg, height: size.art, borderRadius: radius.card },
   // R36: the "+" (or "− 1 +") sits on the photo's bottom-right corner

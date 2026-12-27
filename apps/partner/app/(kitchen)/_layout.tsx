@@ -22,8 +22,7 @@ export default function KitchenLayout() {
   const kitchen = useKitchen((s) => s.kitchen);
   const path = usePathname();
   const { t } = useI18n();
-  const { expanded } = useLayout();
-  const narrow = !expanded; // R66: the bottom tab bar on compact and medium windows, the side rail on expanded ones
+  const { narrow } = useLayout(); // R67: the bottom tab bar on compact windows only, the side rail on medium and expanded ones
   // The board's loop runs in the root layout (R27: on every screen).
   const waiting = useWaiting().count;
   const typing = useKeyboardOpen(); // the phone layout's bottom bar hides while the keyboard is open
@@ -57,7 +56,8 @@ export default function KitchenLayout() {
       <Pressable key={r.href} testID={`rail-${r.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={title}
         onPress={() => router.replace(r.href as Href)} style={[s.item, narrow && s.tab, on && { backgroundColor: tone.railOn }, extra]}>
         <Icon name={r.icon} stroke={on ? tone.white : tone.railText} />
-        <Text style={[type.caption, { color: on ? tone.white : tone.railText, textAlign: "center" }]} numberOfLines={2} maxFontSizeMultiplier={DENSE_FONT_SCALE}>{title}</Text>
+        {/* R67: sentence case, as the other apps' rails: the caption's capitals and spacing broke "PAYOUTS" over two lines at text 1.3 */}
+        <Text style={[type.small, { color: on ? tone.white : tone.railText, textAlign: "center" }]} numberOfLines={2} maxFontSizeMultiplier={DENSE_FONT_SCALE}>{title}</Text>
         {r.href === "/orders" && waiting > 0 && !on ? <View style={s.dot} /> : null}
       </Pressable>
     );
@@ -106,8 +106,9 @@ const s = StyleSheet.create({
   // R63: wide enough for the longest one-word label (Telugu "Payouts") at the dense 1.5x cap; two lines for the rest, never "ORDE…"
   rail: { width: size.column + space[2], backgroundColor: tone.rail, alignItems: "center", paddingVertical: space[5], gap: space[2] },
   item: { width: size.column, minHeight: touch.rider, paddingVertical: space[2], paddingHorizontal: space[1], borderRadius: radius.card, alignItems: "center", justifyContent: "center", gap: space[1] },
-  bar: { flexDirection: "row", backgroundColor: tone.rail, paddingHorizontal: space[2], paddingTop: space[2], paddingBottom: space[2], gap: space[1] },
-  tab: { flex: 1, width: undefined, minHeight: touch.primary },
+  // R67: on a phone each tab's label gets the tab's whole width ("Payouts" broke over two lines on the small phone at text 2.0)
+  bar: { flexDirection: "row", backgroundColor: tone.rail, paddingHorizontal: space[1], paddingTop: space[2], paddingBottom: space[2], gap: 0 },
+  tab: { flex: 1, width: undefined, minHeight: touch.primary, paddingHorizontal: 0 },
   applying: { flexDirection: "row", alignItems: "center", gap: space[4], backgroundColor: tone.rail, paddingHorizontal: space[4], paddingVertical: space[2] },
   back: { minHeight: touch.min, justifyContent: "center", paddingRight: space[2] },
   dot: { position: "absolute", top: 8, right: 14, width: size.dot, height: size.dot, borderRadius: space[1], backgroundColor: tone.chili },

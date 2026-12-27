@@ -4,7 +4,7 @@
 // ends its scroll with useTabBarSpace() (breathing room, plus floating things
 // stacked above the bar: the bag pill on home) in every state (list, empty,
 // loading, error).
-import { sceneEndSpace, TAB_BAR_GAP, tabBarBottom, tabBarZone, size } from "@bhojango/mobile-core";
+import { navZone, sceneEndSpace, TAB_BAR_GAP, tabBarBottom, size, useWindowClass } from "@bhojango/mobile-core";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -20,7 +20,8 @@ export function useTabBarSpace(stacked: readonly number[] = []): number {
  */
 export function useTabBarOffsets(): { bar: number; zone: number; above: number } {
   const insets = useSafeAreaInsets();
-  return { bar: tabBarBottom(insets.bottom), zone: tabBarZone(insets.bottom), above: TAB_BAR_GAP };
+  // R67: beside a side rail (medium, expanded) there is no band at the bottom: zone 0, a button sits a gap above the foot.
+  return { bar: tabBarBottom(insets.bottom), zone: navZone(useWindowClass(), insets.bottom), above: TAB_BAR_GAP };
 }
 
 /**

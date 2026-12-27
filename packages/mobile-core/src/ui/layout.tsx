@@ -32,8 +32,11 @@ export function Content({ measure: width, style, children }: { measure?: number;
  * Cards in columns: as many as fit at `min` wide each (default size.card), at most `max`; one column on a phone.
  * Each child gets an equal share of the row; a short last row keeps the same card width.
  */
-export function Grid({ min, max = 4, gap, children, style }: { min?: number; max?: number; gap?: number; children?: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const { width } = useWindowDimensions();
+/** A grid of cards: as many columns as fit cards `min` wide (one on a phone). R67: `width`, the box it fills when that is a pane
+ *  narrower than the window (the menu beside a cart): the columns are counted from it. */
+export function Grid({ min, max = 4, gap, children, style, width: box }: { min?: number; max?: number; gap?: number; children?: ReactNode; style?: StyleProp<ViewStyle>; width?: number }) {
+  const { width: win } = useWindowDimensions();
+  const width = box && box > 0 ? box : win;
   const cls = windowClassFor(width);
   const g = gap ?? space[3];
   const items = Children.toArray(children);
@@ -57,12 +60,14 @@ export function Grid({ min, max = 4, gap, children, style }: { min?: number; max
  * List + detail. Expanded (≥ 840 dp): the list pane (size.railLg wide, or `listWidth`) beside the detail, a hairline between.
  * Narrower: `showDetail` picks one pane (the phone's list, then the detail it opens).
  * `side="end"` puts the narrow pane after the wide one (a menu with its cart on the right).
+ * R67: `from="medium"` shows both panes from 600 dp (the customer's home: the kitchens beside the menu, or an empty state).
  */
-export function Panes({ list, detail, showDetail = false, listWidth, side = "start", style, divider }: {
+export function Panes({ list, detail, showDetail = false, listWidth, side = "start", style, divider, from = "expanded" }: {
   list: ReactNode; detail: ReactNode; showDetail?: boolean; listWidth?: number; side?: "start" | "end"; style?: StyleProp<ViewStyle>; divider?: string;
+  from?: "medium" | "expanded";
 }) {
   const cls = useWindowClass();
-  if (cls !== "expanded") return <View style={[{ flex: 1 }, style]}>{showDetail ? detail : list}</View>;
+  if (cls === "compact" || (cls === "medium" && from === "expanded")) return <View style={[{ flex: 1 }, style]}>{showDetail ? detail : list}</View>;
   const narrow = <View style={{ width: listWidth ?? size.railLg, minWidth: 0 }}>{side === "start" ? list : detail}</View>;
   const wide = <View style={{ flex: 1, minWidth: 0 }}>{side === "start" ? detail : list}</View>;
   const line = divider ? <View style={{ width: 1, backgroundColor: divider }} /> : null;

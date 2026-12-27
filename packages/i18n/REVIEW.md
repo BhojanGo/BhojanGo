@@ -647,3 +647,5 @@ Look at these first:
   keeps "डिश" for both plural forms; "move" means move the dishes to another category.
 - `partner.edit.clear_all_day`, `served_all_day`, `served_between` (R46, machine-translated 2026-11-27): a category's
   serving hours on the tablet; "Clear" removes the hours (the category is then served all day).
+- `app.home.pick_title`, `app.home.pick_hint` (R67, machine-translated 2026-12-26): the customer's tablet home, the empty
+  right pane before a restaurant is tapped; "bag" is the shopping bag (the cart), not a handbag.

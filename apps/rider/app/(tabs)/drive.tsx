@@ -17,7 +17,9 @@ import { BackgroundDisclosure } from "../../lib/disclosure";
 import { askForBackgroundLocation, askForLocation, hasBackgroundLocation, hasForegroundLocation, lastSentAt, prepareOfferAlerts, sendNow, setOfferNotice, setTrackingNotice, startTracking, stopTracking,
   trackingHere } from "../../lib/location";
 import { locationLost, mustGoOffline, SEND_EVERY_MS } from "../../lib/locationLogic";
+import { offerMinutes } from "../../lib/eta";
 import { MapCredit, RouteMap } from "../../lib/map";
+import { roadMinutes } from "../../lib/roads";
 import { PushOffCard } from "../../lib/pushOff";
 import { resumeTarget } from "../../lib/resume";
 import { useFormat, useLive, useLiveRider, useOnboarding, useWeek, type Offer } from "../../lib/rider";
@@ -245,7 +247,11 @@ export default function Drive() {
   const sheetH = offered ? offerH : panelH;
   // R66: on an expanded window (a tablet on its side) the map and the offer / panel sit side by side: the pane takes the full height
   // beside the map, so nothing covers the route and Accept stays at the pane's foot
-  const sheetMax = expanded ? Math.max(size.map, screenH - 2 * space[3]) : Math.max(size.map, screenH - topH - space[4]);
+  // R67: on a phone an offer keeps at least ~40% of the window for the map (the sheet covered all but a strip above it and the
+  // pins were never seen); its stops scroll, Pass and Accept stay at its foot
+  const phoneOffer = !expanded && offered;
+  const sheetMax = expanded ? Math.max(size.map, screenH - 2 * space[3])
+    : Math.min(Math.max(size.map, screenH - topH - space[4]), phoneOffer ? Math.max(size.map, Math.round(screenH * 0.6)) : Infinity);
   const creditInPanel = !expanded && screenH - sheetH - topH < 90;
   // R66: with an offer up the tab bar hides and the sheet ends at the window's foot: clear the system bar (a tablet's taskbar is
   // taller than a phone's gesture bar)
@@ -254,19 +260,20 @@ export default function Drive() {
   const mapLayer = (
     <>
       <RouteMap rider={fix} pickup={now?.offer?.pickup} dropoff={now?.offer?.dropoff} height={screenH}
-        visible={expanded ? screenH : screenH - sheetH - 10}
+        visible={expanded ? screenH : screenH - sheetH - 10} top={topH}
         center={cityCentre(w?.city)} label={t("rider.map.label")} credit={creditInPanel ? "panel" : "map"} />
       <Screen tab style={styles.top} onLayout={(e) => setTopH(Math.round(e.nativeEvent.layout.height + e.nativeEvent.layout.y))}>
         <View testID={online ? "status-online" : "status-offline"} style={ui.pill} accessibilityLabel={statusText}>
           <View style={[styles.dot, { backgroundColor: online ? night.online : night.muted }]} />
           <Text style={ui.pillText}>{statusText}</Text>
         </View>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+        {/* R67: on a phone the earnings and language pills step aside while an offer is up: the map above the sheet shows the route */}
+        {phoneOffer ? null : <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
           <View testID="today-total" style={ui.pill}>
             <Text style={[ui.pillText, { fontVariant: ["tabular-nums"] }]}>{t("rider.drive.today", { amount: today })}</Text>
           </View>
           <LanguagePill tone="dark" style={{ minHeight: touch.min }} />
-        </View>
+        </View>}
       </Screen>
     </>
   );
@@ -277,7 +284,7 @@ export default function Drive() {
         onNoThanks={() => setDisclose(false)} />
       {expanded ? <View style={styles.mapPane}>{mapLayer}</View> : mapLayer}
       {status === "offered" && now?.offer ? (
-        <OfferSheet key={now.offer.order_id} offer={now.offer} onDone={() => void refresh()} onAccepted={(id) => { opened.current = id; }}
+        <OfferSheet key={now.offer.order_id} offer={now.offer} rider={fix} onDone={() => void refresh()} onAccepted={(id) => { opened.current = id; }}
           maxHeight={sheetMax} credit={creditInPanel} onHeight={setOfferH} paneStyle={paneStyle} expandedPane={expanded} />
       ) : (
         <View testID="drive-panel" style={[ui.sheet, paneStyle, { maxHeight: sheetMax }]} onLayout={(e) => setPanelH(Math.round(e.nativeEvent.layout.height))}>
@@ -331,8 +338,22 @@ export default function Drive() {
   );
 }
 
-function OfferSheet({ offer, onDone, onAccepted, maxHeight, credit, onHeight, paneStyle, expandedPane }: {
-  offer: Offer; onDone: () => void; onAccepted: (orderId: string) => void; maxHeight: number; credit: boolean; onHeight: (h: number) => void; paneStyle: StyleProp<ViewStyle>; expandedPane: boolean;
+/** R67: the routing server's driving minutes for the offer's two legs (each null until it answers, or with no server). */
+function useOfferRoad(rider: [number, number] | null, pickup: [number, number] | null | undefined, dropoff: [number, number] | null | undefined) {
+  const [road, setRoad] = useState<{ toKitchen: number | null; onward: number | null }>({ toKitchen: null, onward: null });
+  const k = JSON.stringify([rider?.map((v) => v.toFixed(3)), pickup, dropoff]);
+  useEffect(() => {
+    let live = true;
+    void Promise.all([rider && pickup ? roadMinutes(rider, pickup) : null, pickup && dropoff ? roadMinutes(pickup, dropoff) : null])
+      .then(([toKitchen, onward]) => live && setRoad({ toKitchen, onward }));
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [k]);
+  return road;
+}
+
+function OfferSheet({ offer, rider, onDone, onAccepted, maxHeight, credit, onHeight, paneStyle, expandedPane }: {
+  offer: Offer; rider: [number, number] | null; onDone: () => void; onAccepted: (orderId: string) => void; maxHeight: number; credit: boolean; onHeight: (h: number) => void; paneStyle: StyleProp<ViewStyle>; expandedPane: boolean;
 }) {
   const { cash, dist, unitFor } = useFormat();
   const { t } = useI18n();
@@ -344,7 +365,9 @@ function OfferSheet({ offer, onDone, onAccepted, maxHeight, credit, onHeight, pa
   const unit = offer.distance_unit ?? unitFor(cur);
   const tripKm = (offer.distance_km ?? 0) + (offer.trip_km ?? 0);
   const batch = offer.batch && offer.batch.length > 1 ? offer.batch : null;
-  const minutes = batch ? (offer.batch_minutes != null ? Math.round(offer.batch_minutes) : null) : offer.eta?.to_customer_minutes ?? null;
+  // R67: never a dash: realtime's ETA, else the routing server's driving time, else an estimate from the distances (lib/eta.ts)
+  const road = useOfferRoad(rider, offer.pickup, offer.dropoff);
+  const minutes = offerMinutes(offer, road);
   const pay = Number(offer.rider_pay ?? 0);
   // R49 (the R48 rehearsal's S10): no per-hour rate on a short trip (195.00 an hour for a 2-minute trip misleads)
   const rate = minutes && minutes >= RATE_MIN_MINUTES ? pay / (minutes / 60) : null;
@@ -393,9 +416,9 @@ function OfferSheet({ offer, onDone, onAccepted, maxHeight, credit, onHeight, pa
         <Ring left={left} total={total} />
       </View>
       <View style={ui.stats}>
-        <View style={ui.stat}><Text style={ui.statValue}>{dist(tripKm, unit)}</Text><Text style={ui.statLabel}>{t("rider.offer.distance")}</Text></View>
+        <View style={ui.stat}><Text testID="offer-distance" style={ui.statValue}>{dist(tripKm, unit)}</Text><Text style={ui.statLabel}>{t("rider.offer.distance")}</Text></View>
         <View style={[ui.stat, styles.statMid]}>
-          <Text style={ui.statValue}>{minutes ? t("rider.offer.minutes", { min: minutes }) : "–"}</Text>
+          <Text testID="offer-time" style={ui.statValue}>{minutes ? t("rider.offer.minutes", { min: minutes }) : "–"}</Text>
           <Text style={ui.statLabel}>{t("rider.offer.time")}</Text>
         </View>
         {rate ? (

@@ -9,12 +9,12 @@
 // dev build) has no MLRN modules, and importing the package would throw. So it
 // is loaded only when its native module is there; otherwise (or if the style
 // can't load) the route is drawn on a plain ground as before.
-import { Text, color, space, type, size } from "@bhojango/mobile-core";
+import { allInside, fitCamera, fitPadding, fitPoints, mapShowsId, roadRoute, Text, uncovered, color, space, type, size, type LngLatBounds } from "@bhojango/mobile-core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, TurboModuleRegistry, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, Path, Polyline, Rect } from "react-native-svg";
 
-import { boundsOf, type Pt } from "../lib/contract";
+import { type Pt } from "../lib/contract";
 import { GLIDE_MS, glidePoint, shouldSnap } from "../lib/glide";
 import { routeLines } from "../lib/route";
 
@@ -116,17 +116,38 @@ function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom
   const { Map, Camera, GeoJSONSource, Layer, Marker } = ML;
   const glided = useGlide(rider);
   const route = useMemo(() => routeLines({ pickup, dropoff, rider, trail, leg }), [pickup, dropoff, rider, trail, leg]);
-  // Fit what is drawn in view when the places change (not on every step, so panning isn't undone).
-  const fitKey = JSON.stringify([pickup, dropoff, !!rider, leg]);
-  const [fit, setFit] = useState<{ key: string; bounds: [number, number, number, number] | null }>({ key: "", bounds: null });
-  if (fit.key !== fitKey) setFit({ key: fitKey, bounds: boundsOf([pickup, dropoff, rider, ...route.done]) });
-  const bounds = fit.key === fitKey ? fit.bounds : boundsOf([pickup, dropoff, rider, ...route.done]);
+  // R67: the way still to go follows the roads when a routing server is set (mobile-core roads.ts, as the rider's map), else the
+  // straight line as before.
+  const road = useRoad(route.ahead[0], route.ahead[1]);
+  // R67: fitted to what matters now: before pickup the kitchen and the partner, after it the partner and home (with no partner
+  // yet, the kitchen and home). The same camera until those change (not on every step, so panning isn't undone).
+  const pts = useMemo(() => {
+    const stops = leg === "kitchen" ? [pickup] : leg === "home" ? [dropoff] : [pickup, dropoff];
+    return rider ? fitPoints(stops, rider) : fitPoints([pickup, dropoff]);
+  }, [leg, pickup, dropoff, rider]);
+  const [size2, setSize2] = useState({ w: 0, h: 0 });
+  const fitKey = JSON.stringify([pts.map((p) => [p[0].toFixed(4), p[1].toFixed(4)]), leg, coverTop, coverBottom, size2]);
+  const camera = useMemo(() => {
+    // a plain centre and zoom worked out here (mobile-core fitCamera): MapLibre's bounds-with-padding left pins under the sheet
+    // or out of view
+    const padding = fitPadding({ top: 40 + coverTop, right: 48, bottom: 48 + coverBottom, left: 48 }, size2.h, size2.w);
+    const cam = fitCamera(pts, size2.w, size2.h, padding);
+    return cam ? { ...cam, duration: 600 } : { zoom: 1 };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fitKey]);
   const done = useMemo(() => line(route.done), [route.done]);
-  const ahead = useMemo(() => line(route.ahead), [route.ahead]);
-  const padding = { top: 40 + coverTop, right: 48, bottom: 48 + coverBottom, left: 48 };
+  const ahead = useMemo(() => line(road && route.ahead[0] ? [route.ahead[0], ...road] : route.ahead), [route.ahead, road]);
+  // R67: what the map drew, for the screen pipeline (tools/mobile/map_check.py): the pins laid out, a route, the places in view
+  const [laid, setLaid] = useState<Record<string, boolean>>({});
+  const [view, setView] = useState<LngLatBounds | null>(null);
+  const pin = (k: string) => () => setLaid((l) => (l[k] ? l : { ...l, [k]: true }));
+  const shown = [pickup && laid.kitchen ? "kitchen" : null, dropoff && laid.home ? "home" : null, rider && glided && laid.rider ? "rider" : null]
+    .filter((x): x is string => !!x);
+  // every place inside the part of the map that is seen (not under the back button's band or the sheet's edge)
+  const fit = pts.length > 0 && allInside(uncovered(view, size2.h, size2.w, { top: coverTop, right: 0, bottom: coverBottom, left: 0 }), pts);
 
   return (
-    <View testID="live-map" style={{ flex: 1 }}>
+    <View testID="live-map" style={{ flex: 1 }} onLayout={(e) => setSize2({ w: Math.round(e.nativeEvent.layout.width), h: Math.round(e.nativeEvent.layout.height) })}>
       <Map
         style={{ flex: 1 }}
         mapStyle={STYLE}
@@ -136,34 +157,34 @@ function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom
         touchRotate={false}
         touchPitch={false}
         onDidFailLoadingMap={onFail}
+        onRegionDidChange={(e) => setView(e.nativeEvent.bounds)}
       >
-        <Camera
-          {...(bounds ? { bounds, padding, duration: 600 } : { zoom: 1 })}
-          maxZoom={16}
-        />
+        <Camera {...camera} maxZoom={16} />
         <GeoJSONSource id="done" data={done}>
           <Layer id="done" type="line" layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": color.peacock, "line-width": 5 }} />
         </GeoJSONSource>
         <GeoJSONSource id="ahead" data={ahead}>
           <Layer id="ahead" type="line" layout={{ "line-cap": "round", "line-join": "round" }}
-            paint={{ "line-color": color.peacockDeep, "line-width": 4, "line-dasharray": [1, 2] }} />
+            paint={{ "line-color": color.peacockDeep, "line-width": 4, "line-opacity": 0.75 }} />
         </GeoJSONSource>
         {pickup ? (
           <Marker id="kitchen" lngLat={ll(pickup)} anchor="center">
-            <View testID="map-kitchen" accessibilityLabel={labels.kitchen}><KitchenPin /></View>
+            <View testID="map-kitchen" collapsable={false} onLayout={pin("kitchen")} accessibilityLabel={labels.kitchen}><KitchenPin /></View>
           </Marker>
         ) : null}
         {dropoff ? (
           <Marker id="home" lngLat={ll(dropoff)} anchor="center">
-            <View testID="map-home" accessibilityLabel={labels.home}><HomePin /></View>
+            <View testID="map-home" collapsable={false} onLayout={pin("home")} accessibilityLabel={labels.home}><HomePin /></View>
           </Marker>
         ) : null}
         {rider && glided ? (
           <Marker id="rider" lngLat={ll(glided)} anchor="center">
-            <View testID="map-rider" accessibilityLabel={labels.rider}><RiderPin /></View>
+            <View testID="map-rider" collapsable={false} onLayout={pin("rider")} accessibilityLabel={labels.rider}><RiderPin /></View>
           </Marker>
         ) : null}
       </Map>
+      <View testID={mapShowsId(shown, route.done.length > 1 || route.ahead.length > 1, fit)} collapsable={false} pointerEvents="none"
+        style={{ position: "absolute", left: 0, top: 0, width: size.hair, height: size.hair }} />
       <Text
         testID="map-attribution"
         accessibilityRole="link"
@@ -179,6 +200,20 @@ function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom
       </Text>
     </View>
   );
+}
+
+/** R67: the road route between two places (null until it arrives, or with no routing server: the straight line stays). */
+function useRoad(a: Pt | undefined, b: Pt | undefined): Pt[] | null {
+  const [road, setRoad] = useState<Pt[] | null>(null);
+  const k = a && b ? `${a[0].toFixed(3)},${a[1].toFixed(3)},${b[0].toFixed(4)},${b[1].toFixed(4)}` : null;
+  useEffect(() => {
+    if (!k || !a || !b) return;
+    let live = true;
+    void roadRoute(a, b).then((r) => live && setRoad(r));
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [k]);
+  return k ? road : null;
 }
 
 function KitchenPin() {
@@ -218,7 +253,11 @@ function DrawnMap({ pickup, dropoff, rider, trail, leg, labels, height }: LiveMa
   const [minLat, maxLat, minLng, maxLng] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];
   const span = Math.max(maxLat - minLat, maxLng - minLng, 0.004);
   const xy = (p: Pt): [number, number] => [pad + ((p[1] - minLng) / span) * (W - 2 * pad), H - pad - ((p[0] - minLat) / span) * (H - 2 * pad)];
+  const drawn = [pickup ? "kitchen" : null, dropoff ? "home" : null, rider ? "rider" : null].filter((x): x is string => !!x);
   return (
+    <>
+    <View testID={mapShowsId(drawn, done.length > 1 || ahead.length > 1, true)} collapsable={false} pointerEvents="none"
+      style={{ position: "absolute", left: 0, top: 0, width: size.hair, height: size.hair }} />
     <Svg testID="drawn-map" width="100%" height={H} viewBox={`0 0 ${W} ${H}`}>
       <Rect width={W} height={H} fill={color.mapGround} />
       {[80, 160, 240, 320].map((y) => <Path key={y} d={`M0 ${y} H${W}`} stroke={color.line} strokeWidth={10} />)}
@@ -229,5 +268,6 @@ function DrawnMap({ pickup, dropoff, rider, trail, leg, labels, height }: LiveMa
       {dropoff ? <Circle accessibilityLabel={labels.home} cx={xy(dropoff)[0]} cy={xy(dropoff)[1]} r={10} fill={color.peacock} stroke={color.white} strokeWidth={3} /> : null}
       {rider ? <Circle accessibilityLabel={labels.rider} cx={xy(rider)[0]} cy={xy(rider)[1]} r={12} fill={color.kesar} stroke={color.white} strokeWidth={4} /> : null}
     </Svg>
+    </>
   );
 }

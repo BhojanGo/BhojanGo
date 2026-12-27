@@ -1,11 +1,11 @@
 // RiderOnboarding.html: "Almost ready to ride", five steps, one action.
 // The API sends each step's key and status; the words are the app's (rider.checklist.*,
 // in the rider's language). A reviewer's note on a rejected document is shown as written.
-import { Text, Screen, type Translate, touch, type, useI18n, useStickyBar, useWindowClass } from "@bhojango/mobile-core";
+import { Text, railWidth, Screen, type Translate, touch, type, useI18n, useStickyBar, useWindowClass } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import type React from "react";
 import { useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { Icon, RiderMark } from "./icons";
 import type { Onboarding } from "./rider";
@@ -60,7 +60,10 @@ export function Checklist({ onboarding: o, floor, onRefresh, onBack, title }: {
   const sticky = useStickyBar();
   // R66: expanded (a tablet or a foldable on its side): the title, progress and pay note beside the steps, so the steps start at
   // the top of a short wide window instead of under the intro
-  const wide = useWindowClass() === "expanded";
+  // R67: and only with room for both beside the side rail (the steps stood a few letters a line on the foldable on its side at 2.0,
+  // where the rail grows with its labels)
+  const { width } = useWindowDimensions();
+  const wide = useWindowClass() === "expanded" && width - railWidth() >= 2 * size.pane + space[8] + 2 * space[5];
   const next = nextStep(o);
   const current = next?.key;
   // R61: the button bar is a row of the screen under the list (not laid over it), so the list can never run under it; when the

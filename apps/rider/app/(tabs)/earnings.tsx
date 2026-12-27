@@ -1,9 +1,9 @@
 // RiderEarnings.html: the week so far, by day, the hourly floor, today's
 // deliveries and the next payout. Money and dates by the country (Markets).
-import { Text, DENSE_FONT_SCALE, fontScale, inZone, LoadError, num, Screen, touch, type, useI18n, useWindowClass } from "@bhojango/mobile-core";
+import { Text, DENSE_FONT_SCALE, fontScale, inZone, LoadError, num, railWidth, Screen, touch, type, useI18n, useWindowClass } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { Icon } from "../../lib/icons";
 import { useFormat, useWeek, type Week } from "../../lib/rider";
@@ -29,7 +29,10 @@ export default function Earnings() {
   const stack = fontScale() >= 1.5;
   const cls = useWindowClass();
   // two columns on expanded only: half a medium window cramped the figures ("DELIVERI/ES") and cut the chart's labels at text 1.3
-  const two = cls === "expanded";
+  // R67: and only with room for two list panes beside the side rail: on the foldable on its side the week's half was too narrow
+  // for the day amounts (cut with an ellipsis at text 1.3 and 2.0); at large text always one wide column
+  const { width } = useWindowDimensions();
+  const two = cls === "expanded" && !stack && width - railWidth() >= 2 * size.railLg + 3 * space[5];
   const { data: w, failure, reload } = useWeek();
   useFocusEffect(useCallback(() => void reload(), [reload]));
 
@@ -100,7 +103,7 @@ export default function Earnings() {
               return (
                 <View key={d.date} style={styles.barCol}>
                   {/* R55: whole units on one line (a full amount wrapped as "52.5 0"); the chart's label reads the full amounts */}
-                  <Text testID={`bar-${d.date}`} numberOfLines={1} maxFontSizeMultiplier={DENSE_FONT_SCALE}
+                  <Text testID={future ? `bar-future-${d.date}` : `bar-${d.date}`} numberOfLines={1} maxFontSizeMultiplier={DENSE_FONT_SCALE}
                     style={[type.caption, num, { color: today ? night.text : night.muted }]}>{future ? "–" : cashShort(v, cur)}</Text>
                   <View style={{ width: "100%", borderRadius: space[2], height: future || v === 0 ? size.tick : Math.max(size.dot, (v / max) * size.thumbLg),
                     backgroundColor: today ? night.kesar : future ? night.raised : night.line }} />
