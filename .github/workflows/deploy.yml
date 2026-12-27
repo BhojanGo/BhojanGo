@@ -596,6 +596,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.app }}-release
+          include-hidden-files: true # .apk/ is a hidden folder
           path: |
             .apk/${{ matrix.app }}-release.aab
             .apk/${{ matrix.app }}-release.apk

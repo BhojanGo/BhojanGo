@@ -93,6 +93,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.app }}-${{ inputs.variant }}-${{ inputs.arch }}
-          path: .apk/${{ matrix.app }}-${{ inputs.variant == 'bundle' && 'release' || inputs.variant }}.*
+          # R69: .apk/ is a hidden folder, which upload-artifact v4 skips unless told
+          include-hidden-files: true
+          path: |
+            .apk/${{ matrix.app }}-${{ inputs.variant == 'bundle' && 'release' || inputs.variant }}.apk
+            .apk/${{ matrix.app }}-release.aab
           if-no-files-found: error
           retention-days: 7
