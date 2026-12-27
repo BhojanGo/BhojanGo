@@ -78,10 +78,12 @@ export default function Home() {
   const tiles = useMemo(() => cuisineTiles(data?.cuisines, kitchens), [data, kitchens]);
   const shown = ofCuisine(kitchens, cuisine);
   const chosen = panes && picked && shown.some((k) => k.id === picked) ? picked : null; // only the kitchen the customer tapped, never a default
-  // R68: the grid's columns: as many ~300 dp cards (wider at large text) as fit beside the rail, 1 to 3; one column beside a menu
+  // R68: the grid's columns: as many ~300 dp cards (wider at large text) as fit beside the rail, 1 to 3, and never fewer than 2
+  // on an expanded window (one card across 800+ dp is mostly photo); one column beside a menu
   const avail = winWidth - (cls === "compact" ? 0 : railWidth()) - 2 * space[5];
   const cardMin = Math.round(CARD_MIN * Math.min(DENSE_FONT_SCALE, Math.max(1, fontScale())));
-  const columns = chosen || cls === "compact" ? 1 : Math.max(1, Math.min(3, Math.floor((avail + space[4]) / (cardMin + space[4]))));
+  const fit = Math.floor((avail + space[4]) / (cardMin + space[4]));
+  const columns = chosen || cls === "compact" ? 1 : Math.min(3, Math.max(cls === "expanded" ? 2 : 1, fit));
   const currency = data?.currency ?? market?.currency;
   const unit = data?.distance_unit;
 
