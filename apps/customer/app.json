@@ -20,6 +20,7 @@
         "backgroundColor": "#0B5D66"
       },
       "package": "com.bhojango.app",
+      "versionCode": 1,
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
