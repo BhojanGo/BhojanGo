@@ -39,8 +39,11 @@ if [ "$VARIANT" = bundle ]; then
   cp app/build/outputs/bundle/release/app-release.aab "/out/$APP-release.aab"
   # the universal APK from the same .aab (what Play would serve, in one file), signed with the same key
   curl -sSLo /tmp/bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+  # bundletool reads the password from a file (pass: would put it on the command line); the file lives only in this container
+  (umask 077; printf %s "$UPLOAD_STORE_PASSWORD" > /tmp/ks.pw)
   java -jar /tmp/bundletool.jar build-apks --bundle="/out/$APP-release.aab" --output=/tmp/app.apks --mode=universal \
-    --ks="$UPLOAD_STORE_FILE" --ks-pass=env:UPLOAD_STORE_PASSWORD --ks-key-alias=upload --key-pass=env:UPLOAD_STORE_PASSWORD
+    --ks="$UPLOAD_STORE_FILE" --ks-pass=file:/tmp/ks.pw --ks-key-alias=upload --key-pass=file:/tmp/ks.pw
+  rm -f /tmp/ks.pw
   (cd /tmp && jar xf app.apks universal.apk) && mv /tmp/universal.apk "/out/$APP-release.apk"
   echo "built /out/$APP-release.aab and /out/$APP-release.apk"
   exit 0
