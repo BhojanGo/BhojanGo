@@ -21,9 +21,9 @@ on:
         options: [x86_64, arm64-v8a]
         default: x86_64
       variant:
-        description: debug (JavaScript from Metro) or release (JavaScript embedded, QA addresses, test-signed)
+        description: debug (JavaScript from Metro), release (JavaScript embedded, QA addresses, test-signed) or bundle (R69, the Play .aab and its universal APK, signed with a throwaway key made in the run; the real upload key is only in deploy.yml's android-release)
         type: choice
-        options: [debug, release]
+        options: [debug, release, bundle]
         default: debug
 
 permissions:
@@ -69,19 +69,30 @@ jobs:
             echo "::warning::no GOOGLE_SERVICES_JSON_B64: this APK has no FCM push"
           fi
 
+      - name: A throwaway signing key (bundle only; never stored)
+        if: inputs.variant == 'bundle'
+        run: |
+          mkdir -p "$RUNNER_TEMP/key"
+          PW="$(openssl rand -hex 16)"
+          echo "::add-mask::$PW"
+          echo "UPLOAD_STORE_PASSWORD=$PW" >> "$GITHUB_ENV"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/key/upload.p12" -storetype PKCS12 -alias upload -keyalg RSA -keysize 2048 \
+            -validity 2 -dname "CN=throwaway" -storepass "$PW" -keypass "$PW" >/dev/null
+          chmod 644 "$RUNNER_TEMP/key/upload.p12"
+
       - name: Build the APK (tools/android/build-apk.sh)
         run: |
-          mkdir -p .apk
+          mkdir -p .apk "$RUNNER_TEMP/key"
           docker run --rm \
             -v "$GITHUB_WORKSPACE:/src:ro" \
-            -v "$GITHUB_WORKSPACE/.apk:/out" \
-            -e ARCH="$ARCH" -e VARIANT="$VARIANT" \
+            -v "$GITHUB_WORKSPACE/.apk:/out" -v "$RUNNER_TEMP/key:/key:ro" \
+            -e ARCH="$ARCH" -e VARIANT="$VARIANT" -e UPLOAD_STORE_FILE=/key/upload.p12 -e UPLOAD_STORE_PASSWORD \
             "$IMAGE" sh /src/tools/android/build-apk.sh "$APP"
           ls -la .apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.app }}-${{ inputs.variant }}-${{ inputs.arch }}
-          path: .apk/${{ matrix.app }}-${{ inputs.variant }}.apk
+          path: .apk/${{ matrix.app }}-${{ inputs.variant == 'bundle' && 'release' || inputs.variant }}.*
           if-no-files-found: error
           retention-days: 7

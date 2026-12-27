@@ -44,7 +44,7 @@ on:
         description: QA task
         required: true
         type: choice
-        options: [check, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals, rehearsal-cancel-order-boi, rehearsal-cancel-order-hyd, fixtures-proof, fixtures-key-handback, payments-proof, payments-proof-boi, payments-proof-hyd, payments-proof-hyd-webhook, disk]
+        options: [check, android-release, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals, rehearsal-cancel-order-boi, rehearsal-cancel-order-hyd, fixtures-proof, fixtures-key-handback, payments-proof, payments-proof-boi, payments-proof-hyd, payments-proof-hyd-webhook, disk]
       state_run:
         description: Rehearsal payout / clean-up - the run id of the city run whose state to use
         required: false
@@ -59,6 +59,16 @@ on:
         type: string
       order_id:
         description: Rehearsal cancel-order - the stuck QA test order's id
+        required: false
+        type: string
+      android_app:
+        description: android-release - which app (all, customer, partner, rider)
+        required: false
+        type: choice
+        options: [all, customer, partner, rider]
+        default: all
+      android_version_code:
+        description: android-release - versionCode (blank = apps/<app>/app.json's); Play needs a higher one for every upload
         required: false
         type: string
       public_key:
@@ -408,7 +418,7 @@ jobs:
 
   qa-task:
     name: QA ${{ inputs.qa_task }}
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev' && !startsWith(inputs.qa_task, 'rehearsal') && !startsWith(inputs.qa_task, 'payments-proof')
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev' && !startsWith(inputs.qa_task, 'rehearsal') && !startsWith(inputs.qa_task, 'payments-proof') && inputs.qa_task != 'android-release'
     environment: qa
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -451,6 +461,147 @@ jobs:
           DNS_READY: ${{ vars.DNS_READY }}
         shell: bash # -eo pipefail: a failed check fails the step
         run: bash infra/scripts/qa-check.sh | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # R69: Play-ready release builds of the three apps (docs/launch/store/android-release.md), by hand from dev:
+  #   gh workflow run deploy.yml --ref dev -f qa_task=android-release -f android_app=all [-f android_version_code=N]
+  # A signed .aab each (for Play App Signing) and the universal APK bundletool makes from that same .aab, pointed at QA.
+  # The upload key lives only in SSM (/bhojango/qa/deploy/android-upload-key/*: inside the QA deploy role's own path, the
+  # one AWS role this workflow has on dev); the first run makes it, and nothing here overwrites it (--no-overwrite).
+  # Artifacts live 3 days: the repo is public; keep the files in Claude outputs\android-builds\.
+  android-key:
+    name: Android upload key (SSM)
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev' && inputs.qa_task == 'android-release'
+    runs-on: ubuntu-latest
+    environment: qa
+    timeout-minutes: 10
+    env:
+      ANDROID_KEY: /bhojango/qa/deploy/android-upload-key
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-west-2
+      - name: Make the upload key once (when SSM has none)
+        run: |
+          set -eu
+          if aws ssm get-parameter --name "$ANDROID_KEY/keystore" --query Parameter.Version --output text >/dev/null 2>&1; then
+            echo "the upload key exists in SSM"
+          else
+            PW="$(openssl rand -base64 30 | tr -d '/+=\n' | cut -c1-32)"
+            echo "::add-mask::$PW"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/upload.p12" -storetype PKCS12 -alias upload -keyalg RSA -keysize 2048 \
+              -validity 10000 -dname "CN=BhojanGo upload key, O=DeepTrics LLC, C=US" -storepass "$PW" -keypass "$PW" >/dev/null
+            # password first: a keystore without its password is useless, never the other way round
+            aws ssm put-parameter --name "$ANDROID_KEY/password" --type SecureString --value "$PW" --no-overwrite >/dev/null
+            aws ssm put-parameter --name "$ANDROID_KEY/keystore" --type SecureString --value "$(base64 -w0 "$RUNNER_TEMP/upload.p12")" --no-overwrite >/dev/null
+            rm -f "$RUNNER_TEMP/upload.p12"
+            echo "made a new upload key and stored it in SSM ($ANDROID_KEY/*)"
+          fi
+      - name: The upload certificate's fingerprints (public, for Play Console)
+        run: |
+          set -eu
+          PW="$(aws ssm get-parameter --name "$ANDROID_KEY/password" --with-decryption --query Parameter.Value --output text)"
+          echo "::add-mask::$PW"
+          aws ssm get-parameter --name "$ANDROID_KEY/keystore" --with-decryption --query Parameter.Value --output text | base64 -d > "$RUNNER_TEMP/upload.p12"
+          keytool -list -v -keystore "$RUNNER_TEMP/upload.p12" -storetype PKCS12 -alias upload -storepass "$PW" \
+            | grep -E "Owner:|Valid from|SHA1:|SHA256:" | tee -a "$GITHUB_STEP_SUMMARY"
+          keytool -exportcert -rfc -keystore "$RUNNER_TEMP/upload.p12" -storetype PKCS12 -alias upload -storepass "$PW" > upload_certificate.pem
+          rm -f "$RUNNER_TEMP/upload.p12"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upload-certificate
+          path: upload_certificate.pem
+          retention-days: 3
+
+  android-release:
+    name: Android release (${{ matrix.app }})
+    needs: android-key
+    runs-on: ubuntu-latest
+    environment: qa
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(inputs.android_app == 'all' && '["customer","partner","rider"]' || format('["{0}"]', inputs.android_app)) }}
+    env:
+      APP: ${{ matrix.app }}
+      ANDROID_KEY: /bhojango/qa/deploy/android-upload-key
+      IMAGE: reactnativecommunity/react-native-android:v22.0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+
+      - name: Firebase config for push
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ vars.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > "apps/$APP/google-services.json"
+          else
+            echo "::warning::no GOOGLE_SERVICES_JSON_B64: this build has no FCM push"
+          fi
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-west-2
+
+      - name: The upload key, for this job only
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/key"
+          PW="$(aws ssm get-parameter --name "$ANDROID_KEY/password" --with-decryption --query Parameter.Value --output text)"
+          echo "::add-mask::$PW"
+          echo "UPLOAD_STORE_PASSWORD=$PW" >> "$GITHUB_ENV"
+          aws ssm get-parameter --name "$ANDROID_KEY/keystore" --with-decryption --query Parameter.Value --output text | base64 -d > "$RUNNER_TEMP/key/upload.p12"
+          chmod 644 "$RUNNER_TEMP/key/upload.p12"
+
+      - name: Build the .aab and its universal APK (tools/android/build-apk.sh, VARIANT=bundle)
+        env:
+          VERSION_CODE: ${{ inputs.android_version_code }}
+        run: |
+          mkdir -p .apk
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/src:ro" -v "$GITHUB_WORKSPACE/.apk:/out" -v "$RUNNER_TEMP/key:/key:ro" \
+            -e VARIANT=bundle -e VERSION_CODE -e UPLOAD_STORE_FILE=/key/upload.p12 -e UPLOAD_STORE_PASSWORD \
+            "$IMAGE" sh /src/tools/android/build-apk.sh "$APP"
+          rm -rf "$RUNNER_TEMP/key"
+          ls -la .apk
+
+      - name: What was built
+        run: |
+          set -eu
+          {
+            echo "app: $APP"
+            echo "commit: $GITHUB_SHA"
+            echo "profile: qa"
+            node -e 'const j=require("./apps/'"$APP"'/app.json").expo;console.log("package: "+j.android.package+"\nversionName: "+j.version)'
+            echo "versionCode: ${VERSION_CODE:-$(node -p 'require("./apps/'"$APP"'/app.json").expo.android.versionCode')}"
+            echo "sha256:"
+            (cd .apk && sha256sum "$APP-release.aab" "$APP-release.apk")
+          } | tee ".apk/$APP-release.txt"
+        env:
+          VERSION_CODE: ${{ inputs.android_version_code }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-release
+          path: |
+            .apk/${{ matrix.app }}-release.aab
+            .apk/${{ matrix.app }}-release.apk
+            .apk/${{ matrix.app }}-release.txt
+          if-no-files-found: error
+          retention-days: 3
 
   qa-rehearsal:
     # R57: the launch rehearsal on QA, played as real people (tools/rehearsal, docs/launch/rehearsal-r57.md). The admin

@@ -26,6 +26,7 @@
         "backgroundColor": "#E8A93C"
       },
       "package": "com.bhojango.rider",
+      "versionCode": 1,
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",

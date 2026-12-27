@@ -8,6 +8,9 @@ APP="${1:?usage: build-apk.sh <customer|rider|partner>}"
 ARCH="${ARCH:-x86_64}" # the emulator; arm64-v8a for phones
 # debug: loads its JavaScript from Metro. release (R59): the JavaScript is embedded (no Metro, no dev menu, no
 # LogBox), the QA addresses are baked in (env-profile qa), signed with the debug keystore (test installs only).
+# bundle (R69): a release .aab for Play (armeabi-v7a, arm64-v8a, x86_64), signed with the upload key (UPLOAD_STORE_FILE,
+# UPLOAD_STORE_PASSWORD; .github/workflows/android-release.yml reads it from SSM), plus the universal APK bundletool makes
+# from that same .aab, to install on a phone. VERSION_CODE, when set, is the build's versionCode.
 VARIANT="${VARIANT:-debug}"
 
 mkdir -p /work
@@ -17,13 +20,31 @@ tar -C /src --exclude=node_modules --exclude='apps/*/android' --exclude='apps/*/
 cd /work
 corepack enable >/dev/null 2>&1 || npm install -g pnpm@9 >/dev/null
 pnpm install --frozen-lockfile --store-dir /pnpm-store >/dev/null
-if [ "$VARIANT" = release ]; then sh tools/mobile/env-profile.sh qa; fi
+if [ "$VARIANT" != debug ]; then sh tools/mobile/env-profile.sh qa; fi
 cd "apps/$APP"
+if [ -n "${VERSION_CODE:-}" ]; then
+  node -e 'const f="app.json",j=JSON.parse(require("fs").readFileSync(f));j.expo.android.versionCode=Number(process.argv[1]);require("fs").writeFileSync(f,JSON.stringify(j,null,2))' "$VERSION_CODE"
+fi
 CI=1 npx expo prebuild --platform android --no-install
 cd android
 # Release (R8) fails on Stripe's optional push-provisioning classes, which its public Maven artifacts leave out.
 echo '-dontwarn com.stripe.android.pushProvisioning.**' >> app/proguard-rules.pro
 # Release lint ("vital") is skipped: Stripe's lint classpath needs play-services-tapandpay, which is not on a public Maven.
+if [ "$VARIANT" = bundle ]; then
+  : "${UPLOAD_STORE_FILE:?bundle needs the upload key (UPLOAD_STORE_FILE)}" "${UPLOAD_STORE_PASSWORD:?and its password}"
+  node /work/tools/android/release-signing.js
+  ./gradlew bundleRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease \
+    -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64 --console=plain -q
+  mkdir -p /out
+  cp app/build/outputs/bundle/release/app-release.aab "/out/$APP-release.aab"
+  # the universal APK from the same .aab (what Play would serve, in one file), signed with the same key
+  curl -sSLo /tmp/bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+  java -jar /tmp/bundletool.jar build-apks --bundle="/out/$APP-release.aab" --output=/tmp/app.apks --mode=universal \
+    --ks="$UPLOAD_STORE_FILE" --ks-pass=env:UPLOAD_STORE_PASSWORD --ks-key-alias=upload --key-pass=env:UPLOAD_STORE_PASSWORD
+  (cd /tmp && jar xf app.apks universal.apk) && mv /tmp/universal.apk "/out/$APP-release.apk"
+  echo "built /out/$APP-release.aab and /out/$APP-release.apk"
+  exit 0
+fi
 if [ "$VARIANT" = release ]; then SKIP="-x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease"; TASK=assembleRelease; else SKIP=""; TASK=assembleDebug; fi
 # shellcheck disable=SC2086
 ./gradlew "$TASK" $SKIP -PreactNativeArchitectures="$ARCH" --console=plain -q
