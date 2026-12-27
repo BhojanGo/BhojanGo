@@ -89,6 +89,36 @@
      "fixture": "customer-signed-in"
     },
     {
+     "id": "home-kitchens",
+     "kind": "screen",
+     "reach": [
+      {
+       "link": "home",
+       "sleep": 6
+      }
+     ],
+     "after_link": [
+      {
+       "scroll_to": "^home-last$",
+       "sleep": 2
+      }
+     ],
+     "allow_ellipsis": [
+      "order-again-name"
+     ],
+     "expect": [
+      "^home$",
+      "^kitchens$"
+     ],
+     "forbid": [
+      "^kitchen$",
+      "^item$",
+      "^load-error$"
+     ],
+     "link_screen": "/home",
+     "fixture": "customer-signed-in"
+    },
+    {
      "id": "orders-error-offline",
      "kind": "error",
      "reach": [

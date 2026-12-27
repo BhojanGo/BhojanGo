@@ -78,7 +78,7 @@ def auto_selected(root: ET.Element, app: str, screen: str, cls: str) -> list[dic
         if n.get("selected") == "true" and not allowed(n):
             label = n.get("text") or n.get("content-desc") or _rid(n) or n.get("class", "")
             out.append(_f("auto-selected", label[:60], "marked chosen though the user chose nothing on this screen", n.get("bounds")))
-    if app == "customer" and screen == "home" and cls != "compact":
+    if app == "customer" and screen in ("home", "home-kitchens") and cls != "compact":
         ids = {_rid(n) for n in root.iter("node")}
         if "kitchen-pane" in ids:
             out.append(_f("auto-selected", "kitchen-pane", "the home opened a restaurant's menu nobody tapped"))
@@ -163,7 +163,7 @@ def broken_label(root: ET.Element) -> list[dict]:
 
 
 def one_column(root: ET.Element, app: str, screen: str, cls: str) -> list[dict]:
-    if app != "customer" or screen != "home" or cls != "expanded":
+    if app != "customer" or screen not in ("home", "home-kitchens") or cls != "expanded":
         return []
     ids = [_rid(n) for n in root.iter("node")]
     cards = sum(1 for i in ids if i.startswith("kitchen-card-"))

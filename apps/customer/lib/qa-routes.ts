@@ -26,6 +26,7 @@ export const QA_ROUTES: Record<string, string> = {
   "bag-empty": "/bag",
   "restaurant": "/restaurant/{id}",
   "bag": "/bag",
+  "home-kitchens": "/home",
   "tracking": "/order/{id}",
   "tracking-placed": "/order/{id}",
   "tracking-accepted": "/order/{id}",

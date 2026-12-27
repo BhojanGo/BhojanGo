@@ -160,14 +160,14 @@ export default function Home() {
             <LoadError error={failure} onRetry={reload} />
           </View>
         ) : (
-          <View testID="kitchens" style={{ paddingHorizontal: space[5] }}>
+          <View testID="kitchens" collapsable={false} style={{ paddingHorizontal: space[5] }}>
             {shown.length === 0 ? (
               <View testID="home-last">
                 <Txt style={{ color: color.muted }}>{kitchens.length ? t("home.no_filter_match") : t("home.no_kitchens")}</Txt>
               </View>
             ) : null}
             {/* R66: one column on a phone and beside a menu; R68: 2-3 columns across the full width until a kitchen is tapped */}
-            <View testID={columns > 1 ? `kitchen-grid-${columns}` : undefined} style={{ gap: space[4] }}>
+            <View testID={columns > 1 ? `kitchen-grid-${columns}` : undefined} collapsable={false} style={{ gap: space[4] }}>
               {rows(shown, columns).map((row, r) => (
                 <View key={r} style={{ flexDirection: "row", gap: space[4] }}>
                   {row.map((k, c) => k ? (
