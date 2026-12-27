@@ -206,6 +206,15 @@ class SystemUi(unittest.TestCase):
         other = node((0, 300, W, 430), "Banner", rid="banner")
         self.assertIn("hidden", rules(lc.check(tree(text, other), W, H, DPI)))
 
+    def test_a_card_around_the_whole_scroller_is_its_frame_not_a_cover(self):
+        # R68: the rider's offer card (content-desc, no text) listed after its own scroller on a tablet: "entirely under New delivery offer"
+        lst = node((100, 300, 900, 1200), scrollable=True, kids=node((100, 320, 900, 400), "$6.50"))
+        card = node((60, 260, 940, 1500), desc="New delivery offer")
+        self.assertEqual(rules(lc.check(tree(lst, card), W, H, DPI, mode="end")), [])
+        sheet = node((0, 900, W, H), desc="Cart")  # a sheet over part of the list still covers it
+        lst2 = node((100, 300, 900, 1200), scrollable=True, kids=node((100, 1000, 900, 1100), "Dosa"))
+        self.assertIn("hidden", rules(lc.check(tree(lst2, sheet), W, H, DPI, mode="end")))
+
     def test_a_frame_in_the_physical_displays_pixels_is_rescaled_after_wm_size(self):
         # R61: Pixel 8 Pro (wm size 1344x2992) still reported the 1080x2400 frame [0,2274][1080,2400]: every footer looked under the nav bar
         win = "InsetsSource id=1 type=navigationBars frame=[0,2274][1080,2400] visibleFrame=[0,2274][1080,2400] visible=true flags=\n"

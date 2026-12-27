@@ -207,6 +207,8 @@ def check(root: ET.Element, width: int, height: int, dpi: int, *, mode: str = "s
                 continue  # two things on the same layer are an "overlap", not a "cover"
             if not s.text and all(abs(x - y) <= 2 for x, y in zip(s.b, t.b)):
                 continue  # R61: a wrapper with exactly the text's own box and no text of its own (the offline bar's live-region view) is the text's frame, not a cover
+            if not s.text and t.sb is not None and s.b[0] <= t.sb[0] and s.b[1] <= t.sb[1] and s.b[2] >= t.sb[2] and s.b[3] >= t.sb[3]:
+                continue  # R68: a card with no text of its own around the whole scroller is the scroller's frame (the rider's offer card on a tablet, listed after its list), not a cover
             # R66: only what the scroller shows of the row: a line scrolled past the scroller's foot is not under a footer drawn
             # below the scroller (the code screen's "Resend" line and its Verify bar, on the foldable at text 1.3)
             shown = _shown(t) if not s.in_scroller else t.b
