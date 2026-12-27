@@ -15,7 +15,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from prometheus_fastapi_instrumentator import Instrumentator
 
-from core_api import errors, health
+from core_api import errors, health, road_route
 from core_api.modules.catalog.main import register as register_catalog
 from core_api.modules.content.main import register as register_content
 from core_api.modules.finance.main import register as register_finance
@@ -157,3 +157,4 @@ observability.setup(app, "core-api", sqlalchemy_engine=_engine)
 
 errors.install(app)
 app.include_router(health.router)
+app.include_router(road_route.router)  # R68: the apps' map route from our own OSRM
