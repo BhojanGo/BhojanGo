@@ -373,7 +373,7 @@ function CookingCard({ order: o, act }: { order: Order; act: Act }) {
       <PickupBadge order={o} />
       <Text style={k.item}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
       <View style={s.track}><View style={[s.fill, { width: `${Math.round(done * 100)}%` }]} /></View>
-      <View style={{ flexDirection: "row", gap: space[2], marginTop: space[1] }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2], marginTop: space[1] }}>
         {!almost ? (
           <Btn title={tr("partner.orders.almost_ready")} height={KITCHEN_BUTTON} textStyle={k.label} onPress={() => act(async () => {
             if (o.status === "accepted") await move(o.id, "preparing");
