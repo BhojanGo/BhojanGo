@@ -111,5 +111,7 @@ def test_pins_must_be_in_the_open_map_on_a_phone():
     assert "outside" in s.pins_in_view(out, "rider", "drive-offer", W, H, "compact")[0]["detail"]
     missing = _phone(base + node("map-pin-pickup", bounds="[400,700][402,702]") + "</node>")
     assert "dropoff" in s.pins_in_view(missing, "rider", "drive-offer", W, H, "compact")[0]["node"]
+    credit = _phone(base + node("map-attribution", bounds="[300,650][1050,760]") + "</node>" + node("map-pin-pickup", bounds="[400,700][402,702]") + "</node>" + node("map-pin-dropoff", bounds="[700,1200][702,1202]") + "</node>")
+    assert "map-attribution" in s.pins_in_view(credit, "rider", "drive-offer", W, H, "compact")[0]["detail"]
     assert s.pins_in_view(under, "rider", "drive-offer", W, H, "expanded") == []  # a tablet: the pane is beside the map
     assert s.pins_in_view(under, "customer", "tracking-picked-up-open", W, H, "compact") == []  # pulled up on purpose

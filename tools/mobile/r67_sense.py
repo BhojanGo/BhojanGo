@@ -18,7 +18,7 @@
                  (kitchen-grid-<n>), never one column with the rest of the window blank.
   pin-hidden     R68: on a phone, a map state (the offer, tracking, the drive screen) shows every expected pin inside the open map:
                  each pin's spot (map-pin-<name>, from packages/mobile-core/src/ui/map-pins.tsx) inside the map, inside the
-                 window and not under the sheet, the offer card or the status pills, by their bounds on screen. A state with the
+                 window and not under the sheet, the offer card, the status pills or the map's credit, by their bounds. A state with the
                  sheet pulled up (*-open) covers the map on purpose.
 """
 from __future__ import annotations
@@ -175,7 +175,7 @@ def one_column(root: ET.Element, app: str, screen: str, cls: str) -> list[dict]:
 MAP_IDS = ("route-map", "track-map", "live-map")
 PIN = re.compile(r"^map-pin-([a-z]+)(-out)?$")
 PIN_NAMES = {"kitchen", "home", "rider", "pickup", "dropoff", "me"}
-COVERS = re.compile(r"^(offer-sheet|drive-panel|track-sheet|status-online|status-offline|today-total)$")
+COVERS = re.compile(r"^(offer-sheet|drive-panel|track-sheet|status-online|status-offline|today-total|map-attribution)$")
 
 
 def pins_in_view(root: ET.Element, app: str, screen: str, W: int, H: int, cls: str) -> list[dict]:

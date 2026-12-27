@@ -53,6 +53,8 @@ export interface LiveMapProps {
   coverBottom?: number;
   /** Room at the top taken by the status bar and the floating back button. */
   coverTop?: number;
+  /** R68: the credit in the top band beside the back button (a phone: at its foot it sat on the pins above the sheet). */
+  creditTop?: { top: number; left: number } | null;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -64,6 +66,9 @@ function line(points: Pt[]): GeoJSON.FeatureCollection {
     features: points.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: points.map(ll) } }] : [],
   };
 }
+
+// R68: the credit in a phone's top band stays two lines at most (at text 2.0 it grew to four over the pins)
+const CREDIT_FONT_SCALE = 1.15;
 
 export function LiveMap(props: LiveMapProps) {
   const ML = mapLibre();
@@ -112,7 +117,7 @@ function useGlide(target: Pt | null | undefined): Pt | null {
   return pos;
 }
 
-function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom = 0, coverTop = 0, onFail }: LiveMapProps & { ML: MapLibre; onFail: () => void }) {
+function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom = 0, coverTop = 0, creditTop = null, onFail }: LiveMapProps & { ML: MapLibre; onFail: () => void }) {
   const { Map, Camera, GeoJSONSource, Layer, Marker } = ML;
   const glided = useGlide(rider);
   const route = useMemo(() => routeLines({ pickup, dropoff, rider, trail, leg }), [pickup, dropoff, rider, trail, leg]);
@@ -190,10 +195,12 @@ function NativeMap({ ML, pickup, dropoff, rider, trail, leg, labels, coverBottom
         testID="map-attribution"
         accessibilityRole="link"
         onPress={() => void Linking.openURL(COPYRIGHT).catch(() => undefined)}
+        maxFontSizeMultiplier={creditTop ? CREDIT_FONT_SCALE : undefined}
         style={[type.small, {
           // bottom right, just above the sheet: clear of the back button and the status bar
-          // (a map's credit sits at its foot); readable size, not the uppercase caption
-          position: "absolute", right: 8, bottom: coverBottom + 8, maxWidth: "80%", color: color.kohl, textAlign: "right",
+          // (a map's credit sits at its foot); readable size, not the uppercase caption. R68: on a phone in the top band.
+          position: "absolute", right: 8, maxWidth: "80%", color: color.kohl, textAlign: "right",
+          ...(creditTop ? { top: creditTop.top, left: creditTop.left, maxWidth: undefined } : { bottom: coverBottom + 8 }),
           backgroundColor: `${color.white}D9`, paddingHorizontal: space[2], paddingVertical: space[1], borderRadius: space[1], overflow: "hidden",
         }]}
       >

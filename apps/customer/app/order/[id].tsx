@@ -3,7 +3,7 @@
 // Live from realtime's /ws/track/{order}: a snapshot, then rider assigned,
 // location + ETA and status changes (a slow poll as a safety net). The map is
 // MapLibre over OpenFreeMap's free tiles (components/LiveMap.tsx).
-import { Text, api, cancelReasonKey, color, inZone, laterOrder, liveSocket, LoadError, loadFailure, nextLiveStatus, QuickChat, radius, shownStatus, space, StatusPill, textFont, trackingSteps, Txt, type, unwrap, useI18n, touch, size, useScreenLayout, measure } from "@bhojango/mobile-core";
+import { Text, api, cancelReasonKey, DENSE_FONT_SCALE, fontScale, color, inZone, laterOrder, liveSocket, LoadError, loadFailure, nextLiveStatus, QuickChat, radius, shownStatus, space, StatusPill, textFont, trackingSteps, Txt, type, unwrap, useI18n, touch, size, useScreenLayout, measure } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Linking, PanResponder, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -180,7 +180,9 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
   // R68: on a phone the sheet starts collapsed (status, arrival, the door PIN) and the map, the whole screen behind it, fits the
   // partner, the route and home above it; a swipe up (or a tap on the handle) shows the progress and the steps. R67's sheet was
   // 400-520 dp tall and on a small phone left a strip of map with the partner and the route under it.
-  const collapsedH = Math.min(Math.round(screen * 0.5), touch.min + summaryH + space[4] + safeBottom);
+  // at large text the summary may take 60% (the PIN must stay in it); the map keeps the rest
+  const dense = fontScale() >= DENSE_FONT_SCALE;
+  const collapsedH = Math.min(Math.round(screen * (dense ? 0.6 : 0.5)), touch.min + summaryH + space[4] + safeBottom);
   const openH = Math.max(collapsedH, screen - floatTop - touch.min - space[3]);
   const shown = open || finished; // a finished order has nothing moving on the map: its sheet shows everything
   const sheetH = shown ? openH : collapsedH;
@@ -211,7 +213,8 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
   // R68: what the collapsed sheet shows (status, arrival, the door PIN), then the rest (progress, partner, steps, cancel)
   const summary = (
     <>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: space[3] }}>
+      {/* R68: at large text the distance goes under the arrival (beside it the headline was a few words a line) */}
+      <View style={dense ? { gap: space[1] } : { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: space[3] }}>
         <View style={{ flex: 1 }}>
           <Text testID="track-headline" style={[type.label, { color: color.muted }]}>{headline}</Text>
           {!cancelled ? (
@@ -229,7 +232,7 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
             <Text style={[type.small, { color: color.muted }]}>{t("track.around", { time: time(arrivesAt, tz) })}</Text>
           ) : null}
         </View>
-        <View style={{ alignItems: "flex-end", gap: space[1] }}>
+        <View style={{ alignItems: dense ? "flex-start" : "flex-end", gap: space[1] }}>
           {leftText ? <Text testID="distance-left" style={[type.label, { color: color.kohl }]}>{arriving ? leftText : t("track.away", { left: leftText })}</Text> : null}
           {live.slow && !assigned ? <Text testID="slow-search" style={[type.small, { color: color.chili, maxWidth: size.rail, textAlign: "right" }]}>{t("track.s_slow_search")}</Text> : null}
           {/* R55: no separate "Finding a delivery partner" line: the steps say "Waiting for delivery partner" */}
@@ -338,7 +341,8 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
         height={mapHeight}
         style={sideBySide ? { flex: 1 } : undefined}
         coverBottom={sideBySide ? safeBottom : collapsedH}
-        coverTop={floatTop + 44}
+        coverTop={floatTop + touch.min + space[2]}
+        creditTop={sideBySide || finished ? null : { top: floatTop, left: space[5] + touch.min + space[3] }}
         labels={{ map: t("track.map"), kitchen: t("track.map_kitchen", { kitchen }), home: t("track.map_home"), rider: rider ? t("track.map_rider", { rider }) : t("track.your_rider") }}
       />
       {embedded ? null : (
@@ -362,7 +366,7 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
             accessibilityState={{ expanded: shown }} onPress={() => setOpen((o) => !o)} style={styles.handleHit} {...pan.panHandlers}>
             <View style={styles.handle} />
           </Pressable>}
-          <ScrollView scrollEnabled={shown || collapsedH >= Math.round(screen * 0.5)} contentContainerStyle={{ paddingHorizontal: space[5], paddingBottom: space[6] + safeBottom, gap: space[5] }}>
+          <ScrollView scrollEnabled={shown || collapsedH >= Math.round(screen * (dense ? 0.6 : 0.5))} contentContainerStyle={{ paddingHorizontal: space[5], paddingBottom: space[6] + safeBottom, gap: space[5] }}>
             <View onLayout={(e) => setSummaryH(Math.round(e.nativeEvent.layout.height))} style={{ gap: space[4] }}>{summary}</View>
             {shown ? details : null}
           </ScrollView>
