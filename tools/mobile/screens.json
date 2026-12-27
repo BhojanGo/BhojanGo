@@ -99,7 +99,7 @@
      ],
      "after_link": [
       {
-       "scroll_to": "^home-last$",
+       "scroll_to": "^home-end$",
        "sleep": 2
       }
      ],
@@ -564,7 +564,7 @@
      ],
      "expect": [
       "^tracking$",
-      "^delivery-steps$"
+      "^track-progress$"
      ],
      "fixture": "order-preparing",
      "link_screen": "/order/{id}",
@@ -605,7 +605,7 @@
      ],
      "expect": [
       "^tracking$",
-      "^delivery-steps$"
+      "^track-progress$"
      ],
      "fixture": "order-picked-up",
      "link_screen": "/order/{id}",
