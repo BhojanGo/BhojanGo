@@ -30,7 +30,7 @@ export default function Earnings() {
   const cls = useWindowClass();
   // two columns on expanded only: half a medium window cramped the figures ("DELIVERI/ES") and cut the chart's labels at text 1.3
   // R67: and only with room for two list panes beside the side rail: on the foldable on its side the week's half was too narrow
-  // for the day amounts (cut as "₹…" at text 1.3 and 2.0); at large text always one wide column
+  // for the day amounts (cut with an ellipsis at text 1.3 and 2.0); at large text always one wide column
   const { width } = useWindowDimensions();
   const two = cls === "expanded" && !stack && width - railWidth() >= 2 * size.railLg + 3 * space[5];
   const { data: w, failure, reload } = useWeek();
