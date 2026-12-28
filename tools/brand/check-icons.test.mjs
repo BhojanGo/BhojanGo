@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { checkApp, loadApps } from "./check-icons.mjs";
+import { checkApp, checkDistinct, loadApps } from "./check-icons.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const tmp = join(root, "node_modules", ".cache");
@@ -34,4 +34,11 @@ test("empty foreground, oversized (cut) logo and missing monochrome fail", async
   await sharp({ create: { width: 1024, height: 1024, channels: 4, background: "#fff" } }).png().toFile(big);
   assert.ok((await checkApp("b", { ...a, foreground: big })).some((p) => /cut/.test(p)));
   assert.ok((await checkApp("m", { ...a, monochrome: undefined })).some((p) => /monochrome/.test(p)));
+});
+
+test("themed icons that look alike fail; the shipped ones differ", async () => {
+  const apps = loadApps(join(root, "apps"));
+  assert.deepEqual(await checkDistinct(apps), []);
+  const same = [["a", apps[0][1]], ["b", { ...apps[0][1] }]];
+  assert.ok((await checkDistinct(same)).some((p) => /identical/.test(p)));
 });

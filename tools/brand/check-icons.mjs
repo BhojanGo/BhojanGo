@@ -58,6 +58,30 @@ export async function checkApp(name, { ground, foreground, monochrome }) {
   return problems;
 }
 
+/** Pixel agreement of two monochrome layers, counted over the pixels either one fills (empty canvas does not count). */
+export async function agreement(pathA, pathB) {
+  const [a, b] = await Promise.all([layer(pathA), layer(pathB)]);
+  let same = 0, union = 0;
+  for (let i = 3; i < a.length; i += 4) {
+    const [x, y] = [a[i] >= 128, b[i] >= 128];
+    if (x || y) union++;
+    if (x && y) same++;
+  }
+  return same / union;
+}
+
+/** Themed icons must tell the apps apart: no two monochrome layers may be near-identical. */
+export async function checkDistinct(apps, max = 0.97) {
+  const problems = [];
+  for (let i = 0; i < apps.length; i++) for (let j = i + 1; j < apps.length; j++) {
+    const [[na, a], [nb, b]] = [apps[i], apps[j]];
+    if (!a.monochrome || !b.monochrome) continue;
+    const r = await agreement(a.monochrome, b.monochrome);
+    if (r > max) problems.push(`${na} and ${nb}: themed icons are ${(r * 100).toFixed(1)}% identical, add a badge so they differ at a glance`);
+  }
+  return problems;
+}
+
 const maskSvg = (shape) => {
   const r = { circle: SIZE / 2, squircle: SIZE * 0.36, rounded: SIZE * 0.16 }[shape];
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}"><rect width="${SIZE}" height="${SIZE}" rx="${r}" fill="#fff"/></svg>`);
@@ -114,6 +138,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const out = resolve(arg("--out", join(root, "icon-check")));
   const problems = [];
   for (const [n, a] of apps) problems.push(...(await checkApp(n, a)));
+  problems.push(...(await checkDistinct(apps)));
   await sheet(apps, join(out, "icon-sheet.png"));
   console.log(`contact sheet: ${join(out, "icon-sheet.png")}`);
   if (problems.length) { console.error(problems.join("\n")); process.exit(1); }

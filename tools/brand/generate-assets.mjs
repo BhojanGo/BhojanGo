@@ -60,18 +60,42 @@ const recolor = (svg, from, to) => svg.replace(new RegExp(from, "gi"), to);
 const crop = (svg) => svg.replace('viewBox="0 0 40 40"', 'viewBox="-1.25 -2 40 40"').replace(/<rect[^>]*\/>/, "");
 const APPS = {
   customer: { icon: "icon-customer.svg", ground: TEAL, foreground: MARK.white, splash: MARK.teal },
-  rider: { icon: "icon-rider.svg", ground: "#E8A93C", foreground: logo("icon-rider.svg"), splash: MARK.white },
-  partner: { icon: "icon-partner.svg", ground: "#FFFFFF", foreground: recolor(logo("icon-partner.svg"), "<path d=\"M7 38.5h27\"[^>]*/>", ""), splash: MARK.teal },
+  rider: { icon: "icon-rider.svg", ground: "#E8A93C", foreground: logo("icon-rider.svg"), splash: MARK.white, badge: { fill: "#111418", glyph: "pin" } },
+  partner: { icon: "icon-partner.svg", ground: "#FFFFFF", foreground: recolor(logo("icon-partner.svg"), "<path d=\"M7 38.5h27\"[^>]*/>", ""), splash: MARK.teal, badge: { fill: "#D4932A", glyph: "fork" } },
 };
 
+// Restaurant and Delivery carry a small badge at the lower right, in the normal and the themed
+// layer (so themed icons differ too). The mark shrinks and moves up-left; the badge stays inside
+// the 66dp safe circle (radius 312 of 1024).
+const MARK_COLORS = "(#E8A93C|#D4932A|#111418|#FFFFFF|#0B5D66)";
+const GLYPH = {
+  pin: (fg, hole) => `<path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7z" fill="${fg}"/><circle cx="12" cy="9" r="2.6" fill="${hole}"/>`,
+  fork: (fg) => `<path d="M6 3v5a2 2 0 0 0 4 0V3M8 3v18M17 21V3c-2.2 1-3.5 4-3.5 8H17" fill="none" stroke="${fg}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
+};
+const inner = (svg) => svg.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "").replace(/<rect[^>]*\/>/, "");
+function adaptiveSvg(a, mono) {
+  if (!a.badge) {
+    const m = crop(a.foreground);
+    return mono ? recolor(m, MARK_COLORS, "#000000") : m;
+  }
+  let art = inner(a.foreground);
+  if (mono) art = recolor(art, MARK_COLORS, "#000000");
+  const [bx, by, br] = [512 + 140, 512 + 140, 95];
+  const g = (br * 1.3) / 24;
+  const place = (body) => `<g transform="translate(${bx - 12 * g} ${by - 12 * g}) scale(${g})">${body}</g>`;
+  const badge = mono
+    ? `<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/>${place(GLYPH[a.badge.glyph]("#000", "#fff"))}</mask><circle cx="${bx}" cy="${by}" r="${br}" fill="#000" mask="url(#cut)"/>`
+    : `<circle cx="${bx}" cy="${by}" r="${br}" fill="${a.badge.fill}"/>${place(GLYPH[a.badge.glyph]("#fff", a.badge.fill))}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><g transform="translate(447 457) scale(10.5) translate(-18.75 -18)">${art}</g>${badge}</svg>`;
+}
 const written = [];
 for (const [app, a] of Object.entries(APPS)) {
   const dir = join(root, "apps", app, "assets");
   written.push(await png(logo(a.icon), 1024, join(dir, "icon.png")));
-  written.push(await png(crop(a.foreground), 1024, join(dir, "adaptive-icon.png"), { scale: 0.625 }));
+  written.push(await png(adaptiveSvg(a, false), 1024, join(dir, "adaptive-icon.png"), { scale: a.badge ? 1 : 0.625 }));
   // Themed icons (Android 13): one solid shape, the system tints it. Steam included.
-  const mono = recolor(crop(a.foreground), '(#E8A93C|#D4932A|#111418|#FFFFFF|#0B5D66)', "#000000");
-  written.push(await png(mono, 1024, join(dir, "adaptive-icon-monochrome.png"), { scale: 0.625 }));
+  const mono = adaptiveSvg(a, true);
+  written.push(await png(mono, 1024, join(dir, "adaptive-icon-monochrome.png"), { scale: a.badge ? 1 : 0.625 }));
   written.push(await png(a.splash, 512, join(dir, "splash-icon.png")));
   written.push(await png(silhouette, 96, join(dir, "notification-icon.png"), { scale: 0.9 }));
   written.push(await png(logo(a.icon), 48, join(dir, "favicon.png")));
