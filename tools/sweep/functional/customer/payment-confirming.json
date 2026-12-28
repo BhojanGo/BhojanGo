@@ -1,0 +1,33 @@
+{
+ "app": "customer",
+ "route": "payment-confirming",
+ "functions": [
+  {
+   "id": "keep-checking",
+   "kind": "button",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "A payment still pending after 30 s: 'Still confirming your payment', keeps asking the server; View your order",
+   "expected": "Opens the order once the webhook says paid; the payment-failed screen only when the provider says failed",
+   "verify": "UI",
+   "test": "apps/customer/test/razorpayCheckout.test.ts (confirmPollMs); R71 emulator check (Claude outputs/review/r71)"
+  },
+  {
+   "id": "na-permission",
+   "kind": "permission",
+   "na": "the customer's own order"
+  },
+  {
+   "id": "na-empty",
+   "kind": "empty",
+   "na": "always about one payment"
+  },
+  {
+   "id": "na-error",
+   "kind": "error",
+   "na": "offline or a server error: it keeps asking quietly; nothing is said about the payment until it settles"
+  }
+ ]
+}
