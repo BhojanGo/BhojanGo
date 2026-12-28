@@ -135,7 +135,8 @@ platforms. Account Links, Transfers and account reads stay on v1, which serve v2
 ### Webhook Setup
 1. Dashboard → Settings → Webhooks → Add New
 2. URL: `https://<core-api host>/api/v1/payments/razorpay/webhook`
-3. Events: `payment.captured`, `payment.failed` (the only two the code acts on)
+3. Events: `payment.captured`, `payment.failed`, `refund.processed`, `refund.failed` (the four the code acts on;
+   R72: without the refund events a refund stays "pending" until core-api's refund check asks Razorpay, every 5 minutes)
 4. Set `RAZORPAY_WEBHOOK_SECRET` from the webhook secret
 5. Razorpay has no API for webhooks, so this is a dashboard step. Without it payments still work: Checkout's
    signature is verified at `POST /payments/razorpay/verify`, which places the order. What is lost: a payment

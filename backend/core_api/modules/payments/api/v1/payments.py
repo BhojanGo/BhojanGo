@@ -220,7 +220,8 @@ async def apply_refund_event(db: AsyncSession, gateway_name: str, event: dict) -
     can be issued again. Idempotent per event and per status."""
     from sqlalchemy import select
 
-    from core_api.modules.payments.models.payment import PaymentIntent, Refund
+    from core_api.modules.payments.models.payment import Refund
+    from core_api.modules.payments.service.order_payments import set_refund_status
 
     if event.get("event_id") and not await _first_delivery(db, gateway_name, event["event_id"]):
         return {"received": True, "duplicate": True}
@@ -229,19 +230,8 @@ async def apply_refund_event(db: AsyncSession, gateway_name: str, event: dict) -
         if not r.get("refund_id"):
             continue
         row = (await db.execute(select(Refund).where(Refund.provider_refund_id == r["refund_id"]).with_for_update())).scalars().first()
-        if row is None or row.status == r["status"] or row.status in ("failed", "canceled"):
-            continue
-        row.status = r["status"]
-        changed += 1
-        if r["status"] in ("failed", "canceled"):
-            intent = await db.get(PaymentIntent, row.payment_intent_id, with_for_update=True)
-            if intent is not None:
-                intent.refunded_amount = max(0, (intent.refunded_amount or 0) - row.amount)
-                intent.status = "succeeded" if intent.refunded_amount == 0 else "partially_refunded"
-            await outbox.add(db, "payment.refund_failed", "order", row.order_id, {
-                "order_id": str(row.order_id), "refund_id": str(row.id), "amount": row.amount, "currency": row.currency,
-                "provider": gateway_name, "provider_refund_id": r["refund_id"]}, "payment-svc")
-            logger.error("refund_failed_at_provider", refund_id=str(row.id), provider_refund_id=r["refund_id"])
+        if row is not None and await set_refund_status(db, gateway_name, row, r["status"]):
+            changed += 1
     await db.flush()
     return {"received": True, "updated": changed}
 

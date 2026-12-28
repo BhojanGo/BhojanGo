@@ -72,13 +72,43 @@ async def process_webhook(payload: bytes, sig_header: str) -> dict:
             # R54: the bank's words for the customer ("Payment failed because the bank declined it"), never a code
             **({"failure_reason": payment_entity["error_description"]} if payment_entity.get("error_description") else {}),
         }
+    elif event_type in REFUND_EVENTS:
+        # R72: a refund's final status (refunds were left "pending" for good without these). Tick
+        # refund.processed and refund.failed on the dashboard webhook (Claude outputs/Razorpay-Webhook-Setup.txt).
+        refund = data.get("payload", {}).get("refund", {}).get("entity", {})
+        rid = refund.get("id", "")
+        return {"event_type": event_type, "kind": "refund", "status": "refund", "event_id": f"{rid}:{event_type}",
+                "provider_payment_id": refund.get("payment_id", ""),
+                "refunds": [{"refund_id": rid, "status": refund.get("status") or REFUND_EVENTS[event_type],
+                             "amount": refund.get("amount", 0), "provider_payment_id": refund.get("payment_id", "")}]}
     return {"event_type": event_type, "provider_payment_id": "", "status": "unknown"}
 
 
-async def create_refund(razorpay_payment_id: str, amount: int | None = None) -> dict:
+# R72: Razorpay's refund events and the status each one means (its refund entity says the same)
+REFUND_EVENTS = {"refund.processed": "processed", "refund.failed": "failed"}
+
+
+async def create_refund(razorpay_payment_id: str, amount: int | None = None, idempotency_key: str | None = None) -> dict:
+    """Refund part or all of a payment, once per ``idempotency_key``: Razorpay has no idempotency key for
+    refunds, so the key goes in the refund's notes and a refund already made with it is returned instead
+    of a second one (a retry after our side failed to record the first)."""
     client = get_client()
+    if idempotency_key:
+        made = client.payment.fetch_multiple_refund(razorpay_payment_id, {"count": 100}).get("items", [])
+        for r in made:
+            if (r.get("notes") or {}).get("idempotency_key") == idempotency_key:
+                logger.warning("razorpay_refund_already_made", refund_id=r["id"], status=r["status"])
+                return {"refund_id": r["id"], "status": r["status"], "amount": r["amount"]}
     kwargs: dict = {}
     if amount:
         kwargs["amount"] = amount
+    if idempotency_key:
+        kwargs["notes"] = {"idempotency_key": idempotency_key}
     refund = client.payment.refund(razorpay_payment_id, kwargs)
+    logger.info("razorpay_refund_created", refund_id=refund["id"], amount=refund["amount"], status=refund["status"])
     return {"refund_id": refund["id"], "status": refund["status"], "amount": refund["amount"]}
+
+
+async def refund_status(refund_id: str) -> str:
+    """A refund's status at Razorpay now (pending, processed, failed)."""
+    return get_client().refund.fetch(refund_id)["status"]

@@ -55,6 +55,10 @@ class PaymentGateway(Protocol):
         """Returns refund_id and status."""
         ...
 
+    async def refund_status(self, refund_id: str) -> str | None:
+        """R72: a refund's status at the provider now, or None when it can't say."""
+        ...
+
 
 STRIPE_API_VERSION = "2024-06-20"  # the version the mobile SDK's ephemeral keys are made for
 
@@ -124,6 +128,9 @@ class StripeGateway:
                                            metadata={k: meta[k] for k in ("order_id", "refund_id") if meta.get(k)})
         return {"refund_id": r["refund_id"], "status": r["status"]}
 
+    async def refund_status(self, refund_id: str) -> str | None:
+        return await stripe_svc.refund_status(refund_id)
+
 
 class RazorpayGateway:
     """Razorpay Checkout: UPI, cards and wallets."""
@@ -154,8 +161,11 @@ class RazorpayGateway:
         # Razorpay refunds a payment (pay_...), not the order we created; the
         # payment id arrives with the payment.captured webhook.
         payment_id = meta.get("razorpay_payment_id") or provider_payment_id
-        r = await razorpay_svc.create_refund(payment_id, amount)
+        r = await razorpay_svc.create_refund(payment_id, amount, idempotency_key)
         return {"refund_id": r["refund_id"], "status": r["status"]}
+
+    async def refund_status(self, refund_id: str) -> str | None:
+        return await razorpay_svc.refund_status(refund_id)
 
 
 def sign_fake(payload: bytes) -> str:
@@ -241,6 +251,9 @@ class FakeGateway:
 
     async def refund(self, provider_payment_id, amount, idempotency_key, meta):  # type: ignore[no-untyped-def]
         return {"refund_id": f"fake_re_{uuid.uuid4().hex[:20]}", "status": "succeeded"}
+
+    async def refund_status(self, refund_id: str) -> str | None:
+        return None  # fake refunds succeed when they are made
 
 
 def _live_keys_present(country: str) -> bool:
