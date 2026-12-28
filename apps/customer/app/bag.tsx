@@ -10,7 +10,7 @@ import { Icon } from "../lib/icons";
 import { payOutcome } from "../lib/notices";
 import { closedWords, isFreeOrder, notTakingKey, payMode, PROVIDER_RETRY_MS, type ProviderAnswer } from "../lib/ordering";
 import { useAvailability } from "../lib/restaurants";
-import { paymentProvider, payWithStripe, startPayment, waitForPayment, type PayOutcome } from "../lib/pay";
+import { hasRazorpay, paymentProvider, payWithRazorpay, payWithStripe, startPayment, waitForPayment, type PayOutcome } from "../lib/pay";
 import { useWhere } from "../lib/where";
 
 type Quote = CoreSchemas["QuoteOut"];
@@ -73,7 +73,7 @@ export default function Bag() {
   // no answer is asked again (PROVIDER_RETRY_MS, then on Retry, and with every re-price).
   const [provider, setProvider] = useState<ProviderAnswer>(null);
   const [providerAsk, setProviderAsk] = useState(0);
-  const mode = payMode(provider, appEnv() === "production");
+  const mode = payMode(provider, appEnv() === "production", hasRazorpay());
   const payCountry = point?.country || country?.code || "";
   useEffect(() => {
     if (!payCountry) return;
@@ -255,6 +255,8 @@ export default function Bag() {
     return order.id;
   }
 
+  const payProvider = mode === "stripe" || mode === "razorpay" ? mode : "fake";
+
   async function settle(orderId: string) {
     const outcome = payOutcome(await waitForPayment(orderId));
     if (outcome === "paid") {
@@ -262,8 +264,37 @@ export default function Bag() {
       router.replace(`/order/${orderId}`);
     } else if (outcome === "cancelled") {
       router.replace(`/order/${orderId}`); // paid, then cancelled and refunded: its page says why (the bag stays)
+    } else if (outcome === "failed") {
+      router.replace({ pathname: "/payment-failed", params: { orderId, method, provider: payProvider } });
     } else {
-      router.replace({ pathname: "/payment-failed", params: { orderId, method, provider: mode === "stripe" ? "stripe" : "fake" } });
+      // R71: still pending after 30 s: never "declined" until the provider says so; keep checking
+      router.replace({ pathname: "/payment-confirming", params: { orderId, method, provider: payProvider } });
+    }
+  }
+
+  /** R71: Razorpay Checkout (India): UPI apps, UPI ID, cards, netbanking, wallets. Razorpay's webhook places the order. */
+  async function payRazorpay() {
+    if (!quote || (!point && !pickup) || payingRef.current) return;
+    payingRef.current = true;
+    setPaying(true);
+    setError(null);
+    try {
+      const orderId = await placeOrder();
+      const r = await payWithRazorpay(orderId, method, bag.restaurantName ?? undefined);
+      if (r.kind === "done") await settle(orderId);
+      else if (r.kind === "cancelled") {
+        // closed without paying; a UPI request approved just before still counts (the server says so)
+        const outcome = payOutcome(await waitForPayment(orderId, 0));
+        if (outcome !== "pending") await settle(orderId);
+        else setError(t("checkout.payment_cancelled"));
+      }
+      else if (r.kind === "unavailable") setError(t("checkout.update_app_to_pay"));
+      else setError(r.message || t("checkout.payment_cancelled"));
+    } catch (e) {
+      setError(apiErrorText((e as { body?: unknown }).body, t) ?? errorMessage((e as { body?: unknown }).body));
+    } finally {
+      payingRef.current = false;
+      setPaying(false);
     }
   }
 
@@ -482,8 +513,8 @@ export default function Bag() {
             size="lg"
             block
             loading={paying}
-            disabled={offline || !!blocked || !quote || addrMissing || short > 0 || held === 0 || (!free && mode !== "stripe" && mode !== "test" && mode !== "retry")}
-            onPress={() => (free ? void placeFree() : mode === "stripe" ? void payStripe() : mode === "test" ? setSheet(true)
+            disabled={offline || !!blocked || !quote || addrMissing || short > 0 || held === 0 || (!free && mode !== "stripe" && mode !== "razorpay" && mode !== "test" && mode !== "retry")}
+            onPress={() => (free ? void placeFree() : mode === "stripe" ? void payStripe() : mode === "razorpay" ? void payRazorpay() : mode === "test" ? setSheet(true)
               : mode === "retry" ? (setProvider(null), setProviderAsk((n) => n + 1)) : undefined)}
           />
           </>

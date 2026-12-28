@@ -10,7 +10,7 @@ import { StyleSheet, View } from "react-native";
 
 import { Icon } from "../lib/icons";
 import { payFailedLine, payOutcome } from "../lib/notices";
-import { paymentStatus, payWithStripe, startPayment, waitForPayment, type PayOutcome, type PayStatus } from "../lib/pay";
+import { paymentStatus, payWithRazorpay, payWithStripe, startPayment, waitForPayment, type PayOutcome, type PayStatus } from "../lib/pay";
 
 export default function PaymentFailed() {
   const { bill, t } = useI18n();
@@ -39,6 +39,14 @@ export default function PaymentFailed() {
   const left = status?.price_held_until ? Math.max(0, Math.floor((new Date(status.price_held_until).getTime() - now) / 1000)) : 0;
   const total = status ? bill(status.amount / 100, status.currency) : "";
 
+  /** What a retry settled to; R71: still pending is "Still confirming", never a second "declined". */
+  function afterRetry(s: PayStatus) {
+    const o = payOutcome(s);
+    if (o === "paid" || o === "cancelled") router.replace(`/order/${orderId}`);
+    else if (o === "pending") router.replace({ pathname: "/payment-confirming", params: { orderId, method, provider: provider ?? "" } });
+    else setStatus(s);
+  }
+
   async function retry(with_: "upi" | "card", outcome: PayOutcome) {
     setSheet(null);
     setBusy(true);
@@ -46,8 +54,7 @@ export default function PaymentFailed() {
     try {
       await startPayment(orderId, with_, outcome);
       const s = await waitForPayment(orderId);
-      if (payOutcome(s) === "paid" || payOutcome(s) === "cancelled") router.replace(`/order/${orderId}`);
-      else setStatus(s);
+      afterRetry(s);
     } catch (e) {
       setError(errorMessage((e as { body?: unknown }).body));
     } finally {
@@ -63,8 +70,7 @@ export default function PaymentFailed() {
       const r = await payWithStripe(orderId, "card");
       if (r.kind === "paid") {
         const s = await waitForPayment(orderId);
-        if (payOutcome(s) === "paid" || payOutcome(s) === "cancelled") router.replace(`/order/${orderId}`);
-        else setStatus(s);
+        afterRetry(s);
       } else if (r.kind === "failed") setError(r.message);
       else if (r.kind === "unavailable") setError(t("checkout.stripe_update_app"));
     } catch (e) {
@@ -73,10 +79,30 @@ export default function PaymentFailed() {
       setBusy(false);
     }
   }
+  /** R71: Razorpay Checkout again (India), for a new attempt on the same order; the webhook settles it. */
+  async function retryRazorpay() {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await payWithRazorpay(orderId, method);
+      if (r.kind === "done") afterRetry(await waitForPayment(orderId));
+      else if (r.kind === "cancelled") {
+        const s = await waitForPayment(orderId, 0);
+        if (payOutcome(s) !== "pending" && payOutcome(s) !== "failed") afterRetry(s);
+      } else if (r.kind === "unavailable") setError(t("checkout.update_app_to_pay"));
+      else if (r.message) setError(r.message);
+    } catch (e) {
+      setError(errorMessage((e as { body?: unknown }).body));
+    } finally {
+      setBusy(false);
+    }
+  }
   const line = payFailedLine({ error, reason, method });
   const stripe = provider === "stripe";
+  const razorpay = provider === "razorpay";
+  const live = stripe || razorpay; // the provider's own sheet already offers every way to pay
   // R19: the test sheet never opens in production; there, a non-Stripe retry goes back to the bag.
-  const testSheet = !stripe && appEnv() !== "production";
+  const testSheet = !live && appEnv() !== "production";
 
   return (
     <Screen style={styles.screen}>
@@ -95,12 +121,12 @@ export default function PaymentFailed() {
             </Text>
           </View>
         ) : null}
-        {status && left > 0 && status.can_retry !== false && (stripe || testSheet) ? (
+        {status && left > 0 && status.can_retry !== false && (live || testSheet) ? (
           <View style={{ gap: space[2] }}>
             <Button title={method === "upi" ? t("app.payment_failed.try_upi") : t("app.payment_failed.try_card")} size="lg" block loading={busy}
-              onPress={() => (stripe ? void retryStripe() : setSheet(method))} />
+              onPress={() => (stripe ? void retryStripe() : razorpay ? void retryRazorpay() : setSheet(method))} />
             {/* Stripe's sheet already offers every way to pay (cards, Google Pay) */}
-            {stripe ? null : (
+            {live ? null : (
               <Button title={t("app.payment_failed.another_way")} variant="secondary" block disabled={busy} onPress={() => setSheet(method === "upi" ? "card" : "upi")} />
             )}
           </View>

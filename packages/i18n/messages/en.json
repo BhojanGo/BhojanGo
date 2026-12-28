@@ -497,6 +497,7 @@
     "back_to_checkout": "Back to checkout",
     "view_order": "View your order",
     "stripe_update_app": "This version of the app can't open the card payment screen. Please update BhojanGo to pay.",
+    "update_app_to_pay": "This version of the app can't open the payment screen. Please update BhojanGo to pay.",
     "back_home": "Back to home",
     "payments_unavailable": "Payments aren't available in this city yet.",
     "payments_retry": "Couldn't check payments. Tap to try again.",
