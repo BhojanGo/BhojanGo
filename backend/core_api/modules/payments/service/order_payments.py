@@ -134,7 +134,12 @@ async def place_review_order(db: AsyncSession, order_id: uuid.UUID, user_id: uui
 
 # ── R72: the safety net for refunds ──────────────────────────────────────────
 HELD_GRACE = timedelta(minutes=2)       # a cancellation's own refund has had its chance by then
-HELD_TRIES = 3                          # refund attempts by the sweeper before it stops and pages
+# R72: retry with backoff. A refund the provider turns down for a while (Razorpay refuses one bigger than the
+# account's balance: dc736d26 on QA, its only payment of the day netted less than the refund) must keep being
+# tried until the money is there, not given up after a minute.
+HELD_BACKOFF = (timedelta(minutes=1), timedelta(minutes=5), timedelta(minutes=15), timedelta(hours=1))
+HELD_TRIES = 3                          # failed attempts before ops are paged (once); it keeps trying hourly
+HELD_GIVE_UP = 48                       # about two days of hourly tries: then a person refunds it by hand
 PENDING_CHECK_AFTER = timedelta(minutes=5)
 PENDING_CHECK_WITHIN = timedelta(days=30)
 ALERT_NAME = "PaidOrderNotRefunded"
@@ -144,18 +149,21 @@ SETTLED = ("succeeded", "processed")    # a refund's final, good status (Stripe,
 async def sweep_held_refunds(db: AsyncSession, now: datetime | None = None, limit: int = 20) -> dict[str, int]:
     """Refund every paid order that is cancelled but still holds money: once (``refund_in_full`` locks
     the payment and is idempotent, and the provider gets an idempotency key), with an ops alert, since
-    it means a cancellation's own refund didn't happen. A payment in a dispute is left to the bank.
-    After HELD_TRIES failed attempts it stops and pages. Safe with several core_api replicas."""
+    it means a cancellation's own refund didn't happen. A payment in a dispute is left to the bank. A
+    failure is tried again after HELD_BACKOFF; the HELD_TRIES-th failure pages; after HELD_GIVE_UP it
+    stops for a person to refund by hand. Safe with several core_api replicas."""
     from core_api.modules.orders.models.order import Order
     from core_api.modules.payments.service.disputes import IN_DISPUTE
 
     now = now or datetime.now(UTC)
     counts = {"refunded": 0, "failed": 0}
+    meta = PaymentIntent.metadata_
     rows = (await db.execute(
         select(PaymentIntent).join(Order, Order.id == PaymentIntent.order_id)
         .where(PaymentIntent.status.in_(("succeeded", "partially_refunded")),
                PaymentIntent.amount > func.coalesce(PaymentIntent.refunded_amount, 0),
-               PaymentIntent.metadata_["refund_sweep"].as_string().is_(None),
+               func.coalesce(meta["refund_sweep"].as_string(), "").not_in(("in_dispute", "gave_up")),
+               func.coalesce(meta["refund_sweep_next"].as_string(), "") < now.isoformat(),  # ISO UTC: in time order
                Order.status == "cancelled", Order.cancelled_at < now - HELD_GRACE)
         .order_by(Order.cancelled_at).limit(limit).with_for_update(of=PaymentIntent, skip_locked=True)
     )).scalars().all()
@@ -166,34 +174,36 @@ async def sweep_held_refunds(db: AsyncSession, now: datetime | None = None, limi
         # that always bounces refunds would loop for ever without paging anyone
         bounced = (await db.execute(select(func.count()).select_from(Refund).where(
             Refund.payment_intent_id == intent.id, Refund.status.in_(("failed", "canceled"))))).scalar_one()
-        tries = int(intent.metadata_.get("refund_sweep_tries", 0)) + bounced + 1
-        if tries > HELD_TRIES:
-            intent.metadata_ = {**intent.metadata_, "refund_sweep": "stopped"}
-            counts["failed"] += 1
-            await _alert(db, intent, order, held, now, refunded=False,
-                         error=f"{bounced} refund(s) failed at the provider", stop=True)
-            continue
-        try:
-            async with db.begin_nested():
-                done = await refund_in_full(db, intent.order_id, order.cancellation_reason or "cancelled")
-        except Exception as e:  # noqa: BLE001 - one payment must not stop the rest
-            await db.refresh(intent)  # as the savepoint left it
-            if str(e) == IN_DISPUTE:
-                intent.metadata_ = {**intent.metadata_, "refund_sweep": "in_dispute"}
-                logger.warning("held_refund_left_to_dispute", order_id=str(intent.order_id))
-                continue
-            counts["failed"] += 1
-            stop = tries >= HELD_TRIES
-            intent.metadata_ = {**intent.metadata_, "refund_sweep_tries": int(intent.metadata_.get("refund_sweep_tries", 0)) + 1,
-                                **({"refund_sweep": "stopped"} if stop else {})}
-            logger.error("held_refund_failed", order_id=str(intent.order_id), tries=tries, error=str(e)[:300])
-            await _alert(db, intent, order, held, now, refunded=False, error=str(e)[:300], stop=stop)
-            continue
-        if done:
-            counts["refunded"] += 1
-            logger.warning("held_refund_made", order_id=str(intent.order_id), amount=done["amount"],
-                           refund_id=done["refund_id"])
-            await _alert(db, intent, order, done["amount"], now, refunded=True, refund_id=done["refund_id"])
+        error = f"{bounced} refund(s) failed at the provider"
+        if int(intent.metadata_.get("refund_sweep_tries", 0)) + bounced < HELD_GIVE_UP:
+            try:
+                async with db.begin_nested():
+                    done = await refund_in_full(db, intent.order_id, order.cancellation_reason or "cancelled")
+            except Exception as e:  # noqa: BLE001 - one payment must not stop the rest
+                await db.refresh(intent)  # as the savepoint left it
+                if str(e) == IN_DISPUTE:
+                    intent.metadata_ = {**intent.metadata_, "refund_sweep": "in_dispute"}
+                    logger.warning("held_refund_left_to_dispute", order_id=str(intent.order_id))
+                    continue
+                error = str(e)[:300]
+            else:
+                if done:
+                    counts["refunded"] += 1
+                    logger.warning("held_refund_made", order_id=str(intent.order_id), amount=done["amount"],
+                                   refund_id=done["refund_id"])
+                    await _alert(db, intent, order, done["amount"], now, refunded=True, refund_id=done["refund_id"])
+                continue  # refunded now, or nothing was left to refund
+        counts["failed"] += 1
+        own = int(intent.metadata_.get("refund_sweep_tries", 0)) + 1
+        tries = own + bounced
+        gave_up = tries >= HELD_GIVE_UP
+        wait = HELD_BACKOFF[min(own, len(HELD_BACKOFF)) - 1]
+        page = gave_up or (tries >= HELD_TRIES and not intent.metadata_.get("refund_sweep_paged"))
+        intent.metadata_ = {**intent.metadata_, "refund_sweep_tries": own, "refund_sweep_next": (now + wait).isoformat(),
+                            "refund_sweep_error": error, **({"refund_sweep_paged": True} if page else {}),
+                            **({"refund_sweep": "gave_up"} if gave_up else {})}
+        logger.error("held_refund_failed", order_id=str(intent.order_id), tries=tries, error=error)
+        await _alert(db, intent, order, held, now, refunded=False, error=error, tries=tries, gave_up=gave_up, page=page)
     await db.flush()
     if any(counts.values()):
         logger.info("held_refunds_swept", **counts)
@@ -201,8 +211,10 @@ async def sweep_held_refunds(db: AsyncSession, now: datetime | None = None, limi
 
 
 async def _alert(db: AsyncSession, intent: PaymentIntent, order, amount: int, now: datetime, *,  # type: ignore[no-untyped-def]
-                 refunded: bool, refund_id: str | None = None, error: str | None = None, stop: bool = False) -> None:
-    """One ops alert per order (admin: Alerts), updated as the sweeper goes; paged when it gives up."""
+                 refunded: bool, refund_id: str | None = None, error: str | None = None, tries: int = 0,
+                 gave_up: bool = False, page: bool = False) -> None:
+    """One ops alert per order (admin: Alerts), updated as the sweeper goes: a warning while it retries,
+    critical (and paged, once) from the HELD_TRIES-th failure, and when it gives up."""
     from decimal import Decimal
 
     from core_api.modules.support.models import OpsAlert
@@ -216,11 +228,13 @@ async def _alert(db: AsyncSession, intent: PaymentIntent, order, amount: int, no
         text = (f"The safety sweeper refunded {money} to the customer's {intent.provider} payment (refund {refund_id}). "
                 "The cancellation's own refund didn't happen: look at core-api's order_refund_failed log for this order.")
     else:
-        severity = "critical"
+        severity = "critical" if tries >= HELD_TRIES or gave_up else "warning"
         summary = f"Order {ref} was cancelled ({why}) but {money} is still not refunded"
-        text = (f"The refund failed: {error}. "
+        text = (f"The refund failed {tries} time(s): {error}. "
                 + ("The sweeper has stopped trying: refund it by hand (admin: Operations, the order, Refund)."
-                   if stop else "The sweeper tries again in a minute."))
+                   if gave_up else
+                   "The sweeper keeps trying (1, 5, 15 minutes, then hourly for two days). Razorpay turns down a "
+                   "refund bigger than the account balance: if that is why, add funds on its dashboard."))
     values = {"name": ALERT_NAME, "status": "firing", "severity": severity, "city": None,
               "summary": summary[:300], "description": text[:1000], "starts_at": now, "ends_at": None, "updated_at": now}
     fp = f"refund-held:{intent.order_id}"
@@ -228,7 +242,7 @@ async def _alert(db: AsyncSession, intent: PaymentIntent, order, amount: int, no
         await db.execute(update(OpsAlert).where(OpsAlert.fingerprint == fp).values(**values))
     else:
         await db.execute(insert(OpsAlert).values(fingerprint=fp, **values))
-    if stop:
+    if page:  # once while it retries, and when it gives up
         from shared import paging
 
         await paging.page(summary, text, "critical", {"alert": ALERT_NAME, "order_id": str(intent.order_id)})
