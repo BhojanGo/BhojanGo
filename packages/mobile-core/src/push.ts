@@ -9,9 +9,9 @@
 // expo-notifications and expo-constants; this package doesn't, so it needs nothing new).
 import * as SecureStore from "expo-secure-store";
 import { useEffect } from "react";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 
-import { pushPlatform, pushRoute } from "./push-config";
+import { pushPlatform, pushRoute, registerOnResume } from "./push-config";
 import { api, beforeSignOut, useSession } from "./session";
 
 /** The parts of expo-notifications this uses (pass the module: `import * as Notifications`). */
@@ -105,7 +105,13 @@ export function usePushRegistration(n: PushModule, projectId: unknown, channels?
   const key = JSON.stringify(channels ?? []);
   useEffect(() => {
     if (status !== "signed-in" || !userId) return;
-    const timer = setTimeout(() => void registerPush(n, projectId, { channels: JSON.parse(key) as PushChannel[] }), AFTER_SIGN_IN_MS);
-    return () => clearTimeout(timer);
+    const channels = JSON.parse(key) as PushChannel[];
+    const timer = setTimeout(() => void registerPush(n, projectId, { channels }), AFTER_SIGN_IN_MS);
+    const resumed = AppState.addEventListener("change", (state) => {
+      void SecureStore.getItemAsync(TOKEN).catch(() => null).then((token) => {
+        if (registerOnResume(state, token)) void registerPush(n, projectId, { ask: false, channels });
+      });
+    });
+    return () => { clearTimeout(timer); resumed.remove(); };
   }, [status, userId, n, projectId, key]);
 }

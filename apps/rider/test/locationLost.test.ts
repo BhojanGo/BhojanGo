@@ -34,3 +34,18 @@ test("R59: an offer raises one notification, and none while the app is on screen
   assert.equal(shouldAlertOffer("o2", "o1", "background"), true, "a new offer");
   assert.equal(shouldAlertOffer("o1", null, "active"), false, "the sheet is on screen");
 });
+
+import { offerAlertPlan } from "../lib/locationLogic.ts";
+
+test("R70: one alert per offer, push or the phone's own, gone with the offer", () => {
+  const push = { id: "0:17984%dd13", orderId: "o1" };
+  assert.deepEqual(offerAlertPlan("o1", [], false), { raise: true, dismiss: [] }, "nothing on screen: raise ours");
+  assert.deepEqual(offerAlertPlan("o1", [push], false), { raise: false, dismiss: [] }, "the push came first");
+  assert.deepEqual(offerAlertPlan("o1", [{ id: "offer-o1", orderId: "o1" }, push], false),
+    { raise: false, dismiss: ["offer-o1"] }, "the push came after ours: ours goes");
+  assert.deepEqual(offerAlertPlan("o1", [{ id: "offer-o1", orderId: "o1" }], false), { raise: false, dismiss: [] }, "ours already there");
+  assert.deepEqual(offerAlertPlan("o2", [push, { id: "offer-o1", orderId: "o1" }], false),
+    { raise: true, dismiss: [push.id, "offer-o1"] }, "a new offer: the lapsed one's alerts go");
+  assert.deepEqual(offerAlertPlan(null, [push], false), { raise: false, dismiss: [push.id] }, "the offer lapsed or was taken");
+  assert.deepEqual(offerAlertPlan("o1", [push], true), { raise: false, dismiss: [push.id] }, "the app is open: the sheet shows it");
+});

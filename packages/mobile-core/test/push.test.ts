@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { easProjectId, pushPlatform, pushRoute } from "../src/push-config.ts";
+import { easProjectId, pushPlatform, pushRoute, registerOnResume } from "../src/push-config.ts";
 
 test("only a real EAS project id (a UUID) registers; placeholders skip quietly", () => {
   assert.equal(easProjectId("0b6c2f4e-8f1a-4c4e-9a52-3c1f0d2b7e91"), "0b6c2f4e-8f1a-4c4e-9a52-3c1f0d2b7e91");
@@ -27,4 +27,10 @@ test("R59: Android registers its own FCM token; iOS needs a real EAS project id"
   assert.deepEqual(pushRoute("ios", id), { provider: "expo", projectId: id });
   assert.equal(pushRoute("ios", "your-eas-project-id"), null);
   assert.equal(pushRoute(null, id), null);
+});
+
+test("R70: back on screen without a registered token, register again (notifications allowed in Settings meanwhile)", () => {
+  assert.equal(registerOnResume("active", null), true);
+  assert.equal(registerOnResume("active", "fcm-token"), false, "already registered: nothing to do");
+  assert.equal(registerOnResume("background", null), false, "only when the person is back in the app");
 });

@@ -16,11 +16,12 @@
 import { api, color, sessionDeployment, urls, useSession } from "@bhojango/mobile-core";
 import * as Location from "expo-location";
 import * as Notifications from "expo-notifications";
+import type { FirebaseRemoteMessage } from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import * as TaskManager from "expo-task-manager";
 import { AppState } from "react-native";
 
-import { shouldAlertOffer, SEND_EVERY_MS, TRACKING_OPTIONS_VERSION } from "./locationLogic";
+import { type OfferAlert, offerAlertPlan, offerTag, shouldAlertOffer, SEND_EVERY_MS, TRACKING_OPTIONS_VERSION } from "./locationLogic";
 
 export const LOCATION_TASK = "bhojango-rider-location";
 const TRACKING_HERE = "rider_tracking_here";
@@ -63,16 +64,43 @@ export async function prepareOfferAlerts(): Promise<void> {
   if (p && p.status !== "granted" && p.canAskAgain) await Notifications.requestPermissionsAsync().catch(() => undefined);
 }
 
-async function alertOffer(orderId: string): Promise<void> {
-  if (!shouldAlertOffer(orderId, alertedOffer, AppState.currentState ?? "background")) return;
+/** Which offer an alert is for, if it is an offer alert at all (ours by tag, a push by its "offers" channel). */
+export function offerAlertOrder(n: Notifications.Notification): string | null | undefined {
+  const id = n.request.identifier;
+  if (id.startsWith("offer-")) return id.slice("offer-".length);
+  const remote = (n.request.trigger as { remoteMessage?: FirebaseRemoteMessage } | null)?.remoteMessage;
+  return remote?.notification?.channelId === OFFER_CHANNEL ? (remote.data?.order_id ?? null) : undefined;
+}
+
+/** The offer alerts on screen now, with the order each one is for. */
+async function shownOfferAlerts(): Promise<OfferAlert[]> {
+  const shown = await Notifications.getPresentedNotificationsAsync().catch(() => []);
+  return shown.flatMap((n) => {
+    const orderId = offerAlertOrder(n);
+    return orderId === undefined ? [] : [{ id: n.request.identifier, orderId }];
+  });
+}
+
+let offerAlertsUp = false;
+/** Every fix: the open offer (or none) decides which offer alerts stay; a new one rings once while the app is away. */
+async function syncOfferAlerts(orderId: string | null): Promise<void> {
+  if (!orderId && !offerAlertsUp) return; // nothing was shown: no native call on every fix
+  offerAlertsUp = !!orderId;
+  const active = (AppState.currentState ?? "background") === "active";
+  const plan = offerAlertPlan(orderId, await shownOfferAlerts(), active);
+  for (const id of plan.dismiss) await Notifications.dismissNotificationAsync(id).catch(() => undefined);
+  if (!orderId || !shouldAlertOffer(orderId, alertedOffer, AppState.currentState ?? "background")) return;
   alertedOffer = orderId;
+  if (plan.raise) await alertOffer(orderId);
+}
+
+async function alertOffer(orderId: string): Promise<void> {
   if (offerNotice.body === "") {
     const saved = await SecureStore.getItemAsync(OFFER_NOTICE).catch(() => null);
     if (saved) offerNotice = JSON.parse(saved) as typeof offerNotice;
   }
   await Notifications.scheduleNotificationAsync({
-    // R59: the same tag as the worker's "rider_offer" push for this order (Android shows one alert, not two)
-    identifier: `offer-${orderId}`,
+    identifier: offerTag(orderId),
     content: { title: offerNotice.title, body: offerNotice.body, sound: "default", priority: Notifications.AndroidNotificationPriority.MAX },
     trigger: { channelId: OFFER_CHANNEL },
   }).catch(() => undefined);
@@ -112,7 +140,7 @@ async function send(lat: number, lng: number, extra: { heading?: number | null; 
   if (res?.ok) {
     lastSent = Date.now();
     const answer = (await res.json().catch(() => null)) as { offer_order_id?: string | null } | null;
-    if (answer?.offer_order_id) await alertOffer(answer.offer_order_id);
+    await syncOfferAlerts(answer?.offer_order_id ?? null);
   }
 }
 
