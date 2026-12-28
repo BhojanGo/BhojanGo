@@ -79,7 +79,7 @@ export default function PaymentFailed() {
       setBusy(false);
     }
   }
-  /** R71: Razorpay Checkout again (India), for a new attempt on the same order; the webhook settles it. */
+  /** R71: Razorpay Checkout again, for a new attempt on the same order; the webhook settles it. */
   async function retryRazorpay() {
     setBusy(true);
     setError(null);

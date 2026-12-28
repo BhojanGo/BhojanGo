@@ -272,7 +272,7 @@ export default function Bag() {
     }
   }
 
-  /** R71: Razorpay Checkout (India): UPI apps, UPI ID, cards, netbanking, wallets. Razorpay's webhook places the order. */
+  /** R71: Razorpay Checkout: UPI apps, UPI ID, cards, netbanking, wallets. Razorpay's webhook places the order. */
   async function payRazorpay() {
     if (!quote || (!point && !pickup) || payingRef.current) return;
     payingRef.current = true;

@@ -3,7 +3,7 @@
 // * "stripe" (a country whose server has Stripe keys): Stripe PaymentSheet (cards,
 //   Google Pay, Apple Pay once configured; 3-D Secure inside the sheet). The order
 //   is placed by Stripe's webhook; the app then waits for it.
-// * "razorpay" (India with Razorpay keys, R71): Razorpay Checkout (react-native-razorpay:
+// * "razorpay" (a market with Razorpay keys, R71): Razorpay Checkout (react-native-razorpay:
 //   UPI apps, UPI ID, cards, netbanking, wallets). Razorpay's webhook places the order;
 //   the app never calls the payment paid itself, it waits for the server.
 // * otherwise (no live keys for that country, local): the app's own test
