@@ -701,7 +701,7 @@ class OrderService:
                                      _event_payload(order, reason=reason, error=str(e)[:300]), SOURCE)
                     # R72: the refunds sweeper (payments/service/order_payments.py) sends it within minutes, so
                     # the customer is told it is on its way, never "you have not been charged"
-                    owed = int((Decimal(order.total) * 100).to_integral_value())
+                    owed = int((Decimal(order.total) * 100).to_integral_value()) - int(round((await refunded_total(self.db, order.id) or 0) * 100))
         await outbox.add(self.db, "order.cancelled", "order", order.id, _event_payload(
             order, previous_status=previous, reason=reason, by=actor,
             refund_amount=refund["amount"] if refund else owed), SOURCE)

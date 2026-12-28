@@ -233,3 +233,26 @@ async def test_a_refund_left_pending_is_checked_at_the_provider(client: AsyncCli
         await check_pending_refunds(db, now=datetime.now(UTC) + timedelta(minutes=6), limit=500)
         await db.commit()
     assert rid in asked and (await refunds_of(order["id"]))[0].status == "processed"
+
+
+async def test_a_refund_the_provider_answers_failed_is_not_counted_and_bounces_stop_the_sweeper(client: AsyncClient, monkeypatch) -> None:  # noqa: F811
+    """R72 review: a "failed" answer is no refund (the money stays owed), and refunds that keep failing at the
+    provider count as tries: after three the sweeper stops and pages instead of looping for ever."""
+    from core_api.modules.payments.service.gateways import FakeGateway
+
+    s = await never_accepted_without_refund(client, monkeypatch, "customer1.hyd@example.com")
+    oid = s["order"]["id"]
+    answers = {"n": 0}
+
+    async def refund(self, provider_payment_id, amount, idempotency_key, meta):  # type: ignore[no-untyped-def]
+        answers["n"] += 1
+        return {"refund_id": f"fake_re_failed_{answers['n']}", "status": "failed"}
+
+    monkeypatch.setattr(FakeGateway, "refund", refund)
+    for _ in range(5):
+        await held_sweep()
+    p = await payment(oid)
+    assert p["status"] == "succeeded" and p["refunded"] == 0 and not await refunds_of(oid)  # nothing counted as refunded
+    assert answers["n"] == 3
+    alert = await alert_of(oid)
+    assert alert.severity == "critical" and "by hand" in alert.description

@@ -30,7 +30,7 @@ export function refundProgress(status: string): "completed" | "processing" {
 /** Every recorded step, oldest first, then each refund (failed ones left out). */
 export function timeline(history: { status: string; at: string }[], refunds: CaseRefund[], currency: string): TimelineStep[] {
   const steps = history.map((h, i) => ({ key: `${h.status}-${i}`, label: TIMELINE_LABELS[h.status] ?? h.status, at: h.at }));
-  const back = refunds.filter((r) => r.status !== "failed").map((r) => ({
+  const back = refunds.filter((r) => r.status !== "failed" && r.status !== "canceled").map((r) => ({
     key: `refund-${r.id}`, label: `Refunded ${money(r.amount / 100, currency, 2)}${refundProgress(r.status) === "processing" ? " · processing" : ""}`,
     at: r.created_at }));
   return [...steps, ...back].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
@@ -53,7 +53,7 @@ export interface RefundState<T extends CaseItem = CaseItem> {
 
 export function refundState<T extends CaseItem>(items: T[], refunds: CaseRefund[], payment: CasePayment | null, currency: string,
   orderStatus: string): RefundState<T> {
-  const given = refunds.filter((r) => r.status !== "failed");
+  const given = refunds.filter((r) => r.status !== "failed" && r.status !== "canceled");
   const qty = new Map<string, number>();
   const amt = new Map<string, number>();
   let deliveryRefunded = false;

@@ -96,7 +96,8 @@ async def create_refund(razorpay_payment_id: str, amount: int | None = None, ide
     if idempotency_key:
         made = client.payment.fetch_multiple_refund(razorpay_payment_id, {"count": 100}).get("items", [])
         for r in made:
-            if (r.get("notes") or {}).get("idempotency_key") == idempotency_key:
+            # a refund made with this key that failed is no refund: a new one is made (R72 review)
+            if (r.get("notes") or {}).get("idempotency_key") == idempotency_key and r.get("status") != "failed":
                 logger.warning("razorpay_refund_already_made", refund_id=r["id"], status=r["status"])
                 return {"refund_id": r["id"], "status": r["status"], "amount": r["amount"]}
     kwargs: dict = {}

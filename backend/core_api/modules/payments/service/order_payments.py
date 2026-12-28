@@ -58,6 +58,12 @@ async def refund_in_full(db: AsyncSession, order_id: uuid.UUID, reason: str) -> 
         else:
             result = await gateway_by_name(intent.provider).refund(intent.provider_payment_id, remaining, key,
                                                                    {**intent.metadata_, "order_id": str(order_id)})
+        if result["status"] in ("failed", "canceled"):
+            # R72 review: the provider turned it down (or handed back a refund that failed): nothing came back,
+            # so nothing is recorded as refunded; the caller logs it and the sweeper tries again with a new key
+            from core_api.modules.payments.service.refunds import RefundError
+
+            raise RefundError(f"the provider's refund {result['refund_id']} is {result['status']}")
         full = not intent.refunded_amount
         intent.refunded_amount = intent.amount
         intent.status = "refunded"
@@ -156,7 +162,17 @@ async def sweep_held_refunds(db: AsyncSession, now: datetime | None = None, limi
     for intent in rows:
         order = await db.get(Order, intent.order_id)
         held = intent.amount - (intent.refunded_amount or 0)
-        tries = int(intent.metadata_.get("refund_sweep_tries", 0)) + 1
+        # R72 review: refunds that failed at the provider after they were made count as tries too, or a card
+        # that always bounces refunds would loop for ever without paging anyone
+        bounced = (await db.execute(select(func.count()).select_from(Refund).where(
+            Refund.payment_intent_id == intent.id, Refund.status.in_(("failed", "canceled"))))).scalar_one()
+        tries = int(intent.metadata_.get("refund_sweep_tries", 0)) + bounced + 1
+        if tries > HELD_TRIES:
+            intent.metadata_ = {**intent.metadata_, "refund_sweep": "stopped"}
+            counts["failed"] += 1
+            await _alert(db, intent, order, held, now, refunded=False,
+                         error=f"{bounced} refund(s) failed at the provider", stop=True)
+            continue
         try:
             async with db.begin_nested():
                 done = await refund_in_full(db, intent.order_id, order.cancellation_reason or "cancelled")
@@ -168,7 +184,8 @@ async def sweep_held_refunds(db: AsyncSession, now: datetime | None = None, limi
                 continue
             counts["failed"] += 1
             stop = tries >= HELD_TRIES
-            intent.metadata_ = {**intent.metadata_, "refund_sweep_tries": tries, **({"refund_sweep": "stopped"} if stop else {})}
+            intent.metadata_ = {**intent.metadata_, "refund_sweep_tries": int(intent.metadata_.get("refund_sweep_tries", 0)) + 1,
+                                **({"refund_sweep": "stopped"} if stop else {})}
             logger.error("held_refund_failed", order_id=str(intent.order_id), tries=tries, error=str(e)[:300])
             await _alert(db, intent, order, held, now, refunded=False, error=str(e)[:300], stop=stop)
             continue
@@ -242,10 +259,12 @@ async def check_pending_refunds(db: AsyncSession, now: datetime | None = None, l
     now = now or datetime.now(UTC)
     rows = (await db.execute(
         select(Refund, PaymentIntent.provider).join(PaymentIntent, PaymentIntent.id == Refund.payment_intent_id)
-        .where(Refund.status == "pending", Refund.provider_refund_id.is_not(None),
+        .where(Refund.status.in_(("pending", "requires_action")), Refund.provider_refund_id.is_not(None),
                PaymentIntent.provider.in_(("stripe", "razorpay")),
                Refund.created_at < now - PENDING_CHECK_AFTER, Refund.created_at > now - PENDING_CHECK_WITHIN)
-        .order_by(Refund.created_at).limit(limit).with_for_update(of=Refund, skip_locked=True)
+        # random, not oldest first (R72 review): refunds that never settle or can't be looked up mustn't keep
+        # the newer ones from ever being checked
+        .order_by(func.random()).limit(limit).with_for_update(of=Refund, skip_locked=True)
     )).all()
     changed = 0
     for row, provider in rows:
