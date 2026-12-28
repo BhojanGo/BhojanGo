@@ -54,7 +54,7 @@ export function DeleteView() {
   const who = user ? (user.phone ? formatPhone(user.phone) : user.email ?? "") : "";
 
   return (
-    <main className="container-page max-w-3xl py-10">
+    <div className="container-page max-w-3xl py-10">
       <h1 className="text-h1">{t("account.delete_page.title")}</h1>
       <p className="mt-3 text-body text-muted">{t("account.delete_page.intro")}</p>
 
@@ -119,6 +119,6 @@ export function DeleteView() {
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }
