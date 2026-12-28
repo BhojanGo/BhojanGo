@@ -16,6 +16,7 @@ from core_api.modules.orders.api.v1 import internal, messages, ops, orders
 
 logger = structlog.get_logger(__name__)
 SWEEP_SECONDS = 10
+REFUND_SWEEP_SECONDS = 60
 
 
 async def _sweep_forever() -> None:
@@ -30,6 +31,28 @@ async def _sweep_forever() -> None:
         except Exception as e:  # noqa: BLE001 - keep sweeping
             logger.warning("order_sweep_failed", error=str(e))
         await asyncio.sleep(SWEEP_SECONDS)
+
+
+async def _refunds_forever() -> None:
+    """R72: the refunds safety net (payments/service/order_payments.py): paid orders cancelled with their
+    money still held are refunded (with an ops alert); refunds still pending are checked at the provider."""
+    from core_api.modules.payments.service import order_payments
+    from shared.db import AsyncSessionLocal
+
+    runs = 0
+    while True:
+        try:
+            async with AsyncSessionLocal() as db:
+                await order_payments.sweep_held_refunds(db)
+                await db.commit()
+            if runs % 5 == 0:  # every 5 minutes
+                async with AsyncSessionLocal() as db:
+                    await order_payments.check_pending_refunds(db)
+                    await db.commit()
+        except Exception as e:  # noqa: BLE001 - keep sweeping
+            logger.warning("refund_sweep_failed", error=str(e))
+        runs += 1
+        await asyncio.sleep(REFUND_SWEEP_SECONDS)
 
 
 async def _tablets_forever() -> None:
@@ -56,6 +79,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     tasks = [] if get_settings().APP_ENV == "test" else [
         asyncio.create_task(_sweep_forever()),
         asyncio.create_task(_tablets_forever()),
+        asyncio.create_task(_refunds_forever()),
         asyncio.create_task(kpi.refresh_forever()),  # P23: pilot KPIs on /metrics
     ]
     yield

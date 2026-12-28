@@ -151,6 +151,12 @@ async def create_refund(
     return {"refund_id": refund.id, "status": refund.status, "amount": refund.amount}
 
 
+async def refund_status(refund_id: str) -> str:
+    """A refund's status at Stripe now (pending, succeeded, failed, canceled, requires_action)."""
+    refund = await asyncio.to_thread(get_stripe().Refund.retrieve, refund_id)
+    return str(_get(refund, "status", "unknown"))
+
+
 def actual_fee(payment_intent_id: str) -> int | None:
     """What Stripe kept of a succeeded payment (R15), in minor units: the charge's balance
     transaction fee. None when Stripe doesn't say (yet); the reports then estimate it."""

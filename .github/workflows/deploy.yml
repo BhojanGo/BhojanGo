@@ -45,7 +45,7 @@ on:
         description: QA task
         required: true
         type: choice
-        options: [check, android-release, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals, rehearsal-cancel-order-boi, rehearsal-cancel-order-hyd, fixtures-proof, fixtures-key-handback, payments-proof, payments-proof-boi, payments-proof-hyd, payments-proof-hyd-webhook, disk, money-audit]
+        options: [check, android-release, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals, rehearsal-cancel-order-boi, rehearsal-cancel-order-hyd, fixtures-proof, fixtures-key-handback, payments-proof, payments-proof-boi, payments-proof-hyd, payments-proof-hyd-webhook, payments-proof-never-accepted, disk, money-audit]
       state_run:
         description: Rehearsal payout / clean-up - the run id of the city run whose state to use
         required: false
@@ -721,7 +721,7 @@ jobs:
     name: QA ${{ inputs.qa_task }}
     if: github.event_name == 'workflow_dispatch' && startsWith(inputs.qa_task, 'payments-proof')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     concurrency:
       group: qa-payments-proof
       cancel-in-progress: false
@@ -742,14 +742,26 @@ jobs:
         run: |
           # payments-proof-hyd-webhook: one Hyderabad payment confirmed and one failed, each by Razorpay's webhook only
           case "$TASK_NAME" in payments-proof-boi) RUNS="boi:" ;; payments-proof-hyd) RUNS="hyd:" ;;
-            payments-proof-hyd-webhook) RUNS="hyd:webhook hyd:webhook-fail" ;; *) RUNS="boi: hyd:" ;; esac
-          rc=0
+            payments-proof-hyd-webhook) RUNS="hyd:webhook hyd:webhook-fail" ;;
+            # R72: 3 US + 3 India orders paid and never accepted: each refunded once by the server, refund settled
+            payments-proof-never-accepted) RUNS="boi:never-accepted hyd:never-accepted boi:never-accepted hyd:never-accepted boi:never-accepted hyd:never-accepted" ;;
+            *) RUNS="boi: hyd:" ;; esac
+          # all at once (R72: a never-accepted run waits out the accept timeout and the refund), each in its own folder
+          rc=0; n=0; pids=""
           for r in $RUNS; do
-            c=${r%%:*}; m=${r#*:}; d="$RUNNER_TEMP/payments-proof/${m:-verify}"
-            CITY=$c MODE=$m OUT="$d" python tools/payments/qa_real_payments.py || rc=1
+            c=${r%%:*}; m=${r#*:}; n=$((n + 1)); d="$RUNNER_TEMP/payments-proof/${m:-verify}-$n"
+            CITY=$c MODE=$m OUT="$d" python tools/payments/qa_real_payments.py > "$RUNNER_TEMP/run-$n.log" 2>&1 &
+            pids="$pids $!"
+            sleep 5
+          done
+          for p in $pids; do wait "$p" || rc=1; done
+          n=0
+          for r in $RUNS; do
+            c=${r%%:*}; m=${r#*:}; n=$((n + 1)); d="$RUNNER_TEMP/payments-proof/${m:-verify}-$n"
+            echo "::group::run $n $c ${m:-verify}"; cat "$RUNNER_TEMP/run-$n.log"; echo "::endgroup::"
             f="$d/$c/result.json"
             if [ -f "$f" ]; then
-              { echo "### $c ${m:-verify}"; echo '```json'; cat "$f"; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+              { echo "### $n $c ${m:-verify}"; echo '```json'; cat "$f"; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
             fi
           done
           exit $rc

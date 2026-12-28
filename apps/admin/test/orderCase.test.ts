@@ -17,7 +17,7 @@ test("cancelled and refunded in full: nothing is offered (R26 #22C450)", () => {
   assert.equal(s.closedText, "Cancelled and refunded in full: nothing left to refund.");
   assert.equal(s.leftMinor, 0);
   assert.ok(s.items.every((i) => i.left === 0));
-  assert.deepEqual(s.done, ["$16.50 refunded in full (customer cancelled)"]);
+  assert.deepEqual(s.done, ["$16.50 refunded in full (customer cancelled) · completed"]);
 });
 
 test("a refunded payment closes the panel even before its refund rows load", () => {
@@ -31,7 +31,7 @@ test("items refunded already show per line, and only what's left can be picked",
     lines: [{ menu_item_id: "croissant", name: "Butter Croissant", quantity: 1, amount: "4.51" }] };
   const s = refundState(ITEMS, [one], { ...PAID, refunded_amount: 451, status: "partially_refunded" }, "USD", "delivered");
   assert.equal(s.closed, false);
-  assert.deepEqual(s.done, ["1 × Butter Croissant refunded $4.51"]);
+  assert.deepEqual(s.done, ["1 × Butter Croissant refunded $4.51 · completed"]);
   assert.deepEqual(s.items.map((i) => [i.menu_item_id, i.refunded, i.left]), [["croissant", 1, 1], ["latte", 0, 1]]);
   assert.equal(s.leftMinor, 1199);
 });
@@ -62,4 +62,14 @@ test("the timeline shows every step, paid and picked up included, then refunds, 
   const refund: CaseRefund = { id: "r1", amount: 451, status: "succeeded", created_at: "2026-11-21T10:50:00Z" };
   const steps = timeline(history, [refund], "USD").map((s) => s.label);
   assert.deepEqual(steps, ["Ordered", "Paid", "Accepted", "Cooking", "Almost ready", "Ready", "Picked up", "Delivered", "Refunded $4.51"]);
+});
+
+test("R72: a refund still pending at the provider says so; Razorpay's processed is completed", () => {
+  const pending: CaseRefund = { id: "r1", amount: 37100, status: "pending", kind: "full", reason: "restaurant_no_response", created_at: "2026-12-28T10:05:00Z", lines: [] };
+  const s = refundState(ITEMS, [pending], { amount: 37100, refunded_amount: 37100, status: "refunded" }, "INR", "cancelled");
+  assert.match(s.done[0], / · processing$/);
+  assert.match(timeline([], [pending], "INR")[0].label, / · processing$/);
+  const done = { ...pending, status: "processed" };
+  assert.match(refundState(ITEMS, [done], { amount: 37100, refunded_amount: 37100, status: "refunded" }, "INR", "cancelled").done[0], / · completed$/);
+  assert.doesNotMatch(timeline([], [done], "INR")[0].label, /processing/);
 });

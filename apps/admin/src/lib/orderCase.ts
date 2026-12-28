@@ -22,11 +22,17 @@ export const TIMELINE_LABELS: Record<string, string> = {
 
 export interface TimelineStep { key: string; label: string; at: string }
 
+/** R72: a refund the provider has finished (Stripe "succeeded", Razorpay "processed"), or one still on its way. */
+export function refundProgress(status: string): "completed" | "processing" {
+  return status === "succeeded" || status === "processed" ? "completed" : "processing";
+}
+
 /** Every recorded step, oldest first, then each refund (failed ones left out). */
 export function timeline(history: { status: string; at: string }[], refunds: CaseRefund[], currency: string): TimelineStep[] {
   const steps = history.map((h, i) => ({ key: `${h.status}-${i}`, label: TIMELINE_LABELS[h.status] ?? h.status, at: h.at }));
-  const back = refunds.filter((r) => r.status !== "failed").map((r) => ({
-    key: `refund-${r.id}`, label: `Refunded ${money(r.amount / 100, currency, 2)}`, at: r.created_at }));
+  const back = refunds.filter((r) => r.status !== "failed" && r.status !== "canceled").map((r) => ({
+    key: `refund-${r.id}`, label: `Refunded ${money(r.amount / 100, currency, 2)}${refundProgress(r.status) === "processing" ? " · processing" : ""}`,
+    at: r.created_at }));
   return [...steps, ...back].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
 
@@ -47,7 +53,7 @@ export interface RefundState<T extends CaseItem = CaseItem> {
 
 export function refundState<T extends CaseItem>(items: T[], refunds: CaseRefund[], payment: CasePayment | null, currency: string,
   orderStatus: string): RefundState<T> {
-  const given = refunds.filter((r) => r.status !== "failed");
+  const given = refunds.filter((r) => r.status !== "failed" && r.status !== "canceled");
   const qty = new Map<string, number>();
   const amt = new Map<string, number>();
   let deliveryRefunded = false;
@@ -58,14 +64,14 @@ export function refundState<T extends CaseItem>(items: T[], refunds: CaseRefund[
       if (ln.menu_item_id) {
         qty.set(ln.menu_item_id, (qty.get(ln.menu_item_id) ?? 0) + Number(ln.quantity ?? 0));
         amt.set(ln.menu_item_id, (amt.get(ln.menu_item_id) ?? 0) + Number(ln.amount ?? 0));
-        done.push(`${ln.quantity} × ${ln.name ?? "item"} refunded ${money(Number(ln.amount ?? 0), currency, 2)}`);
+        done.push(`${ln.quantity} × ${ln.name ?? "item"} refunded ${money(Number(ln.amount ?? 0), currency, 2)} · ${refundProgress(r.status)}`);
       } else if (ln.code === "delivery_fee") {
         deliveryRefunded = true;
-        done.push(`Delivery fee refunded ${money(Number(ln.amount ?? 0), currency, 2)}`);
+        done.push(`Delivery fee refunded ${money(Number(ln.amount ?? 0), currency, 2)} · ${refundProgress(r.status)}`);
       }
     }
     if (!lines.length) {  // a full refund (cancelled after payment) or an amount (bulk refund): not tied to items
-      done.push(`${money(r.amount / 100, currency, 2)} refunded${r.kind === "full" ? " in full" : ""}${r.reason ? ` (${r.reason.replace(/_/g, " ")})` : ""}`);
+      done.push(`${money(r.amount / 100, currency, 2)} refunded${r.kind === "full" ? " in full" : ""}${r.reason ? ` (${r.reason.replace(/_/g, " ")})` : ""} · ${refundProgress(r.status)}`);
     }
   }
   const paid = payment && ["succeeded", "partially_refunded", "refunded"].includes(payment.status) ? payment.amount : 0;
