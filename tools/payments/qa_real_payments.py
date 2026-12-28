@@ -241,7 +241,8 @@ def order_page_shot(oid: str) -> None:
         with sync_playwright() as pw:
             b = pw.chromium.launch()
             p = b.new_page(viewport={"width": 1280, "height": 900})
-            p.goto(f"{WEB}/signin", wait_until="domcontentloaded")
+            p.goto(f"{WEB}/signin?way=email", wait_until="domcontentloaded")
+            p.locator("#tab-email").click()  # Phone and Email are tabs; the email form shows under its tab
             p.fill("input[name=email]", RESULT["customer"])
             pw_box = p.locator("input[type=password]")
             if not pw_box.count():
