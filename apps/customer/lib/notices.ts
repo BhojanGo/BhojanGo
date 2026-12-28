@@ -21,6 +21,23 @@ export function outOfAreaPlace(point: PointLike | null | undefined,
   return label.split("· ")[1]?.trim() || label || point.city?.trim() || null;
 }
 
+/**
+ * What a payment's status means for the customer:
+ * - "paid": it went through (a partial refund later still counts);
+ * - "failed": it didn't (the payment-failed screen: not charged, try again);
+ * - "cancelled": the order was cancelled after a payment that went through (say the kitchen
+ *   went offline meanwhile) and the money refunded. The order's own page says so; the
+ *   payment-failed screen would wrongly say "your bank declined, you have not been charged";
+ * - "pending": not settled yet.
+ */
+export function payOutcome(s: { payment_status?: string | null; order_status?: string | null }):
+    "paid" | "failed" | "cancelled" | "pending" {
+  if (s.payment_status === "succeeded" || s.payment_status === "partially_refunded") return "paid";
+  if (s.payment_status === "failed") return "failed";
+  if (s.order_status === "cancelled" || s.payment_status === "refunded") return "cancelled"; // charged, then refunded
+  return "pending";
+}
+
 export type PayFailedKey = "checkout.bank_not_confirmed" | "app.payment_failed.declined_upi" | "app.payment_failed.declined_card";
 
 /**

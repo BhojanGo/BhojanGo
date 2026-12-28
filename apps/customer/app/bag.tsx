@@ -7,6 +7,7 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, useWindo
 
 import { useOrderingPauses } from "../components/PauseBanner";
 import { Icon } from "../lib/icons";
+import { payOutcome } from "../lib/notices";
 import { closedWords, isFreeOrder, notTakingKey, payMode, PROVIDER_RETRY_MS, type ProviderAnswer } from "../lib/ordering";
 import { useAvailability } from "../lib/restaurants";
 import { paymentProvider, payWithStripe, startPayment, waitForPayment, type PayOutcome } from "../lib/pay";
@@ -255,10 +256,12 @@ export default function Bag() {
   }
 
   async function settle(orderId: string) {
-    const status = await waitForPayment(orderId);
-    if (status.payment_status === "succeeded") {
+    const outcome = payOutcome(await waitForPayment(orderId));
+    if (outcome === "paid") {
       bag.clear();
       router.replace(`/order/${orderId}`);
+    } else if (outcome === "cancelled") {
+      router.replace(`/order/${orderId}`); // paid, then cancelled and refunded: its page says why (the bag stays)
     } else {
       router.replace({ pathname: "/payment-failed", params: { orderId, method, provider: mode === "stripe" ? "stripe" : "fake" } });
     }

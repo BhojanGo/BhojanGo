@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 
 import { useBag, useHydrated, useSession } from "@/lib/client";
 import { useT } from "@/lib/i18n";
-import { customerReason, waitForPayment, type PayStatus } from "../pay";
+import { customerReason, payOutcome, waitForPayment, type PayStatus } from "../pay";
 
 export function PaymentReturn() {
   const t = useT();
@@ -32,8 +32,9 @@ export function PaymentReturn() {
     waitForPayment(orderId, redirect === "failed" ? 5000 : 30000)
       .then((s) => {
         if (!live) return;
-        if (s.payment_status === "succeeded") {
-          clear();
+        const outcome = payOutcome(s);
+        if (outcome === "paid" || outcome === "cancelled") { // cancelled and refunded: the order's page says why
+          if (outcome === "paid") clear();
           router.replace(`/orders/${orderId}/track`);
           return;
         }

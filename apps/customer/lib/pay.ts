@@ -8,6 +8,7 @@
 //   payment method id.
 import { api, color, radius, space, unwrap } from "@bhojango/mobile-core";
 
+import { payOutcome } from "./notices";
 import { isStripeCheckout, sheetParams } from "./stripeSheet";
 
 /** The PaymentSheet drawn in the app's theme (kept out of stripeSheet.ts so node --test loads that file alone). */
@@ -90,7 +91,7 @@ export async function waitForPayment(orderId: string, timeoutMs = 30000): Promis
   const end = Date.now() + timeoutMs;
   for (;;) {
     const s = await paymentStatus(orderId);
-    if (s.payment_status === "succeeded" || s.payment_status === "failed" || Date.now() > end) return s;
+    if (payOutcome(s) !== "pending" || Date.now() > end) return s;
     await new Promise<void>((r) => setTimeout(r, 1000));
   }
 }
