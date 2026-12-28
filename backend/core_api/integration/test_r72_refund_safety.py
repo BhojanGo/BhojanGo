@@ -123,16 +123,50 @@ async def test_never_accepted_and_not_refunded_is_refunded_once_with_an_alert(cl
     assert (await get(client, s["cust"], oid))["refunded"] == pytest.approx(p["amount"] / 100)
 
 
-async def test_three_failed_attempts_stop_the_sweeper_and_the_alert_turns_critical(client: AsyncClient, monkeypatch) -> None:  # noqa: F811
+async def test_failures_back_off_page_once_at_three_and_give_up_after_two_days(client: AsyncClient, monkeypatch) -> None:  # noqa: F811
+    """dc736d26 again: Razorpay kept turning the refund down (the account's balance was short of it). The sweeper
+    retries after 1, 5 and 15 minutes, then hourly; the third failure turns the alert critical (paged once); after
+    HELD_GIVE_UP tries it stops for a person; and once the provider takes it, it is refunded once."""
+    from core_api.modules.payments.service import order_payments
+
     s = await never_accepted_without_refund(client, monkeypatch, "customer3.hyd@example.com")
     oid = s["order"]["id"]
     calls = refund_fails(monkeypatch)  # always
-    for _ in range(4):
-        await held_sweep()
-    assert calls["n"] == 3  # HELD_TRIES, then no more
+    for minutes in (10, 11.5, 17, 18, 33):  # tries at 10, 11.5 (after 1 min), 17 (after 5); 18 is too soon; 33 (after 15)
+        await held_sweep(minutes)
+    assert calls["n"] == 4
     assert (await payment(oid))["status"] == "succeeded" and not await refunds_of(oid)
     alert = await alert_of(oid)
-    assert alert.severity == "critical" and "still not refunded" in alert.summary and "by hand" in alert.description
+    assert alert.severity == "critical" and "still not refunded" in alert.summary and "keeps trying" in alert.description
+    await held_sweep(60)  # within the hour: nothing
+    assert calls["n"] == 4
+
+    from sqlalchemy import select
+
+    from core_api.modules.payments.models.payment import PaymentIntent
+    from shared.db import AsyncSessionLocal
+
+    async with AsyncSessionLocal() as db:  # two days of hourly tries later
+        intent = (await db.execute(select(PaymentIntent).where(PaymentIntent.order_id == uuid.UUID(oid)))).scalar_one()
+        intent.metadata_ = {**intent.metadata_, "refund_sweep_tries": order_payments.HELD_GIVE_UP - 1}
+        await db.commit()
+    await held_sweep(200)
+    alert = await alert_of(oid)
+    assert calls["n"] == 5 and "by hand" in alert.description
+    await held_sweep(400)
+    assert calls["n"] == 5  # given up: a person refunds it
+
+
+async def test_a_refund_turned_down_for_a_while_is_made_once_the_provider_takes_it(client: AsyncClient, monkeypatch) -> None:  # noqa: F811
+    s = await never_accepted_without_refund(client, monkeypatch, "customer2.hyd@example.com")
+    oid = s["order"]["id"]
+    calls = refund_fails(monkeypatch, times=2)  # turned down twice, then taken
+    for minutes in (10, 11.5, 17, 40, 60):
+        await held_sweep(minutes)
+    assert calls["n"] == 3
+    p = await payment(oid)
+    assert p["status"] == "refunded" and len(await refunds_of(oid)) == 1
+    assert "refunded now" in (await alert_of(oid)).summary
 
 
 def razorpay_body(event: str, refund_id: str, status: str, amount: int) -> bytes:
@@ -249,10 +283,10 @@ async def test_a_refund_the_provider_answers_failed_is_not_counted_and_bounces_s
         return {"refund_id": f"fake_re_failed_{answers['n']}", "status": "failed"}
 
     monkeypatch.setattr(FakeGateway, "refund", refund)
-    for _ in range(5):
-        await held_sweep()
+    for minutes in (10, 11.5, 17):
+        await held_sweep(minutes)
     p = await payment(oid)
     assert p["status"] == "succeeded" and p["refunded"] == 0 and not await refunds_of(oid)  # nothing counted as refunded
     assert answers["n"] == 3
     alert = await alert_of(oid)
-    assert alert.severity == "critical" and "by hand" in alert.description
+    assert alert.severity == "critical" and "is failed" in alert.description
