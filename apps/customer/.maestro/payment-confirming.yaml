@@ -1,0 +1,15 @@
+# R71: a payment still pending after 30 s says "Still confirming your payment" and keeps asking the
+# server (never "declined" until the provider says so). Opened by its link on an order with no payment
+# settled: the screen stays, asking quietly, and "View your order" leaves it.
+appId: com.bhojango.app
+---
+- runFlow: sign-in.yaml
+- openLink: bhojango://payment-confirming?orderId=00000000-0000-4000-8000-000000000000&method=card
+- extendedWaitUntil:
+    visible: "Still confirming your payment"
+    timeout: 30000
+- assertVisible: ".*taking longer than usual.*"
+- assertNotVisible: ".*declined.*"
+- tapOn:
+    id: "payment-confirming-order"
+- assertNotVisible: "Still confirming your payment"

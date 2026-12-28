@@ -120,6 +120,11 @@ screen(C, "out-of-area", ("notify", "form", "Outside every zone: Notify me", "Sa
        nas=(PUBLIC, ("empty", "the screen is itself the 'nowhere to deliver' state"), ("error", "the form's message")))
 screen(C, "payment-failed", ("retry", "button", "Payment failed: retry, approve", "Paid on retry", "UI", "payment-failed"),
        nas=(("permission", "the customer's own order"), ("empty", "always about one payment"), ("error", "the screen is the error state")))
+# R71: a payment still pending after 30 s: "Still confirming", keeps asking; never "declined" until the provider says so
+screen(C, "payment-confirming", ("keep-checking", "button", "A payment still pending after 30 s (opened by its link)",
+                                 "'Still confirming your payment', no 'declined'; View your order leaves", "UI", "payment-confirming"),
+       nas=(("permission", "the customer's own order"), ("empty", "always about one payment"),
+            ("error", "offline or a server error: it keeps asking quietly; nothing is said until the payment settles")))
 screen(C, "report/[id]", ("report-refund", "form", "Report a missing item", "Refunded, amount shown", "UI vs refunds", "report-problem", ("in",)),
        nas=(("permission", "own orders only (API refuses others)"), ("empty", "about one order"), ("error", "Send disabled until chosen (report-problem)")))
 screen(C, "restaurant/[id]", ("menu", "button", "Add, customise", "In the cart", "UI", "order-and-track", ("in",)),

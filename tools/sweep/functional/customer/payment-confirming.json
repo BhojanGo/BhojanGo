@@ -9,10 +9,11 @@
     "us",
     "in"
    ],
-   "action": "A payment still pending after 30 s: 'Still confirming your payment', keeps asking the server; View your order",
-   "expected": "Opens the order once the webhook says paid; the payment-failed screen only when the provider says failed",
+   "action": "A payment still pending after 30 s (opened by its link)",
+   "expected": "'Still confirming your payment', no 'declined'; View your order leaves",
    "verify": "UI",
-   "test": "apps/customer/test/razorpayCheckout.test.ts (confirmPollMs); R71 emulator check (Claude outputs/review/r71)"
+   "run": "maestro: apps/customer/.maestro/payment-confirming.yaml",
+   "maestro": "payment-confirming"
   },
   {
    "id": "na-permission",
@@ -27,7 +28,7 @@
   {
    "id": "na-error",
    "kind": "error",
-   "na": "offline or a server error: it keeps asking quietly; nothing is said about the payment until it settles"
+   "na": "offline or a server error: it keeps asking quietly; nothing is said until the payment settles"
   }
  ]
 }
