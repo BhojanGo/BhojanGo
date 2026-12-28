@@ -418,7 +418,7 @@ class OrderService:
                 # R27: paid while the kitchen's tablet went silent (payment was refused for such a
                 # kitchen up to the moment it started): nobody would see it, so it is cancelled
                 # and refunded at once rather than waiting out the accept timer.
-                await self._cancel(order, "system", "restaurant_no_response", "The restaurant's tablet wasn't connected", paid=True)
+                await self._cancel(order, "system", "restaurant_offline", "The restaurant's tablet wasn't connected", paid=True)
                 return
             now = datetime.now(UTC)
             rules = await business_rules(self.db, order)

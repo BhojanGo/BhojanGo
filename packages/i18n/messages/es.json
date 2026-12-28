@@ -497,6 +497,7 @@
     "back_to_checkout": "Volver al pago",
     "view_order": "Ver tu pedido",
     "stripe_update_app": "Esta versión de la app no puede abrir la pantalla de pago con tarjeta. Actualiza BhojanGo para pagar.",
+    "update_app_to_pay": "Esta versión de la app no puede abrir la pantalla de pago. Actualiza BhojanGo para pagar.",
     "back_home": "Volver al inicio",
     "payments_unavailable": "Los pagos aún no están disponibles en esta ciudad.",
     "payments_retry": "No pudimos comprobar los pagos. Toca para intentarlo de nuevo.",
@@ -622,6 +623,7 @@
       "restaurant_closed": "El restaurante estaba cerrado.",
       "payment_timeout": "El pago no se completó a tiempo.",
       "restaurant_no_response": "El restaurante no respondió a tiempo.",
+      "restaurant_offline": "El restaurante no pudo recibir pedidos en este momento.",
       "other": "Este pedido se canceló."
     },
     "not_charged": "No se te cobró este pedido.",
@@ -1218,6 +1220,7 @@
       "title": "El pago no se completó",
       "declined_upi": "Tu app de UPI rechazó la solicitud.",
       "declined_card": "Tu banco rechazó el pago.",
+      "declined_any": "Tu pago fue rechazado.",
       "not_charged": "No se te ha cobrado. Si salió dinero de tu cuenta, tu banco lo devuelve automáticamente, normalmente antes del siguiente día hábil.",
       "held": "Tu precio sigue reservado",
       "left": "{total} · quedan {time}",

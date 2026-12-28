@@ -34,7 +34,7 @@ class PushMessage:
     body: str
     data: dict[str, str] = field(default_factory=dict)
     # R27: a kitchen's new order rings with the tablet's own sound on its own Android channel
-    # (apps/partner registers "new_orders" with new_order.wav); everything else: the default.
+    # (apps/partner registers "new_orders_alarm" with new_order.wav); everything else: the default.
     channel: str = "orders"
     sound: str = "default"
     # R59: replace an earlier notification with the same tag (Android), and drop it if undelivered after ttl_seconds.

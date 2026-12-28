@@ -78,7 +78,7 @@ async def test_no_tablet_heartbeat_pauses_the_kitchen_and_the_next_one_resumes_i
     r = await client.post(f"/api/v1/payments/fake/{started['payment_intent_id']}/complete", headers=cust, json={"outcome": "succeeded"})
     assert r.status_code == 200, r.text
     o = await get(client, cust, late["id"])
-    assert o["status"] == "cancelled" and o["cancellation_reason"] == "restaurant_no_response", o
+    assert o["status"] == "cancelled" and o["cancellation_reason"] == "restaurant_offline", o
     assert (await get(client, cust, waiting["id"]))["status"] == "pending_payment"
 
     # An admin looking at the board is no heartbeat.

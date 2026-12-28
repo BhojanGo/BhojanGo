@@ -14,8 +14,9 @@ ARCH="${ARCH:-x86_64}" # the emulator; arm64-v8a for phones
 VARIANT="${VARIANT:-debug}"
 
 mkdir -p /work
-# The repo without host node_modules or generated native projects.
-tar -C /src --exclude=node_modules --exclude='apps/*/android' --exclude='apps/*/ios' --exclude=.git \
+# The repo without host node_modules or generated native projects. R71: --no-wildcards-match-slash so 'apps/*/android'
+# is only an app's generated project, not a local native module's source (apps/partner/modules/alarm-stream/android).
+tar -C /src --exclude=node_modules --no-wildcards-match-slash --exclude='apps/*/android' --exclude='apps/*/ios' --exclude=.git \
   --exclude=backend --exclude='apps/*/.next' -cf - . | tar -C /work -xf -
 cd /work
 corepack enable >/dev/null 2>&1 || npm install -g pnpm@9 >/dev/null

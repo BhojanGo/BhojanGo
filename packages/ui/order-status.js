@@ -113,7 +113,7 @@ export function cancelNote(cancel) {
 
 /** R55: why an order was cancelled, in the customer's words (track.cancel_reason.*); unknown reasons read as "other". */
 const CANCEL_REASONS = ["customer_cancelled", "restaurant_cancelled", "driver_not_found", "payment_failed", "item_unavailable",
-  "restaurant_closed", "payment_timeout", "restaurant_no_response", "other"];
+  "restaurant_closed", "payment_timeout", "restaurant_no_response", "restaurant_offline", "other"];
 export function cancelReasonKey(reason) {
   return `track.cancel_reason.${CANCEL_REASONS.includes(reason) ? reason : "other"}`;
 }

@@ -77,6 +77,28 @@ jobs:
         run: make ci-observe
 
   # ──────────────────────────────────────────
+  # Launcher icons (R71): logo present, uncut and readable in every mask, themed layer present
+  # ──────────────────────────────────────────
+  icon-check:
+    name: Launcher icons
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --filter . --frozen-lockfile
+      - run: node --test tools/brand/check-icons.test.mjs
+      - run: node tools/brand/check-icons.mjs --out icon-check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icon-sheet
+          path: icon-check/icon-sheet.png
+
+  # ──────────────────────────────────────────
   # Frontend checks
   # ──────────────────────────────────────────
   frontend-lint:
@@ -167,7 +189,7 @@ jobs:
   pr-status:
     name: PR Status
     if: always()
-    needs: [repo-checks, frontend-lint, backend-test, backend-checks, stripe-e2e]
+    needs: [repo-checks, icon-check, frontend-lint, backend-test, backend-checks, stripe-e2e]
     runs-on: ubuntu-latest
     steps:
       # Skipped jobs (no matching changes) are fine; failed or cancelled ones are not.

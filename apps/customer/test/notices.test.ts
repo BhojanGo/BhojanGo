@@ -28,6 +28,8 @@ test("payment failed: one sentence, the provider's own words replacing ours", ()
   assert.deepEqual(payFailedLine({ method: "card", reason: "authentication" }), { key: "checkout.bank_not_confirmed" });
   assert.deepEqual(payFailedLine({ method: "card", error: " Your card was declined. " }), { text: "Your card was declined." });
   assert.deepEqual(payFailedLine({ method: "card", error: "  " }), { key: "app.payment_failed.declined_card" });
+  // R71: Razorpay Checkout: the method was chosen inside it (the bag's "UPI" may have been a card)
+  assert.deepEqual(payFailedLine({ method: "upi", provider: "razorpay" }), { key: "app.payment_failed.declined_any" });
 });
 
 test("pay outcome: paid then cancelled and refunded goes to the order, not to 'your bank declined'", () => {

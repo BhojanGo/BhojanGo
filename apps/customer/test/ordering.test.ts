@@ -18,14 +18,16 @@ test("a pause or a closed kitchen blocks adding dishes, the pause named first", 
 test("production never opens the test payment sheet", () => {
   assert.equal(payMode("stripe", true), "stripe");
   assert.equal(payMode("fake", true), "unavailable");
-  assert.equal(payMode("razorpay", true), "unavailable"); // no in-app Razorpay checkout yet
+  assert.equal(payMode("razorpay", true), "razorpay"); // R71: Razorpay Checkout in the app
+  assert.equal(payMode("razorpay", true, false), "unavailable"); // a build without the SDK
   assert.equal(payMode("error", true), "retry"); // R28: a failed lookup is never "not available in this city"
   assert.equal(payMode(null, true), "loading");
 });
 
 test("test builds use the test sheet, but not when the provider can't be looked up", () => {
   assert.equal(payMode("fake", false), "test");
-  assert.equal(payMode("razorpay", false), "test");
+  assert.equal(payMode("razorpay", false), "razorpay"); // R71: India QA opens real Razorpay test mode
+  assert.equal(payMode("razorpay", false, false), "test");
   assert.equal(payMode("stripe", false), "stripe");
   assert.equal(payMode("error", false), "retry");
 });

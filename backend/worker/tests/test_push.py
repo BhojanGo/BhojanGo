@@ -42,7 +42,7 @@ async def test_expo_sends_and_reports_dead_tokens() -> None:
 
 
 async def test_a_kitchens_new_order_rings_with_the_tablets_sound() -> None:
-    """R27: the partner app registers Android channel "new_orders" with new_order.wav; the
+    """R27: the partner app registers Android channel "new_orders_alarm" with new_order.wav; the
     worker's partner_new_order push goes to it, so a tablet in the background still rings."""
     from app.services.dispatcher import PUSH_SOUND
 
@@ -56,7 +56,7 @@ async def test_a_kitchens_new_order_rings_with_the_tablets_sound() -> None:
                       **PUSH_SOUND["partner_new_order"])
     client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
     assert (await ExpoPush(client).send([Device("ExponentPushToken[k]", "expo")], msg)).sent == 1
-    assert (seen[0][0]["channelId"], seen[0][0]["sound"]) == ("new_orders", "new_order.wav")
+    assert (seen[0][0]["channelId"], seen[0][0]["sound"]) == ("new_orders_alarm", "new_order.wav")
     assert "order_placed" not in PUSH_SOUND, "customers' pushes keep the default sound"
 
 

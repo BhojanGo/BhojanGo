@@ -57,19 +57,20 @@ export type ProviderAnswer = "stripe" | "razorpay" | "fake" | "error" | null;
 
 /**
  * How checkout takes the payment. Production fails closed: only a live provider the app
- * can open (Stripe PaymentSheet) pays; the test sheet never shows there. R28: a lookup that
+ * can open (Stripe PaymentSheet; Razorpay Checkout since R71, when this build has its SDK) pays; the test sheet never shows there. R28: a lookup that
  * got no answer is "retry" (Pay stays off, the button says so and asks again), never
  * "Payments aren't available in this city yet": that is only when the server's answer is
  * that the country has no provider the app can open in production.
  */
-export type PayMode = "stripe" | "test" | "unavailable" | "loading" | "retry";
+export type PayMode = "stripe" | "razorpay" | "test" | "unavailable" | "loading" | "retry";
 
 /** R28: a provider lookup that failed is asked again after these waits (then on Retry). */
 export const PROVIDER_RETRY_MS = [2000, 5000, 15000];
 
-export function payMode(answer: ProviderAnswer, production: boolean): PayMode {
+export function payMode(answer: ProviderAnswer, production: boolean, razorpaySdk = true): PayMode {
   if (answer === null) return "loading";
   if (answer === "stripe") return "stripe";
+  if (answer === "razorpay" && razorpaySdk) return "razorpay";
   if (answer === "error") return "retry";
   if (production) return "unavailable";
   return "test"; // local and QA: the app's test sheet stands in for the provider
