@@ -300,7 +300,7 @@ export async function authed<T = unknown>(method: string, path: string, body?: u
   if (!r.ok) {
     const detail = await r.json().catch(() => ({}));
     const d = (detail as { detail?: unknown }).detail;
-    throw Object.assign(new Error(typeof d === "string" ? d : (d as { message?: string })?.message ?? `HTTP ${r.status}`), { status: r.status });
+    throw Object.assign(new Error(typeof d === "string" ? d : (d as { message?: string })?.message ?? `HTTP ${r.status}`), { status: r.status, body: detail });
   }
   // 204 No Content (saving a favourite, a default address...) may still say "json": no body to read.
   if (r.status === 204 || r.headers.get("content-length") === "0") return undefined as T;

@@ -62,8 +62,15 @@ run "qa" {
     error_message = "Caddy serves the 8 QA hosts"
   }
   assert {
-    condition     = length(module.server.dns_records) == 8 && alltrue([for r in module.server.dns_records : r.type == "A"])
-    error_message = "8 A records to the Elastic IP"
+    condition = (strcontains(module.server.caddyfile, "bhojango.com, www.bhojango.com {")
+      && strcontains(module.server.caddyfile, "@listed path /account/delete /account/delete/* /privacy")
+      && strcontains(module.server.caddyfile, "redir @listed https://qa.bhojango.com{uri} 302")
+    && strcontains(module.server.caddyfile, "redir @listed https://qa.in.bhojango.com{uri} 302"))
+    error_message = "The public domains serve only the listed pages (account deletion, privacy, terms), redirected to QA's web host"
+  }
+  assert {
+    condition     = length(module.server.dns_records) == 11 && alltrue([for r in module.server.dns_records : r.type == "A"])
+    error_message = "11 A records to the Elastic IP (8 QA hosts, 3 public-domain hosts)"
   }
   assert {
     condition     = strcontains(module.server.server_conf, "DATABASES='bhojango_in bhojango_us'\n") && strcontains(module.server.server_conf, "OSRM='1'\n") && strcontains(module.server.server_conf, "REGION='us-west-2'\n")

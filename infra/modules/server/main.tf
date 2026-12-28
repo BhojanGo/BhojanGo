@@ -25,11 +25,13 @@ locals {
   partition  = data.aws_partition.current.partition
   production = startswith(var.env, "production-")
   # One image registry for every environment, in us-west-2 (infra/shared): immutable tags, pulled by digest.
-  registry = "${local.account}.dkr.ecr.us-west-2.amazonaws.com"
-  az       = data.aws_availability_zones.available.names[0]
-  all_hosts = flatten([for c, v in var.countries : concat(
+  registry  = "${local.account}.dkr.ecr.us-west-2.amazonaws.com"
+  az        = data.aws_availability_zones.available.names[0]
+  all_hosts = concat(local.country_hosts, local.brand_host_list)
+  country_hosts = flatten([for c, v in var.countries : concat(
     [v.hosts.web, v.hosts.admin, v.hosts.api, v.hosts.realtime], v.redirect_host == "" ? [] : [v.redirect_host]
   )])
+  brand_host_list = flatten([for c, hs in var.brand_hosts : hs])
 }
 
 # --- Network: one public subnet, no NAT ---------------------------------------------------------------------

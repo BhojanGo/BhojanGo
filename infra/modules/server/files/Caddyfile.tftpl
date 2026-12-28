@@ -45,3 +45,12 @@ ${v.redirect_host} {
 }
 %{ endif ~}
 %{ endfor ~}
+%{ for c, hs in brand_hosts ~}
+
+# ${upper(c)} public domain before launch: only the pages the Play listings link to (account deletion, privacy, terms)
+${join(", ", hs)} {
+	@listed path /account/delete /account/delete/* /privacy /privacy/* /terms /terms/*
+	redir @listed https://${countries[c].hosts.web}{uri} 302
+	respond "BhojanGo is coming soon." 200
+}
+%{ endfor ~}

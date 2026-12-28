@@ -1,0 +1,53 @@
+{
+ "app": "web",
+ "route": "/account/delete",
+ "functions": [
+  {
+   "id": "steps",
+   "kind": "link",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open the account deletion page signed out",
+   "expected": "The steps in each of the 3 apps, Sign in to delete (back to this page) and the support email",
+   "verify": "UI: text, hrefs",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/account/delete#steps"
+  },
+  {
+   "id": "delete-on-web",
+   "kind": "form",
+   "users": [
+    "us"
+   ],
+   "action": "Create an account, open the page signed in, Delete my account, confirm",
+   "expected": "The account is deleted: the page says so, and its email and password no longer sign in",
+   "verify": "UI: delete-done; API: POST /auth/login is refused",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/account/delete#delete-on-web"
+  },
+  {
+   "id": "api-down",
+   "kind": "error",
+   "users": [
+    "us"
+   ],
+   "action": "Open the page with core-api stopped",
+   "expected": "It renders in full (it needs nothing from core-api); in under 4 s (R43)",
+   "verify": "UI: body text, no Next.js error page; the page's navigation timing (DOMContentLoaded < 4 s)",
+   "run": "playwright: tools/sweep/functional/run_web.py, phase down (core-api stopped)",
+   "test": "web/account/delete#api-down"
+  },
+  {
+   "id": "na-permission",
+   "kind": "permission",
+   "na": "public page (deleting needs the person's own sign-in, checked in delete-on-web)"
+  },
+  {
+   "id": "na-empty",
+   "kind": "empty",
+   "na": "fixed text"
+  }
+ ]
+}

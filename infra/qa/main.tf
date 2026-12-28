@@ -61,7 +61,9 @@ module "server" {
   osrm          = true
   # All 8 QA A records point here: real Let's Encrypt certificates only, no internal fallback (checks are strict).
   tls_fallback_internal = false
-  alert_email           = var.alert_email
+  # R69b: the Play listings' account-deletion, privacy and terms URLs on the public domains, until production launches
+  brand_hosts = { us = ["bhojango.com", "www.bhojango.com"], in = ["in.bhojango.com"] }
+  alert_email = var.alert_email
   # 10:00 UTC: 2-3 a.m. Pacific, 15:30 India (test data; either is fine).
   backup_time_utc    = "10:00"
   log_retention_days = 7
@@ -132,7 +134,7 @@ module "server" {
 }
 
 output "dns_records" {
-  description = "A records Srini adds at each domain's registrar: the 8 QA hosts to the Elastic IP."
+  description = "A records Srini adds at each domain's registrar: the 8 QA hosts and the 3 public-domain hosts to the Elastic IP."
   value       = module.server.dns_records
 }
 

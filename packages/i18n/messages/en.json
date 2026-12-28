@@ -961,6 +961,23 @@
       "delivery_note": "If we still owe you a payout, you can delete once it's paid.",
       "money_owed": "We still owe you {amount}. You can delete your account once it's paid out.",
       "orders_in_progress": "You have orders on their way. Finish them first, then delete your account."
+    },
+    "delete_page": {
+      "meta_title": "Delete your BhojanGo account",
+      "title": "Delete your account and data",
+      "intro": "Customers, restaurants and delivery partners can delete their BhojanGo account and its data at any time, in the app or on this page.",
+      "in_app": "In the app",
+      "app_customer": "BhojanGo (customers)",
+      "app_kitchen": "BhojanGo Restaurant",
+      "app_delivery": "BhojanGo Delivery",
+      "web_title": "On the web",
+      "web_body": "Sign in with your account's phone number or email, then delete it here. This works for every kind of BhojanGo account.",
+      "sign_in": "Sign in to delete",
+      "signed_in_as": "Signed in as {who}.",
+      "confirm_body": "We remove your personal data and sign you out everywhere. A restaurant stops taking orders and leaves BhojanGo; a delivery partner's documents are deleted. Past orders and payouts stay in our tax records without your personal details. This can't be undone.",
+      "done": "Your account is deleted and you're signed out everywhere.",
+      "email_title": "Can't sign in?",
+      "email_body": "Email us from your account's email address, or tell us its phone number. We check that the account is yours, then delete it and its data within 30 days:"
     }
   },
   "favourites": {

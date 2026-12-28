@@ -9,8 +9,8 @@ import { useCallback, useEffect, useId, useState } from "react";
 
 import { api, useSession } from "@/lib/client";
 import { useLanguage, useT } from "@/lib/i18n";
-import { authError, looksLikeEmail, MIN_PASSWORD } from "../../signin/emailAuth";
-import { CodeBoxes, PasswordField } from "../../signin/fields";
+import { authError, looksLikeEmail, MIN_PASSWORD } from "../../../signin/emailAuth";
+import { CodeBoxes, PasswordField } from "../../../signin/fields";
 import { card, ghost, h2, input, link, primary, Row } from "./ui";
 
 type Overview = CoreSchemas["SecurityOverview"];

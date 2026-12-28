@@ -83,6 +83,16 @@ variable "swap_mb" {
   default = 1024
 }
 
+variable "brand_hosts" {
+  description = <<-EOT
+    QA before launch (R69b): the public domains (bhojango.com, in.bhojango.com) per country, served here only for the
+    pages the Play listings link to: /account/delete, /privacy and /terms redirect to that country's web host; every
+    other path says "coming soon". Production takes these hosts over at launch (remove them here first).
+  EOT
+  type        = map(list(string))
+  default     = {}
+}
+
 variable "tls_fallback_internal" {
   description = "QA: when Let's Encrypt can't issue (DNS not pointing here yet), Caddy uses its own internal certificate."
   type        = bool

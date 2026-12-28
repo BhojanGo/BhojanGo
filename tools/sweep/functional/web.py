@@ -8,7 +8,7 @@ import re
 import time
 from decimal import Decimal
 
-from framework import (MARKET, OTP, Fail, T, amounts, amounts_backed, api, dates_backed, down_state, fn, forget, render_ms, money, na, ok,
+from framework import (MARKET, OTP, WEB, Fail, T, amounts, amounts_backed, api, dates_backed, down_state, fn, forget, render_ms, money, na, ok,
                        sessions, sql, token)
 
 # the phone field: "Mobile number" in India, "Phone number" in the US (packages/i18n/market-variants.json)
@@ -1158,6 +1158,49 @@ def _(t: T) -> str:
 na("web", "/credits", "permission", "public page")
 na("web", "/credits", "empty", "a fixed list (apps/web/src/content/photo-credits.json)")
 
+AD = "/account/delete"
+
+
+@fn(W, AD, "steps", kind="link", action="Open the account deletion page signed out",
+    expected="The steps in each of the 3 apps, Sign in to delete (back to this page) and the support email", verify="UI: text, hrefs")
+def _(t: T) -> str:
+    p = t.open(AD, who="anon")
+    ok(p.locator("[data-testid=delete-app]").count() == 3, "not 3 apps")
+    body = p.locator("main").inner_text()
+    for app in ("BhojanGo Restaurant", "BhojanGo Delivery", "Delete my account"):
+        ok(app in body, f"no '{app}'")
+    href = p.locator("[data-testid=delete-sign-in]").get_attribute("href") or ""
+    ok(href.startswith("/signin?next=%2Faccount%2Fdelete"), f"sign-in link {href}")
+    ok(p.locator("a[href^='mailto:bhojango.in@gmail.com']").count() == 1, "no support email link")
+    return "3 apps' steps, sign-in back here, support email"
+
+
+@fn(W, AD, "delete-on-web", kind="form", users=("us",), action="Create an account, open the page signed in, Delete my account, confirm",
+    expected="The account is deleted: the page says so, and its email and password no longer sign in",
+    verify="UI: delete-done; API: POST /auth/login is refused")
+def _(t: T) -> str:
+    email, password = f"r69b.delete.{os.urandom(4).hex()}@example.com", "R69b-delete-password-2026"
+    p = t.open("/signin?way=email&mode=create&next=%2Faccount%2Fdelete", who="anon")
+    p.get_by_role("textbox", name="Email").fill(email)
+    p.locator("input[name=new-password]").fill(password)
+    p.get_by_role("button", name="Create account").click()
+    p.get_by_role("textbox", name="Digit 1").fill(OTP)
+    p.get_by_role("button", name="Continue").click()
+    p.wait_for_url(re.compile(r"^(?!.*/signin).*$"), timeout=20000)
+    if "/account/delete" not in p.url:  # a new account may first be asked for its name
+        p.goto(WEB + AD, wait_until="networkidle")
+    p.locator("[data-testid=delete-account]").click()
+    p.locator("[data-testid=confirm-delete]").click()
+    p.locator("[data-testid=delete-done]").wait_for(timeout=20000)
+    t.shot("deleted")
+    st, _body = api("POST", "/auth/login", None, {"email": email, "password": password}, raw=True)
+    ok(st in (400, 401, 403, 404), f"the deleted account still signs in ({st})")
+    return f"deleted; sign-in refused ({st})"
+
+
+na("web", AD, "permission", "public page (deleting needs the person's own sign-in, checked in delete-on-web)")
+na("web", AD, "empty", "fixed text")
+
 
 @fn(W, "/signin", "phone-and-email", kind="form", action="Phone: bad number, then a good one → code; Email: wrong password, then right",
     expected="A bad number keeps Send disabled; a wrong password is refused with one message; the right one signs in",
@@ -1440,10 +1483,10 @@ DOWN = {"/": "/", "/cities": "/cities", CT: "{path}", K: "{path}/{rest}", "/deli
         "/terms/history/[version]": "/terms/history/1", "/privacy": "/privacy", "/privacy/history": "/privacy/history",
         "/privacy/history/[version]": "/privacy/history/1", "/credits": "/credits", "/signin": "/signin",
         "/signin/code": "/signin/code?phone=%2B12085550105&next=%2F", "/signin/forgot": "/signin/forgot",
-        "/signin/reset": "/signin/reset?token=" + "x" * 43, "/signin/name": "/signin/name?next=%2F", "/payouts/done": "/payouts/done", PR: PR, RC: RC, FV: FV,
+        "/signin/reset": "/signin/reset?token=" + "x" * 43, "/signin/name": "/signin/name?next=%2F", "/payouts/done": "/payouts/done", "/account/delete": "/account/delete", PR: PR, RC: RC, FV: FV,
         O: "/orders/{placed}", TR: "/orders/{placed}/track", RP: "/orders/{placed}/report", AR: "/account/orders/{placed}/report",
         C: C, CR: "/checkout/return?order={placed}"}
-STATIC = {"/credits", "/payouts/done", "/deliver/app", "/signin", "/signin/forgot"}  # no data from core-api to load
+STATIC = {"/credits", "/account/delete", "/payouts/done", "/deliver/app", "/signin", "/signin/forgot"}  # no data from core-api to load
 SIGNED = {PR, RC, FV, O, TR, RP, AR, C, CR}
 
 for route, path in DOWN.items():

@@ -961,6 +961,23 @@
       "delivery_note": "Si aún te debemos un pago, podrás borrar tu cuenta cuando esté pagado.",
       "money_owed": "Aún te debemos {amount}. Podrás borrar tu cuenta cuando esté pagado.",
       "orders_in_progress": "Tienes pedidos en camino. Termínalos y después borra tu cuenta."
+    },
+    "delete_page": {
+      "meta_title": "Elimina tu cuenta de BhojanGo",
+      "title": "Elimina tu cuenta y tus datos",
+      "intro": "Clientes, restaurantes y repartidores pueden eliminar su cuenta de BhojanGo y sus datos en cualquier momento, en la app o en esta página.",
+      "in_app": "En la app",
+      "app_customer": "BhojanGo (clientes)",
+      "app_kitchen": "BhojanGo Restaurant",
+      "app_delivery": "BhojanGo Delivery",
+      "web_title": "En la web",
+      "web_body": "Inicia sesión con el teléfono o el correo de tu cuenta y elimínala aquí. Sirve para cualquier tipo de cuenta de BhojanGo.",
+      "sign_in": "Inicia sesión para eliminarla",
+      "signed_in_as": "Sesión iniciada como {who}.",
+      "confirm_body": "Borramos tus datos personales y cerramos tu sesión en todas partes. Un restaurante deja de recibir pedidos y sale de BhojanGo; se borran los documentos de un repartidor. Los pedidos y pagos anteriores quedan en nuestros registros fiscales sin tus datos personales. No se puede deshacer.",
+      "done": "Tu cuenta se eliminó y tu sesión se cerró en todas partes.",
+      "email_title": "¿No puedes iniciar sesión?",
+      "email_body": "Escríbenos desde el correo de tu cuenta o indícanos su número de teléfono. Comprobamos que la cuenta es tuya y la eliminamos con sus datos en un plazo de 30 días:"
     }
   },
   "favourites": {
