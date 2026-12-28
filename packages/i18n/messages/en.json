@@ -623,6 +623,7 @@
       "restaurant_closed": "The restaurant was closed.",
       "payment_timeout": "The payment wasn't finished in time.",
       "restaurant_no_response": "The restaurant didn't answer in time.",
+      "restaurant_offline": "The restaurant couldn't take orders right now.",
       "other": "This order was cancelled."
     },
     "not_charged": "You weren't charged for this order.",

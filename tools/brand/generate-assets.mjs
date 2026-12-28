@@ -50,22 +50,35 @@ async function ico(svg, out) {
 
 const hex = (h) => ({ r: parseInt(h.slice(1, 3), 16), g: parseInt(h.slice(3, 5), 16), b: parseInt(h.slice(5, 7), 16), alpha: 1 });
 
-// The three apps: icon from the pack, adaptive-icon foreground (the mark inside
-// Android's safe zone, ~60%) over the icon's ground, splash mark.
+// The three apps, each distinct at a glance but the same "b" mark with steam:
+//   customer = white mark on teal, Restaurant = teal mark on white, Delivery = dark mark on saffron.
+// Adaptive icon (Android 108dp canvas): the mark is centred on its own bounding box and sized so
+// its farthest corner sits inside the 66dp safe circle, so no launcher mask can cut it.
+// Teal mark on a teal ground (the old Restaurant icon) is the failure tools/brand/check-icons.mjs catches.
+const TEAL = "#0B5D66";
+const recolor = (svg, from, to) => svg.replace(new RegExp(from, "gi"), to);
+const crop = (svg) => svg.replace('viewBox="0 0 40 40"', 'viewBox="-1.25 -2 40 40"').replace(/<rect[^>]*\/>/, "");
 const APPS = {
-  customer: { icon: "icon-customer.svg", ground: "#0B5D66", foreground: MARK.white, splash: MARK.teal },
-  rider: { icon: "icon-rider.svg", ground: "#E8A93C", foreground: logo("icon-rider.svg").replace(/<rect[^>]*\/>/, ""), splash: MARK.white },
-  partner: { icon: "icon-partner.svg", ground: "#FFFFFF", foreground: MARK.teal, splash: MARK.teal },
+  customer: { icon: "icon-customer.svg", ground: TEAL, foreground: MARK.white, splash: MARK.teal },
+  rider: { icon: "icon-rider.svg", ground: "#E8A93C", foreground: logo("icon-rider.svg"), splash: MARK.white },
+  partner: { icon: "icon-partner.svg", ground: "#FFFFFF", foreground: recolor(logo("icon-partner.svg"), "<path d=\"M7 38.5h27\"[^>]*/>", ""), splash: MARK.teal },
 };
 
 const written = [];
 for (const [app, a] of Object.entries(APPS)) {
   const dir = join(root, "apps", app, "assets");
   written.push(await png(logo(a.icon), 1024, join(dir, "icon.png")));
-  written.push(await png(a.foreground, 1024, join(dir, "adaptive-icon.png"), { scale: 0.6 }));
+  written.push(await png(crop(a.foreground), 1024, join(dir, "adaptive-icon.png"), { scale: 0.625 }));
+  // Themed icons (Android 13): one solid shape, the system tints it. Steam included.
+  const mono = recolor(crop(a.foreground), '(#E8A93C|#D4932A|#111418|#FFFFFF|#0B5D66)', "#000000");
+  written.push(await png(mono, 1024, join(dir, "adaptive-icon-monochrome.png"), { scale: 0.625 }));
   written.push(await png(a.splash, 512, join(dir, "splash-icon.png")));
   written.push(await png(silhouette, 96, join(dir, "notification-icon.png"), { scale: 0.9 }));
   written.push(await png(logo(a.icon), 48, join(dir, "favicon.png")));
+  // Google Play store icon: 512 x 512 full-bleed, no transparency.
+  const play = join(dir, "play-icon-512.png");
+  await sharp(Buffer.from(logo(a.icon)), { density: 600 }).resize(512, 512).flatten({ background: a.ground }).png({ compressionLevel: 9 }).toFile(play);
+  written.push(play);
 }
 
 // Web and admin (Next.js app-directory icon files).

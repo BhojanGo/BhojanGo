@@ -18,6 +18,8 @@ import { useEffect } from "react";
 import { AppState, Vibration } from "react-native";
 import { create } from "zustand";
 
+import AlarmStream from "../modules/alarm-stream";
+import { playOnAlarmStream, stopAlarmStream } from "./alarmSound";
 import { getBoardTimed, getToday, type Order, type Today } from "./data";
 import { isOffline, mayStart, pollDue, pollEvery, SOCKET_HEARTBEAT_MS, type Link } from "./liveness";
 
@@ -116,6 +118,12 @@ let player: AudioPlayer | null = null;
 
 function ring(on: boolean) {
   if (on) {
+    // R71: on the alarm stream (loud with the media volume down; Do Not Disturb respected). The
+    // media player below is the fallback (iOS, an older build, an error).
+    if (playOnAlarmStream(AlarmStream, "ring", true)) {
+      Vibration.vibrate([0, 600, 400], true);
+      return;
+    }
     if (!player) {
       // Foreground only (R20): the board polls while the app is open, so a new order can only ring
       // here then; in the background the order's push notification (with its sound) is the alert.
@@ -128,6 +136,7 @@ function ring(on: boolean) {
     if (!player.playing) player.play();
     Vibration.vibrate([0, 600, 400], true);
   } else {
+    stopAlarmStream(AlarmStream);
     player?.pause();
     Vibration.cancel();
   }
@@ -140,6 +149,7 @@ const ALARM_EVERY_MS = 30000; // R54: every 30 s until orders come in again
 function alarm(on: boolean): (() => void) | undefined {
   if (!on) return undefined;
   const play = () => {
+    if (playOnAlarmStream(AlarmStream, "offline", false)) return; // R71: alarm stream first
     try {
       if (!alarmPlayer) {
         void setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false }).catch(() => undefined);
@@ -156,6 +166,7 @@ function alarm(on: boolean): (() => void) | undefined {
   const t = setInterval(play, ALARM_EVERY_MS);
   return () => {
     clearInterval(t);
+    stopAlarmStream(AlarmStream);
     alarmPlayer?.pause();
   };
 }

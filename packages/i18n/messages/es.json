@@ -623,6 +623,7 @@
       "restaurant_closed": "El restaurante estaba cerrado.",
       "payment_timeout": "El pago no se completó a tiempo.",
       "restaurant_no_response": "El restaurante no respondió a tiempo.",
+      "restaurant_offline": "El restaurante no pudo recibir pedidos en este momento.",
       "other": "Este pedido se canceló."
     },
     "not_charged": "No se te cobró este pedido.",
