@@ -46,7 +46,7 @@ fully opaque). App previews (videos) are optional.
 | 7" tablet screenshots | 320 to 3840 px, at most 2:1 | up to 8 | Kitchen app. Script target `play7`: 1200 x 1920 or 1920 x 1200. |
 | 10" tablet screenshots | 1080 to 7680 px, at most 2:1 | up to 8 | Kitchen app. Script target `play10`: 1600 x 2560 or 2560 x 1600. |
 | Feature graphic | 1024 x 500, JPEG or 24-bit PNG, no alpha | 1 | Required. Keep the logo and any words away from the edges. |
-| App icon | 512 x 512, 32-bit PNG, up to 1 MB | 1 | Required. Export from the same source as `assets/icon.png`. |
+| App icon | 512 x 512, 32-bit PNG, up to 1 MB | 1 | Required. Use `apps/<app>/assets/play-icon-512.png` (made by `pnpm brand:assets`). |
 
 Tablet screenshots are optional for the phone-only apps. For the Kitchen app,
 upload both phone and tablet sets: kitchens mainly use tablets.
