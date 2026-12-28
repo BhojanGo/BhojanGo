@@ -17,6 +17,10 @@ MODE=webhook (hyd): the same Checkout payment, but the browser is closed before 
      closed before confirming): only Razorpay's payment.captured webhook can mark the order paid. Then refunded.
 MODE=webhook-fail (hyd): the test bank's Failure button; only Razorpay's payment.failed webhook can mark the payment
      failed (with the bank's words); the unpaid order is then cancelled.
+MODE=never-accepted (R72, boi or hyd): paid as above, then nobody accepts it: the accept timeout must cancel it
+     (restaurant_no_response) and refund it automatically, exactly once (one refund of the whole bill, at the
+     provider too), and the refund must reach its final status (Stripe succeeded, Razorpay processed) by the
+     refund webhook or core-api's own check; the order page (web) must say it was refunded.
 The account is deleted at the end; money records stay. Nothing secret is printed or written to OUT.
 """
 from __future__ import annotations
@@ -97,7 +101,7 @@ def minor(amount) -> int:  # type: ignore[no-untyped-def]
 
 
 def sign_up() -> str:
-    email = f"pay.proof.{CITY}.{int(time.time())}@example.com"
+    email = f"pay.proof.{CITY}.{int(time.time())}.{uuid.uuid4().hex[:6]}@example.com"  # R72: several at once
     call("POST", "/auth/email/sign-up", None, {"email": email, "password": PASSWORD, "country": CFG["country"], "full_name": "Payment Proof"})
     tok = call("POST", "/auth/email/verify", None, {"email": email, "code": OTP})["access_token"]
     RESULT["customer"] = email
@@ -192,6 +196,70 @@ def cancel_and_refund(oid: str, tok: str) -> list[dict]:
     return refunds
 
 
+SETTLED = ("succeeded", "processed")
+
+
+def never_accepted(oid: str, want: int, tok: str) -> list[dict]:
+    """R72: nobody accepts the paid order: the timeout cancels and refunds it, once, and the refund settles."""
+    t0 = time.time()
+    o: dict = {}
+    for _ in range(150):  # the accept timeout (3 min on QA) and the sweeper (every 10 s)
+        o = call("GET", f"/orders/{oid}", tok)
+        if o["status"] == "cancelled":
+            break
+        time.sleep(4)
+    assert o["status"] == "cancelled", f"not cancelled after {round(time.time() - t0)} s: {o['status']}"
+    RESULT.update(cancelled_after_s=round(time.time() - t0), cancellation_reason=o.get("cancellation_reason"))
+    log(f"cancelled by the server after {RESULT['cancelled_after_s']} s: {o.get('cancellation_reason')}")
+    refunds: list = []
+    for _ in range(100):  # Razorpay test refunds settle in minutes; core-api asks after 5 minutes without a webhook
+        st, body = call("GET", f"/payments/orders/{oid}/refunds", tok, raw=True)
+        refunds = [r for r in (body if st < 400 and isinstance(body, list) else []) if r["status"] not in ("failed", "canceled")]
+        if refunds and all(r["status"] in SETTLED for r in refunds):
+            break
+        time.sleep(6)
+    RESULT.update(refund_ids=[r["provider_refund_id"] for r in refunds], refund_status=[r["status"] for r in refunds],
+                  refunded_minor=sum(r["amount"] for r in refunds), refund_settled_after_s=round(time.time() - t0))
+    assert len(refunds) == 1, f"want exactly one refund, got {[(r['provider_refund_id'], r['status']) for r in refunds]}"
+    assert refunds[0]["amount"] == want and refunds[0]["kind"] == "full", f"refund {refunds[0]['amount']}, the bill is {want}"
+    assert refunds[0]["status"] in SETTLED, f"refund still {refunds[0]['status']}"
+    o = call("GET", f"/orders/{oid}", tok)
+    assert minor(o.get("refunded") or 0) == want, f"the order page's refunded is {o.get('refunded')}"
+    pay = call("GET", f"/payments/orders/{oid}/status", tok)
+    RESULT.update(order_refunded=str(o.get("refunded")), payment_status_after=pay["payment_status"])
+    assert pay["payment_status"] == "refunded", pay
+    log(f"refunded once: {refunds[0]['provider_refund_id']} {refunds[0]['amount']} minor units, {refunds[0]['status']}")
+    order_page_shot(oid)
+    return refunds
+
+
+def order_page_shot(oid: str) -> None:
+    """The customer's order page on the QA site (best effort: a sign-in change mustn't fail the money proof)."""
+    try:
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as pw:
+            b = pw.chromium.launch()
+            p = b.new_page(viewport={"width": 1280, "height": 900})
+            p.goto(f"{WEB}/signin", wait_until="domcontentloaded")
+            p.fill("input[name=email]", RESULT["customer"])
+            pw_box = p.locator("input[type=password]")
+            if not pw_box.count():
+                p.keyboard.press("Enter")
+                pw_box.first.wait_for(timeout=15000)
+            pw_box.first.fill(PASSWORD)
+            pw_box.first.press("Enter")
+            p.wait_for_url(lambda u: "/signin" not in u, timeout=30000)
+            p.goto(f"{WEB}/orders/{oid}/track", wait_until="networkidle")
+            p.get_by_text(re.compile("refunded", re.IGNORECASE)).first.wait_for(timeout=20000)
+            RESULT["order_page_says"] = p.get_by_text(re.compile("refunded", re.IGNORECASE)).first.inner_text().strip()[:160]
+            p.screenshot(path=str(OUT / f"order-page-{oid[:8]}.png"), full_page=True)
+            b.close()
+        log(f"order page: {RESULT['order_page_says']}")
+    except Exception as e:  # noqa: BLE001
+        RESULT["order_page_says"] = f"(no screenshot: {type(e).__name__}: {str(e)[:120]})"
+
+
 def stripe_proof(oid: str, want: int, init: dict, tok: str) -> None:
     # payment_intent_id is BhojanGo's own id; Stripe's PaymentIntent id is the
     # part of the client secret before "_secret_".
@@ -205,6 +273,12 @@ def stripe_proof(oid: str, want: int, init: dict, tok: str) -> None:
         f"Stripe says {got['status']} {got['amount_received']} {got['currency']}, the bill is {want} usd"
     RESULT.update(provider_payment_id=pi, charged_minor=got["amount_received"], charged_currency="USD", livemode=got["livemode"])
     log(f"Stripe: {pi} succeeded, amount_received {got['amount_received']} usd (bill {want}), livemode {got['livemode']}")
+    if MODE == "never-accepted":
+        never_accepted(oid, want, tok)
+        at_stripe = stripe("GET", f"/refunds?payment_intent={pi}")["data"]
+        RESULT["stripe_refunds"] = [(r["id"], r["amount"], r["status"]) for r in at_stripe]
+        assert [(r["amount"], r["status"]) for r in at_stripe] == [(want, "succeeded")], f"Stripe refunds: {RESULT['stripe_refunds']}"
+        return
     cancel_and_refund(oid, tok)
     refunds: list = []
     for _ in range(20):
@@ -294,6 +368,9 @@ def razorpay_proof(oid: str, want: int, init: dict, tok: str) -> None:
     assert rz_amounts <= {(want, "INR")}, f"Razorpay's order says {rz_amounts}, the bill is {want} INR"
     RESULT.update(provider_payment_id=r["razorpay_payment_id"], razorpay_order_id=c["order_id"], charged_minor=want, charged_currency="INR")
     log(f"Razorpay's own order {c['order_id']}: {want} paise INR (bill {want})")
+    if MODE == "never-accepted":
+        never_accepted(oid, want, tok)
+        return
     refunds = cancel_and_refund(oid, tok)
     assert refunds, "no refund recorded after the cancel"
     total = sum(x["amount"] for x in refunds)
