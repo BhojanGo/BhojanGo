@@ -22,7 +22,7 @@ import { useFormat, useLanguage, useT } from "@/lib/i18n";
 import { fakeCheckoutAllowed } from "@/lib/payments";
 import type { Place } from "@/lib/prefs";
 import { slugify } from "../[country]/[city]/[kitchen]/data";
-import { completeFake, customerReason, isStripeTestKey, mountStripe, payWithRazorpay, stripeReturnUrl, waitForPayment, type PayType } from "./pay";
+import { completeFake, customerReason, isStripeTestKey, mountStripe, payOutcome, payWithRazorpay, stripeReturnUrl, waitForPayment, type PayType } from "./pay";
 
 type Restaurant = CoreSchemas["PublicRestaurant"];
 interface Address {
@@ -299,8 +299,9 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
 
   async function settle(orderId: string) {
     const s = await waitForPayment(orderId);
-    if (s.payment_status === "succeeded") {
-      bag.clear();
+    const outcome = payOutcome(s);
+    if (outcome === "paid" || outcome === "cancelled") { // cancelled and refunded: the order's page says why (the bag stays)
+      if (outcome === "paid") bag.clear();
       router.push(`/orders/${orderId}/track`);
       return;
     }

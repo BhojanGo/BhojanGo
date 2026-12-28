@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { outOfAreaPlace, payFailedLine } from "../lib/notices.ts";
+import { outOfAreaPlace, payFailedLine, payOutcome } from "../lib/notices.ts";
 
 const NORTH_END = { label: "Home · North End", city: "Boise" };
 
@@ -28,4 +28,16 @@ test("payment failed: one sentence, the provider's own words replacing ours", ()
   assert.deepEqual(payFailedLine({ method: "card", reason: "authentication" }), { key: "checkout.bank_not_confirmed" });
   assert.deepEqual(payFailedLine({ method: "card", error: " Your card was declined. " }), { text: "Your card was declined." });
   assert.deepEqual(payFailedLine({ method: "card", error: "  " }), { key: "app.payment_failed.declined_card" });
+});
+
+test("pay outcome: paid then cancelled and refunded goes to the order, not to 'your bank declined'", () => {
+  // R69: the kitchen went offline while the customer paid; the order was cancelled and refunded,
+  // and the app said "Your bank declined the payment. You have not been charged."
+  assert.equal(payOutcome({ payment_status: "refunded", order_status: "cancelled" }), "cancelled");
+  assert.equal(payOutcome({ payment_status: "succeeded", order_status: "placed" }), "paid");
+  assert.equal(payOutcome({ payment_status: "partially_refunded", order_status: "delivered" }), "paid");
+  assert.equal(payOutcome({ payment_status: "failed", order_status: "pending_payment" }), "failed");
+  assert.equal(payOutcome({ payment_status: "failed", order_status: "cancelled" }), "failed"); // never paid: not charged is true
+  assert.equal(payOutcome({ payment_status: "processing", order_status: "pending_payment" }), "pending");
+  assert.equal(payOutcome({ payment_status: "not_started", order_status: "pending_payment" }), "pending");
 });

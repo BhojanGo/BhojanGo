@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Icon } from "../lib/icons";
-import { payFailedLine } from "../lib/notices";
+import { payFailedLine, payOutcome } from "../lib/notices";
 import { paymentStatus, payWithStripe, startPayment, waitForPayment, type PayOutcome, type PayStatus } from "../lib/pay";
 
 export default function PaymentFailed() {
@@ -24,6 +24,8 @@ export default function PaymentFailed() {
   const [sheet, setSheet] = useState<"upi" | "card" | null>(null);
 
   const loadStatus = () => (orderId ? paymentStatus(orderId).then((s) => {
+    // settled after the bag stopped waiting: paid, or paid then cancelled and refunded (the order's page says why)
+    if (payOutcome(s) === "paid" || payOutcome(s) === "cancelled") return router.replace(`/order/${orderId}`);
     setStatus(s);
     setFailure(null);
   }, setFailure) : Promise.resolve());
@@ -44,7 +46,7 @@ export default function PaymentFailed() {
     try {
       await startPayment(orderId, with_, outcome);
       const s = await waitForPayment(orderId);
-      if (s.payment_status === "succeeded") router.replace(`/order/${orderId}`);
+      if (payOutcome(s) === "paid" || payOutcome(s) === "cancelled") router.replace(`/order/${orderId}`);
       else setStatus(s);
     } catch (e) {
       setError(errorMessage((e as { body?: unknown }).body));
@@ -61,7 +63,7 @@ export default function PaymentFailed() {
       const r = await payWithStripe(orderId, "card");
       if (r.kind === "paid") {
         const s = await waitForPayment(orderId);
-        if (s.payment_status === "succeeded") router.replace(`/order/${orderId}`);
+        if (payOutcome(s) === "paid" || payOutcome(s) === "cancelled") router.replace(`/order/${orderId}`);
         else setStatus(s);
       } else if (r.kind === "failed") setError(r.message);
       else if (r.kind === "unavailable") setError(t("checkout.stripe_update_app"));

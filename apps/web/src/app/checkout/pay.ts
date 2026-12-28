@@ -23,12 +23,25 @@ export async function paymentStatus(orderId: string): Promise<PayStatus> {
   return unwrap(await api.core.GET("/api/v1/payments/orders/{order_id}/status", { params: { path: { order_id: orderId } } })) as unknown as PayStatus;
 }
 
+/**
+ * What a payment's status means (as the app's lib/notices.ts payOutcome): "cancelled" is a payment
+ * that went through on an order cancelled and refunded meanwhile (the kitchen went offline): the
+ * order's page says why; it is neither "declined" nor "slow".
+ */
+export function payOutcome(s: { payment_status?: string | null; order_status?: string | null }):
+    "paid" | "failed" | "cancelled" | "pending" {
+  if (s.payment_status === "succeeded" || s.payment_status === "partially_refunded") return "paid";
+  if (s.payment_status === "failed") return "failed";
+  if (s.order_status === "cancelled") return "cancelled";
+  return "pending";
+}
+
 /** Wait (bounded) until the payment settles. */
 export async function waitForPayment(orderId: string, timeoutMs = 30000): Promise<PayStatus> {
   const end = Date.now() + timeoutMs;
   for (;;) {
     const s = await paymentStatus(orderId);
-    if (s.payment_status === "succeeded" || s.payment_status === "failed" || Date.now() > end) return s;
+    if (payOutcome(s) !== "pending" || Date.now() > end) return s;
     await new Promise<void>((r) => setTimeout(r, 1000));
   }
 }
