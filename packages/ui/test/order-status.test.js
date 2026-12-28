@@ -90,6 +90,7 @@ test("cancel note and reason: one wording for the website and the app", () => {
   assert.deepEqual(cancelNote({ until: "2026-12-03T10:00:00Z" }), ["track.cancel_until_cooking", { until: "2026-12-03T10:00:00Z" }]);
   assert.deepEqual(cancelNote({ until: null }), ["track.cancel_before_accept"]);
   assert.equal(cancelNote(null), null);
+  assert.equal(cancelReasonKey("restaurant_offline"), "track.cancel_reason.restaurant_offline");
   assert.equal(cancelReasonKey("restaurant_no_response"), "track.cancel_reason.restaurant_no_response");
   assert.equal(cancelReasonKey("something_else"), "track.cancel_reason.other");
   assert.equal(cancelReasonKey(null), "track.cancel_reason.other");

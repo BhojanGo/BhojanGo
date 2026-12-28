@@ -65,7 +65,7 @@ NO_INBOX = {"order_message"}
 STATUS_MESSAGES = {"accepted": "order_accepted", "preparing": "order_preparing",
                    "picked_up": "order_picked_up", "delivered": "order_delivered"}
 RECEIPTS = {"order_placed", "order_delivered", "order_collected", "order_cancelled_refunded", "refund_items"}
-# R27: a kitchen's new order sounds like the tablet's ring (apps/partner: Android channel "new_orders"
+# R27: a kitchen's new order sounds like the tablet's ring (apps/partner: Android channel "new_orders_alarm" (R71: alarm stream)
 # with new_order.wav, bundled for iOS too), so a tablet in the background or asleep still rings.
 def push_lifetime(key: str, params: dict, data: dict) -> dict:
     """R59: an offer's push dies with the offer (a phone back online later never sees a lapsed offer) and shares the
@@ -79,7 +79,7 @@ def push_lifetime(key: str, params: dict, data: dict) -> dict:
     return {"tag": f"offer-{data.get('order_id', '')}", "ttl_seconds": ttl}
 
 
-PUSH_SOUND: dict[str, dict[str, str]] = {"partner_new_order": {"channel": "new_orders", "sound": "new_order.wav"},
+PUSH_SOUND: dict[str, dict[str, str]] = {"partner_new_order": {"channel": "new_orders_alarm", "sound": "new_order.wav"},
                                           "rider_offer": {"channel": "offers", "sound": "default"}}
 
 

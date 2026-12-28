@@ -26,7 +26,10 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
 });
 
-const NEW_ORDER_CHANNELS: PushChannel[] = [{ id: "new_orders", name: "New orders", sound: "new_order.wav", max: true }];
+// R71: "new_orders_alarm" replaces "new_orders" (Android channels are fixed once made): same sound, but on
+// the alarm stream, so a new order is loud with the media volume down. Not set to bypass Do Not Disturb:
+// the restaurant allows BhojanGo (or this channel) as a DND exception in Android settings if it wants.
+const NEW_ORDER_CHANNELS: PushChannel[] = [{ id: "new_orders_alarm", name: "New orders", sound: "new_order.wav", max: true, alarm: true, deleteOld: ["new_orders"] }];
 
 // Error reports to Sentry (R19, the free plan), only when the build sets EXPO_PUBLIC_SENTRY_DSN
 // (without it: no init, no network).
@@ -46,7 +49,7 @@ export default function RootLayout() {
   const initialize = useSession((s) => s.initialize);
   const failure = useSession((s) => s.failure);
   // R19: after sign-in. R27: new orders ring on their own channel with the tablet's sound (the
-  // worker's partner_new_order push: channel "new_orders", new_order.wav, bundled by app.json).
+  // worker's partner_new_order push: channel "new_orders_alarm", new_order.wav, bundled by app.json).
   usePushRegistration(Notifications, Constants.expoConfig?.extra?.eas?.projectId, NEW_ORDER_CHANNELS);
   // R20: the languages are the kitchen's country's (Markets locales): the kitchen's country once it
   // has loaded, else the account's; signed out, the phone's region (I18nProvider rule "partner").

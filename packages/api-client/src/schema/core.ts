@@ -8916,7 +8916,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "customer_cancelled" | "restaurant_cancelled" | "driver_not_found" | "payment_failed" | "item_unavailable" | "restaurant_closed" | "other" | "payment_timeout" | "restaurant_no_response";
+            reason: "customer_cancelled" | "restaurant_cancelled" | "driver_not_found" | "payment_failed" | "item_unavailable" | "restaurant_closed" | "other" | "payment_timeout" | "restaurant_no_response" | "restaurant_offline";
         };
         /** OrderCreateRequest */
         OrderCreateRequest: {

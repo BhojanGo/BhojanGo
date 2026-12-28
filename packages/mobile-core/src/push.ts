@@ -21,7 +21,9 @@ export interface PushModule {
   getExpoPushTokenAsync(options: { projectId: string }): Promise<{ data: string }>;
   /** R59: the phone's own FCM token (Android); the worker sends to it with Firebase directly. */
   getDevicePushTokenAsync(): Promise<{ data: string }>;
-  setNotificationChannelAsync(id: string, channel: { name: string; importance: number; sound?: string | null; vibrationPattern?: number[] }): Promise<unknown>;
+  setNotificationChannelAsync(id: string, channel: { name: string; importance: number; sound?: string | null; vibrationPattern?: number[]; audioAttributes?: { usage?: number; contentType?: number } }): Promise<unknown>;
+  /** Optional: only used to remove an older channel a new one replaces. */
+  deleteNotificationChannelAsync?(id: string): Promise<void>;
   AndroidImportance: { HIGH: number; MAX?: number };
 }
 
@@ -36,7 +38,15 @@ export interface PushChannel {
   sound?: string;
   max?: boolean;
   vibrationPattern?: number[];
+  /** R71: play on the Android alarm stream (loud with the media volume down; Do Not Disturb still applies). */
+  alarm?: boolean;
+  /** R71: older channel ids this one replaces; deleted on startup. */
+  deleteOld?: string[];
 }
+
+/** expo-notifications' AndroidAudioUsage.ALARM and AndroidAudioContentType.SONIFICATION. */
+export const AUDIO_USAGE_ALARM = 4;
+export const AUDIO_CONTENT_SONIFICATION = 4;
 
 const TOKEN = "bg.push_token"; // the token this phone registered (to remove on sign-out)
 const ASKED = "bg.push_asked"; // asked once on this install: a "no" is never asked again by us
@@ -58,9 +68,11 @@ export async function registerPush(n: PushModule, projectId: unknown,
       // The worker sends with channelId "orders" (shared/providers/push.py): high importance, sound.
       await n.setNotificationChannelAsync("orders", { name: "BhojanGo", importance: n.AndroidImportance.HIGH, sound: "default" });
       for (const c of channels) {
+        for (const old of c.deleteOld ?? []) await n.deleteNotificationChannelAsync?.(old).catch(() => undefined);
         await n.setNotificationChannelAsync(c.id, {
           name: c.name, importance: (c.max ? n.AndroidImportance.MAX : undefined) ?? n.AndroidImportance.HIGH, sound: c.sound ?? "default",
           ...(c.vibrationPattern ? { vibrationPattern: c.vibrationPattern } : {}),
+          ...(c.alarm ? { audioAttributes: { usage: AUDIO_USAGE_ALARM, contentType: AUDIO_CONTENT_SONIFICATION } } : {}),
         });
       }
     }

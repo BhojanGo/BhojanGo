@@ -17,6 +17,7 @@ CancellationReason = Literal[
     "customer_cancelled", "restaurant_cancelled", "driver_not_found",
     "payment_failed", "item_unavailable", "restaurant_closed", "other",
     "payment_timeout", "restaurant_no_response",  # set by the timeout sweeper (P11)
+    "restaurant_offline",  # R71: paid while the kitchen's tablet was offline
 ]
 
 
