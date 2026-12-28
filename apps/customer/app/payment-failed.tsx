@@ -97,7 +97,7 @@ export default function PaymentFailed() {
       setBusy(false);
     }
   }
-  const line = payFailedLine({ error, reason, method });
+  const line = payFailedLine({ error, reason, method, provider });
   const stripe = provider === "stripe";
   const razorpay = provider === "razorpay";
   const live = stripe || razorpay; // the provider's own sheet already offers every way to pay
@@ -123,7 +123,7 @@ export default function PaymentFailed() {
         ) : null}
         {status && left > 0 && status.can_retry !== false && (live || testSheet) ? (
           <View style={{ gap: space[2] }}>
-            <Button title={method === "upi" ? t("app.payment_failed.try_upi") : t("app.payment_failed.try_card")} size="lg" block loading={busy}
+            <Button title={razorpay ? t("common.retry") : method === "upi" ? t("app.payment_failed.try_upi") : t("app.payment_failed.try_card")} size="lg" block loading={busy}
               onPress={() => (stripe ? void retryStripe() : razorpay ? void retryRazorpay() : setSheet(method))} />
             {/* Stripe's sheet already offers every way to pay (cards, Google Pay) */}
             {live ? null : (

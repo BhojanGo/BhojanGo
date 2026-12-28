@@ -1220,6 +1220,7 @@
       "title": "El pago no se completó",
       "declined_upi": "Tu app de UPI rechazó la solicitud.",
       "declined_card": "Tu banco rechazó el pago.",
+      "declined_any": "Tu pago fue rechazado.",
       "not_charged": "No se te ha cobrado. Si salió dinero de tu cuenta, tu banco lo devuelve automáticamente, normalmente antes del siguiente día hábil.",
       "held": "Tu precio sigue reservado",
       "left": "{total} · quedan {time}",

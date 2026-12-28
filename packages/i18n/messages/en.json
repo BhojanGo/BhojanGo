@@ -1220,6 +1220,7 @@
       "title": "Payment didn't go through",
       "declined_upi": "Your UPI app declined the request.",
       "declined_card": "Your bank declined the payment.",
+      "declined_any": "Your payment was declined.",
       "not_charged": "You have not been charged. If money left your account, your bank reverses it automatically, usually by the next working day.",
       "held": "Your price is still held",
       "left": "{total} · {time} left",

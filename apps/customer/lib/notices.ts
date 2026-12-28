@@ -38,16 +38,19 @@ export function payOutcome(s: { payment_status?: string | null; order_status?: s
   return "pending";
 }
 
-export type PayFailedKey = "checkout.bank_not_confirmed" | "app.payment_failed.declined_upi" | "app.payment_failed.declined_card";
+export type PayFailedKey = "checkout.bank_not_confirmed" | "app.payment_failed.declined_upi" | "app.payment_failed.declined_card" | "app.payment_failed.declined_any";
 
 /**
  * The one sentence on the payment-failed screen: what the payment provider said on
  * the last try (it replaces ours, so the same news isn't told twice), else why
  * the bank stopped it, else the method's usual wording. The "not charged" note follows it.
+ * R71: Razorpay Checkout lets the person pick the method (card, UPI, wallet...) inside it, so the app
+ * doesn't know which one failed: a neutral "Your payment was declined." there.
  */
-export function payFailedLine(o: { error?: string | null; reason?: string | null; method?: string | null }):
+export function payFailedLine(o: { error?: string | null; reason?: string | null; method?: string | null; provider?: string | null }):
     { text: string } | { key: PayFailedKey } {
   if (o.error && o.error.trim()) return { text: o.error.trim() };
   if (o.reason === "authentication") return { key: "checkout.bank_not_confirmed" };
+  if (o.provider === "razorpay") return { key: "app.payment_failed.declined_any" };
   return { key: o.method === "upi" ? "app.payment_failed.declined_upi" : "app.payment_failed.declined_card" };
 }
