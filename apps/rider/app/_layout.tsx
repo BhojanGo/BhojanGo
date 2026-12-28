@@ -12,7 +12,7 @@ import { useEffect } from "react";
 
 import { QA_ROUTES } from "../lib/qa-routes";
 
-import { stopTracking } from "../lib/location"; // also defines the background location task at start-up
+import { offerAlertOrder, stopTracking } from "../lib/location"; // also defines the background location task at start-up
 import { night } from "../lib/theme";
 
 bootLog("js", "root layout loaded");
@@ -28,7 +28,11 @@ if (process.env.EXPO_PUBLIC_SENTRY_DSN) {
 }
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+  // R70: an offer's push while the app is open only sounds (the sheet vibrates, without a sound): the offer sheet shows it,
+  // so no banner over the map and nothing left in the tray.
+  handleNotification: async (n) => offerAlertOrder(n) !== undefined
+    ? { shouldShowBanner: false, shouldShowList: false, shouldPlaySound: true, shouldSetBadge: false }
+    : { shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false },
 });
 
 export default function RootLayout() {

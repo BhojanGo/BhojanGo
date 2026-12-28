@@ -25,3 +25,10 @@ export function pushRoute(platform: "ios" | "android" | null, projectId: unknown
   const id = easProjectId(projectId);
   return platform === "ios" && id ? { provider: "expo", projectId: id } : null;
 }
+
+/** R70 (Play build on a Samsung): notifications allowed in Settings while the app was still running never reached push,
+ * because registering ran only at sign-in and cold start. Back on screen with no token registered yet: try again (quietly,
+ * no prompt; still nothing while notifications are off). */
+export function registerOnResume(appState: string, registeredToken: string | null): boolean {
+  return appState === "active" && !registeredToken;
+}

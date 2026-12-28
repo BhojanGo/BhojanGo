@@ -31,3 +31,21 @@ export function mustGoOffline(serverStatus: string, known: boolean, here: boolea
 export function shouldAlertOffer(orderId: string, lastAlerted: string | null, appState: string): boolean {
   return orderId !== lastAlerted && appState !== "active";
 }
+
+/** The tag of the phone's own alert for an offer (the worker's push sets the same tag, but expo-notifications shows a push
+ * under its FCM message id, so the tags never meet). */
+export const offerTag = (orderId: string) => `offer-${orderId}`;
+
+/** An offer alert on screen: its id, and the order it is for (ours: from the tag; a push: from its data). */
+export type OfferAlert = { id: string; orderId?: string | null };
+
+/** R70 (Play build on a Samsung): one offer showed two "New delivery offer" alerts, the push and the phone's own, and they
+ * stayed after the offer lapsed. One alert per offer, only while it is open and the app isn't on screen: keep the push when
+ * it is there (ours goes, or isn't raised), and clear every offer alert once the offer is gone or the sheet shows it. */
+export function offerAlertPlan(orderId: string | null, shown: OfferAlert[], appActive: boolean): { raise: boolean; dismiss: string[] } {
+  if (!orderId || appActive) return { raise: false, dismiss: shown.map((n) => n.id) };
+  const ours = offerTag(orderId);
+  const pushed = shown.some((n) => n.id !== ours && n.orderId === orderId);
+  const stale = shown.filter((n) => n.orderId !== orderId || (pushed && n.id === ours)).map((n) => n.id);
+  return { raise: !pushed && !shown.some((n) => n.id === ours), dismiss: stale };
+}
