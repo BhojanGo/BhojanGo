@@ -209,7 +209,7 @@ def razorpay_mock(monkeypatch):  # type: ignore[no-untyped-def]
         oid = f"order_{uuid.uuid4().hex[:14]}"
         return {"razorpay_order_id": oid, "provider_payment_id": oid}
 
-    async def create_refund(payment_id, amount=None):  # type: ignore[no-untyped-def]
+    async def create_refund(payment_id, amount=None, idempotency_key=None):  # type: ignore[no-untyped-def]
         refunds.append((payment_id, amount))
         return {"refund_id": f"rfnd_{uuid.uuid4().hex[:10]}", "status": "processed"}
 
