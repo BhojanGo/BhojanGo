@@ -34,7 +34,7 @@ export function payOutcome(s: { payment_status?: string | null; order_status?: s
     "paid" | "failed" | "cancelled" | "pending" {
   if (s.payment_status === "succeeded" || s.payment_status === "partially_refunded") return "paid";
   if (s.payment_status === "failed") return "failed";
-  if (s.order_status === "cancelled") return "cancelled";
+  if (s.order_status === "cancelled" || s.payment_status === "refunded") return "cancelled"; // charged, then refunded
   return "pending";
 }
 

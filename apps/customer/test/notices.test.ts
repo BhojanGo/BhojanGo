@@ -38,6 +38,7 @@ test("pay outcome: paid then cancelled and refunded goes to the order, not to 'y
   assert.equal(payOutcome({ payment_status: "partially_refunded", order_status: "delivered" }), "paid");
   assert.equal(payOutcome({ payment_status: "failed", order_status: "pending_payment" }), "failed");
   assert.equal(payOutcome({ payment_status: "failed", order_status: "cancelled" }), "failed"); // never paid: not charged is true
-  assert.equal(payOutcome({ payment_status: "processing", order_status: "pending_payment" }), "pending");
+  assert.equal(payOutcome({ payment_status: "refunded", order_status: "placed" }), "cancelled"); // refunded in full by support: charged, not "declined"
+  assert.equal(payOutcome({ payment_status: "pending", order_status: "pending_payment" }), "pending");
   assert.equal(payOutcome({ payment_status: "not_started", order_status: "pending_payment" }), "pending");
 });
