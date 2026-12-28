@@ -91,6 +91,16 @@ async def never_accepted_without_refund(client: AsyncClient, monkeypatch, email:
     o = await get(client, cust, order["id"])
     assert (o["status"], o["cancellation_reason"]) == ("cancelled", "restaurant_no_response")
     assert (await payment(order["id"]))["status"] == "succeeded" and calls["n"] == 1  # the money is still held
+    # the customer is told the refund is on its way (the sweeper sends it), never "you have not been charged"
+    from sqlalchemy import select
+
+    from shared.db import AsyncSessionLocal
+    from shared.outbox import OutboxEvent
+
+    async with AsyncSessionLocal() as db:
+        env = (await db.execute(select(OutboxEvent.envelope).where(
+            OutboxEvent.aggregate_id == order["id"], OutboxEvent.event_type == "order.cancelled"))).scalar_one()
+    assert env["payload"]["refund_amount"] == (await payment(order["id"]))["amount"]
     return {"order": order, "cust": cust, "calls": calls}
 
 

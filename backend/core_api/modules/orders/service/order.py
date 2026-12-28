@@ -682,7 +682,7 @@ class OrderService:
         from core_api.modules.pricing.service import offer_budget
 
         await offer_budget.give_back(self.db, order.id)
-        refund = None
+        refund, owed = None, 0
         if was_paid:
             from core_api.modules.payments.service.disputes import IN_DISPUTE
             from core_api.modules.payments.service.order_payments import refund_in_full
@@ -699,9 +699,12 @@ class OrderService:
                     logger.error("order_refund_failed", order_id=str(order.id), error=str(e))
                     await outbox.add(self.db, "payment.refund_failed", "order", order.id,
                                      _event_payload(order, reason=reason, error=str(e)[:300]), SOURCE)
+                    # R72: the refunds sweeper (payments/service/order_payments.py) sends it within minutes, so
+                    # the customer is told it is on its way, never "you have not been charged"
+                    owed = int((Decimal(order.total) * 100).to_integral_value())
         await outbox.add(self.db, "order.cancelled", "order", order.id, _event_payload(
             order, previous_status=previous, reason=reason, by=actor,
-            refund_amount=refund["amount"] if refund else 0), SOURCE)
+            refund_amount=refund["amount"] if refund else owed), SOURCE)
         logger.info("order_cancelled", order_id=str(order.id), previous=previous, reason=reason, by=actor, refunded=bool(refund))
         await self.db.refresh(order)
         return order
