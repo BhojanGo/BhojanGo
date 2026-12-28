@@ -10,7 +10,7 @@ APP="${1:?usage: apk-js.sh <customer|rider|partner>}"
 T0=$(date +%s)
 phase() { echo "apk-js $APP: $1 at $(( $(date +%s) - T0 )) s"; }
 mkdir -p /work /out
-tar -C /src --exclude=node_modules --exclude='apps/*/android' --exclude='apps/*/ios' --exclude=.git \
+tar -C /src --exclude=node_modules --no-wildcards-match-slash --exclude='apps/*/android' --exclude='apps/*/ios' --exclude=.git \
   --exclude=backend --exclude='apps/*/.next' -cf - . | tar -C /work -xf -
 cd /work
 corepack enable >/dev/null 2>&1 || npm install -g pnpm@9 >/dev/null
