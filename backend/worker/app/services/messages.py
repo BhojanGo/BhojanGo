@@ -265,14 +265,14 @@ ITEMS = {
 }
 
 EMAIL_FOOTER = {
-    "en": "BhojanGo · The honest table. These emails are about your BhojanGo orders.",
-    "hi": "BhojanGo · असली खाना, सच्चा दाम। ये ईमेल आपके ऑर्डर के बारे में हैं।",
-    "te": "BhojanGo · అసలైన రుచి, న్యాయమైన ధర. ఈ ఈమెయిల్స్ మీ ఆర్డర్‌ల గురించి.",
-    "ta": "BhojanGo · உண்மையான உணவு, நியாயமான விலை. இந்த மின்னஞ்சல்கள் உங்கள் BhojanGo ஆர்டர்கள் பற்றியவை.",
-    "kn": "BhojanGo · ನಿಜವಾದ ಊಟ, ನ್ಯಾಯಯುತ ಬೆಲೆ. ಈ ಇಮೇಲ್‌ಗಳು ನಿಮ್ಮ BhojanGo ಆರ್ಡರ್‌ಗಳ ಬಗ್ಗೆ.",
-    "mr": "BhojanGo · खरं जेवण, योग्य किंमत. हे ईमेल तुमच्या BhojanGo ऑर्डरबद्दल आहेत.",
-    "bn": "BhojanGo · আসল খাবার, ন্যায্য দাম। এই ইমেলগুলি আপনার BhojanGo অর্ডার নিয়ে।",
-    "es": "BhojanGo · La mesa honesta. Estos correos son sobre tus pedidos de BhojanGo.",
+    "en": "BhojanGo · Local restaurants, delivered fairly. These emails are about your BhojanGo orders.",
+    "hi": "BhojanGo · स्थानीय रेस्टोरेंट, निष्पक्ष डिलीवरी। ये ईमेल आपके ऑर्डर के बारे में हैं।",
+    "te": "BhojanGo · స్థానిక రెస్టారెంట్‌లు, న్యాయమైన డెలివరీ. ఈ ఈమెయిల్స్ మీ ఆర్డర్‌ల గురించి.",
+    "ta": "BhojanGo · உள்ளூர் உணவகங்கள், நியாயமான டெலிவரி. இந்த மின்னஞ்சல்கள் உங்கள் BhojanGo ஆர்டர்கள் பற்றியவை.",
+    "kn": "BhojanGo · ಸ್ಥಳೀಯ ರೆಸ್ಟೋರೆಂಟ್‌ಗಳು, ನ್ಯಾಯಯುತ ಡೆಲಿವರಿ. ಈ ಇಮೇಲ್‌ಗಳು ನಿಮ್ಮ BhojanGo ಆರ್ಡರ್‌ಗಳ ಬಗ್ಗೆ.",
+    "mr": "BhojanGo · स्थानिक रेस्टॉरंट, योग्य पद्धतीने डिलिव्हरी. हे ईमेल तुमच्या BhojanGo ऑर्डरबद्दल आहेत.",
+    "bn": "BhojanGo · স্থানীয় রেস্তোরাঁ, ন্যায্যভাবে ডেলিভারি। এই ইমেলগুলি আপনার BhojanGo অর্ডার নিয়ে।",
+    "es": "BhojanGo · Restaurantes locales, con entregas justas. Estos correos son sobre tus pedidos de BhojanGo.",
 }
 # R15: who operates BhojanGo in the recipient's country (Markets setting "legal"); {name} is data.
 EMAIL_OPERATOR = {

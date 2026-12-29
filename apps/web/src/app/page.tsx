@@ -13,7 +13,7 @@ import { pageAlternates } from "@/lib/site";
 export async function generateMetadata(): Promise<Metadata> {
   const { t, place } = await getContext();
   return {
-    // The landing page uses the site's default title ("BhojanGo — Real food. Fair prices.").
+    // The landing page uses the site's default title ("BhojanGo — Local restaurants, delivered fairly.").
     ...(place ? { title: place.served === false ? t("meta.not_in_area") : t("meta.home") } : {}),
     alternates: await pageAlternates("/"),
   };
