@@ -125,7 +125,7 @@ def test_a_quick_message_preset_reads_in_the_readers_language(lang: str) -> None
 
 def test_email_in_spanish_and_bengali() -> None:
     page = m.email_html(m.render("order_delivered", "es", restaurant="Spice Route"), total="$39.73", code="#AB12CD")
-    assert 'lang="es"' in page and "Pedido #AB12CD" in page and "La mesa honesta" in page
+    assert 'lang="es"' in page and "Pedido #AB12CD" in page and "Restaurantes locales" in page
     page = m.email_html(m.render("refund_items", "bn", amount="₹99.00", code="#AB12CD"), total="₹99.00", code="#AB12CD")
     assert "মোট ₹99.00" in page
 

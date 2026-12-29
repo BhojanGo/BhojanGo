@@ -200,8 +200,7 @@ language that a live or beta country lists in Markets, or a backend text's
   `payment_failed` title "No se pudo cobrar"; `partner_new_order` "Acéptalo antes de
   las {accept_by}" assumes {accept_by} is a time.
 - **Bengali numerals:** "৫–৭ দিন" in the refund messages, matching the website.
-- **The email footer** keeps the English brand line "The honest table." in Spanish
-  ("La mesa honesta"); the Indian languages use the tagline ("Real food. Fair prices.").
+- **The email footer** (R75) uses the tagline "Local restaurants, delivered fairly." in every language.
 
 ## Round 6
 
