@@ -81,7 +81,9 @@ async function shownOfferAlerts(): Promise<OfferAlert[]> {
   });
 }
 
-let offerAlertsUp = false;
+// R77 (Moto, Play v5): true at start, so the first fix after the app or its location task starts also clears an offer alert
+// an earlier run left behind (an accepted, delivered offer's alert stayed in the tray across restarts).
+let offerAlertsUp = true;
 /** Every fix: the open offer (or none) decides which offer alerts stay; a new one rings once while the app is away. */
 async function syncOfferAlerts(orderId: string | null): Promise<void> {
   if (!orderId && !offerAlertsUp) return; // nothing was shown: no native call on every fix

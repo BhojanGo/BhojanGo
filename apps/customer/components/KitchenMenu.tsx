@@ -116,7 +116,7 @@ export function KitchenMenu({ id, embedded = false, withCart = false, onClose }:
                   <Segmented label={t("checkout.how")} value={how} onChange={setHow} disabled={lockPickup ? ["delivery"] : []}
                     options={[{ value: "delivery", label: deliveryLabel, testID: "how-delivery" }, { value: "pickup", label: pickupLabel, testID: "how-pickup" }]} />
                 </View>
-              ) : (
+              ) : open && tooFar ? null /* R77: the banner above already says it (the Moto showed it twice) */ : (
                 <Text testID="kitchen-delivery-fee" style={[type.small, { color: color.muted }]}>{tooFar ? t("common.too_far") : deliveryLabel}</Text>
               )}
               {!open && avail?.closed_note ? <Txt testID="kitchen-closed-note" variant="small" style={{ color: color.muted }}>{avail.closed_note}</Txt> : null}
