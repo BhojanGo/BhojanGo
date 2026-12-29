@@ -137,7 +137,7 @@ const pdf = {
 // 360 px viewport and `fluidSpace` times that at 1440 px, linear between (tailwind-preset.js). Named sizes (w-icon,
 // min-h-tap, max-w-form …) are [min px at 360, max px at 1440]: the only widths and heights a page may write besides the
 // spacing steps and percentages (eslint bhojango/no-raw-size).
-const fluidSpace = 1.25;
+const fluidSpace = 1.125; // R75: was 1.25; compact laptops
 const sizes = {
   hair: [2, 2],
   dot: [8, 10],

@@ -79,8 +79,8 @@ function ActiveOrderBar({ order, cover }: { order: Order; cover: string | null }
   const sub = [rider ? t("home.order_rider", { rider }) : null, pin ? t("home.order_pin", { pin }) : null].filter(Boolean).join(" · ");
   return (
     <section aria-label={t("home.active_order")} className="order-1">
-      <Link href={`/orders/${order.id}/track`} className="flex items-center gap-3 rounded-[16px] bg-[#111418] px-[14px] py-3 text-[#F2F5F5] hover:text-[#F2F5F5] md:gap-5 md:rounded-[20px] md:px-5 md:py-4">
-        <OrderKitchenPhoto restaurantId={order.restaurant_id} known={cover} className="block h-10 w-10 shrink-0 overflow-hidden rounded-[10px] md:h-14 md:w-14 md:rounded-[14px]" />
+      <Link href={`/orders/${order.id}/track`} className="flex items-center gap-3 rounded-card bg-[#111418] px-3.5 py-3 text-[#F2F5F5] hover:text-[#F2F5F5] md:gap-5 md:rounded-panel md:px-5 md:py-4">
+        <OrderKitchenPhoto restaurantId={order.restaurant_id} known={cover} className="block h-10 w-10 shrink-0 overflow-hidden rounded-field md:h-14 md:w-14 md:rounded-field" />
         <span className="min-w-0 flex-grow">
           <b className="block text-h3 [overflow-wrap:anywhere]">
             {t(onWay ? "home.order_on_way" : "home.order_preparing", { kitchen: order.restaurant_name })}
@@ -104,7 +104,7 @@ function ActiveOrderBar({ order, cover }: { order: Order; cover: string | null }
           <span className="hidden md:inline">{t("home.track_order")}</span>
         </span>
       </Link>
-      <div className="mt-[10px] hidden h-1.5 overflow-hidden rounded-full bg-[#E2E7E8] md:flex" role="progressbar" aria-label={t("home.active_order")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+      <div className="mt-2.5 hidden h-1.5 overflow-hidden rounded-full bg-[#E2E7E8] md:flex" role="progressbar" aria-label={t("home.active_order")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
         <span className="bg-[#0B5D66]" style={{ width: `${progress * 100}%` }} />
       </div>
     </section>
@@ -162,17 +162,17 @@ function OrderAgain({ orders, covers, cityName }: { orders: Order[]; covers: Rec
         <h2 id="order-again" className="m-0 text-h2">{t("home.order_again")}</h2>
         <Link href="/account/orders" className="font-bold">{t("home.all_orders")}</Link>
       </div>
-      <div className="-mx-[16px] mt-3 flex gap-3 overflow-x-auto px-[16px] md:mx-0 md:mt-4 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0 xl:grid-cols-3">
+      <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 md:mx-0 md:mt-4 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0 xl:grid-cols-3">
         {past.map((o) => {
           const items = (o.items as { name?: string; quantity?: number }[]).map((i) => ((i.quantity ?? 1) > 1 ? `${i.quantity} ${i.name}` : i.name)).join(", ");
           return (
-            <div key={o.id} className="flex w-60 shrink-0 items-center gap-[10px] rounded-[16px] border border-[#E2E7E8] p-[10px] md:w-auto md:gap-4 md:rounded-[20px] md:p-4">
+            <div key={o.id} className="flex w-60 shrink-0 items-center gap-2.5 rounded-card border border-[#E2E7E8] p-2.5 md:w-auto md:gap-4 md:rounded-panel md:p-4">
               <OrderKitchenPhoto restaurantId={o.restaurant_id} known={covers[o.restaurant_id]}
-                className="block h-tap-lg w-13 shrink-0 overflow-hidden rounded-[12px] md:h-22 md:w-22 md:rounded-[14px]" />
+                className="block h-tap-lg w-13 shrink-0 overflow-hidden rounded-field md:h-22 md:w-22 md:rounded-field" />
               <span className="min-w-0 flex-grow">
                 <b className="block text-label [overflow-wrap:anywhere]">{o.restaurant_name}</b>
-                <span className="mt-[2px] hidden text-small text-muted md:block [overflow-wrap:anywhere]">{items}</span>
-                <span className="mt-[2px] block text-small tabular-nums text-muted">
+                <span className="mt-0.5 hidden text-small text-muted md:block [overflow-wrap:anywhere]">{items}</span>
+                <span className="mt-0.5 block text-small tabular-nums text-muted">
                   <span className="hidden md:inline">{f.zone(o.time_zone).date(o.created_at)} · </span>
                   {f.money(o.total, o.currency)}
                 </span>
@@ -252,13 +252,13 @@ export function HomeFeed({
       <section aria-labelledby="greeting" className="order-2 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 id="greeting" className="m-0 text-h1">{greeting}</h1>
-          <p className="mt-[6px] text-body text-muted">
+          <p className="mt-1.5 text-body text-muted">
             {t("home.kitchens_deliver", { count: kitchens.filter((k) => k.deliverable !== false).length, place: "\u0000" }).split("\u0000").map((part, i) => (
               <span key={i}>{i > 0 && <AddressPill inline label={placeLabel} country={placeCountry ?? null} />}{part}</span>
             ))}
           </p>
         </div>
-        <div role="group" aria-label={t("home.filters")} className="-mx-[16px] flex gap-2 overflow-x-auto px-[16px] md:mx-0 md:px-0">
+        <div role="group" aria-label={t("home.filters")} className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
           {FILTERS.filter((f) => f !== "free" || freeDeliveryChip).map((f) => {
             const pressed = on.has(f);
             return (
@@ -302,7 +302,7 @@ export function HomeFeed({
           )}
         </div>
         {shown.length ? (
-          <div id="kitchens-list" className="mt-3 grid grid-cols-1 gap-[18px] sm:grid-cols-2 md:mt-5 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" aria-live="polite">
+          <div id="kitchens-list" className="mt-3 grid grid-cols-1 gap-4.5 sm:grid-cols-2 md:mt-5 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" aria-live="polite">
             {(all ? shown : shown.slice(0, SHOWN)).map((k) => (
               <KitchenCard key={k.id} k={k} t={t} currency={currency} formatLocale={formatLocale} distanceUnit={distanceUnit}
                 timeZone={timeZone} language={language} />

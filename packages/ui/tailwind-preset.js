@@ -108,6 +108,24 @@ function layoutPlugin({ addComponents }) {
   });
 }
 
+/**
+ * R75: one focus indicator per control, for keyboard users only (:focus-visible; a mouse click on a button shows none).
+ *   - a field with a border: the border turns Peacock and thickens by 1 px (box-shadow, the same colour: one line, never a
+ *     border plus an outline);
+ *   - a bare field inside a bordered wrapper (bg-transparent input in a pill or a phone box): the wrapper carries it;
+ *   - a button, link, tab or summary: a 2 px Peacock outline 2 px away from its edge.
+ */
+function focusPlugin({ addBase }) {
+  const peacock = color.peacock;
+  const bare = ':is(input, textarea, select)[class~="bg-transparent"]';
+  addBase({
+    ":is(input, textarea, select):focus-visible": { outline: "none", borderColor: peacock, boxShadow: `0 0 0 1px ${peacock}` },
+    [`${bare}:focus-visible`]: { boxShadow: "none" },
+    [`:has(> ${bare}:focus-visible)`]: { borderColor: peacock, boxShadow: `0 0 0 1px ${peacock}` },
+    ":is(button, a, summary, [role=tab], [role=switch], [tabindex]):focus-visible": { outline: `2px solid ${peacock}`, outlineOffset: "2px" },
+  });
+}
+
 // R66: Tailwind's spacing steps (0.5 … 96, 1 step = 4 px), each fluid from its usual size at 360 px to fluidSpace times it at
 // 1440 px: padding, margins, gaps, and the w-/h- steps all grow with the screen. 0 and px stay as they are.
 // Every whole step to 100 (400 px), then every 4th to 240 (960 px): a size that is no named token is still a step, never a raw length.
@@ -148,10 +166,10 @@ module.exports = {
       maxWidth: { ...spacing, ...named, content: `${layout.page.maxWidth}px`, page: `${layout.page.maxWidth + 2 * layout.page.gutter.desktop}px` },
     },
   },
-  plugins: [typeScalePlugin, layoutPlugin],
+  plugins: [typeScalePlugin, layoutPlugin, focusPlugin],
 };
 
 module.exports.fluidSize = fluidSize;
 module.exports.ADMIN_FLOOR = ADMIN_FLOOR;
 /** R55: the admin console's preset: the same, with no text under 14 px. */
-module.exports.admin = { ...module.exports, plugins: [typeScale_({ floor: ADMIN_FLOOR }), layoutPlugin] };
+module.exports.admin = { ...module.exports, plugins: [typeScale_({ floor: ADMIN_FLOOR }), layoutPlugin, focusPlugin] };

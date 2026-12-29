@@ -66,11 +66,11 @@ function flowsFor(methods: string[] | undefined): PayType[] {
   return out.length ? out : ["card"];
 }
 
-const card = "rounded-[24px] border border-[#E2E7E8] bg-white p-5 md:p-6";
+const card = "rounded-sheet border border-[#E2E7E8] bg-white p-5 md:p-6";
 
 function StepHead({ n, done, title, action }: { n: number; done: boolean; title: string; action?: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-[14px]">
+    <div className="flex items-center gap-3.5">
       <span aria-hidden="true" className={`hidden h-8 w-8 shrink-0 items-center justify-center rounded-full text-label text-white md:flex ${done ? "bg-[#0B5D66]" : "bg-[#111418]"}`}>
         {done ? <Check color="#FFFFFF" /> : n}
       </span>
@@ -480,8 +480,8 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
             <section className={card} aria-labelledby="pickup-h" data-testid="pickup-at">
               <StepHead n={1} done title={t("checkout.pickup_at")} />
               <span id="pickup-h" className="sr-only">{t("checkout.pickup_at")}</span>
-              <div className="mt-3 flex items-start gap-3 md:pl-[46px]">
-                <span className="mt-[2px]"><Pin size={20} color="#0B5D66" /></span>
+              <div className="mt-3 flex items-start gap-3 md:pl-11.5">
+                <span className="mt-0.5"><Pin size={20} color="#0B5D66" /></span>
                 <span className="min-w-0">
                   <b className="block text-label">{rest.name}</b>
                   <span className="block text-small text-muted">{[(rest.address as { street?: string }).street, rest.city].filter(Boolean).join(", ")}</span>
@@ -505,10 +505,10 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
               action={deliverTo && (list.length > 0 || place) ? <button type="button" aria-expanded={editing} onClick={() => setEditing((e) => !e)} className="font-bold text-[#0B5D66]">{editing ? t("checkout.done") : t("checkout.change")}</button> : null}
             />
             <span id="where-h" className="sr-only">{t("checkout.deliver_to")}</span>
-            <div className="mt-3 md:pl-[46px]">
+            <div className="mt-3 md:pl-11.5">
               {!editing && deliverTo ? (
                 <div className="flex items-start gap-3">
-                  <span className="mt-[2px] md:hidden"><Pin size={20} color="#0B5D66" /></span>
+                  <span className="mt-0.5 md:hidden"><Pin size={20} color="#0B5D66" /></span>
                   <span>
                     <b className="block text-label">{address ? placeLine(address) : place?.label}</b>
                     <span className="text-small text-muted">{[address?.delivery_notes, distance ? t("checkout.from_kitchen", { distance }) : null, arrive].filter(Boolean).join(" · ")}</span>
@@ -543,7 +543,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
               {usingPlace && (
                 <label className="mt-3 block">
                   <span className="sr-only">{t("checkout.street")}</span>
-                  <input value={street} onChange={(e) => setStreet(e.target.value)} placeholder={t("checkout.street")} autoComplete="address-line1" className="min-h-12 w-full rounded-[14px] border border-[#C9D3D4] px-[14px] text-body outline-none focus:border-[#0B5D66] py-1.5" />
+                  <input value={street} onChange={(e) => setStreet(e.target.value)} placeholder={t("checkout.street")} autoComplete="address-line1" className="min-h-12 w-full rounded-field border border-[#C9D3D4] px-3.5 text-body outline-none focus:border-[#0B5D66] py-1.5" />
                 </label>
               )}
               {needsZip && (
@@ -551,14 +551,14 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
                   <span className="sr-only">{t("checkout.zip")}</span>
                   <input value={zip} onChange={(e) => setZip(e.target.value.replace(/[^\d-]/g, "").slice(0, 10))} placeholder={t("checkout.zip")} inputMode="numeric"
                     autoComplete="postal-code" data-testid="checkout-zip" aria-invalid={zip.length > 0 && !zipOk}
-                    className="min-h-12 w-full rounded-[14px] border border-[#C9D3D4] px-[14px] text-body outline-none focus:border-[#0B5D66] aria-[invalid=true]:border-chili py-1.5" />
+                    className="min-h-12 w-full rounded-field border border-[#C9D3D4] px-3.5 text-body outline-none focus:border-[#0B5D66] aria-[invalid=true]:border-chili py-1.5" />
                   {zip.length > 0 && !zipOk ? <span className="mt-1 block text-small text-chili">{t("checkout.zip_invalid")}</span> : null}
                 </label>
               )}
               {deliverTo && (
                 <label className="mt-3 hidden md:block">
                   <span className="sr-only">{t("checkout.rider_note")}</span>
-                  <input value={riderNote} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t("checkout.rider_note")} className="min-h-12 w-full rounded-[14px] border border-[#C9D3D4] px-[14px] text-body outline-none focus:border-[#0B5D66] py-1.5" />
+                  <input value={riderNote} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t("checkout.rider_note")} className="min-h-12 w-full rounded-field border border-[#C9D3D4] px-3.5 text-body outline-none focus:border-[#0B5D66] py-1.5" />
                 </label>
               )}
             </div>
@@ -567,7 +567,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
           {/* when */}
           <section className={`${card} hidden md:block`} aria-label={t("checkout.when")}>
             <StepHead n={2} done title={t("checkout.when")} />
-            <div className="mt-4 pl-[46px]">
+            <div className="mt-4 pl-11.5">
               <div className="flex max-w-pane items-center gap-3 rounded-2xl border-2 border-[#0B5D66] bg-[#EFF6F6] px-4 py-3">
                 <Radio on />
                 <span><b className="block">{t("checkout.asap")}</b>{(pickup ? readyAt : arrive) && <span className="text-small text-muted">{pickup ? readyAt : arrive}</span>}</span>
@@ -579,7 +579,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
           <section className={`${card}${pickup ? " hidden" : ""}`} aria-labelledby="tip-h">
             <StepHead n={3} done={false} title={t("checkout.tip_title")} />
             <span id="tip-h" className="sr-only">{t("checkout.tip_title")}</span>
-            <div className="mt-4 flex flex-wrap gap-2 md:gap-[10px] md:pl-[46px]" role="radiogroup" aria-label={t("checkout.tip_title")}>
+            <div className="mt-4 flex flex-wrap gap-2 md:gap-2.5 md:pl-11.5" role="radiogroup" aria-label={t("checkout.tip_title")}>
               {[0, ...presets].map((n) => {
                 const on = !other && bag.tip === n;
                 return (
@@ -598,7 +598,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
                 </label>
               )}
             </div>
-            <p className="m-0 mt-3 text-body text-muted md:pl-[46px]">{t("checkout.tip_note")}</p>
+            <p className="m-0 mt-3 text-body text-muted md:pl-11.5">{t("checkout.tip_note")}</p>
           </section>
 
           {/* the bill (phone) */}
@@ -608,12 +608,12 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
           <section className={card} aria-labelledby="pay-h">
             <StepHead n={pickup ? 3 : 4} done={false} title={t("checkout.pay_with_title")} />
             <span id="pay-h" className="sr-only">{t("checkout.pay_with_title")}</span>
-            <fieldset className="m-0 mt-4 flex flex-col gap-[10px] border-0 p-0 md:pl-[46px]">
+            <fieldset className="m-0 mt-4 flex flex-col gap-2.5 border-0 p-0 md:pl-11.5">
               <legend className="sr-only">{t("checkout.pay_with_title")}</legend>
               {methods.map((m) => {
                 const on = chosen?.key === m.key;
                 return (
-                  <label key={m.key} className={`flex cursor-pointer items-center gap-[14px] rounded-[18px] px-4 py-[14px] ${on ? "border-2 border-[#0B5D66] bg-[#EFF6F6]" : "border border-[#E2E7E8]"}`}>
+                  <label key={m.key} className={`flex cursor-pointer items-center gap-3.5 rounded-panel px-4 py-3.5 ${on ? "border-2 border-[#0B5D66] bg-[#EFF6F6]" : "border border-[#E2E7E8]"}`}>
                     <input type="radio" name="method" className="sr-only" checked={on} onChange={() => setMethod(m.key)} />
                     <Radio on={on} />
                     <span><b className="block text-h3">{m.title}</b>{m.sub && <span className="text-small text-[#24383B]">{m.sub}</span>}</span>
@@ -626,16 +626,16 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
           {deliverTo && !pickup && (
             <label className="md:hidden">
               <span className="sr-only">{t("checkout.rider_note")}</span>
-              <input value={riderNote} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t("checkout.rider_note")} className="min-h-12 w-full rounded-[14px] border border-[#C9D3D4] px-[14px] text-body outline-none focus:border-[#0B5D66] py-1.5" />
+              <input value={riderNote} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t("checkout.rider_note")} className="min-h-12 w-full rounded-field border border-[#C9D3D4] px-3.5 text-body outline-none focus:border-[#0B5D66] py-1.5" />
             </label>
           )}
         </div>
 
         {/* summary */}
-        <aside className="lg:sticky lg:top-[100px] lg:self-start" aria-label={t("checkout.summary")}>
-          <div className="overflow-hidden rounded-[24px] border border-[#E2E7E8]">
-            <div className="hidden items-center gap-[14px] bg-[#F4F6F6] px-5 py-[18px] md:flex">
-              <span className="h-14 w-14 shrink-0 overflow-hidden rounded-[14px] bg-[#DDEBEC]">
+        <aside className="lg:sticky lg:top-25 lg:self-start" aria-label={t("checkout.summary")}>
+          <div className="overflow-hidden rounded-sheet border border-[#E2E7E8]">
+            <div className="hidden items-center gap-3.5 bg-[#F4F6F6] px-5 py-4.5 md:flex">
+              <span className="h-14 w-14 shrink-0 overflow-hidden rounded-field bg-[#DDEBEC]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local WebP sizes from the photo library */}
                 {rest && photo(rest.logo_url ?? rest.cover_url, 400) && <img src={photo(rest.logo_url ?? rest.cover_url, 400)!} alt="" className="h-full w-full object-cover" />}
               </span>
@@ -653,7 +653,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
                   </li>
                 ))}
               </ul>
-              <div className="mb-4 mt-4 rounded-[14px] border border-dashed border-[#C9D3D4] px-4 py-3 text-body">
+              <div className="mb-4 mt-4 rounded-field border border-dashed border-[#C9D3D4] px-4 py-3 text-body">
                 {promo ? (
                   <div className="flex items-center gap-2" data-testid="promo-state" data-applied={promoApplied ? "true" : "false"}>
                     {promoApplied ? <Check color="#0B5D66" /> : null}
@@ -673,7 +673,7 @@ export function Checkout({ place, countryMethods }: { place: Place | null; count
               </div>
               <div className="hidden md:block">{bill}</div>
               {q && (
-                <p className="m-0 mt-4 flex items-center gap-2 rounded-xl bg-[#EFF6F6] px-4 py-[10px] text-small text-[#24383B]" aria-live="off">
+                <p className="m-0 mt-4 flex items-center gap-2 rounded-xl bg-[#EFF6F6] px-4 py-2.5 text-small text-[#24383B]" aria-live="off">
                   <Clock size={14} />
                   {held > 0 ? t("checkout.held", { time: `${Math.floor(held / 60)}:${String(held % 60).padStart(2, "0")}` }) : t("checkout.expired")}
                 </p>
@@ -722,7 +722,7 @@ function Modal({ title, onClose, children, footer }: { title: string; onClose: (
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-[rgba(17,20,24,0.5)] md:items-center" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-labelledby={id} onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[calc(100dvh-12px)] w-full flex-col rounded-t-[28px] bg-white md:max-h-[calc(100dvh-48px)] md:w-120 md:rounded-[28px]">
+        className="flex max-h-[calc(100dvh-12px)] w-full flex-col rounded-t-hero bg-white md:max-h-[calc(100dvh-48px)] md:w-120 md:rounded-hero">
         <div className="flex shrink-0 items-center gap-3 px-6 pb-3 pt-5">
           <h2 id={id} className="m-0 flex-grow text-h2">{title}</h2>
           <button type="button" aria-label={t("common.close")} onClick={onClose} className="-mr-2 grid grid-cols-1 h-11 w-11 shrink-0 place-items-center rounded-full"><Close color="#3D4A4E" /></button>

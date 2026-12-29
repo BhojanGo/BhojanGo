@@ -26,7 +26,7 @@ export async function SiteHeader() {
     <CountrySwitch current={site.code as CountryCode} sites={all} cookie={countryCookie(site)} />
   ) : null;
   const brand = (
-    <Link href="/" aria-label={t("common.home")} className="flex shrink-0 items-center gap-[10px] text-[#111418] hover:text-[#111418]">
+    <Link href="/" aria-label={t("common.home")} className="flex shrink-0 items-center gap-2.5 text-[#111418] hover:text-[#111418]">
       <LogoMark />
       {/* R27: under 420 px the mark alone (as in the phone header with an address), so a longer
           "Sign in" ("Iniciar sesión") and the language pill fit a 360 px phone. */}
@@ -70,7 +70,7 @@ export async function SiteHeader() {
       </div>
       {/* phone */}
       <div className="md:hidden">
-        <div className="flex flex-wrap items-center gap-[10px] px-4 pb-3 pt-[10px]">
+        <div className="flex flex-wrap items-center gap-2.5 px-4 pb-3 pt-2.5">
           <Link href="/" aria-label={t("common.home")} className="shrink-0">
             <LogoMark />
           </Link>

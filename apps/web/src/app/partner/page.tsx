@@ -56,16 +56,17 @@ export default async function Partner() {
   return (
     <>
       {/* ── hero ─────────────────────────────────────────────────────────── */}
-      <section className="bg-[linear-gradient(180deg,#EFF6F6_0%,#FFFFFF_100%)]">
-        <div className={`${PAGE} grid grid-cols-1 items-center gap-8 pb-12 pt-8 md:pb-16 md:pt-12 lg:grid-cols-[1fr_minmax(0,500px)] lg:gap-12 lg:pt-16`}>
+      <section data-hero className="bg-[linear-gradient(180deg,#EFF6F6_0%,#FFFFFF_100%)]">
+        {/* R75: one screen under the header; the photo sits beside the text from 1024 px */}
+        <div className={`${PAGE} grid grid-cols-1 items-center gap-6 pb-8 pt-6 md:pb-10 md:pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,31rem)] lg:gap-12`}>
           <div>
             <p className="m-0 text-caption text-peacock">{t("kitchen_join.eyebrow")}</p>
-            <h1 className="m-0 mt-3 text-h1 [overflow-wrap:anywhere] sm:text-display">{t("kitchen_join.title")}</h1>
+            <h1 className="m-0 mt-2 text-display [overflow-wrap:anywhere]">{t("kitchen_join.title")}</h1>
             <p className="m-0 mt-4 max-w-form text-body-lg text-muted">{t("kitchen_join.lead")}</p>
-            <div className="mt-7">
+            <div className="mt-5">
               <HeroAction />
             </div>
-            <dl aria-label={t("kitchen_join.facts_label")} className="m-0 mt-9 grid max-w-form grid-cols-3 gap-3 sm:gap-6">
+            <dl aria-label={t("kitchen_join.facts_label")} className="m-0 mt-6 grid max-w-form grid-cols-3 gap-3 sm:gap-6">
               <Fact value="0%" label={t("kitchen_join.fact_commission_note")} testId="fact-commission" />
               <Fact value={t(weekly ? "kitchen_join.fact_weekly" : "kitchen_join.fact_biweekly")} label={t("kitchen_join.fact_payout_note")} />
               {openCities > 0 && (
@@ -76,7 +77,7 @@ export default async function Partner() {
               )}
             </dl>
           </div>
-          <div className="relative overflow-hidden rounded-[28px] bg-peacock-mist md:rounded-[36px]">
+          <div className="relative hidden overflow-hidden rounded-hero bg-peacock-mist lg:block lg:h-[calc(100svh-13rem)] lg:max-h-hero lg:min-h-photo-lg">
             {/* eslint-disable-next-line @next/next/no-img-element -- local WebP sizes from the photo library */}
             <img
               src={`/food/${HERO}-800.webp`}
@@ -84,7 +85,7 @@ export default async function Partner() {
               sizes="(min-width: 1024px) 500px, 100vw"
               alt={t("kitchen_join.hero_alt")}
               data-testid="partner-hero"
-              className="block aspect-[4/3] w-full object-cover object-[62%_40%] lg:aspect-[5/6]"
+              className="block h-full w-full object-cover object-[62%_40%]"
             />
           </div>
         </div>
@@ -103,11 +104,11 @@ export default async function Partner() {
             ))}
           </ul>
           {bill && (
-            <figure data-testid="partner-bill" className="m-0 rounded-[24px] bg-kohl p-5 md:p-6">
+            <figure data-testid="partner-bill" className="m-0 rounded-sheet bg-kohl p-5 md:p-6">
               <figcaption className="text-caption text-kesar-bright">
                 {bill.source === "order" ? t("city.bill_real", { city: bill.city_name }) : t("city.bill_typical", { city: bill.city_name })}
               </figcaption>
-              <div className="mt-4 rounded-[18px] bg-white p-5">
+              <div className="mt-4 rounded-panel bg-white p-5">
                 <FairBill
                   lines={bill.lines}
                   total={bill.total}
@@ -146,7 +147,7 @@ export default async function Partner() {
 
       {/* ── documents ───────────────────────────────────────────────────── */}
       <section aria-labelledby="docs" className={`${PAGE} pt-12 md:pt-16`}>
-        <div className="rounded-[24px] bg-peacock-mist p-5 md:p-8">
+        <div className="rounded-sheet bg-peacock-mist p-5 md:p-8">
           <h2 id="docs" className="m-0 text-h2">{t("kitchen_join.docs_title")}</h2>
           {terms && terms.documents.length > 0 ? (
             <>
@@ -154,7 +155,7 @@ export default async function Partner() {
               <ul data-testid="partner-docs" className="m-0 mt-5 grid grid-cols-1 list-none gap-3 p-0 md:grid-cols-2">
                 {terms.documents.map((d) => (
                   <li key={d.key} data-doc={d.key} className="flex gap-3 rounded-card bg-white p-4">
-                    <span aria-hidden="true" className="mt-[2px] flex h-6 w-6 shrink-0 items-center justify-center rounded-pill bg-peacock text-white">
+                    <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-pill bg-peacock text-white">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
                     </span>
                     <span>

@@ -30,7 +30,7 @@ def fresh_cart(t: T) -> None:
     orders), signed up on the website, with this market's dish in the cart. t.vars["email"]: its email."""
     p = t.open("/", who="anon")
     email = t.vars["email"] = f"r48.new.{uuid.uuid4().hex[:8]}@example.com"
-    p.goto(f"{WEB}/signin?way=email&mode=create", wait_until="networkidle")
+    p.goto(f"{WEB}/signup?way=email", wait_until="networkidle")
     p.get_by_role("textbox", name="Email").fill(email)
     p.locator("input[name=new-password]").fill(PASSWORD)
     p.get_by_role("button", name="Create account").click()

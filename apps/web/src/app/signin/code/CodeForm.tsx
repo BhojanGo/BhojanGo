@@ -84,7 +84,7 @@ export function CodeForm({ phone, country, next, hasPlace }: { phone: string; co
 
   return (
     <form onSubmit={check} noValidate>
-      <Link href={`/signin?next=${encodeURIComponent(next)}`} className="inline-flex items-center gap-[6px] text-label">
+      <Link href={`/signin?next=${encodeURIComponent(next)}`} className="inline-flex items-center gap-1.5 text-label">
         <span aria-hidden="true">←</span> {t("signin.change_number")}
       </Link>
       <h1 className="m-0 mt-4 text-h1">{t("signin.code_heading")}</h1>
@@ -93,7 +93,7 @@ export function CodeForm({ phone, country, next, hasPlace }: { phone: string; co
       </p>
       <fieldset className="m-0 mt-7 border-0 p-0">
         <legend className="sr-only">{t("signin.code_label")}</legend>
-        <div className="grid max-w-form grid-cols-6 gap-2 md:gap-[10px]">
+        <div className="grid max-w-form grid-cols-6 gap-2 md:gap-2.5">
           {digits.map((d, i) => (
             <input
               key={i}
@@ -121,7 +121,7 @@ export function CodeForm({ phone, country, next, hasPlace }: { phone: string; co
                 e.preventDefault();
                 fill(i, e.clipboardData.getData("text"));
               }}
-              className="h-15 w-full min-w-0 max-w-16 rounded-[14px] border-[1.5px] border-[#C9D3D4] text-center text-h2 outline-none focus:border-2 focus:border-[#0B5D66] md:h-18"
+              className="h-15 w-full min-w-0 max-w-16 rounded-field border-[1.5px] border-[#C9D3D4] text-center text-h2 md:h-18"
             />
           ))}
         </div>
@@ -136,7 +136,7 @@ export function CodeForm({ phone, country, next, hasPlace }: { phone: string; co
       </p>
       {wrong && <WrongCountryNotice site={wrong} />}
       {error && <p role="alert" className="m-0 mt-3 text-label text-[#8C1D18]">{error}</p>}
-      <button type="submit" disabled={code.length !== 6 || busy} className="mt-6 min-h-14 w-full rounded-full bg-[#0B5D66] px-[22px] text-label text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
+      <button type="submit" disabled={code.length !== 6 || busy} className="mt-6 min-h-14 w-full rounded-full bg-[#0B5D66] px-5.5 text-label text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
         {busy ? t("signin.verifying") : t("signin.verify")}
       </button>
       <p className="m-0 mt-5 rounded-2xl bg-[#EFF6F6] px-4 py-3 text-small text-[#083F46]">{t("signin.never_ask")}</p>

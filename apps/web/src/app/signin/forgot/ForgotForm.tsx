@@ -32,7 +32,7 @@ export function ForgotForm({ initialEmail }: { initialEmail: string }) {
   }
 
   const back = (
-    <Link href="/signin?way=email" className="inline-flex min-h-tap items-center gap-[6px] text-label">
+    <Link href="/signin?way=email" className="inline-flex min-h-tap items-center gap-1.5 text-label">
       <span aria-hidden="true">←</span> {t("auth.back_to_sign_in")}
     </Link>
   );

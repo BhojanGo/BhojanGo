@@ -1180,7 +1180,7 @@ def _(t: T) -> str:
     verify="UI: delete-done; API: POST /auth/login is refused")
 def _(t: T) -> str:
     email, password = f"r69b.delete.{os.urandom(4).hex()}@example.com", "R69b-delete-password-2026"
-    p = t.open("/signin?way=email&mode=create&next=%2Faccount%2Fdelete", who="anon")
+    p = t.open("/signup?way=email&next=%2Faccount%2Fdelete", who="anon")
     p.get_by_role("textbox", name="Email").fill(email)
     p.locator("input[name=new-password]").fill(password)
     p.get_by_role("button", name="Create account").click()

@@ -150,7 +150,7 @@ export function AddressBox({
         className={
           hero
             ? // A phone: the field full width, the button under it (the placeholder is never cut); from 640 px one pill.
-              "flex max-w-measure flex-col gap-3 sm:h-15 sm:flex-row sm:items-center sm:rounded-full sm:border sm:border-[#DDEBEC] sm:bg-white sm:pl-5 sm:pr-2 sm:shadow-[0_1px_2px_rgba(17,20,24,0.06),0_12px_32px_rgba(11,93,102,0.14)] md:h-18 md:pl-[26px]"
+              "flex max-w-measure flex-col gap-3 sm:h-15 sm:flex-row sm:items-center sm:rounded-full sm:border sm:border-[#DDEBEC] sm:bg-white sm:pl-5 sm:pr-2 sm:shadow-[0_1px_2px_rgba(17,20,24,0.06),0_12px_32px_rgba(11,93,102,0.14)] md:h-18 md:pl-6.5"
             : "flex min-h-tap-lg items-center gap-3 rounded-full border border-[#E2E7E8] bg-[#F4F6F6] py-1 pl-4 pr-2"
         }
       >
@@ -181,7 +181,7 @@ export function AddressBox({
         </div>
         <button
           type="submit"
-          className={`shrink-0 rounded-full border-0 bg-[#0B5D66] text-label text-white hover:bg-[#083F46] ${hero ? "min-h-12 w-full px-5 py-1.5 sm:min-h-11 sm:w-auto md:min-h-14 md:px-[30px]" : "min-h-11 px-4 py-1.5"}`}
+          className={`shrink-0 rounded-full border-0 bg-[#0B5D66] text-label text-white hover:bg-[#083F46] ${hero ? "min-h-12 w-full px-5 py-1.5 sm:min-h-11 sm:w-auto md:min-h-14 md:px-7.5" : "min-h-11 px-4 py-1.5"}`}
         >
           {t("address.find_food")}
         </button>
@@ -194,7 +194,7 @@ export function AddressBox({
                 type="button"
                 onMouseEnter={() => setActive(i)}
                 onClick={() => choose(a)}
-                className={`flex py-1 min-h-12 w-full items-center gap-3 rounded-[10px] px-3 text-left ${i === active ? "bg-[#EFF6F6]" : ""}`}
+                className={`flex py-1 min-h-12 w-full items-center gap-3 rounded-field px-3 text-left ${i === active ? "bg-[#EFF6F6]" : ""}`}
               >
                 <Pin size={16} color="#3D4A4E" />
                 <span className="flex-grow font-semibold text-[#111418]">{a.label}</span>

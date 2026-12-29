@@ -17,7 +17,7 @@ any responsive variant) names the role(s), and the size must lie in that role's
 [min, max] and match what the role computes at this viewport width. Text with no
 type class must match some role at this width. Exits 1 when any text is off the
 scale, any 12 px text is not uppercase (12 px is only the caption: uppercase labels
-and badges), or any readable text is under 13 px.
+and badges), or any readable text is under 14 px.
 
 Pages are found the way a visitor finds them: the city and kitchen pages from the
 links on /cities and a city page (plus Boise, a US city), the admin tabs from the
@@ -46,12 +46,12 @@ import web_session  # noqa: E402  (the website's session in cookies, R22 S8)
 # The type scale (packages/ui/tokens.js typeScale): each role's [min, max] in px,
 # min at a 360 px wide viewport, max at 1440 px, linear between.
 SCALE = {
-    "display": (34, 56), "h1": (28, 40), "h2": (22, 30), "h3": (17, 21), "body-lg": (16, 19),
-    "body": (15, 17), "label": (14, 16), "small": (13, 15), "caption": (12, 12),
+    "display": (30, 44), "h1": (26, 36), "h2": (22, 28), "h3": (17, 20), "body-lg": (16, 18),
+    "body": (16, 16), "label": (14, 16), "small": (14, 14), "caption": (12, 12),
 }
 FLUID = (360, 1440)
 CAPTION = 12
-MIN_READABLE = 13
+MIN_READABLE = 14
 TOLERANCE = 0.5  # px: rounding of rem/vw in the browser
 
 
@@ -127,7 +127,7 @@ def summary(result: dict) -> str:
 WIDTHS = {1440: 900, 390: 844}
 CUSTOMERS = ("demo1.hyd@example.com", "demo1.boi@example.com")  # India and the US
 ADMIN = "admin@example.com"
-WEB_PAGES = ("/", "/signin", "/signin/code?phone=%2B10000000000&next=%2F", "/cities", "/deliver", "/partner",
+WEB_PAGES = ("/", "/signin", "/signup", "/signin/code?phone=%2B10000000000&next=%2F", "/cities", "/deliver", "/partner",
              "/help", "/privacy", "/terms", "/credits")
 EXTRA_CITIES = ("/us/boise",)  # a US city: dollars, the US languages (the /cities list may show only one country)
 ADMIN_SECTIONS = ("/overview", "/operations", "/partners", "/pricing", "/pricing/simulator", "/markets", "/finance", "/settings")

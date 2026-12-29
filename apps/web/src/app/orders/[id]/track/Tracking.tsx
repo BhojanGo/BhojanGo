@@ -226,7 +226,7 @@ export function Tracking({ id }: { id: string }) {
       {/* the map (R55: none for a cancelled order) */}
       {/* phone: the sheet below overlaps the map's last 32 px, so the map's controls and credits sit above it */}
       {!cancelled && (
-      <div className="relative h-100 overflow-hidden md:h-192 md:rounded-[28px] [&_.maplibregl-ctrl-bottom-left]:bottom-8 [&_.maplibregl-ctrl-bottom-right]:bottom-8 md:[&_.maplibregl-ctrl-bottom-left]:bottom-0 md:[&_.maplibregl-ctrl-bottom-right]:bottom-0">
+      <div className="relative h-100 overflow-hidden md:h-192 md:rounded-hero [&_.maplibregl-ctrl-bottom-left]:bottom-8 [&_.maplibregl-ctrl-bottom-right]:bottom-8 md:[&_.maplibregl-ctrl-bottom-left]:bottom-0 md:[&_.maplibregl-ctrl-bottom-right]:bottom-0">
         <LiveMap
           pickup={live.pickup ?? orderPickup}
           dropoff={isPickup ? null : live.dropoff ?? orderDropoff}
@@ -239,19 +239,19 @@ export function Tracking({ id }: { id: string }) {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111418" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
         </Link>
         {ago != null && !delivered && !cancelled && (
-          <span className="absolute left-5 top-5 z-10 hidden min-h-10 items-center rounded-full bg-white px-[14px] text-label shadow-[0_2px_8px_rgba(17,20,24,0.12)] md:flex py-1.5" aria-live="off">
+          <span className="absolute left-5 top-5 z-10 hidden min-h-10 items-center rounded-full bg-white px-3.5 text-label shadow-[0_2px_8px_rgba(17,20,24,0.12)] md:flex py-1.5" aria-live="off">
             {t("track.live_ago", { s: ago })}
           </span>
         )}
       </div>
       )}
 
-      <div className={cancelled ? "flex flex-col gap-4 px-1" : "relative z-10 -mt-8 flex flex-col gap-4 rounded-t-[28px] bg-white px-5 pb-10 pt-6 md:mt-0 md:rounded-none md:p-0"}>
+      <div className={cancelled ? "flex flex-col gap-4 px-1" : "relative z-10 -mt-8 flex flex-col gap-4 rounded-t-hero bg-white px-5 pb-10 pt-6 md:mt-0 md:rounded-none md:p-0"}>
         {/* the page's title for screen readers: the big ETA below is what sighted people read first */}
         <h1 className="sr-only">{t("track.title")}</h1>
         {/* R55: a cancelled order: "Cancelled", why, and what happens to the money; no progress, no live map */}
         {cancelled && (
-          <section className="rounded-[24px] border border-[#E2E7E8] p-[22px]" data-testid="cancelled-card" aria-label={t("track.status")}>
+          <section className="rounded-sheet border border-[#E2E7E8] p-5.5" data-testid="cancelled-card" aria-label={t("track.status")}>
             <b className="block text-h1" data-testid="eta">{t("track.cancelled")}</b>
             <p className="m-0 mt-1 text-body text-muted">{kitchen}</p>
             <p className="m-0 mt-3 text-body" data-testid="cancel-reason">{t(cancelReasonKey(order.cancellation_reason))}</p>
@@ -272,7 +272,7 @@ export function Tracking({ id }: { id: string }) {
               </span>
             )}
           </div>
-          <div className={`mt-4 grid ${isPickup ? "grid-cols-5" : "grid-cols-7"} gap-[6px]`} role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done} aria-valuetext={now0 >= 0 ? t(steps[now0]!.label) : undefined} aria-label={t("track.progress")}>
+          <div className={`mt-4 grid ${isPickup ? "grid-cols-5" : "grid-cols-7"} gap-1.5`} role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done} aria-valuetext={now0 >= 0 ? t(steps[now0]!.label) : undefined} aria-label={t("track.progress")}>
             {steps.map((x) => (
               <span key={x.key} className={`h-1.5 rounded-full ${x.state === "done" ? "bg-[#0B5D66]" : x.state === "current" ? "bg-[#E8A93C]" : "bg-[#E2E7E8]"}`} />
             ))}
@@ -281,12 +281,12 @@ export function Tracking({ id }: { id: string }) {
         </section>}
 
         {/* desktop: the dark card */}
-        {!cancelled && <section className="hidden rounded-[28px] bg-[#111418] p-6 text-white md:block" aria-label={t("track.status")}>
+        {!cancelled && <section className="hidden rounded-hero bg-[#111418] p-6 text-white md:block" aria-label={t("track.status")}>
           <span className="text-body text-[#C9D3D4]" data-testid="eta-label">{heroLabel}</span>
           <b className="block text-display leading-[1.05]" data-testid="eta">{bigEta}</b>
           <p className="m-0 mt-2 text-body text-[#E2E7E8]">{[!cancelled && !delivered && !pickupReady && arrivesAt ? t("track.around", { time: z.time(arrivesAt) }) : null, sub].filter(Boolean).join(" · ")}</p>
           {pin && (
-            <div className="mt-5 rounded-[18px] bg-[#1C3A3E] px-[14px] py-3">
+            <div className="mt-5 rounded-panel bg-[#1C3A3E] px-3.5 py-3">
               <span className="text-small text-[#C9D3D4]">{t("track.pin_long")}</span>
               <b className="block text-h1 tracking-[0.3em]" data-testid="delivery-pin">{pin}</b>
             </div>
@@ -297,7 +297,7 @@ export function Tracking({ id }: { id: string }) {
 
         {/* R32: a pickup order: where to collect it and, once it's ready, the code to show at the counter */}
         {order.fulfillment === "pickup" && !cancelled && (
-          <section className="rounded-[24px] border-2 border-[#0B5D66] bg-[#EFF6F6] p-[22px]" data-testid="pickup-card" aria-label={t("checkout.pickup_at")}>
+          <section className="rounded-sheet border-2 border-[#0B5D66] bg-[#EFF6F6] p-5.5" data-testid="pickup-card" aria-label={t("checkout.pickup_at")}>
             <span className="text-small text-muted">{t("checkout.pickup_at")}</span>
             <b className="block text-label">{kitchen}</b>
             {order.pickup_address && (
@@ -312,7 +312,7 @@ export function Tracking({ id }: { id: string }) {
             ) : order.pickup_locked ? (
               <p className="m-0 mt-3 text-small text-[#B3261E]">{t("track.pickup_locked")}</p>
             ) : order.pickup_code ? (
-              <div className="mt-4 rounded-[18px] bg-[#111418] px-[14px] py-3 text-white">
+              <div className="mt-4 rounded-panel bg-[#111418] px-3.5 py-3 text-white">
                 <span className="text-small text-[#C9D3D4]">{t("track.pickup_code")} · {t("track.pickup_code_note")}</span>
                 <b className="block text-h1 tracking-[0.3em]" data-testid="pickup-code">{order.pickup_code}</b>
               </div>
@@ -324,14 +324,14 @@ export function Tracking({ id }: { id: string }) {
 
         {/* the steps */}
         {!cancelled && (
-          <section className="rounded-[24px] border border-[#E2E7E8] p-[22px]" aria-label={t("track.timeline")}>
+          <section className="rounded-sheet border border-[#E2E7E8] p-5.5" aria-label={t("track.timeline")}>
             <ol className="m-0 flex list-none flex-col gap-4 p-0" data-testid={isPickup ? "pickup-steps" : "delivery-steps"}>
               {steps.map((x) => {
                 const isDone = x.state === "done";
                 const current = x.state === "current";
                 const eta = x.key === "delivered" && !delivered && arrivesAt ? arrivesAt : null;
                 return (
-                  <li key={x.key} className="flex items-center gap-[14px]" data-testid={`step-${x.key}`} data-state={x.state} aria-current={current ? "step" : undefined}>
+                  <li key={x.key} className="flex items-center gap-3.5" data-testid={`step-${x.key}`} data-state={x.state} aria-current={current ? "step" : undefined}>
                     <span aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 rounded-full ${isDone ? "bg-[#0B5D66]" : current ? "bg-[#E8A93C] shadow-[0_0_0_5px_#F6E7CC]" : "bg-[#C9D3D4]"}`} />
                     <b className={`flex-grow text-body ${isDone || current ? "" : "text-muted"}`}>{stepLabel(x)}</b>
                     <span className="text-small text-muted">
@@ -360,7 +360,7 @@ export function Tracking({ id }: { id: string }) {
         )}
 
         {/* the order */}
-        <section className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[24px] border border-[#E2E7E8] px-[22px] py-[18px] text-body">
+        <section className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-sheet border border-[#E2E7E8] px-5.5 py-4.5 text-body">
           <span className="min-w-0 flex-grow tabular-nums">
             {kitchenPath ? <Link href={kitchenPath} className="font-bold text-[#111418]">{kitchen}</Link> : <b>{kitchen}</b>}
             {" · "}
@@ -371,7 +371,7 @@ export function Tracking({ id }: { id: string }) {
           <Link href={`/account/orders/${id}/report`} className="inline-flex min-h-11 items-center font-bold md:min-h-0">{t("track.help")}</Link>
         </section>
 
-        <section id="receipt" className="scroll-mt-28 rounded-[24px] border border-[#E2E7E8] p-[22px]" aria-labelledby="receipt-h">
+        <section id="receipt" className="scroll-mt-28 rounded-sheet border border-[#E2E7E8] p-5.5" aria-labelledby="receipt-h">
           <h2 id="receipt-h" className="m-0 text-h3">{t("track.your_order")}</h2>
           <ul className="m-0 mt-3 flex list-none flex-col gap-1 p-0 text-body">
             {items.map((i, n) => (
@@ -472,15 +472,15 @@ function Messages({ orderId, rider }: { orderId: string; rider: string }) {
 
   const name = chat?.other_name || rider;
   return (
-    <section className="rounded-[24px] border border-[#E2E7E8] p-4 md:p-[22px]" aria-label={t("track.rider_card", { rider: name })}>
-      <div className="flex items-center gap-[14px]">
+    <section className="rounded-sheet border border-[#E2E7E8] p-4 md:p-5.5" aria-label={t("track.rider_card", { rider: name })}>
+      <div className="flex items-center gap-3.5">
         <span aria-hidden="true" className="flex h-tap-lg w-13 shrink-0 items-center justify-center rounded-full bg-[#E8A93C] text-h3 text-[#111418]">{name.trim()[0]?.toUpperCase()}</span>
         <span className="min-w-0 flex-grow">
           <b className="block text-h3">{name}</b>
           <span className="text-small text-muted">{t("track.your_rider")}</span>
         </span>
         {chat?.open && (
-          <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="min-h-11 shrink-0 rounded-full border-[1.5px] border-[#C9D3D4] px-[22px] font-bold hover:border-[#0B5D66] py-1.5">
+          <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="min-h-11 shrink-0 rounded-full border-[1.5px] border-[#C9D3D4] px-5.5 font-bold hover:border-[#0B5D66] py-1.5">
             {t("track.message")}
           </button>
         )}
@@ -503,7 +503,7 @@ function Messages({ orderId, rider }: { orderId: string; rider: string }) {
           )}
           <div className="mt-4 flex flex-wrap gap-2">
             {chat.presets.map((p) => (
-              <button key={p.key} type="button" disabled={busy} onClick={() => void send({ preset: p.key })} className="min-h-11 rounded-full border-[1.5px] border-[#C9D3D4] px-[14px] text-label hover:border-[#0B5D66] disabled:opacity-50 py-1.5">
+              <button key={p.key} type="button" disabled={busy} onClick={() => void send({ preset: p.key })} className="min-h-11 rounded-full border-[1.5px] border-[#C9D3D4] px-3.5 text-label hover:border-[#0B5D66] disabled:opacity-50 py-1.5">
                 {p.text}
               </button>
             ))}
@@ -539,7 +539,7 @@ function CancelOrder({ order, onDone, onRefresh }: { order: Order; onDone: (o: O
   const [problem, setProblem] = useState<string | null>(null);
   const z = f.zone(order.time_zone);
   // Not (or no longer) allowed: nothing, or why the cancel just failed (the kitchen started meanwhile).
-  if (!c) return problem ? <p role="alert" className="m-0 rounded-[18px] bg-[#FBEAE9] px-[18px] py-[14px] text-body text-[#8C1D18]">{problem}</p> : null;
+  if (!c) return problem ? <p role="alert" className="m-0 rounded-panel bg-[#FBEAE9] px-4.5 py-3.5 text-body text-[#8C1D18]">{problem}</p> : null;
   const refund = Number(c.refund);
 
   async function cancel() {
@@ -562,7 +562,7 @@ function CancelOrder({ order, onDone, onRefresh }: { order: Order; onDone: (o: O
   }
 
   return (
-    <section className="rounded-[24px] border border-[#E2E7E8] p-[22px]" aria-labelledby="cancel-h" data-testid="cancel-order">
+    <section className="rounded-sheet border border-[#E2E7E8] p-5.5" aria-labelledby="cancel-h" data-testid="cancel-order">
       {!asking ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p id="cancel-h" className="m-0 text-small text-[#3D4A4E]">
@@ -605,15 +605,15 @@ function RefundLine({ order }: { order: Order }) {
   const f = useFormat();
   const paid = (order.status_history as { status: string }[] | undefined)?.some((h) => h.status === "placed");
   if (order.payment_in_dispute) {  // R51: no refund while the bank decides (or once it gave the money back)
-    return <p className="m-0 rounded-[18px] bg-[#EFF6F6] px-[18px] py-[14px] text-body text-[#083F46]" data-testid="refund-line">
+    return <p className="m-0 rounded-panel bg-[#EFF6F6] px-4.5 py-3.5 text-body text-[#083F46]" data-testid="refund-line">
       {t("track.in_dispute")}</p>;
   }
   if (order.refunded) {
-    return <p className="m-0 rounded-[18px] bg-[#EFF6F6] px-[18px] py-[14px] text-body text-[#083F46]" data-testid="refund-line">
+    return <p className="m-0 rounded-panel bg-[#EFF6F6] px-4.5 py-3.5 text-body text-[#083F46]" data-testid="refund-line">
       {t("track.refunded", { amount: f.bill(order.refunded, order.currency), method: payLabel(t, order.payment_method) })}</p>;
   }
-  if (!paid) return <p className="m-0 rounded-[18px] bg-[#EFF6F6] px-[18px] py-[14px] text-body text-[#083F46]" data-testid="refund-line">
+  if (!paid) return <p className="m-0 rounded-panel bg-[#EFF6F6] px-4.5 py-3.5 text-body text-[#083F46]" data-testid="refund-line">
     {t("track.not_charged")}</p>; // R55: never paid (the payment failed or timed out)
-  return <p className="m-0 rounded-[18px] bg-[#EFF6F6] px-[18px] py-[14px] text-body text-[#083F46]" data-testid="refund-line">
+  return <p className="m-0 rounded-panel bg-[#EFF6F6] px-4.5 py-3.5 text-body text-[#083F46]" data-testid="refund-line">
     {t("track.refund_pending", { amount: f.bill(order.total, order.currency), method: payLabel(t, order.payment_method) })}</p>;
 }

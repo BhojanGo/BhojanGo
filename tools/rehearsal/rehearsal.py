@@ -262,7 +262,7 @@ def new_phone(k: int) -> str:
 
 
 def sign_up_website(p, email: str) -> None:  # type: ignore[no-untyped-def]
-    p.goto(f"{WEB}/signin?way=email&mode=create", wait_until="networkidle")
+    p.goto(f"{WEB}/signup?way=email", wait_until="networkidle")
     p.get_by_role("textbox", name="Email").fill(email)
     p.locator("input[name=new-password]").fill(PASSWORD)
     p.get_by_role("button", name="Create account").click()

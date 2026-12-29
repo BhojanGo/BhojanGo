@@ -54,15 +54,15 @@ export function PhoneForm({ countries, initial, next }: { countries: Country[]; 
 
   return (
     <form onSubmit={send} noValidate>
-      <div className="mt-6">
+      <div className="mt-4">
         <label htmlFor={inputId} className="block text-label">{t("signin.mobile")}</label>
-        <span className="mt-2 flex min-h-14 items-center overflow-hidden rounded-[14px] border-2 border-[#0B5D66] text-body-lg focus-within:ring-2 focus-within:ring-[#0B5D66]/30 py-1.5">
-          <span className="relative flex h-full shrink-0 items-center gap-[6px] border-r border-[#E2E7E8] px-[14px] font-bold">
-            {country && <span className="rounded-[5px] bg-[#111418] px-[5px] py-[2px] text-caption text-white">{country.code}</span>}
+        <span className="mt-1 flex min-h-tap-lg items-center overflow-hidden rounded-field border-[1.5px] border-[#C9D3D4] bg-white text-body-lg py-1.5">
+          <span className="relative flex h-full shrink-0 items-center gap-1.5 border-r border-[#C9D3D4] px-3.5 font-bold has-[:focus-visible]:bg-peacock-mist">
+            {country && <span className="rounded-chip bg-[#111418] px-1.5 py-0.5 text-caption text-white">{country.code}</span>}
             {country?.phone_code}
             {countries.length > 1 && <Chevron color="#3D4A4E" />}
             {countries.length > 1 && (
-              <select aria-label={t("signin.country_code")} value={code ?? ""} onChange={(e) => { setCode(e.target.value); setNumber((n) => reformatPhone(n, e.target.value)); }} className="absolute inset-0 cursor-pointer opacity-0">
+              <select aria-label={t("signin.country_code")} value={code ?? ""} onChange={(e) => { setCode(e.target.value); setNumber((n) => reformatPhone(n, e.target.value)); }} className="absolute inset-0 cursor-pointer bg-transparent opacity-0">
                 {countries.map((c) => (
                   <option key={c.code} value={c.code}>{`${c.name} ${c.phone_code}`}</option>
                 ))}
@@ -80,14 +80,14 @@ export function PhoneForm({ countries, initial, next }: { countries: Country[]; 
             value={number}
             placeholder={phonePlaceholder(country?.code)}
             onChange={(e) => { const v = e.target.value; setNumber((n) => typePhone(n, v, country?.code)); }}
-            className="h-full min-w-0 flex-grow bg-transparent px-4 outline-none"
+            className="h-full min-w-0 flex-grow bg-transparent px-4"
           />
         </span>
-        <p id={helpId} className="m-0 mt-[6px] text-small text-muted">{t("signin.help")}{country ? <span data-testid="phone-example" className="block">{t("common.phone_example", { example: phoneExample(country.code) })}</span> : null}</p>
+        <p id={helpId} className="m-0 mt-1.5 text-small text-muted">{t("signin.help")}{country ? <span data-testid="phone-example" className="block">{t("common.phone_example", { example: phoneExample(country.code) })}</span> : null}</p>
       </div>
       {wrong && <WrongCountryNotice site={wrong} />}
       {error && <p role="alert" className="m-0 mt-3 text-label text-[#8C1D18]">{error}</p>}
-      <button type="submit" disabled={!ok || busy} className="mt-5 min-h-14 w-full rounded-full bg-[#0B5D66] px-[22px] text-label text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
+      <button type="submit" disabled={!ok || busy} className="mt-4 min-h-tap-lg w-full rounded-full bg-[#0B5D66] px-5.5 text-label text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
         {busy ? t("signin.sending") : t("signin.send_code")}
       </button>
     </form>

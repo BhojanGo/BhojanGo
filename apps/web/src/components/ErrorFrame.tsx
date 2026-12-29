@@ -14,7 +14,7 @@ export function ErrorFrame({ photo, title, body, children }: { photo: string | n
         <div className="mt-8 flex flex-col gap-6">{children}</div>
       </div>
       {photo && (
-        <div className="hidden overflow-hidden rounded-[28px] bg-[#DDEBEC] lg:block" aria-hidden="true">
+        <div className="hidden overflow-hidden rounded-hero bg-[#DDEBEC] lg:block" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element -- a local WebP from the photo library */}
           <img src={photo} alt="" className="block aspect-[4/5] w-full object-cover" />
         </div>

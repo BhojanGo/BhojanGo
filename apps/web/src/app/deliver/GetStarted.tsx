@@ -23,7 +23,7 @@ type Apps = { android?: string | null; ios?: string | null };
 type Rules = { min_age: number; vehicles: string[]; today: string };
 
 const WAIT = 30; // seconds before "Send a new code"
-const field = "mt-2 block min-h-14 w-full rounded-[14px] border-[1.5px] border-[#3A4D50] bg-[#14201F] px-4 text-body-lg text-white outline-none focus:border-kesar-bright focus:ring-2 focus:ring-kesar-bright/30 py-1.5";
+const field = "mt-2 block min-h-14 w-full rounded-field border-[1.5px] border-[#3A4D50] bg-[#14201F] px-4 text-body-lg text-white outline-none focus:border-kesar-bright focus:ring-2 focus:ring-kesar-bright/30 py-1.5";
 const primary = "inline-flex min-h-14 w-full items-center justify-center rounded-full bg-kesar-bright px-6 text-label text-kohl hover:bg-[#F0B957] disabled:cursor-not-allowed disabled:bg-[#2E4447] disabled:text-[#A9B8BA] py-1.5";
 const ERRORS: Record<string, string> = {
   HAS_ORDERS: "gs_err_has_orders", ROLE: "gs_err_role", ADMIN: "gs_err_role", CITY: "gs_err_city",
@@ -131,11 +131,11 @@ export function GetStarted({ countries, country, cities, city, apps, rules }: { 
 
   if (!hydrated) {
     return (
-      <div aria-busy="true" className="rounded-[20px] bg-[#14201F] p-6" data-testid="gs-loading">
+      <div aria-busy="true" className="rounded-panel bg-[#14201F] p-6" data-testid="gs-loading">
         <span className="sr-only">{t("deliver_page.gs_loading")}</span>
         <div className="h-5 w-40 animate-pulse rounded bg-[#24383B]" />
-        <div className="mt-5 h-14 animate-pulse rounded-[14px] bg-[#24383B]" />
-        <div className="mt-4 h-14 animate-pulse rounded-[14px] bg-[#24383B]" />
+        <div className="mt-5 h-14 animate-pulse rounded-field bg-[#24383B]" />
+        <div className="mt-4 h-14 animate-pulse rounded-field bg-[#24383B]" />
         <div className="mt-4 h-14 animate-pulse rounded-full bg-[#24383B]" />
       </div>
     );
@@ -160,7 +160,7 @@ export function GetStarted({ countries, country, cities, city, apps, rules }: { 
 
   if (step === "code") {
     return (
-      <form onSubmit={check} noValidate className="rounded-[20px] bg-[#14201F] p-5 sm:p-6" data-testid="gs-code-form" aria-labelledby={`${ids.code}-h`}>
+      <form onSubmit={check} noValidate className="rounded-panel bg-[#14201F] p-5 sm:p-6" data-testid="gs-code-form" aria-labelledby={`${ids.code}-h`}>
         <button type="button" onClick={() => { setStep("form"); setError(null); }} className="inline-flex min-h-tap items-center gap-2 text-label text-[#C4D0D2] hover:text-white">
           <span aria-hidden="true">←</span> {t("deliver_page.gs_change")}
         </button>
@@ -185,7 +185,7 @@ export function GetStarted({ countries, country, cities, city, apps, rules }: { 
             <button type="button" onClick={() => void send()} className="min-h-tap font-bold text-kesar-bright underline-offset-2 hover:underline">{t("deliver_page.gs_resend")}</button>
           )}
         </p>
-        {error && <p role="alert" className="m-0 mt-3 rounded-[12px] bg-[#3B1A18] px-4 py-3 text-label text-[#FFD9D5]">{error}</p>}
+        {error && <p role="alert" className="m-0 mt-3 rounded-field bg-[#3B1A18] px-4 py-3 text-label text-[#FFD9D5]">{error}</p>}
         <button type="submit" disabled={otp.length !== 6 || busy} className={`${primary} mt-5`} data-testid="gs-verify">
           {busy ? t("deliver_page.gs_verifying") : t("deliver_page.gs_verify")}
         </button>
@@ -194,14 +194,14 @@ export function GetStarted({ countries, country, cities, city, apps, rules }: { 
   }
 
   return (
-    <form onSubmit={send} noValidate className="rounded-[20px] bg-[#14201F] p-5 sm:p-6" data-testid="gs-form" aria-label={t("deliver_page.gs_title")}>
+    <form onSubmit={send} noValidate className="rounded-panel bg-[#14201F] p-5 sm:p-6" data-testid="gs-form" aria-label={t("deliver_page.gs_title")}>
       {user && user.phone && (
-        <p className="m-0 mb-4 rounded-[12px] bg-[#1C2B2D] px-4 py-3 text-small text-[#C4D0D2]">{t("deliver_page.gs_signed_in_as", { phone: formatPhone(user.phone) })}</p>
+        <p className="m-0 mb-4 rounded-field bg-[#1C2B2D] px-4 py-3 text-small text-[#C4D0D2]">{t("deliver_page.gs_signed_in_as", { phone: formatPhone(user.phone) })}</p>
       )}
       <label htmlFor={ids.name} className="block text-label">{t("deliver_page.gs_name")}</label>
       <input id={ids.name} data-testid="gs-name" autoComplete="name" value={name} maxLength={80} aria-describedby={ids.nameHelp}
         onChange={(e) => setName(e.target.value)} className={field} />
-      <p id={ids.nameHelp} className="m-0 mt-[6px] text-small text-[#C4D0D2]">{t("deliver_page.gs_name_help")}</p>
+      <p id={ids.nameHelp} className="m-0 mt-1.5 text-small text-[#C4D0D2]">{t("deliver_page.gs_name_help")}</p>
 
       {rules ? (
         <>
@@ -211,9 +211,9 @@ export function GetStarted({ countries, country, cities, city, apps, rules }: { 
             onChange={(e) => setDob(e.target.value)} onBlur={() => setDobTouched(true)}
             className={`${field} [color-scheme:dark] ${dobProblem && dobTouched ? "border-[#FF8A80]" : ""}`} />
           {dobProblem && dobTouched ? (
-            <p id={ids.dobError} data-testid="gs-dob-error" className="m-0 mt-[6px] text-small font-bold text-[#FFB4AB]">{dobProblem}</p>
+            <p id={ids.dobError} data-testid="gs-dob-error" className="m-0 mt-1.5 text-small font-bold text-[#FFB4AB]">{dobProblem}</p>
           ) : (
-            <p id={ids.dobHelp} className="m-0 mt-[6px] text-small text-[#C4D0D2]">{t("deliver_page.gs_dob_help", { age: rules.min_age })}</p>
+            <p id={ids.dobHelp} className="m-0 mt-1.5 text-small text-[#C4D0D2]">{t("deliver_page.gs_dob_help", { age: rules.min_age })}</p>
           )}
 
           <fieldset className="m-0 mt-4 border-0 p-0" data-testid="gs-vehicles">
@@ -232,12 +232,12 @@ export function GetStarted({ countries, country, cities, city, apps, rules }: { 
           </fieldset>
         </>
       ) : (
-        <p role="alert" data-testid="gs-rules-failed" className="m-0 mt-4 rounded-[12px] bg-[#3B1A18] px-4 py-3 text-label text-[#FFD9D5]">{t("deliver_page.gs_rules_failed")}</p>
+        <p role="alert" data-testid="gs-rules-failed" className="m-0 mt-4 rounded-field bg-[#3B1A18] px-4 py-3 text-label text-[#FFD9D5]">{t("deliver_page.gs_rules_failed")}</p>
       )}
 
       <label htmlFor={ids.phone} className="mt-4 block text-label">{t("deliver_page.gs_phone")}</label>
-      <span className="mt-2 flex min-h-14 items-center overflow-hidden rounded-[14px] border-[1.5px] border-[#3A4D50] bg-[#14201F] text-body-lg focus-within:border-kesar-bright focus-within:ring-2 focus-within:ring-kesar-bright/30 py-1.5">
-        <span className="relative flex h-full shrink-0 items-center gap-[6px] border-r border-[#3A4D50] px-[14px] font-bold">
+      <span className="mt-2 flex min-h-14 items-center overflow-hidden rounded-field border-[1.5px] border-[#3A4D50] bg-[#14201F] text-body-lg focus-within:border-kesar-bright focus-within:ring-2 focus-within:ring-kesar-bright/30 py-1.5">
+        <span className="relative flex h-full shrink-0 items-center gap-1.5 border-r border-[#3A4D50] px-3.5 font-bold">
           {phoneCountry?.phone_code}
           {countries.length > 1 && <Chevron color="#C4D0D2" />}
           {countries.length > 1 && (
@@ -262,7 +262,7 @@ export function GetStarted({ countries, country, cities, city, apps, rules }: { 
         <span className="pointer-events-none absolute right-4 top-[calc(50%+4px)] -translate-y-1/2"><Chevron color="#C4D0D2" /></span>
       </span>
 
-      {error && <p role="alert" className="m-0 mt-4 rounded-[12px] bg-[#3B1A18] px-4 py-3 text-label text-[#FFD9D5]">{error}</p>}
+      {error && <p role="alert" className="m-0 mt-4 rounded-field bg-[#3B1A18] px-4 py-3 text-label text-[#FFD9D5]">{error}</p>}
       <button type="submit" disabled={!formOk || busy} className={`${primary} mt-5`} data-testid="gs-send">
         {busy ? t("deliver_page.gs_sending") : t("deliver_page.gs_send")}
       </button>
@@ -303,14 +303,14 @@ function Done({ name, phone, country, apps, onOther }: { name: string; phone: st
     apps.ios ? { href: apps.ios, label: t("deliver_page.done_ios") } : null,
   ].filter((x): x is { href: string; label: string } => !!x);
   return (
-    <div className="rounded-[20px] bg-white p-5 text-kohl sm:p-6" data-testid="gs-done" role="status">
+    <div className="rounded-panel bg-white p-5 text-kohl sm:p-6" data-testid="gs-done" role="status">
       <h3 ref={headRef} tabIndex={-1} className="m-0 text-h2 outline-none">{t("deliver_page.done_title", { name })}</h3>
       <p className="m-0 mt-2 text-body text-muted">{t("deliver_page.done_body", { phone: formatPhone(phone) })}</p>
       <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center">
         {qr && (
           <figure className="m-0 hidden shrink-0 sm:block">
             <svg data-testid="gs-qr" data-url={url ?? ""} role="img" aria-label={t("deliver_page.qr_alt", { url: url ?? "" })} viewBox={`0 0 ${qr.size} ${qr.size}`}
-              width="152" height="152" shapeRendering="crispEdges" className="rounded-[12px] border border-line">
+              width="152" height="152" shapeRendering="crispEdges" className="rounded-field border border-line">
               <rect width={qr.size} height={qr.size} fill="#fff" />
               <path d={qr.d} fill="#111418" />
             </svg>

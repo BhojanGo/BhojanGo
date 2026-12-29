@@ -689,7 +689,7 @@ with sync_playwright() as p:
         expect(em.locator("input[name=password]")).to_have_attribute("autocomplete", "current-password"),
         expect(em.get_by_role("button", name="Email me a code instead")).to_be_visible(),
         expect(em.get_by_role("link", name="Forgot password?")).to_be_visible(),
-        expect(em.get_by_role("button", name="Create an account")).to_be_visible()))
+        expect(em.get_by_role("link", name="Create an account")).to_be_visible()))
     shot(em, "09b-signin-email")
     a11y(em, "signin-email")
     wrong_answers = []
@@ -711,8 +711,8 @@ with sync_playwright() as p:
     em_ctx = b.new_context(viewport={"width": 390, "height": 844})
     em = em_ctx.new_page()
     new_email = f"web.e2e.{uuid.uuid4().hex[:8]}@example.com"
-    em.goto(base + "/signin?way=email&mode=create", wait_until="networkidle")
-    check("new account: the Email tab opens on Create your account (?way=email&mode=create)", lambda: (
+    em.goto(base + "/signup?way=email", wait_until="networkidle")
+    check("new account: the Email tab opens on Create your account (/signup?way=email)", lambda: (
         expect(em.get_by_role("heading", name="Create your account")).to_be_visible(),
         expect(em.locator("input[name=new-password]")).to_have_attribute("autocomplete", "new-password")))
     em.get_by_role("textbox", name="Email").fill(new_email)
@@ -761,7 +761,7 @@ with sync_playwright() as p:
     bag.get_by_role("link", name="Go to checkout").click()
     url_is(page, r"/signin\?next=%2Fcheckout|/signin\?next=/checkout")
     check("sign in: phone first, country code from the directory", lambda: (
-        expect(page.get_by_role("heading", name="Sign in or create an account", level=1)).to_be_visible(),
+        expect(page.get_by_role("heading", name="Sign in", level=1, exact=True)).to_be_visible(),
         expect(page.get_by_label("Country code")).to_have_value("IN")))
     shot(page, "09-signin")
     a11y(page, "signin-phone")

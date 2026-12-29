@@ -60,6 +60,11 @@
   }
 }
 
+/* R75: sign-in and sign-up fit one screen at every size: no footer under them. */
+body:has([data-auth-page]) [data-site-footer] {
+  display: none;
+}
+
 /* R65: the map's own controls (zoom, attribution) by the screen rules: 44 px buttons on a phone, and the attribution
    wraps inside the map at large text instead of running off the screen. */
 @media (max-width: 767.98px) {
@@ -92,13 +97,7 @@
   }
 }
 
-/* R65: every field shows where the keyboard is. Many fields are drawn with outline-none; this ring (Peacock with a
-   white halo, visible on light and dark panels) outranks it, since it names the element as well as the state. */
-:is(input, textarea, select):focus-visible {
-  outline: 2px solid #0B5D66;
-  outline-offset: 1px;
-  box-shadow: 0 0 0 4px #fff;
-}
+/* R75: one focus indicator per control (:focus-visible, keyboard only) comes from the preset (packages/ui/tailwind-preset.js, focusPlugin). */
 
 /* R65: a word longer than its line (a city name in a large heading at 200% text) breaks instead of running off the
    screen; headings also let their box shrink to the screen. */

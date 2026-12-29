@@ -397,7 +397,7 @@ class Sessions:
     def _web(self, page: Any, who: str, market: dict) -> None:
         if who == "fresh":
             self.fresh_email = self.fresh_email or f"r42.fresh.{uuid.uuid4().hex[:8]}@example.com"
-            page.goto(f"{WEB}/signin?way=email&mode=create", wait_until="networkidle")
+            page.goto(f"{WEB}/signup?way=email", wait_until="networkidle")
             page.get_by_role("textbox", name="Email").fill(self.fresh_email)
             page.locator("input[name=new-password]").fill(FRESH_PASSWORD)
             page.get_by_role("button", name="Create account").click()

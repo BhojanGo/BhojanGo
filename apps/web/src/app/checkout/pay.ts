@@ -4,6 +4,7 @@
 // (Razorpay Checkout, Stripe Payment Element) with live keys, or the local
 // fake one, which "pays" by calling its complete_path. The provider's webhook
 // (or Razorpay's verified signature) then places the order; we wait for it.
+import { radius, typeScale } from "@bhojango/ui/tokens";
 import { unwrap, type CoreSchemas } from "@bhojango/api-client";
 
 import { api, authed } from "@/lib/client";
@@ -154,7 +155,7 @@ export async function mountStripe(c: Record<string, unknown>, el: HTMLElement, l
       theme: "stripe",
       variables: {
         colorPrimary: "#0B5D66", colorText: "#111418", colorTextSecondary: "#3D4A4E", colorDanger: "#8C1D18",
-        fontFamily: "Inter, system-ui, sans-serif", fontSizeBase: "16px", borderRadius: "12px", spacingUnit: "4px",
+        fontFamily: "Inter, system-ui, sans-serif", fontSizeBase: `${typeScale.body.min}px`, borderRadius: `${radius.field}px`, spacingUnit: "4px",
       },
       rules: { ".Input": { border: "1.5px solid #C9D3D4", boxShadow: "none" }, ".Input:focus": { border: "1.5px solid #0B5D66" } },
     },

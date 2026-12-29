@@ -62,7 +62,7 @@ export function PaymentReturn() {
 
   return (
     <div className="container-page flex justify-center py-16 md:py-24">
-      <div className="w-full max-w-md rounded-[28px] border border-[#E3E8E9] bg-white p-6 text-center md:p-8">
+      <div className="w-full max-w-md rounded-hero border border-[#E3E8E9] bg-white p-6 text-center md:p-8">
         {!failed && !slow && orderId ? (
           <div aria-hidden="true" className="mx-auto mb-5 h-10 w-10 animate-spin rounded-full border-4 border-[#CFE3E5] border-t-[#0B5D66]" />
         ) : null}

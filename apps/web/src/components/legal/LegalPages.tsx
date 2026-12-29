@@ -88,7 +88,7 @@ function KeyPoints({ points, title }: { points: string[]; title: string }) {
       <ul className="mt-3 space-y-3">
         {points.map((p, i) => (
           <li key={i} className="flex gap-3 text-body leading-relaxed text-[#24383B]">
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B5D66" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="mt-[3px] shrink-0">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B5D66" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="mt-0.75 shrink-0">
               <path d="M20 6 9 17l-5-5" />
             </svg>
             <span>{p}</span>

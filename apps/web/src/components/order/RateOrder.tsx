@@ -12,7 +12,7 @@ import { Star } from "../Icons";
 
 function Stars({ value, size = 22 }: { value: number; size?: number }) {
   return (
-    <span className="inline-flex gap-[2px]" aria-hidden="true">
+    <span className="inline-flex gap-0.5" aria-hidden="true">
       {[1, 2, 3, 4, 5].map((n) => (
         <Star key={n} size={size} color={n <= value ? "#E8A93C" : "#C9D3D4"} fill={n <= value ? "#E8A93C" : "none"} />
       ))}
@@ -49,7 +49,7 @@ export function RateOrder({ orderId, order, compact }: { orderId: string; order:
   const rating = saved ?? known.rating ?? (fetched?.id === orderId ? fetched.rating : null);
   if (ask && !fetched && !saved) return null;
 
-  const box = compact ? "mt-6 rounded-2xl bg-[#F4F6F6] p-4" : "rounded-[24px] border border-[#E2E7E8] p-[22px]";
+  const box = compact ? "mt-6 rounded-2xl bg-[#F4F6F6] p-4" : "rounded-sheet border border-[#E2E7E8] p-5.5";
   if (rating) {
     return (
       <section className={box} aria-labelledby={titleId}>
@@ -113,7 +113,7 @@ export function RateOrder({ orderId, order, compact }: { orderId: string; order:
               rows={3}
               onChange={(e) => setComment(e.target.value)}
               placeholder={t("rating.comment_placeholder")}
-              className="mt-1 w-full rounded-[14px] border-[1.5px] border-[#C9D3D4] bg-white p-3 text-body outline-none focus:border-[#0B5D66]"
+              className="mt-1 w-full rounded-field border-[1.5px] border-[#C9D3D4] bg-white p-3 text-body outline-none focus:border-[#0B5D66]"
             />
             <button type="submit" disabled={busy} className="mt-3 min-h-11 rounded-full bg-[#0B5D66] px-5 font-bold text-white hover:bg-[#083F46] disabled:opacity-60 py-1.5">
               {busy ? t("rating.saving") : t("rating.submit")}

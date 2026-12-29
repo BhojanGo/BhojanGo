@@ -33,10 +33,10 @@ export function DishResults({ dishes, currency, cityName }: { dishes: DishHit[];
         const pic = photo(d.photo_url, 400);
         const n = qty(d);
         return (
-          <li key={d.id} data-testid="dish-hit" className="flex min-w-0 items-center gap-3 rounded-[18px] border border-[#E2E7E8] bg-white p-3">
+          <li key={d.id} data-testid="dish-hit" className="flex min-w-0 items-center gap-3 rounded-panel border border-[#E2E7E8] bg-white p-3">
             {pic && (
               // eslint-disable-next-line @next/next/no-img-element -- local WebP sizes from the photo library
-              <img src={pic} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-[14px] object-cover" />
+              <img src={pic} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-field object-cover" />
             )}
             <span className="min-w-0 flex-grow">
               <b className="block break-words text-label">{d.name}</b>

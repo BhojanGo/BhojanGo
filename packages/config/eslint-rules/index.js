@@ -182,6 +182,71 @@ const noRawSize = {
   },
 };
 
+// bhojango/no-raw-spacing (R75): padding, margins, gaps, offsets and corner radii come from the tokens too: Tailwind's
+// spacing steps (p-4, gap-6, mt-3.5: fluid in the preset) and the radius names (rounded-chip, rounded-field, rounded-card,
+// rounded-panel, rounded-sheet, rounded-hero, rounded-pill). Fails on:
+//   - arbitrary lengths: p-[37px], mt-[14px], gap-[0.6rem], inset-[10px], rounded-[24px], -mx-[6px] (any variant prefix);
+//   - inline styles: padding: 12, margin: "8px", gap: 10, borderRadius: 18 (0 and 1 are fine);
+//   - padding / margin / gap / border-radius declarations in px or rem in CSS files.
+// An arbitrary value with a percentage, a viewport unit or an env() (top-[calc(100%+8px)], pt-[env(safe-area-inset-top)])
+// is a layout rule, not a size.
+const SPACING_UTIL = /^-?(?:p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|gap|gap-x|gap-y|space-x|space-y|inset|inset-x|inset-y|top|bottom|left|right|start|end|scroll-m[a-z]?|scroll-p[a-z]?|rounded(?:-(?:t|b|l|r|s|e|tl|tr|bl|br|ss|se|es|ee))?)-\[([^\]]+)\]$/;
+const SPACING_KEYS = new Set([
+  "padding", "paddingTop", "paddingBottom", "paddingLeft", "paddingRight", "paddingHorizontal", "paddingVertical",
+  "margin", "marginTop", "marginBottom", "marginLeft", "marginRight", "marginHorizontal", "marginVertical",
+  "gap", "rowGap", "columnGap", "borderRadius",
+]);
+const CSS_SPACING = /(?:^|[\s;{"'])(?:padding|margin|gap|row-gap|column-gap|border-radius)(?:-(?:top|bottom|left|right|inline|block)(?:-(?:start|end))?)?\s*:\s*[^;]*\b\d*\.?\d+(?:px|rem|em)\b/i;
+
+/** Raw spacing and radii in a class string or a CSS line. */
+function scanSpacing(value) {
+  const found = [];
+  for (const raw of value.split(/[\s"'`]+/)) {
+    if (!raw.includes("-[")) continue;
+    const m = SPACING_UTIL.exec(utility(raw));
+    if (m && !RELATIVE.test(m[1]) && /\d(?:px|rem|em)/.test(m[1])) found.push(raw);
+  }
+  if (CSS_SPACING.test(value)) found.push("spacing in css");
+  return found;
+}
+
+/** @type {import("eslint").Rule.RuleModule} */
+const noRawSpacing = {
+  meta: {
+    type: "problem",
+    docs: { description: "Padding, margins, gaps and radii come from the spacing steps and radius names, never raw lengths." },
+    schema: [],
+    messages: {
+      cls: "Raw spacing '{{cls}}': use a spacing step (p-4, gap-6, mt-3.5) or a radius name (rounded-card, rounded-sheet …).",
+      style: "Inline {{key}} {{value}}: use a spacing class (a spacing step) or a radius name.",
+    },
+  },
+  create(context) {
+    function checkString(node, value) {
+      for (const cls of scanSpacing(value)) context.report({ node, messageId: "cls", data: { cls } });
+    }
+    return {
+      Literal(node) {
+        if (typeof node.value !== "string") return;
+        if (node.parent && node.parent.type === "Property" && node.parent.key === node) return;
+        if (node.parent && node.parent.type === "ImportDeclaration") return;
+        checkString(node, node.value);
+      },
+      TemplateElement(node) {
+        checkString(node, node.value.cooked ?? node.value.raw);
+      },
+      Property(node) {
+        const key = keyName(node.key);
+        if (!key || !SPACING_KEYS.has(key)) return;
+        const v = node.value;
+        const raw = v.type === "Literal" ? v.value : null;
+        if (typeof raw === "number" && raw !== 0 && raw !== 1) context.report({ node: v, messageId: "style", data: { key, value: String(raw) } });
+        else if (typeof raw === "string" && /\d(?:px|rem|em)\b/.test(raw) && !RELATIVE.test(raw)) context.report({ node: v, messageId: "style", data: { key, value: raw } });
+      },
+    };
+  },
+};
+
 // CSS files: each line becomes a string statement on the same line, so line
 // numbers match and no-raw-font-size reads the declarations.
 const css = {
@@ -201,7 +266,7 @@ const css = {
 
 const plugin = {
   meta: { name: "bhojango", version: "1.0.0" },
-  rules: { "no-raw-font-size": noRawFontSize, "no-raw-size": noRawSize },
+  rules: { "no-raw-font-size": noRawFontSize, "no-raw-size": noRawSize, "no-raw-spacing": noRawSpacing },
   processors: { css },
 };
 
@@ -214,14 +279,14 @@ const typeScaleLint = [
     files: ["**/*.{js,jsx,mjs,cjs,ts,tsx}"],
     ignores: ["**/*.css/**"],
     plugins: { bhojango: plugin },
-    rules: { "bhojango/no-raw-font-size": "error", "bhojango/no-raw-size": "error" },
+    rules: { "bhojango/no-raw-font-size": "error", "bhojango/no-raw-size": "error", "bhojango/no-raw-spacing": "error" },
   },
   { files: ["**/*.css"], plugins: { bhojango: plugin }, processor: "bhojango/css" },
   {
     files: ["**/*.css/**"],
     plugins: { bhojango: plugin },
-    rules: { "bhojango/no-raw-font-size": "error", "bhojango/no-raw-size": "error" },
+    rules: { "bhojango/no-raw-font-size": "error", "bhojango/no-raw-size": "error", "bhojango/no-raw-spacing": "error" },
   },
 ];
 
-module.exports = { plugin, typeScaleLint, scanString, scanSizes, TOKENS };
+module.exports = { plugin, typeScaleLint, scanString, scanSizes, scanSpacing, TOKENS };

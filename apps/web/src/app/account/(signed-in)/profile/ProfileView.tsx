@@ -157,7 +157,7 @@ function Notifications() {
             {CHANNELS.map((c) => <span key={c} role="columnheader">{t(`account.notifications.${c}`)}</span>)}
           </div>
           {KINDS.map((k) => (
-            <div key={k} role="row" className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-x-1 sm:grid-cols-[minmax(0,1fr)_repeat(3,minmax(3.5rem,auto))] items-center border-b border-[#EEF1F1] py-[14px] md:grid-cols-[minmax(0,1fr)_repeat(3,minmax(5rem,auto))]">
+            <div key={k} role="row" className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-x-1 sm:grid-cols-[minmax(0,1fr)_repeat(3,minmax(3.5rem,auto))] items-center border-b border-[#EEF1F1] py-3.5 md:grid-cols-[minmax(0,1fr)_repeat(3,minmax(5rem,auto))]">
               <span role="rowheader" className="col-span-3 mb-2 text-left sm:col-span-1 sm:mb-0">
                 <b className="text-label">{t(`account.notifications.${k}`)}</b>
                 <span className="block text-small text-muted">{t(`account.notifications.${k}_note`)}</span>
@@ -174,7 +174,7 @@ function Notifications() {
                       onClick={() => void flip(k, c)}
                       className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? "bg-[#0B5D66]" : "bg-[#C9D3D4]"}`}
                     >
-                      <span className={`absolute top-[3px] h-6 w-6 rounded-full bg-white transition-all ${on ? "left-[23px]" : "left-[3px]"}`} />
+                      <span className={`absolute top-0.75 h-6 w-6 rounded-full bg-white transition-all ${on ? "left-5.5" : "left-0.75"}`} />
                     </button>
                   </span>
                 );
@@ -236,7 +236,7 @@ function Privacy() {
   return (
     <section id="privacy" aria-labelledby="privacy-title" className={card}>
       <h2 id="privacy-title" className={h2}>{t("account.privacy.title")}</h2>
-      <div className="mt-4 flex flex-wrap gap-[10px]">
+      <div className="mt-4 flex flex-wrap gap-2.5">
         <button type="button" onClick={exportData} disabled={busy !== null} className={`${ghost} min-h-12 py-1.5`}>
           {busy === "export" ? t("account.privacy.downloading") : t("account.privacy.download")}
         </button>
@@ -252,7 +252,7 @@ function Privacy() {
           <div role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-body" className="w-full max-w-form rounded-3xl bg-white p-6 shadow-[0_16px_40px_rgba(17,20,24,0.16)]">
             <h3 id="delete-title" className="text-h2">{t("account.privacy.confirm_title")}</h3>
             <p id="delete-body" className="mt-3 text-body text-[#24383B]">{t("account.privacy.confirm_body")}</p>
-            <div className="mt-6 flex flex-wrap justify-end gap-[10px]">
+            <div className="mt-6 flex flex-wrap justify-end gap-2.5">
               <button ref={cancelRef} type="button" onClick={() => setConfirming(false)} disabled={busy === "delete"} className={ghost}>
                 {t("common.cancel")}
               </button>

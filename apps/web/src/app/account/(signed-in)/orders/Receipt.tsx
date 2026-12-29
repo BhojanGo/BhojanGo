@@ -144,7 +144,7 @@ export function Receipt({ id }: { id: string }) {
       <div className="relative h-35 md:h-40">
         <Thumb src={photo(kitchenPhoto(kitchen), 800)} glyph={false} className="h-full w-full" />
         <span aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(17,20,24,0)_30%,rgba(17,20,24,0.75)_100%)]" />
-        <div className="absolute bottom-[18px] left-5 right-5 text-white md:left-6">
+        <div className="absolute bottom-4.5 left-5 right-5 text-white md:left-6">
           <h2 className="text-h2">{order.restaurant_name}</h2>
           <span className="text-small">
             {delivered
@@ -155,7 +155,7 @@ export function Receipt({ id }: { id: string }) {
       </div>
 
       <div className="p-5 md:p-6">
-        <div className="flex flex-wrap gap-[10px]">
+        <div className="flex flex-wrap gap-2.5">
           {active && (
             <Link href={`/orders/${order.id}/track`} className={`${btn} bg-[#0B5D66] font-bold text-white hover:bg-[#083F46] hover:text-white`}>
               {t("account.receipt.track")}
@@ -193,7 +193,7 @@ export function Receipt({ id }: { id: string }) {
         {order.status === "delivered" && <RateOrder key={order.id} orderId={order.id} order={order} compact />}
 
         <h3 className="mt-6 text-caption text-muted">{t("account.receipt.items")}</h3>
-        <ul className="mt-[10px] flex flex-col gap-2 text-body">
+        <ul className="mt-2.5 flex flex-col gap-2 text-body">
           {items.map((i, n) => {
             const opts = (i.options ?? []).map((o) => (typeof o === "string" ? o : o.name ?? o.option)).filter(Boolean).join(", ");
             const line = i.total ?? (i.unit_price != null ? i.unit_price * (i.quantity ?? 1) : null);
@@ -210,7 +210,7 @@ export function Receipt({ id }: { id: string }) {
         </ul>
 
         <h3 className="mt-6 text-caption text-muted">{t("account.receipt.fair_bill")}</h3>
-        <div className="mt-[10px]">
+        <div className="mt-2.5">
           {bill ? (
             <FairBill
               lines={bill.lines}
@@ -245,9 +245,9 @@ export function Receipt({ id }: { id: string }) {
             </div>
           )}
           {!cancelled && order.placed_at && (
-            <p data-testid="receipt-time" className="mt-[6px] text-small text-muted">{t("account.receipt.paid_with", { method: payLabel, date: z.date(order.placed_at), time: z.time(order.placed_at) })}</p>
+            <p data-testid="receipt-time" className="mt-1.5 text-small text-muted">{t("account.receipt.paid_with", { method: payLabel, date: z.date(order.placed_at), time: z.time(order.placed_at) })}</p>
           )}
-          {operator ? <p data-testid="receipt-operator" className="mt-[6px] text-small text-muted">{t("common.operated_by", { name: operator })}</p> : null}
+          {operator ? <p data-testid="receipt-operator" className="mt-1.5 text-small text-muted">{t("common.operated_by", { name: operator })}</p> : null}
         </div>
 
         {(addr.street || addr.label) && (

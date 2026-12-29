@@ -34,7 +34,7 @@ export default async function DeliveryApp({ searchParams }: { searchParams: Prom
         <h1 className="m-0 mt-3 text-h1">{t("deliver_page.app_title")}</h1>
         <p className="m-0 mt-3 text-body-lg text-muted">{t("deliver_page.app_lead")}</p>
         {terms === "error" ? (
-          <div role="alert" className="mt-8 rounded-[20px] border border-line p-6">
+          <div role="alert" className="mt-8 rounded-panel border border-line p-6">
             <p className="m-0 text-body">{t("common.error")}</p>
             <Link href="/deliver/app" className="mt-3 inline-block text-label">{t("deliver_page.try_again")}</Link>
           </div>
@@ -47,7 +47,7 @@ export default async function DeliveryApp({ searchParams }: { searchParams: Prom
             ))}
           </div>
         ) : (
-          <div className="mt-8 rounded-[20px] bg-porcelain p-6" data-testid="app-not-yet">
+          <div className="mt-8 rounded-panel bg-porcelain p-6" data-testid="app-not-yet">
             <h2 className="m-0 text-h3">{t("deliver_page.app_not_yet_title")}</h2>
             <p className="m-0 mt-2 text-body text-muted">{t("deliver_page.app_not_yet_body")}</p>
           </div>

@@ -62,7 +62,7 @@ function Img({ src, alt = "", className }: { src: string | null; alt?: string; c
 /** "New" until a kitchen has 5 ratings, then "★4.6 (23)" (rating_display, or the same rule over rating/review_count). */
 export function RatingBadge({ x, t, formatLocale }: { x: Parameters<typeof ratingOf>[0]; t: T; formatLocale: string }) {
   const r = ratingOf(x);
-  if (r.new) return <span className="shrink-0 rounded-md bg-[#DDEBEC] px-2 py-[3px] text-caption text-[#083F46]">{t("common.new")}</span>;
+  if (r.new) return <span className="shrink-0 rounded-md bg-[#DDEBEC] px-2 py-0.75 text-caption text-[#083F46]">{t("common.new")}</span>;
   const stars = new Intl.NumberFormat(formatLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(r.stars);
   return (
     <span className="shrink-0 text-label" aria-label={t("common.rating_label", { stars, count: r.count })}>
@@ -92,22 +92,22 @@ export function KitchenCard({ k, t, currency, formatLocale, distanceUnit, feeFro
     <div className="relative" data-testid={`kitchen-card-${k.slug}`} data-status={status}>
       <Link href={k.path} className="block text-[#111418] hover:text-[#111418]">
         {/* R36: a wide photo (2.4:1), so about three kitchens show on a phone screen */}
-        <div className="relative aspect-[12/5] overflow-hidden rounded-[18px]" data-testid="card-photo">
+        <div className="relative aspect-[12/5] overflow-hidden rounded-panel" data-testid="card-photo">
           {/* photo_url: its cover, else a dish of its own, else its cuisine's photo; else the branded tile */}
-          <KitchenPhoto src={photo(kitchenPhoto(k), 800)} className="h-full w-full rounded-[18px]" />
+          <KitchenPhoto src={photo(kitchenPhoto(k), 800)} className="h-full w-full rounded-panel" />
           {k.offer && (
-            <span className="absolute left-3 top-3 flex h-7 items-center rounded-full bg-[#111418] px-[10px] text-caption text-white">
+            <span className="absolute left-3 top-3 flex h-7 items-center rounded-full bg-[#111418] px-2.5 text-caption text-white">
               {offerBadge(k.offer, t, currency, formatLocale)}
             </span>
           )}
           {status !== "open" && <span className="absolute inset-0 bg-white/40" aria-hidden="true" />}
         </div>
-        <b className="mt-[10px] break-words text-h3" data-testid="card-name">{k.name}</b>
-        <div className="mt-1 flex min-w-0 items-baseline gap-[6px] text-small">
+        <b className="mt-2.5 break-words text-h3" data-testid="card-name">{k.name}</b>
+        <div className="mt-1 flex min-w-0 items-baseline gap-1.5 text-small">
           <RatingBadge x={k} t={t} formatLocale={formatLocale} />
           {meta && <span className="min-w-0 text-muted [overflow-wrap:anywhere]">· {meta}</span>}
         </div>
-        <div className="mt-[2px] text-small tabular-nums" data-testid="card-status">
+        <div className="mt-0.5 text-small tabular-nums" data-testid="card-status">
           {status === "open" ? (
             <>
               <b>{t("common.minutes", { min: k.eta_min, max: k.eta_max })}</b>
@@ -163,11 +163,11 @@ export function OfferCard({ o, i, t, currency, formatLocale, fallbackPhoto, href
   const img = photo(kitchenPhoto(o.restaurant as { photo_url?: string | null; cover_url?: string | null } | null) ?? fallbackPhoto ?? null, 800);
   return (
     // R27: at least 150 px, taller when a translated headline needs two lines (Telugu was cut off).
-    <Link href={href ?? (o.restaurant?.path as string | undefined) ?? "#kitchens"} style={{ background: OFFER_TINTS[i % 3] }} className="flex min-h-38 overflow-hidden rounded-[20px] text-[#111418] hover:text-[#111418]">
+    <Link href={href ?? (o.restaurant?.path as string | undefined) ?? "#kitchens"} style={{ background: OFFER_TINTS[i % 3] }} className="flex min-h-38 overflow-hidden rounded-panel text-[#111418] hover:text-[#111418]">
       <span className="flex min-w-0 flex-grow flex-col justify-center py-5 pl-6 pr-5 [overflow-wrap:anywhere]">
         <b className="text-h2">{offerTitle(o, t, currency, formatLocale)}</b>
         <span className="mt-1 text-small text-[#24383B]">{offerSubtitle(o, t, currency, formatLocale)}</span>
-        <span className="mt-[10px] text-caption text-muted">{o.funded_by === "restaurant" ? t("common.kitchen_pays_caps") : t("common.bhojango_pays")}</span>
+        <span className="mt-2.5 text-caption text-muted">{o.funded_by === "restaurant" ? t("common.kitchen_pays_caps") : t("common.bhojango_pays")}</span>
       </span>
       {img && <span className="hidden w-43 shrink-0 sm:block"><Img src={img} /></span>}
     </Link>
@@ -180,7 +180,7 @@ export function CuisineTile({ name, image, href }: { name: string; image: string
       <span className="block h-18 w-18 overflow-hidden rounded-full border-[3px] border-white shadow-[0_0_0_1px_#E2E7E8] md:h-38 md:w-30">
         <KitchenPhoto src={photo(image, 400)} className="h-full w-full rounded-full" />
       </span>
-      <span className="mt-[6px] block break-words text-label [hyphens:auto] md:mt-3">{name}</span>
+      <span className="mt-1.5 block break-words text-label [hyphens:auto] md:mt-3">{name}</span>
     </Link>
   );
 }
