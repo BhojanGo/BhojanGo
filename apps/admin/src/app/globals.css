@@ -59,7 +59,7 @@
     }
     .table-stack-lg tr {
       @apply rounded-xl bg-white py-3;
-      padding-inline: var(--stack-inset, 1rem);
+      padding-inline: var(--stack-inset, theme("spacing.4"));
     }
     .table-stack-lg td {
       @apply flex flex-wrap items-baseline justify-between gap-x-3 p-0 py-0.5 text-left;
@@ -125,13 +125,7 @@
   }
 }
 
-/* R65: every field shows where the keyboard is. Many fields are drawn with outline-none; this ring (Peacock with a
-   white halo, visible on light and dark panels) outranks it, since it names the element as well as the state. */
-:is(input, textarea, select):focus-visible {
-  outline: 2px solid #0B5D66;
-  outline-offset: 1px;
-  box-shadow: 0 0 0 4px #fff;
-}
+/* R75: one focus indicator per control (:focus-visible, keyboard only) comes from the preset (packages/ui/tailwind-preset.js, focusPlugin). */
 
 /* R65: a field brought into view with the keyboard stops above a sticky action bar (the help editor's Publish bar; sticky from 768 px, on a phone it sits after the form). */
 @media (min-width: 768px) { html:has([data-sticky-actions]) {

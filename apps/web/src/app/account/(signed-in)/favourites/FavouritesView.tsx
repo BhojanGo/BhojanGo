@@ -57,17 +57,17 @@ function KitchenFav({ k }: { k: FavKitchen }) {
   return (
     <div className="relative">
       <Link href={kitchenPath(k.country, k.city, k.slug)} className="block text-[#111418] hover:text-[#111418]">
-        <div className="relative aspect-[4/3] overflow-hidden rounded-[20px]">
-          <Thumb src={photo(kitchenPhoto(k), 800)} className="h-full w-full rounded-[20px]" />
+        <div className="relative aspect-[4/3] overflow-hidden rounded-panel">
+          <Thumb src={photo(kitchenPhoto(k), 800)} className="h-full w-full rounded-panel" />
           {open != null && (
-            <span className="absolute left-3 top-3 flex h-7 items-center rounded-full bg-[#111418] px-[10px] text-caption text-white">
+            <span className="absolute left-3 top-3 flex h-7 items-center rounded-full bg-[#111418] px-2.5 text-caption text-white">
               {open ? t("favourites.open_now") : t("favourites.closed_now")}
             </span>
           )}
         </div>
         <div className="mt-3 flex items-baseline justify-between gap-2">
           <b className="text-h3 [overflow-wrap:anywhere]">{k.name}</b>
-          {k.is_new && <span className="shrink-0 rounded-md bg-[#DDEBEC] px-2 py-[3px] text-caption text-[#083F46]">{t("common.new")}</span>}
+          {k.is_new && <span className="shrink-0 rounded-md bg-[#DDEBEC] px-2 py-0.75 text-caption text-[#083F46]">{t("common.new")}</span>}
         </div>
         <div className="mt-1 text-small text-muted [overflow-wrap:anywhere]">{[...k.cuisine_types.slice(0, 2).map((c) => cuisineName(t, c)), k.city].filter(Boolean).join(" · ")}</div>
         <div className="mt-1 text-small">
@@ -92,7 +92,7 @@ function DishFav({ d, href }: { d: FavDish; href: string | null }) {
   const f = useFormat();
   const body = (
     <>
-      <Thumb src={photo(d.image_url, 400)} className="h-18 w-18 shrink-0 rounded-[14px] md:h-21 md:w-21" />
+      <Thumb src={photo(d.image_url, 400)} className="h-18 w-18 shrink-0 rounded-field md:h-21 md:w-21" />
       <span className="min-w-0 flex-grow">
         <b className="block text-label [overflow-wrap:anywhere]">{d.name}</b>
         <span className="block text-small text-muted [overflow-wrap:anywhere]">{d.restaurant.name}</span>
@@ -101,11 +101,11 @@ function DishFav({ d, href }: { d: FavDish; href: string | null }) {
     </>
   );
   return (
-    <div className="flex items-center gap-[14px] rounded-[18px] border border-[#E2E7E8] p-[14px]">
+    <div className="flex items-center gap-3.5 rounded-panel border border-[#E2E7E8] p-3.5">
       {href ? (
-        <Link href={href} className="flex min-w-0 flex-grow items-center gap-[14px] text-[#111418] hover:text-[#111418]">{body}</Link>
+        <Link href={href} className="flex min-w-0 flex-grow items-center gap-3.5 text-[#111418] hover:text-[#111418]">{body}</Link>
       ) : (
-        <span className="flex min-w-0 flex-grow items-center gap-[14px]">{body}</span>
+        <span className="flex min-w-0 flex-grow items-center gap-3.5">{body}</span>
       )}
       <span className="flex shrink-0 flex-col items-end gap-2 md:flex-row md:items-center">
         <FavouriteHeart kind="item" id={d.id} name={d.name} size={32} />
@@ -113,7 +113,7 @@ function DishFav({ d, href }: { d: FavDish; href: string | null }) {
           <Link
             href={href}
             aria-label={t("favourites.add_dish", { name: d.name, kitchen: d.restaurant.name })}
-            className="flex min-h-10 items-center justify-center rounded-full border-[1.5px] border-[#C9D3D4] bg-white px-[22px] text-label text-[#111418] hover:text-[#111418] py-1.5"
+            className="flex min-h-10 items-center justify-center rounded-full border-[1.5px] border-[#C9D3D4] bg-white px-5.5 text-label text-[#111418] hover:text-[#111418] py-1.5"
           >
             {t("favourites.add")}
           </Link>
@@ -210,7 +210,7 @@ export function FavouritesView() {
             <section aria-labelledby="saved-dishes" className="mt-9">
               <h2 id="saved-dishes" className="text-h2">{t("favourites.saved_dishes")}</h2>
               {dishes.length ? (
-                <div className="mt-[14px] grid grid-cols-1 gap-3 xl:grid-cols-2">
+                <div className="mt-3.5 grid grid-cols-1 gap-3 xl:grid-cols-2">
                   {dishes.map((d) => <DishFav key={d.id} d={d} href={dishHref(d)} />)}
                 </div>
               ) : (

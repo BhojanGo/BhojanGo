@@ -58,7 +58,8 @@ const space = {
   12: 48, // page top (web)
 };
 
-const radius = { chip: 8, card: 16, sheet: 24, pill: 999 };
+// R75: every corner on a page is one of these (rounded-chip ... rounded-hero on the web; radius.* in the apps).
+const radius = { chip: 8, field: 12, card: 16, panel: 20, sheet: 24, hero: 32, pill: 999 };
 
 // Minimum touch targets: 48 any control, 56 primary actions, 64 rider actions.
 const touch = { min: 48, primary: 56, rider: 64 };
@@ -78,32 +79,77 @@ const font = {
   },
 };
 
-// The type scale (Round 8): the ONLY font sizes allowed on the web, admin and the
-// apps. Sizes are fluid: `min` px at a 360 px wide viewport, `max` px at 1440 px,
-// linear in between (CSS clamp() on the web). The apps have their own curve, 360 to 840 dp
-// (packages/mobile-core/src/ui/type.ts). Weights: display/h1/h2 700, h3/label 600, body-lg/body/small 400,
+// The type scale (Round 8, R75): the ONLY font sizes allowed on the web and admin. Sizes are fluid: `min` px at a
+// 360 px wide viewport, `max` px at 1440 px, linear in between (CSS clamp() in rem, so the reader's text size and zoom
+// still scale it). R75 web scale: Body 16 · Small 14 · Section heading 22 -> 28 · Page title 26 -> 36 · Hero headline
+// 30 -> 44. Headings 1.2 line height, body 1.5. Weights: display/h1/h2 700, h3/label 600, body-lg/body/small 400,
 // caption 700. Tracking in px (display -0.8, h1 -0.4), caption 0.06em uppercase.
-// caption is for uppercase labels and badges only; nothing readable under 13.
-// Web: Tailwind classes text-display ... text-caption (tailwind-preset.js).
+// caption is for uppercase labels and badges only; nothing readable is under 14.
+// Web: Tailwind classes text-display ... text-caption (tailwind-preset.js). The Expo apps have their own, narrower
+// curve (appTypeScale below, 360 to 840 dp), read by packages/mobile-core/src/ui/type.ts.
 const fluid = { minWidth: 360, maxWidth: 1440 };
 const typeScale = {
-  // R66: wider ranges so a phone, a tablet and a desktop each read a size of their own (body 15 → 17, headings 22 → 30 as the apps).
-  display: { min: 34, max: 56, weight: "700", lineHeight: 1.1, tracking: -0.8 },
-  h1: { min: 28, max: 40, weight: "700", lineHeight: 1.15, tracking: -0.4 },
-  h2: { min: 22, max: 30, weight: "700", lineHeight: 1.2, tracking: 0 },
-  h3: { min: 17, max: 21, weight: "600", lineHeight: 1.3, tracking: 0 },
-  "body-lg": { min: 16, max: 19, weight: "400", lineHeight: 1.5, tracking: 0 },
-  body: { min: 15, max: 17, weight: "400", lineHeight: 1.5, tracking: 0 },
+  display: { min: 30, max: 44, weight: "700", lineHeight: 1.2, tracking: -0.8 }, // hero headline
+  h1: { min: 26, max: 36, weight: "700", lineHeight: 1.2, tracking: -0.4 }, // page title
+  h2: { min: 22, max: 28, weight: "700", lineHeight: 1.2, tracking: 0 }, // section heading
+  h3: { min: 17, max: 20, weight: "600", lineHeight: 1.2, tracking: 0 }, // card title
+  "body-lg": { min: 16, max: 18, weight: "400", lineHeight: 1.5, tracking: 0 },
+  body: { min: 16, max: 16, weight: "400", lineHeight: 1.5, tracking: 0 },
   label: { min: 14, max: 16, weight: "600", lineHeight: 1.4, tracking: 0 },
-  small: { min: 13, max: 15, weight: "400", lineHeight: 1.45, tracking: 0 },
-  caption: { min: 12, max: 12, weight: "700", lineHeight: 1.3, tracking: 0, trackingEm: 0.06, uppercase: true }, // fixed: the only size under 13
+  small: { min: 14, max: 14, weight: "400", lineHeight: 1.5, tracking: 0 },
+  caption: { min: 12, max: 12, weight: "700", lineHeight: 1.3, tracking: 0, trackingEm: 0.06, uppercase: true }, // fixed: the only size under 14
+};
+
+// R75: the admin console is a dense tool: its own compact heading steps from the same roles (page title 20 -> 24, section
+// heading 18 -> 20, card title 16 -> 18; body, label, small and caption as on the web, none under 14).
+const adminTypeScale = {
+  ...typeScale,
+  display: { ...typeScale.display, min: 22, max: 24, lineHeight: 1.2 },
+  h1: { ...typeScale.h1, min: 20, max: 24 },
+  h2: { ...typeScale.h2, min: 18, max: 20 },
+  h3: { ...typeScale.h3, min: 16, max: 18 },
+  caption: { ...typeScale.caption, min: 14, max: 14 },
+};
+
+// R75: the apps' scale (dp), on the window's shorter side: min at 360 dp, max from 840 dp. `cap` is the largest the
+// phone's text-size setting may grow the role (maxFontSizeMultiplier). Read by packages/mobile-core/src/ui/type.ts.
+const appFluid = { minWidth: 360, maxWidth: 840 };
+const appTypeScale = {
+  display: { min: 22, max: 30, weight: "700", lineHeight: 1.3, tracking: -0.3, cap: 1.3 },
+  h1: { min: 22, max: 30, weight: "700", lineHeight: 1.3, tracking: -0.3, cap: 1.3 },
+  h2: { min: 18, max: 24, weight: "600", lineHeight: 1.3, tracking: 0, cap: 1.3 },
+  h3: { min: 16, max: 20, weight: "600", lineHeight: 1.35, tracking: 0, cap: 1.3 },
+  bodyLg: { min: 15.5, max: 18, weight: "400", lineHeight: 1.5, tracking: 0, cap: 2 },
+  body: { min: 15, max: 17, weight: "400", lineHeight: 1.5, tracking: 0, cap: 2 },
+  label: { min: 14, max: 16, weight: "600", lineHeight: 1.45, tracking: 0, cap: 2 },
+  small: { min: 14, max: 16, weight: "400", lineHeight: 1.45, tracking: 0, cap: 2 },
+  caption: { min: 12, max: 14, weight: "700", lineHeight: 1.4, tracking: 0.6, cap: 1.5, upper: true },
+};
+
+// R75: emails (inline CSS, no clamp() in mail clients) and PDFs (points) read fixed values from the same file.
+// backend/shared/design_tokens.py is generated from this (node packages/ui/scripts/emit-python.js); a test fails when it drifts.
+const email = {
+  width: 520, // the message column
+  padding: 28,
+  gutter: 12, // around the column
+  radius: radius.card,
+  space: { sm: 8, md: 12, lg: 16, xl: 24 }, // gaps between the rows
+  size: { brand: 20, title: 24, body: 16, small: 14, caption: 14 },
+  lineHeight: 1.5,
+};
+const pdf = {
+  // points
+  size: { brand: 18, title: 14, total: 12, body: 10, small: 9 },
+  line: { brand: 9, title: 8, body: 5, row: 6 },
+  margin: 15,
+  amountColumn: 45,
 };
 
 // R66: spacing and sizes on the same curve. Every Tailwind spacing step (p-4, gap-6, w-10, h-12 …) is its usual size at a
 // 360 px viewport and `fluidSpace` times that at 1440 px, linear between (tailwind-preset.js). Named sizes (w-icon,
 // min-h-tap, max-w-form …) are [min px at 360, max px at 1440]: the only widths and heights a page may write besides the
 // spacing steps and percentages (eslint bhojango/no-raw-size).
-const fluidSpace = 1.25;
+const fluidSpace = 1.125; // R75: was 1.25; compact laptops
 const sizes = {
   hair: [2, 2],
   dot: [8, 10],
@@ -148,7 +194,7 @@ function fontSizeAt(role, width) {
 /** Each role's [min, max] in px (what the page checks and the lint rules enforce). */
 const fontSizeRanges = Object.fromEntries(Object.entries(typeScale).map(([r, t]) => [r, [t.min, t.max]]));
 
-/** The smallest readable size (small's min); only the uppercase caption is under it. */
+/** The smallest readable size (small's min, 14); only the uppercase caption is under it. */
 const minReadable = typeScale.small.min;
 
 // Legacy app scale, still read by packages/mobile-core until it moves to typeScale.
@@ -177,6 +223,8 @@ const layout = {
   web: { columns: 12, edge: 32, gap: 24, maxWidth: 1200, sideMenu: 248 },
   // Page content (web, admin): at most 1200 px, gutters 16 / 32 / 48 px (phone / tablet from 768 / desktop from 1024).
   page: { maxWidth: 1200, gutter: { phone: 16, tablet: 32, desktop: 48 } },
+  // R75: the vertical rhythm between page sections (px): phone -> desktop; a "tight" section is half of that.
+  section: { phone: 24, desktop: 48 },
 };
 
-module.exports = { color, dark, space, radius, touch, font, fluid, typeScale, fontSizeAt, fontSizeRanges, minReadable, type, shadow, layout, fluidSpace, sizes };
+module.exports = { color, dark, space, radius, touch, font, fluid, typeScale, adminTypeScale, appFluid, appTypeScale, email, pdf, fontSizeAt, fontSizeRanges, minReadable, type, shadow, layout, fluidSpace, sizes };

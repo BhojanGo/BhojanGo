@@ -48,16 +48,16 @@ export default async function Deliver({ searchParams }: { searchParams: Promise<
   const ex = ok?.example ?? null;
 
   return (
-    <div className="pb-16 md:pb-24">
+    <div className="pb-10 md:pb-14">
       {/* Hero */}
-      <section className="bg-[linear-gradient(180deg,#EFF6F6_0%,#FFFFFF_100%)]">
-        {/* R27: grid-cols-1 (minmax(0,1fr)) on phones: a long Tamil word no longer widens the page */}
-        <div className={`${WRAP} grid grid-cols-1 items-center gap-8 pb-12 pt-8 md:pb-16 md:pt-14 lg:grid-cols-[1fr_520px] lg:gap-12`}>
-          <div>
+      <section data-hero className="bg-[linear-gradient(180deg,#EFF6F6_0%,#FFFFFF_100%)]">
+        {/* R75: one screen under the header: the photo sits beside the text from 1024 px, the trip card follows the text below that. R27: grid-cols-1 (minmax(0,1fr)) on phones: a long Tamil word no longer widens the page */}
+        <div className={`${WRAP} grid grid-cols-1 items-center gap-6 pb-8 pt-6 md:pb-10 md:pt-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-12`}>
+          <div className="lg:col-start-1 lg:row-start-1">
             <p className="m-0 text-caption text-peacock">{t("deliver_page.eyebrow")}</p>
-            <h1 className="m-0 mt-3 text-h1 [overflow-wrap:anywhere] sm:text-display">{t("deliver_page.title")}</h1>
+            <h1 className="m-0 mt-2 text-display [overflow-wrap:anywhere]">{t("deliver_page.title")}</h1>
             <p className="m-0 mt-4 max-w-form text-body-lg text-muted">{t("deliver_page.lead")}</p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="mt-5 flex flex-wrap items-center gap-3">
               <a href="#get-started" className="inline-flex min-h-tap-lg items-center rounded-full bg-peacock px-7 text-label text-white hover:bg-peacock-deep hover:text-white py-1.5">
                 {t("deliver_page.get_started")}
               </a>
@@ -65,12 +65,12 @@ export default async function Deliver({ searchParams }: { searchParams: Promise<
                 {t("deliver_page.how_pay_works")}
               </a>
             </div>
-            <p className="m-0 mt-5 inline-flex items-center gap-2 rounded-full bg-peacock-tint px-4 py-2 text-label text-peacock-deep" data-testid="no-fee">
+            <p className="m-0 mt-4 inline-flex items-center gap-2 rounded-full bg-peacock-tint px-4 py-2 text-label text-peacock-deep" data-testid="no-fee">
               <Check /> {t("deliver_page.no_fee")}
             </p>
           </div>
-          <div className="relative pb-16 lg:pb-12">
-            <div className="aspect-[4/3] w-full overflow-hidden rounded-[28px] bg-plate md:rounded-[40px]">
+          <div className="relative hidden min-w-0 lg:col-start-2 lg:row-start-1 lg:block lg:h-[calc(100svh-13rem)] lg:max-h-hero lg:min-h-photo-lg">
+            <div className="absolute inset-0 overflow-hidden rounded-hero bg-plate">
               {/* eslint-disable-next-line @next/next/no-img-element -- local WebP sizes from the photo library */}
               <img
                 src={hero ?? undefined}
@@ -80,34 +80,34 @@ export default async function Deliver({ searchParams }: { searchParams: Promise<
                 className="block h-full w-full object-cover"
               />
             </div>
-            {ok && ex && (
-              <div data-testid="hero-trip" className="absolute bottom-0 left-4 w-75 max-w-[calc(100%-32px)] rounded-[24px] bg-white p-5 shadow-[0_2px_4px_rgba(17,20,24,0.06),0_24px_48px_rgba(17,20,24,0.14)] lg:-left-6">
-                <p className="m-0 text-caption text-peacock">{t("deliver_page.hero_card_title", { city: ok.city.name })}</p>
-                <p className="m-0 mt-2 text-h3 tabular-nums">{t("deliver_page.hero_card_body", { amount: m(ex.total), distance: distance(ex.distance, ok.distance_unit, loc) })}</p>
-                {ok.hourly_floor && (
-                  <p className="m-0 mt-2 border-t border-line pt-2 text-small tabular-nums">{t("deliver_page.hero_card_floor", { amount: m(ok.hourly_floor) })}</p>
-                )}
-              </div>
-            )}
           </div>
+          {ok && ex && (
+            <div data-testid="hero-trip" className="w-75 max-w-full rounded-sheet bg-white p-4 shadow-float lg:z-10 lg:col-start-2 lg:row-start-1 lg:-ml-6 lg:self-end lg:justify-self-start">
+              <p className="m-0 text-caption text-peacock">{t("deliver_page.hero_card_title", { city: ok.city.name })}</p>
+              <p className="m-0 mt-1 text-h3 tabular-nums">{t("deliver_page.hero_card_body", { amount: m(ex.total), distance: distance(ex.distance, ok.distance_unit, loc) })}</p>
+              {ok.hourly_floor && (
+                <p className="m-0 mt-2 border-t border-line pt-2 text-small tabular-nums">{t("deliver_page.hero_card_floor", { amount: m(ok.hourly_floor) })}</p>
+              )}
+            </div>
+          )}
         </div>
       </section>
 
       {/* Pay */}
-      <section id="pay" aria-labelledby="pay-title" className={`${WRAP} scroll-mt-24 pt-12 md:pt-16`}>
+      <section id="pay" aria-labelledby="pay-title" className={`${WRAP} scroll-mt-24 pt-8 md:pt-10`}>
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <h2 id="pay-title" className="m-0 text-h1">{cityName ? t("deliver_page.pay_title", { city: cityName }) : t("deliver_page.how_pay_works")}</h2>
           {ok && ok.cities.length > 1 && <CityPicker cities={ok.cities} value={ok.city.code} label={t("deliver_page.city_label")} />}
         </div>
         {terms === "error" ? (
-          <div role="alert" className="mt-6 rounded-[20px] border border-line bg-white p-6">
+          <div role="alert" className="mt-6 rounded-panel border border-line bg-white p-6">
             <p className="m-0 text-body">{t("deliver_page.pay_error", { city: cityName })}</p>
             <a href={`/deliver${code ? `?city=${code}` : ""}#pay`} className="mt-3 inline-flex min-h-11 items-center rounded-full border-[1.5px] border-peacock px-5 text-label text-peacock py-1.5">
               {t("deliver_page.try_again")}
             </a>
           </div>
         ) : !ok ? (
-          <div className="mt-6 rounded-[20px] bg-porcelain p-6" data-testid="no-city">
+          <div className="mt-6 rounded-panel bg-porcelain p-6" data-testid="no-city">
             <h3 className="m-0 text-h3">{t("deliver_page.no_city_title", { country: ctx.country?.name ?? "" })}</h3>
             <p className="m-0 mt-1 text-body text-muted">{t("deliver_page.no_city_body")}</p>
             <Link href="/cities" className="mt-3 inline-block text-label">{t("deliver_page.no_city_link")}</Link>
@@ -121,22 +121,22 @@ export default async function Deliver({ searchParams }: { searchParams: Promise<
       {ok && <Requirements ok={ok} t={t} language={language} countryName={termsCountry?.name ?? ""} />}
 
       {/* How it works */}
-      <section aria-labelledby="how-title" className={`${WRAP} pt-12 md:pt-16`}>
+      <section aria-labelledby="how-title" className={`${WRAP} pt-8 md:pt-10`}>
         <h2 id="how-title" className="m-0 text-h1">{t("deliver_page.how_title")}</h2>
         <ol className="m-0 mt-6 grid grid-cols-1 list-none gap-4 p-0 md:grid-cols-3 md:gap-6">
           {([1, 2, 3] as const).map((n) => (
-            <li key={n} className="rounded-[24px] bg-porcelain p-5 md:p-7">
+            <li key={n} className="rounded-sheet bg-porcelain p-5 md:p-7">
               <div aria-hidden="true" className="text-h1 text-peacock">{n}</div>
               <h3 className="m-0 mt-2 text-h3">{t(`deliver_page.step${n}_title`)}</h3>
-              <p className="m-0 mt-[6px] text-body text-muted">{t(`deliver_page.step${n}_body`)}</p>
+              <p className="m-0 mt-1.5 text-body text-muted">{t(`deliver_page.step${n}_body`)}</p>
             </li>
           ))}
         </ol>
       </section>
 
       {/* Get started */}
-      <section id="get-started" aria-labelledby="gs-title" className={`${WRAP} scroll-mt-24 pt-12 md:pt-16`}>
-        <div className="grid grid-cols-1 gap-8 rounded-[28px] bg-[#0C1416] p-5 text-[#F2F5F5] sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)] lg:p-12">
+      <section id="get-started" aria-labelledby="gs-title" className={`${WRAP} scroll-mt-24 pt-8 md:pt-10`}>
+        <div className="grid grid-cols-1 gap-8 rounded-hero bg-[#0C1416] p-5 text-[#F2F5F5] sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)] lg:p-12">
           <div>
             <h2 id="gs-title" className="m-0 text-h1">{t("deliver_page.gs_title")}</h2>
             <p className="m-0 mt-3 text-body-lg text-[#C4D0D2]">{t("deliver_page.gs_sub")}</p>
@@ -168,7 +168,7 @@ export default async function Deliver({ searchParams }: { searchParams: Promise<
 
 function PayCards({ ok, t, m, loc, language }: { ok: DeliveryTerms; t: T; m: (v: string | number | null | undefined) => string; loc: string; language: string }) {
   const ex = ok.example;
-  if (!ex) return <p className="mt-6 rounded-[20px] bg-porcelain p-6 text-body">{t("deliver_page.pay_none", { city: ok.city.name })}</p>;
+  if (!ex) return <p className="mt-6 rounded-panel bg-porcelain p-6 text-body">{t("deliver_page.pay_none", { city: ok.city.name })}</p>;
   const unit = unitName(ok.distance_unit, loc);
   const biweekly = ok.pay_schedule?.frequency === "biweekly";
   const bands = bandWords(ok, t, m, loc);
@@ -198,7 +198,7 @@ function PayCards({ ok, t, m, loc, language }: { ok: DeliveryTerms; t: T; m: (v:
         )}
       </div>
       {ok.batch_bonus && Number(ok.batch_bonus) > 0 && (
-        <p className="m-0 mt-4 rounded-[16px] bg-peacock-mist px-5 py-4 text-body">{t("deliver_page.pay_batch", { amount: m(ok.batch_bonus) })}</p>
+        <p className="m-0 mt-4 rounded-card bg-peacock-mist px-5 py-4 text-body">{t("deliver_page.pay_batch", { amount: m(ok.batch_bonus) })}</p>
       )}
       <p className="m-0 mt-4 text-small text-muted">{t("deliver_page.pay_note", { distance: distance(ex.distance, ok.distance_unit, loc), city: ok.city.name })}</p>
     </>
@@ -207,7 +207,7 @@ function PayCards({ ok, t, m, loc, language }: { ok: DeliveryTerms; t: T; m: (v:
 
 function Card({ title, big, sub, testid, children }: { title: string; big?: string; sub?: string; testid: string; children: React.ReactNode }) {
   return (
-    <div data-testid={testid} className="flex flex-col rounded-[24px] border border-line bg-white p-5 md:p-6">
+    <div data-testid={testid} className="flex flex-col rounded-sheet border border-line bg-white p-5 md:p-6">
       <h3 className="m-0 text-caption text-peacock">{title}</h3>
       {big && <p className="m-0 mt-3 text-h2 tabular-nums">{big}</p>}
       {sub && <p className="m-0 text-small text-muted">{sub}</p>}
@@ -226,13 +226,13 @@ function Requirements({ ok, t, language, countryName }: { ok: DeliveryTerms; t: 
     ...r.papers.map((d) => ({ key: d.key, title: t(`deliver_page.doc_${d.key}`), body: t(`deliver_page.doc_${d.key}_body`) })),
   ];
   return (
-    <section id="requirements" aria-labelledby="req-title" className={`${WRAP} pt-12 md:pt-16`}>
+    <section id="requirements" aria-labelledby="req-title" className={`${WRAP} pt-8 md:pt-10`}>
       <h2 id="req-title" className="m-0 text-h1">{t("deliver_page.req_title")}</h2>
       <p className="m-0 mt-1 text-body text-muted">{t("deliver_page.req_sub", { country: countryName })}</p>
       <ul className="m-0 mt-6 grid grid-cols-1 list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3" data-testid="requirements" data-country={ok.country}>
         {items.map((i) => (
-          <li key={i.key} data-key={i.key} className="flex gap-3 rounded-[20px] border border-line bg-white p-4 md:p-5">
-            <span aria-hidden="true" className="mt-[2px] flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-peacock-tint text-peacock"><Check /></span>
+          <li key={i.key} data-key={i.key} className="flex gap-3 rounded-panel border border-line bg-white p-4 md:p-5">
+            <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-peacock-tint text-peacock"><Check /></span>
             <span>
               <b className="block text-label">{i.title}</b>
               <span className="block text-small text-muted">{i.body}</span>
@@ -277,9 +277,9 @@ function Faq({ ok, t, m, loc, language, countryName }: { ok: DeliveryTerms; t: T
     { id: "fee", q: t("deliver_page.faq_fee_q"), a: t("deliver_page.faq_fee_a") },
   ];
   return (
-    <section aria-labelledby="faq-title" className={`${WRAP} pt-12 md:pt-16`}>
+    <section aria-labelledby="faq-title" className={`${WRAP} pt-8 md:pt-10`}>
       <h2 id="faq-title" className="m-0 text-h1">{t("deliver_page.faq_title")}</h2>
-      <div className="mt-6 divide-y divide-line rounded-[24px] border border-line bg-white" data-testid="faq">
+      <div className="mt-6 divide-y divide-line rounded-sheet border border-line bg-white" data-testid="faq">
         {qa.map((x) => (
           <details key={x.id} className="group px-5 md:px-6">
             <summary className="flex min-h-tap-xl cursor-pointer list-none items-center justify-between gap-4 py-4 text-label [&::-webkit-details-marker]:hidden">

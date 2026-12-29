@@ -39,10 +39,10 @@ export function NameForm({ next }: { next: string }) {
       <label htmlFor={`${id}-name`} className="mt-6 block text-label">{t("signin.name_label")}</label>
       <input id={`${id}-name`} data-testid="first-name" name="given-name" autoComplete="given-name" autoFocus maxLength={80}
         value={name} onChange={(e) => setName(e.target.value)}
-        className="mt-2 min-h-14 w-full rounded-[14px] border-[1.5px] border-[#C9D3D4] px-4 text-body outline-none focus:border-2 focus:border-[#0B5D66] py-1.5" />
+        className="mt-2 min-h-14 w-full rounded-field border-[1.5px] border-[#C9D3D4] px-4 text-body py-1.5" />
       {error && <p role="alert" className="m-0 mt-3 text-label text-[#8C1D18]">{error}</p>}
       <button type="submit" data-testid="name-continue" disabled={!ok || busy}
-        className="mt-6 min-h-14 w-full rounded-full bg-[#0B5D66] px-[22px] text-label text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
+        className="mt-6 min-h-14 w-full rounded-full bg-[#0B5D66] px-5.5 text-label text-white hover:bg-[#083F46] disabled:bg-[#8FB3B7] py-1.5">
         {t("signin.name_continue")}
       </button>
       <button type="button" data-testid="name-skip" disabled={busy} onClick={() => void done(false)}

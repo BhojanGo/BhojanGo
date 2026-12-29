@@ -257,7 +257,7 @@ with sync_playwright() as p:
     soon = [c for c in cities if c["status"] == "soon"]
     dir_region = page.get_by_role("region", name="Where we deliver")
     check("landing: hero with the address box, no address yet", lambda: (
-        expect(page.get_by_role("heading", name="Real food. Fair prices.", level=1)).to_be_visible(),
+        expect(page.get_by_role("heading", name="Local restaurants, delivered fairly.", level=1)).to_be_visible(),
         expect(page.get_by_role("combobox", name="Delivery address")).to_be_visible(),
         expect(page.get_by_role("button", name="Find food")).to_be_visible()))
     # R8: nothing known about the visitor's place -> no city named, no city's kitchens or example bill.
@@ -454,7 +454,7 @@ with sync_playwright() as p:
     check("language: Telugu switches the page", lambda: (
         expect(page.locator("html")).to_have_attribute("lang", "te", timeout=15000),
         expect(pill).to_have_text("TE"),
-        expect(page.get_by_role("heading", level=1)).not_to_have_text("Real food. Fair prices.")))
+        expect(page.get_by_role("heading", level=1)).not_to_have_text("Local restaurants, delivered fairly.")))
     page.reload(wait_until="networkidle")
     check("language: Telugu survives a reload", lambda: (
         expect(page.locator("html")).to_have_attribute("lang", "te"),
@@ -482,7 +482,7 @@ with sync_playwright() as p:
     # Language: Hindi changes the words, never a price; remembered after a reload.
     page.goto(base + KITCHEN_PATH, wait_until="networkidle")
     price = page.get_by_role("region", name="Biryani").get_by_text(re.compile(r"^₹[\d,]+$")).first.inner_text()  # R36: whole rupees
-    english_hero = "Real food. Fair prices."
+    english_hero = "Local restaurants, delivered fairly."
     pill.click()
     page.get_by_role("menuitemradio", name=re.compile("^हिन्दी")).click()
     check("language: Hindi changes the words, not the prices", lambda: (
@@ -689,7 +689,7 @@ with sync_playwright() as p:
         expect(em.locator("input[name=password]")).to_have_attribute("autocomplete", "current-password"),
         expect(em.get_by_role("button", name="Email me a code instead")).to_be_visible(),
         expect(em.get_by_role("link", name="Forgot password?")).to_be_visible(),
-        expect(em.get_by_role("button", name="Create an account")).to_be_visible()))
+        expect(em.get_by_role("link", name="Create an account")).to_be_visible()))
     shot(em, "09b-signin-email")
     a11y(em, "signin-email")
     wrong_answers = []
@@ -705,14 +705,14 @@ with sync_playwright() as p:
     em.get_by_role("textbox", name="Email").fill("customer2.hyd@example.com")
     em.locator("input[name=password]").fill(PASSWORDS.get("customer2.hyd@example.com", "BhojanGo123"))
     em.get_by_role("button", name="Sign in", exact=True).click()
-    step("email sign-in: the seeded customer's password signs in", lambda: url_is(em, r"^(?!.*/signin).*$"))
+    step("email sign-in: the seeded customer's password signs in", lambda: url_is(em, r"^(?!.*/sign(?:in|up)).*$"))
     em_ctx.close()
 
     em_ctx = b.new_context(viewport={"width": 390, "height": 844})
     em = em_ctx.new_page()
     new_email = f"web.e2e.{uuid.uuid4().hex[:8]}@example.com"
-    em.goto(base + "/signin?way=email&mode=create", wait_until="networkidle")
-    check("new account: the Email tab opens on Create your account (?way=email&mode=create)", lambda: (
+    em.goto(base + "/signup?way=email", wait_until="networkidle")
+    check("new account: the Email tab opens on Create your account (/signup?way=email)", lambda: (
         expect(em.get_by_role("heading", name="Create your account")).to_be_visible(),
         expect(em.locator("input[name=new-password]")).to_have_attribute("autocomplete", "new-password")))
     em.get_by_role("textbox", name="Email").fill(new_email)
@@ -728,7 +728,7 @@ with sync_playwright() as p:
     shot(em, "09c-signup-code-phone")
     em.get_by_role("textbox", name="Digit 1").fill(OTP)  # @example.com: the fixed code outside production
     em.get_by_role("button", name="Continue").click()
-    step("new account: the code signs the new account in", lambda: url_is(em, r"^(?!.*/signin).*$"))
+    step("new account: the code signs the new account in", lambda: url_is(em, r"^(?!.*/sign(?:in|up)).*$"))
     em.goto(base + "/account/profile", wait_until="networkidle")
     check("profile: Sign-in and security shows the verified email and the password", lambda: (
         expect(em.get_by_role("heading", name="Sign-in and security")).to_be_visible(timeout=15000),
@@ -761,7 +761,7 @@ with sync_playwright() as p:
     bag.get_by_role("link", name="Go to checkout").click()
     url_is(page, r"/signin\?next=%2Fcheckout|/signin\?next=/checkout")
     check("sign in: phone first, country code from the directory", lambda: (
-        expect(page.get_by_role("heading", name="Sign in or create an account", level=1)).to_be_visible(),
+        expect(page.get_by_role("heading", name="Sign in", level=1, exact=True)).to_be_visible(),
         expect(page.get_by_label("Country code")).to_have_value("IN")))
     shot(page, "09-signin")
     a11y(page, "signin-phone")
@@ -1983,7 +1983,7 @@ with sync_playwright() as p:
             pg.goto(f"{base}/signin", wait_until="networkidle")
             try:
                 sign_in(pg, phone, country)
-                pg.wait_for_url(re.compile(r"^(?!.*/signin)"), timeout=20000)
+                pg.wait_for_url(re.compile(r"^(?!.*/sign(?:in|up))"), timeout=20000)
                 break
             except Exception:  # noqa: BLE001
                 pg.wait_for_timeout(20000)

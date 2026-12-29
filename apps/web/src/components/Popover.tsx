@@ -47,7 +47,7 @@ export function Popover({
 
 /** A row in a menu: 44 px, the chosen one tinted with a tick. */
 export function MenuRow({ selected, onClick, children, href }: { selected?: boolean; onClick?: () => void; children: ReactNode; href?: string }) {
-  const cls = `flex h-11 w-full items-center justify-between rounded-[10px] px-[14px] text-left ${
+  const cls = `flex h-11 w-full items-center justify-between rounded-field px-3.5 text-left ${
     selected ? "bg-[#EFF6F6] font-bold text-[#083F46]" : "text-[#111418] hover:bg-[#F4F6F6]"
   }`;
   const tick = <span className="text-small text-muted">{selected ? "✓" : ""}</span>;
@@ -68,9 +68,9 @@ export function MenuRow({ selected, onClick, children, href }: { selected?: bool
 }
 
 export function MenuTitle({ children }: { children: ReactNode }) {
-  return <div className="px-[14px] pb-[6px] pt-2 text-caption text-muted">{children}</div>;
+  return <div className="px-3.5 pb-1.5 pt-2 text-caption text-muted">{children}</div>;
 }
 
 export function MenuNote({ children }: { children: ReactNode }) {
-  return <div className="mt-[6px] border-t border-[#EEF1F1] px-[14px] pb-1 pt-[10px] text-small text-muted">{children}</div>;
+  return <div className="mt-1.5 border-t border-[#EEF1F1] px-3.5 pb-1 pt-2.5 text-small text-muted">{children}</div>;
 }

@@ -10,7 +10,7 @@ import { getContext } from "@/lib/prefs";
 export default async function HelpNotFound() {
   const { t } = await getContext();
   return (
-    <div className="bg-porcelain pb-16">
+    <div className="bg-porcelain pb-10">
       <PageWidth className="pt-10">
         <div className="mx-auto max-w-2xl space-y-6 rounded-card bg-white p-6 sm:p-10">
           <div className="space-y-2">

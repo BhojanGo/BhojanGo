@@ -189,8 +189,8 @@ export default async function KitchenPage({ params }: { params: Params }) {
           used to be pulled 44 px up into it, and the name's first line ran over the photo */}
       <section data-testid="kitchen-head" className="relative container-page">
         <div className="flex items-center gap-6 pt-5 md:pt-6">
-          <span className="hidden h-30 w-30 shrink-0 rounded-[28px] bg-white p-[6px] shadow-[0_10px_30px_rgba(17,20,24,0.18)] md:block">
-            <span className="block h-full w-full overflow-hidden rounded-[22px]">
+          <span className="hidden h-30 w-30 shrink-0 rounded-hero bg-white p-1.5 shadow-[0_10px_30px_rgba(17,20,24,0.18)] md:block">
+            <span className="block h-full w-full overflow-hidden rounded-sheet">
               {logo ? (
                 <Img src={logo} />
               ) : (
@@ -217,21 +217,21 @@ export default async function KitchenPage({ params }: { params: Params }) {
         </div>
 
         {/* desktop: the info boxes */}
-        <div className="mt-[22px] hidden overflow-hidden rounded-[18px] border border-[#E2E7E8] md:grid" style={{ gridTemplateColumns: `repeat(${boxes.length}, minmax(0, 1fr))` }}>
+        <div className="mt-5.5 hidden overflow-hidden rounded-panel border border-[#E2E7E8] md:grid" style={{ gridTemplateColumns: `repeat(${boxes.length}, minmax(0, 1fr))` }}>
           {boxes.map((b, i) => (
-            <div key={b.label} className={`px-[18px] py-[14px] ${i ? "border-l border-[#E2E7E8]" : ""}`}>
+            <div key={b.label} className={`px-4.5 py-3.5 ${i ? "border-l border-[#E2E7E8]" : ""}`}>
               <span className="text-small text-muted">{b.label}</span>
-              <b className="mt-[2px] block text-label [overflow-wrap:anywhere]">{b.value}</b>
+              <b className="mt-0.5 block text-label [overflow-wrap:anywhere]">{b.value}</b>
             </div>
           ))}
         </div>
 
         {/* phone: chips */}
         <div className="mt-3 flex flex-wrap gap-2 md:hidden">
-          <span className="flex min-h-9 items-center rounded-[10px] bg-[#F4F6F6] px-3 text-label py-1.5">{eta}</span>
-          {feeChip && <span className="flex min-h-9 items-center rounded-[10px] bg-[#F4F6F6] px-3 text-small tabular-nums py-1.5">{feeChip}</span>}
-          {offer && <span className="flex min-h-9 items-center rounded-[10px] bg-[#F6E7CC] px-3 text-small py-1.5">{offerBadge(offer, t, currency, formatLocale)}</span>}
-          {closedNow && <span className="flex min-h-9 items-center rounded-[10px] bg-[#F1E3E1] px-3 text-label py-1.5">{hours.value}</span>}
+          <span className="flex min-h-9 items-center rounded-field bg-[#F4F6F6] px-3 text-label py-1.5">{eta}</span>
+          {feeChip && <span className="flex min-h-9 items-center rounded-field bg-[#F4F6F6] px-3 text-small tabular-nums py-1.5">{feeChip}</span>}
+          {offer && <span className="flex min-h-9 items-center rounded-field bg-[#F6E7CC] px-3 text-small py-1.5">{offerBadge(offer, t, currency, formatLocale)}</span>}
+          {closedNow && <span className="flex min-h-9 items-center rounded-field bg-[#F1E3E1] px-3 text-label py-1.5">{hours.value}</span>}
           <KitchenActions id={r.id} name={r.name} compact />
         </div>
       </section>

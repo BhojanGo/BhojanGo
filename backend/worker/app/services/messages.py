@@ -25,8 +25,15 @@ from datetime import date, datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
+from shared import design_tokens as T
 from shared.money import format_money
-from shared.texts import INCIDENT_MESSAGES, LANGUAGES, fallback_name, language_for, preset_text
+from shared.texts import (
+    INCIDENT_MESSAGES,
+    LANGUAGES,
+    fallback_name,
+    language_for,
+    preset_text,
+)
 
 __all__ = ["LANGUAGES", "language_for"]
 
@@ -265,14 +272,14 @@ ITEMS = {
 }
 
 EMAIL_FOOTER = {
-    "en": "BhojanGo · The honest table. These emails are about your BhojanGo orders.",
-    "hi": "BhojanGo · असली खाना, सच्चा दाम। ये ईमेल आपके ऑर्डर के बारे में हैं।",
-    "te": "BhojanGo · అసలైన రుచి, న్యాయమైన ధర. ఈ ఈమెయిల్స్ మీ ఆర్డర్‌ల గురించి.",
-    "ta": "BhojanGo · உண்மையான உணவு, நியாயமான விலை. இந்த மின்னஞ்சல்கள் உங்கள் BhojanGo ஆர்டர்கள் பற்றியவை.",
-    "kn": "BhojanGo · ನಿಜವಾದ ಊಟ, ನ್ಯಾಯಯುತ ಬೆಲೆ. ಈ ಇಮೇಲ್‌ಗಳು ನಿಮ್ಮ BhojanGo ಆರ್ಡರ್‌ಗಳ ಬಗ್ಗೆ.",
-    "mr": "BhojanGo · खरं जेवण, योग्य किंमत. हे ईमेल तुमच्या BhojanGo ऑर्डरबद्दल आहेत.",
-    "bn": "BhojanGo · আসল খাবার, ন্যায্য দাম। এই ইমেলগুলি আপনার BhojanGo অর্ডার নিয়ে।",
-    "es": "BhojanGo · La mesa honesta. Estos correos son sobre tus pedidos de BhojanGo.",
+    "en": "BhojanGo · Local restaurants, delivered fairly. These emails are about your BhojanGo orders.",
+    "hi": "BhojanGo · स्थानीय रेस्टोरेंट, निष्पक्ष डिलीवरी। ये ईमेल आपके ऑर्डर के बारे में हैं।",
+    "te": "BhojanGo · స్థానిక రెస్టారెంట్‌లు, న్యాయమైన డెలివరీ. ఈ ఈమెయిల్స్ మీ ఆర్డర్‌ల గురించి.",
+    "ta": "BhojanGo · உள்ளூர் உணவகங்கள், நியாயமான டெலிவரி. இந்த மின்னஞ்சல்கள் உங்கள் BhojanGo ஆர்டர்கள் பற்றியவை.",
+    "kn": "BhojanGo · ಸ್ಥಳೀಯ ರೆಸ್ಟೋರೆಂಟ್‌ಗಳು, ನ್ಯಾಯಯುತ ಡೆಲಿವರಿ. ಈ ಇಮೇಲ್‌ಗಳು ನಿಮ್ಮ BhojanGo ಆರ್ಡರ್‌ಗಳ ಬಗ್ಗೆ.",
+    "mr": "BhojanGo · स्थानिक रेस्टॉरंट, योग्य पद्धतीने डिलिव्हरी. हे ईमेल तुमच्या BhojanGo ऑर्डरबद्दल आहेत.",
+    "bn": "BhojanGo · স্থানীয় রেস্তোরাঁ, ন্যায্যভাবে ডেলিভারি। এই ইমেলগুলি আপনার BhojanGo অর্ডার নিয়ে।",
+    "es": "BhojanGo · Restaurantes locales, con entregas justas. Estos correos son sobre tus pedidos de BhojanGo.",
 }
 # R15: who operates BhojanGo in the recipient's country (Markets setting "legal"); {name} is data.
 EMAIL_OPERATOR = {
@@ -413,23 +420,24 @@ def operator_line(language: str, operator: dict | None) -> str:
 
 
 def email_html(r: Rendered, *, total: str | None = None, code: str | None = None, operator: dict | None = None) -> str:
-    """The brand email: Peacock heading, the message, an optional total line."""
+    """The brand email: Peacock heading, the message, an optional total line. Colours, sizes and radius from the design tokens."""
     esc = html.escape
+    c, sz, sp = T.COLOR, T.EMAIL["size"], T.EMAIL["space"]
     rows = ""
     if total:
-        rows = (f'<tr><td style="padding:12px 0 0;color:#3D4A4E">{esc(EMAIL_ORDER[r.language])} {esc(code or "")}</td>'
-                f'<td style="padding:12px 0 0;text-align:right;font-weight:700">{esc(EMAIL_TOTAL[r.language])} {esc(total)}</td></tr>')
+        rows = (f'<tr><td style="padding:{sp["md"]}px 0 0;color:{c["muted"]}">{esc(EMAIL_ORDER[r.language])} {esc(code or "")}</td>'
+                f'<td style="padding:{sp["md"]}px 0 0;text-align:right;font-weight:700">{esc(EMAIL_TOTAL[r.language])} {esc(total)}</td></tr>')
     op = operator_line(r.language, operator)
-    op_row = f'<tr><td colspan="2" style="font-size:12px;color:#3D4A4E;padding-top:8px">{esc(op)}</td></tr>' if op else ""
-    return f"""<!doctype html><html lang="{r.language}"><body style="margin:0;background:#F4F6F6">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F6;padding:24px 12px">
+    op_row = f'<tr><td colspan="2" style="font-size:{sz["caption"]}px;color:{c["muted"]};padding-top:{sp["sm"]}px">{esc(op)}</td></tr>' if op else ""
+    return f"""<!doctype html><html lang="{r.language}"><body style="margin:0;background:{c["porcelain"]}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{c["porcelain"]};padding:{T.EMAIL["padding"]}px {T.EMAIL["gutter"]}px">
 <tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"
- style="max-width:520px;background:#FFFFFF;border-radius:16px;padding:28px;font-family:Inter,
- 'Noto Sans Devanagari','Noto Sans Telugu','Noto Sans Tamil','Noto Sans Kannada','Noto Sans Bengali',Arial,sans-serif;color:#111418">
-<tr><td colspan="2" style="font-size:20px;font-weight:700;color:#0B5D66;padding-bottom:16px">BhojanGo</td></tr>
-<tr><td colspan="2" style="font-size:24px;font-weight:700;padding-bottom:8px">{esc(r.title)}</td></tr>
-<tr><td colspan="2" style="font-size:16px;line-height:1.5">{esc(r.body)}</td></tr>
+ style="max-width:{T.EMAIL["width"]}px;background:{c["white"]};border-radius:{T.EMAIL["radius"]}px;padding:{T.EMAIL["padding"]}px;font-family:Inter,
+ 'Noto Sans Devanagari','Noto Sans Telugu','Noto Sans Tamil','Noto Sans Kannada','Noto Sans Bengali',Arial,sans-serif;color:{c["kohl"]}">
+<tr><td colspan="2" style="font-size:{sz["brand"]}px;font-weight:700;color:{c["peacock"]};padding-bottom:{sp["lg"]}px">BhojanGo</td></tr>
+<tr><td colspan="2" style="font-size:{sz["title"]}px;font-weight:700;padding-bottom:{sp["sm"]}px">{esc(r.title)}</td></tr>
+<tr><td colspan="2" style="font-size:{sz["body"]}px;line-height:{T.EMAIL["lineHeight"]}">{esc(r.body)}</td></tr>
 {rows}
-<tr><td colspan="2" style="font-size:13px;color:#3D4A4E;padding-top:24px">{esc(EMAIL_FOOTER[r.language])}</td></tr>
+<tr><td colspan="2" style="font-size:{sz["small"]}px;color:{c["muted"]};padding-top:{sp["xl"]}px">{esc(EMAIL_FOOTER[r.language])}</td></tr>
 {op_row}
 </table></td></tr></table></body></html>"""

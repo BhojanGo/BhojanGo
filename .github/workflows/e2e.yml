@@ -79,6 +79,12 @@ jobs:
         if: always()
         run: sh tools/web/i18n_layout.sh
 
+      # R75: the design gates: /signin and /signup never scroll, the heroes of Home, /deliver and /partner fit above the
+      # fold, no font above its token max, no doubled borders or outlines, at 1280x720 ... 390x844 (a gate).
+      - name: Design gates (R75)
+        if: always()
+        run: sh tools/web/design_checks.sh
+
       # R41: every website and admin page, a US and an India user, 1440 and 390 px: status, page errors, overflow,
       # cut-off text, text under bottom bars, wording, untranslated keys, currency, phone format, weekday vs date.
       - name: Every page swept (R41)
@@ -107,6 +113,7 @@ jobs:
             docs/screenshots/web
             docs/screenshots/admin
             docs/screenshots/web-i18n
+            docs/screenshots/web-design
             docs/screenshots/sweep
           retention-days: 7
 

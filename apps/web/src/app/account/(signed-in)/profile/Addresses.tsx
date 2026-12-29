@@ -127,7 +127,7 @@ function AreaPicker({ point, onPoint }: { point: Point | null; onPoint: (p: Poin
                       ...(a.kind === "street" ? { street: a.street, postal_code: a.postal_code } : {}) });
                     setQ("");
                   }}
-                  className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left font-semibold text-[#111418] hover:bg-[#EFF6F6] py-1.5"
+                  className="flex min-h-11 w-full items-center gap-3 rounded-field px-3 text-left font-semibold text-[#111418] hover:bg-[#EFF6F6] py-1.5"
                 >
                   <Pin size={16} color="#3D4A4E" />
                   {a.label}
@@ -230,7 +230,7 @@ function AddressForm({ address, onDone, onCancel }: { address: Address | null; o
         </label>
       </div>
       {problem && <p role="alert" className="mt-3 text-label text-[#8C1D18]">{problem}</p>}
-      <div className="mt-4 flex flex-wrap gap-[10px]">
+      <div className="mt-4 flex flex-wrap gap-2.5">
         <button type="submit" disabled={busy} className={primary}>{t("common.save")}</button>
         <button type="button" onClick={onCancel} className={ghost}>{t("common.cancel")}</button>
       </div>

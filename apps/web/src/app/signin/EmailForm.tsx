@@ -1,5 +1,5 @@
 "use client";
-// The Email tab of /signin (round 8, D5):
+// The Email tab of /signin and /signup (round 8, D5; R75: two pages, each links to the other):
 //   sign in   email + password; "Email me a code instead"; "Forgot password?"
 //   create    email + a new password (10+ characters) -> a 6-digit code by email
 //   code      the code from either; then back to where they were
@@ -14,7 +14,7 @@ import { placeFromDefaultAddress } from "./afterSignIn";
 import {
   authError, looksLikeEmail, MIN_PASSWORD, sendEmailCode, signInWithPassword, signUp, verifyEmailCode,
 } from "./emailAuth";
-import { CodeBoxes, EmailField, PasswordField, primaryBtn, textBtn } from "./fields";
+import { CodeBoxes, EmailField, OtherPage, PasswordField, primaryBtn, textBtn } from "./fields";
 import { WrongCountryNotice, wrongCountrySite, type WrongSite } from "./WrongCountryNotice";
 
 type Mode = "signin" | "create" | "code";
@@ -23,6 +23,7 @@ const WAIT = 30; // seconds before "Send a new code"
 export function EmailForm({ country, next, hasPlace, initialMode = "signin" }: {
   country: string | null; next: string; hasPlace: boolean; initialMode?: "signin" | "create";
 }) {
+  const other = `${initialMode === "create" ? "/signin" : "/signup"}?${new URLSearchParams({ way: "email", ...(next && next !== "/" ? { next } : {}) })}`;
   const t = useT();
   const router = useRouter();
   const [mode, setMode] = useState<Mode>(initialMode);
@@ -123,7 +124,7 @@ export function EmailForm({ country, next, hasPlace, initialMode = "signin" }: {
   if (mode === "code") {
     return (
       <form onSubmit={submitCode} noValidate aria-labelledby="email-code-heading">
-        <button type="button" onClick={() => { setMode(from); setError(null); }} className="inline-flex min-h-tap items-center gap-[6px] text-label">
+        <button type="button" onClick={() => { setMode(from); setError(null); }} className="inline-flex min-h-tap items-center gap-1.5 text-label">
           <span aria-hidden="true">←</span> {t("auth.use_other_email")}
         </button>
         <h2 id="email-code-heading" className="m-0 mt-2 text-h2">{t("auth.code_heading")}</h2>
@@ -147,16 +148,12 @@ export function EmailForm({ country, next, hasPlace, initialMode = "signin" }: {
 
   if (mode === "create") {
     return (
-      <form onSubmit={submitCreate} noValidate aria-labelledby="create-heading">
-        <h2 id="create-heading" className="m-0 mt-6 text-h3">{t("auth.create_heading")}</h2>
+      <form onSubmit={submitCreate} noValidate>
         <EmailField value={email} onChange={setEmail} autoFocus describedBy={error ? errorId : undefined} />
         <PasswordField label={t("auth.create_password")} value={password} onChange={setPassword} isNew hint={t("auth.password_hint")} />
         {errorBox}
         <button type="submit" disabled={busy} className={primaryBtn}>{busy ? t("auth.creating") : t("auth.create")}</button>
-        <p className="m-0 mt-4 text-small text-muted">
-          {t("auth.have_account")}{" "}
-          <button type="button" onClick={() => { setMode("signin"); setError(null); }} className={textBtn}>{t("auth.sign_in")}</button>
-        </p>
+        <OtherPage lead={t("auth.have_account")} label={t("auth.sign_in")} href={other} />
       </form>
     );
   }
@@ -172,10 +169,7 @@ export function EmailForm({ country, next, hasPlace, initialMode = "signin" }: {
       </div>
       {errorBox}
       <button type="submit" disabled={busy} className={primaryBtn}>{busy ? t("auth.signing_in") : t("auth.sign_in")}</button>
-      <p className="m-0 mt-4 text-small text-muted">
-        {t("auth.new_here")}{" "}
-        <button type="button" onClick={() => { setMode("create"); setError(null); }} className={textBtn}>{t("auth.create_account")}</button>
-      </p>
+      <OtherPage lead={t("auth.new_here")} label={t("auth.create_account")} href={other} />
     </form>
   );
 }

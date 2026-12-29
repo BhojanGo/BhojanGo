@@ -57,11 +57,11 @@ export function FairBill({
             return [
               // R38: two columns. The label (it may wrap) with who gets it under it; the amount never wraps.
               <tr key={`${ln.code}-${i}`} data-testid="bill-line">
-                <td className={`py-[4px] pr-3 align-top [overflow-wrap:anywhere] ${compact ? "text-small" : ""}`}>
+                <td className={`py-1 pr-3 align-top [overflow-wrap:anywhere] ${compact ? "text-small" : ""}`}>
                   <span className="block">{billLabel(ln, t, distance)}</span>
                   <span className="block text-small text-muted" data-testid="bill-payee">{payeeLabel(ln, t, lines)}</span>
                 </td>
-                <td className={`whitespace-nowrap py-[4px] text-right align-top font-semibold ${promo ? "text-[#0B5D66]" : ""}`}
+                <td className={`whitespace-nowrap py-1 text-right align-top font-semibold ${promo ? "text-[#0B5D66]" : ""}`}
                   data-testid="bill-amount">{money(ln.amount, currency, formatLocale, EXACT)}</td>
               </tr>,
               // R31: what each bill line carries of a tax (GST on the delivery fee, on the platform fee...)
@@ -112,7 +112,7 @@ export function MoneyBar({ shares, t, formatLocale }: { shares: Shares | null | 
           lines in the home card and pushed its percentage out of line. Each label stays on one line. */}
       <ul className="m-0 mt-3 grid list-none grid-cols-1 gap-y-1 p-0 text-small">
         {split.map((p) => (
-          <li key={p.payee} data-payee={p.payee} data-percent={p.percent} className="flex items-center gap-[6px]">
+          <li key={p.payee} data-payee={p.payee} data-percent={p.percent} className="flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 shrink-0" style={{ background: look[p.payee].color }} />
             <span data-testid="payee-label" className="min-w-0 flex-grow [overflow-wrap:anywhere]">{look[p.payee].label}</span>
             <b className="shrink-0 font-semibold tabular-nums text-[#111418]">{pct.format(p.percent / 100)}</b>

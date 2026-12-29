@@ -56,7 +56,7 @@ export function StatusPill({ status, fulfillment }: { status: string; fulfillmen
     : status === "cancelled"
       ? "bg-[#FCE8E6] text-[#8C1D18]"
       : "bg-[#DDEBEC] text-[#083F46]";
-  return <span className={`inline-flex py-1 min-h-7 shrink-0 items-center rounded-full px-[10px] text-caption ${cls}`}>{t(customerStatusKey(status, fulfillment))}</span>;
+  return <span className={`inline-flex py-1 min-h-7 shrink-0 items-center rounded-full px-2.5 text-caption ${cls}`}>{t(customerStatusKey(status, fulfillment))}</span>;
 }
 
 function OrderRow({ o, selected, onPick }: { o: Order; selected: boolean; onPick: () => void }) {
@@ -71,7 +71,7 @@ function OrderRow({ o, selected, onPick }: { o: Order; selected: boolean; onPick
       type="button"
       onClick={onPick}
       aria-current={selected ? "true" : undefined}
-      className={`flex w-full items-center gap-[14px] rounded-2xl p-[14px] text-left text-[#111418] ${
+      className={`flex w-full items-center gap-3.5 rounded-2xl p-3.5 text-left text-[#111418] ${
         selected ? "bg-[#EFF6F6] shadow-[inset_0_0_0_1.5px_#0B5D66]" : "border border-[#E2E7E8] hover:bg-[#F4F6F6]"
       }`}
     >
@@ -83,13 +83,13 @@ function OrderRow({ o, selected, onPick }: { o: Order; selected: boolean; onPick
         </span>
         {/* R28: what was actually paid after refunds, and how much came back */}
         {Number(o.refunded) > 0 && (
-          <span className="mt-[2px] block text-small tabular-nums text-muted">
+          <span className="mt-0.5 block text-small tabular-nums text-muted">
             {t("account.orders.refunded", { amount: f.bill(Number(o.refunded), o.currency) })}
           </span>
         )}
-        <span className="mt-[2px] block text-small text-muted [overflow-wrap:anywhere]">{summary}</span>
+        <span className="mt-0.5 block text-small text-muted [overflow-wrap:anywhere]">{summary}</span>
         {/* R27: the order code is never cut ("#7..." at phone width); the status moves under it when short of room */}
-        <span className="mt-[6px] flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-small text-muted">
+        <span className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-small text-muted">
           <span className="min-w-0">
             <span>{z.date(at)}, {z.time(at)}</span> · <span data-testid="order-code" className="whitespace-nowrap tabular-nums">{orderCode(o.id)}</span>
           </span>
@@ -162,7 +162,7 @@ export function OrdersView() {
           <h1 className="text-h1">{t("account.orders.title")}</h1>
           {!loading && !list.error && <span className="text-small text-muted">{t("account.orders.count", { count: list.total })}</span>}
         </div>
-        <label className="mt-4 flex min-h-11 items-center gap-[10px] rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-4 text-small focus-within:border-[#0B5D66] py-1.5">
+        <label className="mt-4 flex min-h-11 items-center gap-2.5 rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-4 text-small focus-within:border-[#0B5D66] py-1.5">
           <Search size={16} color="#3D4A4E" />
           <span className="sr-only">{t("account.orders.search")}</span>
           <input
@@ -203,7 +203,7 @@ export function OrdersView() {
           )}
         </div>
 
-        <div className="mt-4 flex flex-col gap-[10px]" aria-busy={loading}>
+        <div className="mt-4 flex flex-col gap-2.5" aria-busy={loading}>
           {loading && <p role="status" className="py-6 text-muted">{t("account.loading")}</p>}
           {!loading && list.error && (
             <p role="alert" className="py-6 text-muted">

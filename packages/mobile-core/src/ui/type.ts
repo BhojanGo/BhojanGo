@@ -24,6 +24,7 @@
 //   const s = textStyles({ name: ["h3", { color: color.kohl }] });   StyleSheet-like, language-aware
 //
 // Pure TypeScript (no react-native import at runtime) so node --test can load it.
+import { appFluid, appTypeScale } from "@bhojango/ui/tokens";
 import type { TextStyle } from "react-native";
 
 export type TypeRole = "display" | "h1" | "h2" | "h3" | "bodyLg" | "body" | "label" | "small" | "caption";
@@ -32,21 +33,11 @@ type Weight = "400" | "600" | "700";
 
 interface Spec { min: number; max: number; weight: Weight; lineHeight: number; tracking: number; cap: number; upper?: boolean }
 
-/** R66: the fluid curve (dp, the window's shorter side): every role is its min at minWidth and its max from maxWidth up. */
-export const FLUID = Object.freeze({ minWidth: 360, maxWidth: 840 });
+/** R66: the fluid curve (dp, the window's shorter side): every role is its min at minWidth and its max from maxWidth up. R75: the numbers live in @bhojango/ui/tokens. */
+export const FLUID = Object.freeze({ ...appFluid });
 
-/** The scale (sizes and tracking in dp): min on a 360 dp screen, max from 840 dp, linear between (sizeAt). */
-export const TYPE_SCALE: Readonly<Record<TypeRole, Spec>> = {
-  display: { min: 22, max: 30, weight: "700", lineHeight: 1.3, tracking: -0.3, cap: 1.3 },
-  h1: { min: 22, max: 30, weight: "700", lineHeight: 1.3, tracking: -0.3, cap: 1.3 },
-  h2: { min: 18, max: 24, weight: "600", lineHeight: 1.3, tracking: 0, cap: 1.3 },
-  h3: { min: 16, max: 20, weight: "600", lineHeight: 1.35, tracking: 0, cap: 1.3 },
-  bodyLg: { min: 15.5, max: 18, weight: "400", lineHeight: 1.5, tracking: 0, cap: 2 },
-  body: { min: 15, max: 17, weight: "400", lineHeight: 1.5, tracking: 0, cap: 2 },
-  label: { min: 14, max: 16, weight: "600", lineHeight: 1.45, tracking: 0, cap: 2 },
-  small: { min: 14, max: 16, weight: "400", lineHeight: 1.45, tracking: 0, cap: 2 },
-  caption: { min: 12, max: 14, weight: "700", lineHeight: 1.4, tracking: 0.6, cap: 1.5, upper: true },
-};
+/** The scale (sizes and tracking in dp): min on a 360 dp screen, max from 840 dp, linear between (sizeAt). One source: tokens.appTypeScale. */
+export const TYPE_SCALE: Readonly<Record<TypeRole, Spec>> = appTypeScale as Record<TypeRole, Spec>;
 
 export const TYPE_ROLES = Object.keys(TYPE_SCALE) as TypeRole[];
 

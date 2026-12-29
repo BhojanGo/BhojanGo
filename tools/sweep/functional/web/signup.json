@@ -1,0 +1,40 @@
+{
+ "app": "web",
+ "route": "/signup",
+ "functions": [
+  {
+   "id": "create-account",
+   "kind": "form",
+   "users": [
+    "us"
+   ],
+   "action": "Email tab: a short password is refused; the page links to sign-in and back",
+   "expected": "A password under 10 characters is refused before anything is sent; 'Sign in' leads to /signin, which links back to /signup",
+   "verify": "UI: message, URL",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/signup#create-account"
+  },
+  {
+   "id": "api-down",
+   "kind": "error",
+   "users": [
+    "us"
+   ],
+   "action": "Open the page with core-api stopped",
+   "expected": "It renders in full (it needs nothing from core-api); in under 4 s (R43)",
+   "verify": "UI: body text, no Next.js error page; the page's navigation timing (DOMContentLoaded < 4 s)",
+   "run": "playwright: tools/sweep/functional/run_web.py, phase down (core-api stopped)",
+   "test": "web/signup#api-down"
+  },
+  {
+   "id": "na-permission",
+   "kind": "permission",
+   "na": "the way in: open to everyone"
+  },
+  {
+   "id": "na-empty",
+   "kind": "empty",
+   "na": "a form; nothing to list"
+  }
+ ]
+}

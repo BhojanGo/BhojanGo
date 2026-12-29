@@ -98,7 +98,7 @@ function AddCard({ onDone, onCancel }: { onDone: () => void; onCancel: () => voi
         </label>
       </div>
       {problem && <p role="alert" className="mt-3 text-label text-[#8C1D18]">{problem}</p>}
-      <div className="mt-4 flex flex-wrap gap-[10px]">
+      <div className="mt-4 flex flex-wrap gap-2.5">
         <button type="submit" disabled={busy} className={primary}>{t("account.payments.save")}</button>
         <button type="button" onClick={onCancel} className={ghost}>{t("common.cancel")}</button>
       </div>
@@ -139,7 +139,7 @@ export function Payments() {
   return (
     <section id="payments" aria-labelledby="payments-title" className={card}>
       <h2 id="payments-title" className={h2}>{t("account.payments.title")}</h2>
-      <p className="mt-[2px] text-small text-muted">{t("account.payments.note")}</p>
+      <p className="mt-0.5 text-small text-muted">{t("account.payments.note")}</p>
       {list === null && <p role="status" className="mt-3 text-muted">{t("account.loading")}</p>}
       {list === "error" && <p className="mt-3 text-muted">{t("account.payments.unavailable")}</p>}
       {Array.isArray(list) && (
@@ -169,17 +169,17 @@ export function Payments() {
       )}
       {problem && <p role="alert" className="mt-3 text-label text-[#8C1D18]">{problem}</p>}
       {MODE === "unavailable" ? (
-        <p role="status" className="mt-[14px] text-small text-muted">{t("checkout.payments_unavailable")}</p>
+        <p role="status" className="mt-3.5 text-small text-muted">{t("checkout.payments_unavailable")}</p>
       ) : MODE === "test" ? (
         adding ? (
           <AddCard onCancel={() => setAdding(false)} onDone={() => { setAdding(false); refresh(); }} />
         ) : (
-          <button type="button" onClick={() => setAdding(true)} className={`${link} mt-[14px] inline-block font-bold`}>
+          <button type="button" onClick={() => setAdding(true)} className={`${link} mt-3.5 inline-block font-bold`}>
             + {t("account.payments.add")}
           </button>
         )
       ) : (
-        <p className="mt-[14px] text-small text-muted">{t("account.payments.live_note")}</p>
+        <p className="mt-3.5 text-small text-muted">{t("account.payments.live_note")}</p>
       )}
     </section>
   );

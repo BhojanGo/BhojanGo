@@ -44,7 +44,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
 
   const initial = (user.full_name || user.email || "?").trim()[0]?.toUpperCase();
   return (
-    <div className="flex container-page flex-col gap-5 pb-[72px] pt-5 md:flex-row md:gap-10 md:pt-8">
+    <div className="flex container-page flex-col gap-5 pb-18 pt-5 md:flex-row md:gap-10 md:pt-8">
       <aside className="md:w-65 md:shrink-0">
         <div className="flex items-center gap-3 px-1 pb-4 md:pb-5 md:pt-1">
           <span aria-hidden="true" className="flex h-tap-lg w-13 shrink-0 items-center justify-center rounded-full bg-[#DDEBEC] text-h3 text-[#083F46]">
@@ -55,7 +55,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
             {user.phone && <span className="text-small text-muted">{formatPhone(user.phone)}</span>}
           </span>
         </div>
-        <nav aria-label={t("account.nav.label")} className="-mx-[16px] flex gap-2 overflow-x-auto px-[16px] pb-1 md:mx-0 md:flex-col md:gap-[2px] md:overflow-visible md:px-0 md:pb-0">
+        <nav aria-label={t("account.nav.label")} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:px-0 md:pb-0">
           {NAV.map((n) => {
             const active = "match" in n && path.startsWith(n.match);
             return (

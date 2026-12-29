@@ -57,7 +57,7 @@ WEB_PAGES = [
     ("/terms/history/[version]", "/terms/history::a[href^='/terms/history/']", False),
     ("/privacy", "/privacy", False), ("/privacy/history", "/privacy/history", False),
     ("/privacy/history/[version]", "/privacy/history::a[href^='/privacy/history/']", False),
-    ("/credits", "/credits", False), ("/signin", "/signin", False), ("/signin/code", "/signin/code?phone=%2B12085550105&next=%2F", False),
+    ("/credits", "/credits", False), ("/signin", "/signin", False), ("/signup", "/signup", False), ("/signin/code", "/signin/code?phone=%2B12085550105&next=%2F", False),
     ("/signin/forgot", "/signin/forgot", False), ("/signin/reset", "/signin/reset?token=expired-sweep-token", False),
     ("/payouts/done", "/payouts/done", False),
     ("/account/profile", "/account/profile", True), ("/account/orders", "/account/orders", True),
@@ -345,7 +345,7 @@ def sign_in(page, app: str, market: str, phone: str) -> bool:  # type: ignore[no
             page.wait_for_url(re.compile(r"/signin/code\?"), timeout=15000)
             page.get_by_role("textbox", name="Digit 1").fill(OTP)
             page.get_by_role("button", name="Verify and continue").click()
-            page.wait_for_url(re.compile(r"^(?!.*/signin)"), timeout=20000)
+            page.wait_for_url(re.compile(r"^(?!.*/sign(?:in|up))"), timeout=20000)
             return True
         except Exception:  # noqa: BLE001
             page.wait_for_timeout(20000)

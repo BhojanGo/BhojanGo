@@ -30,7 +30,7 @@ type Application = {
 
 const bare = "block min-h-12 w-full rounded-card border-[1.5px] border-line-strong bg-white px-3 text-body font-normal text-kohl outline-none focus:border-peacock aria-[invalid=true]:border-chili py-1.5";
 const field = `mt-1 ${bare}`;
-const card = "rounded-[24px] border border-line bg-white p-5 shadow-[0_1px_2px_rgba(17,20,24,0.04)] md:p-8";
+const card = "rounded-sheet border border-line bg-white p-5 shadow-[0_1px_2px_rgba(17,20,24,0.04)] md:p-8";
 const SENT_KEY = "bhojango.partner.code_sent_to"; // R48: sessionStorage, the email a sign-up code went to
 
 /** The hero's action: start (or, for a kitchen partner, continue) the application, lower on this page. */
@@ -316,12 +316,12 @@ function SignUpForm({ terms, visitorCity, onCreated }: { terms: Terms; visitorCi
             )}
           </Field>
         </div>
-        <p className="m-0 mt-5 rounded-[12px] bg-peacock-mist px-4 py-3 text-body" data-testid="signup-terms">{t("kitchen_join.terms_payout")}</p>
+        <p className="m-0 mt-5 rounded-field bg-peacock-mist px-4 py-3 text-body" data-testid="signup-terms">{t("kitchen_join.terms_payout")}</p>
         <div className="mt-5">
           <label className="flex min-h-tap cursor-pointer items-start gap-3 text-body">
             <input type="checkbox" name="accept_terms" checked={f.accept_terms} onChange={(e) => set("accept_terms", e.target.checked)}
               aria-invalid={!!errors.accept_terms} aria-describedby={errors.accept_terms ? `${id}-consent-error` : undefined}
-              className="mt-[3px] h-5 w-5 shrink-0 accent-peacock" />
+              className="mt-0.75 h-5 w-5 shrink-0 accent-peacock" />
             <span>
               {consent.map((p, i) => ("link" in p
                 ? <Link key={i} href={p.link === "terms" ? "/terms" : "/privacy"} target="_blank" className="font-semibold text-peacock underline">{t(`kitchen_join.${p.link}`)}</Link>
@@ -348,12 +348,12 @@ function NextSteps({ documents }: { documents: { key: string; title: string }[] 
   const t = useT();
   const items = [t("kitchen_join.next_email"), t("kitchen_join.next_saved"), t("kitchen_join.next_review")];
   return (
-    <section aria-labelledby="next-title" data-testid="partner-next" className="rounded-[24px] bg-porcelain p-5 md:p-6 lg:self-start">
+    <section aria-labelledby="next-title" data-testid="partner-next" className="rounded-sheet bg-porcelain p-5 md:p-6 lg:self-start">
       <h3 id="next-title" className="m-0 text-h3">{t("kitchen_join.next_title")}</h3>
       <ul className="m-0 mt-4 list-none space-y-3 p-0">
         {items.map((x) => (
           <li key={x} className="flex gap-3 text-body">
-            <span aria-hidden="true" className="mt-[9px] h-2 w-2 shrink-0 rounded-pill bg-peacock" />
+            <span aria-hidden="true" className="mt-2.5 h-2 w-2 shrink-0 rounded-pill bg-peacock" />
             <span>{x}</span>
           </li>
         ))}

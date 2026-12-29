@@ -88,3 +88,22 @@ test("no-shrink-text: the font rule: shrink props and allowFontScaling={false} f
     { code: `<Text allowFontScaling={false}>Hi</Text>`, errors: [{ messageId: "noScale" }] },
   ],
 }));
+
+// R75: the font-size and width/height rules have a failing example each, on RN style objects and JSX props.
+test("no-raw-font-size: tokens pass; numeric font sizes fail", () => tester.run("no-raw-font-size", plugin.rules["no-raw-font-size"], {
+  valid: [`const s = { fontSize: type.h3.fontSize };`, `const s = [type.small, { color }];`],
+  invalid: [
+    { code: `const s = { fontSize: 15 };`, errors: [{ messageId: "raw" }] },
+    { code: `const s = { fontSize: big ? 52 : 20 };`, errors: 1 },
+    { code: `const x = <SvgText fontSize={18} />;`, errors: [{ messageId: "raw" }] },
+  ],
+}));
+
+test("no-raw-size: size tokens, percentages and 0/1 pass; numeric widths and heights fail", () => tester.run("no-raw-size", plugin.rules["no-raw-size"], {
+  valid: [`const s = { width: size.icon, minHeight: touch.min, width: "100%", height: 1, width: 0 };`],
+  invalid: [
+    { code: `const s = { width: 48 };`, errors: [{ messageId: "raw" }] },
+    { code: `const s = { minHeight: 56, maxWidth: 640 };`, errors: 2 },
+    { code: `const x = <Icon size={20} />;`, errors: [{ messageId: "raw" }] },
+  ],
+}));

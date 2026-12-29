@@ -46,7 +46,7 @@ function VegMark({ veg, t }: { veg?: boolean; t: T }) {
   if (veg === undefined) return null;
   const c = veg ? "#2E7D32" : "#8C1D18";
   return (
-    <span role="img" aria-label={veg ? t("common.veg") : t("common.non_veg")} title={veg ? t("common.veg") : t("common.non_veg")} style={{ borderColor: c }} className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border-[1.5px]">
+    <span role="img" aria-label={veg ? t("common.veg") : t("common.non_veg")} title={veg ? t("common.veg") : t("common.non_veg")} style={{ borderColor: c }} className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-chip border-[1.5px]">
       {veg ? <span className="h-1.5 w-1.5 rounded-full bg-[#2E7D32]" /> : <span className="h-0 w-0 border-x-[4px] border-b-[7px] border-x-transparent border-b-[#8C1D18]" />}
     </span>
   );
@@ -58,12 +58,12 @@ function Marks({ item, t }: { item: Item; t: T }) {
     <span className="flex items-center gap-2">
       <VegMark veg={item.is_veg} t={t} />
       {item.spice_level ? (
-        <span data-testid="dish-spice" className="rounded-md bg-[#F9E3DC] px-2 py-[3px] text-caption text-[#8C1D18]">
+        <span data-testid="dish-spice" className="rounded-md bg-[#F9E3DC] px-2 py-0.75 text-caption text-[#8C1D18]">
           {"🌶".repeat(item.spice_level)} {t(`kitchen.spice_${item.spice_level}`)}
         </span>
       ) : null}
       {badges.map((b) => (
-        <span key={b} className="rounded-md bg-[#F6E7CC] px-2 py-[3px] text-caption text-[#7A4F0E]">{t(b)}</span>
+        <span key={b} className="rounded-md bg-[#F6E7CC] px-2 py-0.75 text-caption text-[#7A4F0E]">{t(b)}</span>
       ))}
     </span>
   );
@@ -188,10 +188,10 @@ export function KitchenMenu({ restaurant, categories, deliverTo, closed, closedL
   });
 
   return (
-    <section className="container-page grid grid-cols-1 gap-12 pb-28 pt-2 lg:grid-cols-[minmax(0,1fr)_380px] lg:pb-[72px]">
+    <section className="container-page grid grid-cols-1 gap-12 pb-28 pt-2 lg:grid-cols-[minmax(0,1fr)_380px] lg:pb-18">
       <div className="min-w-0">
         {/* chips + search */}
-        <div className={`sticky ${deliverTo ? "top-[126px] md:top-[76px]" : "top-0"} z-20 -mx-[16px] flex items-center gap-2 border-b border-[#E2E7E8] bg-white px-[16px] py-3 md:mx-0 md:px-0 md:py-4`}>
+        <div className={`sticky ${deliverTo ? "top-31 md:top-19" : "top-0"} z-20 -mx-4 flex items-center gap-2 border-b border-[#E2E7E8] bg-white px-4 py-3 md:mx-0 md:px-0 md:py-4`}>
           <nav aria-label={t("kitchen.categories")} className="flex min-w-0 flex-grow gap-2 overflow-x-auto [scrollbar-width:none]">
             {categories.map((c) => {
               const on = c.key === active;
@@ -232,7 +232,7 @@ export function KitchenMenu({ restaurant, categories, deliverTo, closed, closedL
         {q.trim() && shown.length === 0 && <p className="mt-8 text-muted">{t("kitchen.no_match", { q: q.trim() })}</p>}
 
         {shown.map((c, ci) => (
-          <section key={c.key} id={`cat-${c.key}`} aria-labelledby={`h-${c.key}`} className="scroll-mt-[150px] md:scroll-mt-[160px]">
+          <section key={c.key} id={`cat-${c.key}`} aria-labelledby={`h-${c.key}`} className="scroll-mt-36 md:scroll-mt-40">
             <div className={ci ? "mt-8" : "mt-6"}>
               <h2 id={`h-${c.key}`} className="m-0 text-h2">{c.name}</h2>
               {c.description && <div className="text-small text-muted">{c.description}</div>}
@@ -268,7 +268,7 @@ export function KitchenMenu({ restaurant, categories, deliverTo, closed, closedL
                   </button>
                 );
               return (
-                <div key={i.id} className={`flex gap-4 border-b border-[#E2E7E8] md:gap-5 ${pic ? "pb-[30px] pt-[22px]" : "items-center py-[22px]"} ${off ? "opacity-60" : ""}`}>
+                <div key={i.id} className={`flex gap-4 border-b border-[#E2E7E8] md:gap-5 ${pic ? "pb-7.5 pt-5.5" : "items-center py-5.5"} ${off ? "opacity-60" : ""}`}>
                   <span className="min-w-0 flex-grow">
                     <Marks item={i} t={t} />
                     <b className="mt-2 block text-h3">{i.name}</b>
@@ -278,11 +278,11 @@ export function KitchenMenu({ restaurant, categories, deliverTo, closed, closedL
                     {off && !later && <span className="mt-2 block text-label text-[#8C1D18]">{t("kitchen.sold_out_today")}</span>}
                   </span>
                   {pic ? (
-                    <span className="relative h-26 w-28 shrink-0 rounded-2xl md:h-35 md:w-39 md:rounded-[18px]">
-                      <span className="block h-full w-full overflow-hidden rounded-2xl md:rounded-[18px]">
+                    <span className="relative h-26 w-28 shrink-0 rounded-2xl md:h-35 md:w-39 md:rounded-panel">
+                      <span className="block h-full w-full overflow-hidden rounded-2xl md:rounded-panel">
                         <Img src={pic} />
                       </span>
-                      <span className="absolute bottom-[-10px] right-[-8px]">{control}</span>
+                      <span className="absolute bottom-0.5 right-0.5">{control}</span>
                     </span>
                   ) : (
                     <span className="shrink-0">{control}</span>
@@ -296,7 +296,7 @@ export function KitchenMenu({ restaurant, categories, deliverTo, closed, closedL
 
       {/* from 1024 px the bag sits beside the menu; under it, a bottom bar that opens the bag */}
       <aside className="hidden lg:block" aria-label={t("kitchen.your_bag")}>
-        <div className="sticky top-[100px]">
+        <div className="sticky top-25">
           <BagPanel quote={quote} signedIn={!!user} hasAddress={!!deliverTo} kitchenId={restaurant.id} blocked={blocked} />
         </div>
       </aside>
@@ -375,7 +375,7 @@ function Customise({ item, currency, onClose, onAdd }: { item: Item; currency: s
 
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-[rgba(17,20,24,0.5)] md:items-center md:p-6" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()} className="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[28px] bg-white md:max-h-[90vh] md:w-160 md:rounded-[28px]">
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()} className="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-hero bg-white md:max-h-[90vh] md:w-160 md:rounded-hero">
         <div className="min-h-0 flex-grow overflow-y-auto">
           {/* the dish photo only when there is one (no stand-in picture) */}
           <div className={item.image_url ? "relative h-50 md:h-65" : "flex justify-end px-4 pt-4"}>
@@ -396,7 +396,7 @@ function Customise({ item, currency, onClose, onAdd }: { item: Item; currency: s
                   <legend className="flex w-full items-center justify-between">
                     <b className="text-h3">{g.name}</b>
                     {g.min_picks > 0 ? (
-                      <span className="rounded-md bg-[#DDEBEC] px-2 py-[3px] text-caption text-[#083F46]">
+                      <span className="rounded-md bg-[#DDEBEC] px-2 py-0.75 text-caption text-[#083F46]">
                         {g.min_picks === g.max_picks ? t("kitchen.required_pick", { count: g.min_picks }) : t("kitchen.required_range", { min: g.min_picks, max: g.max_picks })}
                       </span>
                     ) : (
@@ -409,14 +409,14 @@ function Customise({ item, currency, onClose, onAdd }: { item: Item; currency: s
                       const price = Number(o.price);
                       const full = !on && !radio && (picks[g.name]?.length ?? 0) >= g.max_picks;
                       return (
-                        <label key={o.id} className={`relative flex min-h-tap-lg cursor-pointer items-center gap-[14px] border-b py-1 border-[#EEF1F1] ${full ? "cursor-not-allowed opacity-50" : ""}`}>
+                        <label key={o.id} className={`relative flex min-h-tap-lg cursor-pointer items-center gap-3.5 border-b py-1 border-[#EEF1F1] ${full ? "cursor-not-allowed opacity-50" : ""}`}>
                           <input type={radio ? "radio" : "checkbox"} name={g.id} checked={on} disabled={full} onChange={() => toggle(g, o.name)} className="peer sr-only" />
                           {radio ? (
                             <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 peer-focus-visible:ring-2 peer-focus-visible:ring-[#0B5D66] peer-focus-visible:ring-offset-2 ${on ? "border-[#0B5D66]" : "border-[#C9D3D4]"}`}>
                               {on && <span className="h-3 w-3 rounded-full bg-[#0B5D66]" />}
                             </span>
                           ) : (
-                            <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] border-2 peer-focus-visible:ring-2 peer-focus-visible:ring-[#0B5D66] peer-focus-visible:ring-offset-2 ${on ? "border-[#0B5D66] bg-[#0B5D66]" : "border-[#C9D3D4]"}`}>
+                            <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-chip border-2 peer-focus-visible:ring-2 peer-focus-visible:ring-[#0B5D66] peer-focus-visible:ring-offset-2 ${on ? "border-[#0B5D66] bg-[#0B5D66]" : "border-[#C9D3D4]"}`}>
                               {on && <Check color="#FFFFFF" />}
                             </span>
                           )}
@@ -431,7 +431,7 @@ function Customise({ item, currency, onClose, onAdd }: { item: Item; currency: s
             })}
           </div>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-4 border-t border-[#E2E7E8] px-5 py-[18px] md:px-7">
+        <div className="flex shrink-0 flex-wrap items-center gap-4 border-t border-[#E2E7E8] px-5 py-4.5 md:px-7">
           <span className="flex min-h-14 items-center gap-1 rounded-full border-[1.5px] border-[#C9D3D4] px-2 py-1.5">
             <button type="button" aria-label={t("kitchen.less")} onClick={() => setQty((n) => Math.max(1, n - 1))} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#F4F6F6] md:h-10 md:w-10"><Minus /></button>
             <b aria-live="polite" className="w-5 text-center text-h3 tabular-nums">{qty}</b>
@@ -452,7 +452,7 @@ function NewBag({ from, dish, onKeep, onStart }: { from: string; dish: string; o
   useEscape(onKeep);
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-[rgba(17,20,24,0.5)] md:items-center" onClick={onKeep}>
-      <div role="alertdialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()} className="w-full rounded-t-[28px] bg-white p-6 md:w-116 md:rounded-[28px]">
+      <div role="alertdialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()} className="w-full rounded-t-hero bg-white p-6 md:w-116 md:rounded-hero">
         <h2 id={titleId} className="m-0 text-h2">{t("kitchen.new_bag_title")}</h2>
         <p className="mt-2 text-body text-muted">{t("kitchen.new_bag_body", { kitchen: from, dish })}</p>
         <div className="mt-6 flex gap-3">
@@ -472,7 +472,7 @@ function BagPanel({ quote, signedIn, hasAddress, kitchenId, blocked = null }: { 
   const hydrated = useHydrated();
   const { restaurant, lines, setQuantity } = useBag();
   const count = lines.reduce((n, l) => n + l.quantity, 0);
-  const box = "rounded-[24px] border border-[#E2E7E8] p-[22px]";
+  const box = "rounded-sheet border border-[#E2E7E8] p-5.5";
   const head = (
     <div className="flex items-baseline justify-between">
       <h2 className="m-0 text-h2">{t("kitchen.your_bag")}</h2>
@@ -493,9 +493,9 @@ function BagPanel({ quote, signedIn, hasAddress, kitchenId, blocked = null }: { 
     <div className={box}>
       {head}
       {restaurant.id !== kitchenId && <p className="mt-1 text-small text-muted">{t("kitchen.from_kitchen", { kitchen: restaurant.name })}</p>}
-      <ul className="mt-[14px] flex list-none flex-col gap-3 p-0 text-body">
+      <ul className="mt-3.5 flex list-none flex-col gap-3 p-0 text-body">
         {lines.map((l) => (
-          <li key={l.key} className="flex items-start gap-[10px]">
+          <li key={l.key} className="flex items-start gap-2.5">
             <span className="min-w-0 flex-grow">
               {t("kitchen.line", { count: l.quantity, name: l.name })}
               {l.summary && <span className="block text-small text-muted [overflow-wrap:anywhere]">{l.summary}</span>}
@@ -508,7 +508,7 @@ function BagPanel({ quote, signedIn, hasAddress, kitchenId, blocked = null }: { 
           </li>
         ))}
       </ul>
-      <div className="mt-4 border-t border-[#E2E7E8] pt-[14px] text-small">
+      <div className="mt-4 border-t border-[#E2E7E8] pt-3.5 text-small">
         {q ? (
           <FairBill
             lines={q.lines}
@@ -533,11 +533,11 @@ function BagPanel({ quote, signedIn, hasAddress, kitchenId, blocked = null }: { 
         )}
       </div>
       {blocked ? (
-        <button type="button" disabled data-testid="checkout-blocked" className="mt-4 flex min-h-14 w-full cursor-not-allowed items-center justify-center rounded-full bg-[#E2E7E8] px-[22px] text-label text-[#4A5459] py-1.5">
+        <button type="button" disabled data-testid="checkout-blocked" className="mt-4 flex min-h-14 w-full cursor-not-allowed items-center justify-center rounded-full bg-[#E2E7E8] px-5.5 text-label text-[#4A5459] py-1.5">
           {blocked}
         </button>
       ) : (
-        <Link href="/checkout" className="mt-4 flex min-h-14 w-full items-center justify-center rounded-full bg-[#0B5D66] px-[22px] text-label text-white hover:bg-[#083F46] hover:text-white py-1.5">
+        <Link href="/checkout" className="mt-4 flex min-h-14 w-full items-center justify-center rounded-full bg-[#0B5D66] px-5.5 text-label text-white hover:bg-[#083F46] hover:text-white py-1.5">
           {t("kitchen.go_to_checkout")}
         </Link>
       )}
@@ -565,7 +565,7 @@ function BagBar({ quote, children }: { quote: string | null; children: ReactNode
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="fixed inset-x-4 bottom-4 z-40 flex min-h-14 items-center justify-between gap-3 rounded-full py-2 bg-[#0B5D66] px-[22px] text-label text-white shadow-[0_10px_30px_rgba(11,93,102,0.35)] hover:bg-[#083F46] md:inset-x-auto md:left-1/2 md:w-140 md:-translate-x-1/2 lg:hidden"
+        className="fixed inset-x-4 bottom-4 z-40 flex min-h-14 items-center justify-between gap-3 rounded-full py-2 bg-[#0B5D66] px-5.5 text-label text-white shadow-[0_10px_30px_rgba(11,93,102,0.35)] hover:bg-[#083F46] md:inset-x-auto md:left-1/2 md:w-140 md:-translate-x-1/2 lg:hidden"
       >
         <span>{t("kitchen.view_bag")}</span>
         <span className="min-w-0 tabular-nums [overflow-wrap:anywhere]">{t("kitchen.bar_summary", { count, total: f.money(quote ?? foodSubtotal(lines), restaurant.currency) })}</span>
@@ -585,7 +585,7 @@ function BagSheet({ onClose, children }: { onClose: () => void; children: ReactN
         aria-modal="true"
         aria-label={t("kitchen.your_bag")}
         onClick={(e) => e.stopPropagation()}
-        className="relative max-h-[88svh] w-full overflow-y-auto rounded-t-[28px] bg-white p-4 pt-16 md:mb-6 md:max-w-form md:rounded-[28px]"
+        className="relative max-h-[88svh] w-full overflow-y-auto rounded-t-hero bg-white p-4 pt-16 md:mb-6 md:max-w-form md:rounded-hero"
       >
         <button type="button" autoFocus aria-label={t("common.close")} onClick={onClose} className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#F4F6F6]">
           <Close />

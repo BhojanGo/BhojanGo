@@ -138,7 +138,7 @@ function ContactForm({ topic }: { topic?: HelpTopic }) {
         <span id={`${id}-hint`} className="mt-1.5 block text-small font-normal text-muted">{t("helpcentre.form_message_hint")}</span>
       </label>
       {/* For bots only: people never see it (core_api drops messages that fill it in). */}
-      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+      <div aria-hidden="true" className="absolute -left-100 h-px w-px overflow-hidden">
         <label>Website<input tabIndex={-1} autoComplete="off" value={f.website} onChange={set("website")} /></label>
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 sm:col-span-2">

@@ -33,11 +33,11 @@ export async function NotInArea({ place }: { place: Place }) {
   const cover = near?.restaurants?.find((k) => k.cover_url)?.cover_url ?? null;
 
   return (
-    <div className="container-page grid grid-cols-1 items-center gap-10 py-10 md:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16 xl:grid-cols-[minmax(0,1fr)_520px]">
+    <div className="container-page grid grid-cols-1 items-center gap-10 py-10 md:py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16 xl:grid-cols-[minmax(0,1fr)_520px]">
       <div>
         <div className="text-caption text-muted">{place.label}</div>
-        <h1 className="mt-3 text-display leading-[1.02]">{t("home.not_in_area_title")}</h1>
-        <p className="mt-[14px] max-w-form text-body-lg leading-[1.5] text-muted">
+        <h1 className="mt-3 text-display">{t("home.not_in_area_title")}</h1>
+        <p className="mt-3.5 max-w-form text-body-lg leading-[1.5] text-muted">
           {soonCity
             ? t("home.not_in_area_soon", { city: soonCity.name })
             : first
@@ -76,7 +76,7 @@ export async function NotInArea({ place }: { place: Place }) {
           </div>
         )}
       </div>
-      <div className="relative hidden h-132 overflow-hidden rounded-[32px] bg-[#F6E7CC] lg:block">
+      <div className="relative hidden h-132 overflow-hidden rounded-hero bg-[#F6E7CC] lg:block">
         {/* eslint-disable-next-line @next/next/no-img-element -- local WebP sizes from the photo library */}
         {cover && <img src={photo(cover, 800) ?? undefined} alt="" className="block h-full w-full object-cover" />}
       </div>

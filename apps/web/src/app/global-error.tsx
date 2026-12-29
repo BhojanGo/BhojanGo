@@ -47,7 +47,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
       <body className={`${fontVariables} bg-white font-sans text-[#111418] antialiased`}>
         <header className="border-b border-[#E2E7E8]">
           <div className="container-page flex h-16 items-center md:h-19">
-            <Link href="/" aria-label={t ? t("common.home") : "BhojanGo"} className="flex items-center gap-[10px] text-[#111418]">
+            <Link href="/" aria-label={t ? t("common.home") : "BhojanGo"} className="flex items-center gap-2.5 text-[#111418]">
               <LogoMark />
               <span className="text-h2 tracking-[-0.4px]">BhojanGo</span>
             </Link>

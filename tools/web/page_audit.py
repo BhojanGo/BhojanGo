@@ -128,7 +128,7 @@ def main() -> int:  # noqa: C901 - one walk through the site
                            ("/deliver/app", "deliver-app"), ("/help/payments-refunds", "help-topic"),
                            ("/help/payments-refunds/fair-bill-who-gets-your-money", "help-article"),
                            ("/terms/history", "terms-history"), ("/privacy?country=US", "privacy-us"),
-                           ("/signin?way=email", "sign-in-email"), ("/signin?way=email&mode=create", "sign-up-email"),
+                           ("/signin?way=email", "sign-in-email"), ("/signup?way=email", "sign-up-email"),
                            ("/signin/forgot", "forgot-password"), ("/signin/reset?token=expired", "reset-password-expired")]:
             pages.append((name, "visitor", web + path, None))
         for k in directory["countries"]:

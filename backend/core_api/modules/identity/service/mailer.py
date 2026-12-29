@@ -2,6 +2,7 @@
 email provider through shared/notify: Mailpit or the log locally)."""
 import html
 
+from shared import design_tokens as T
 from shared import notify
 from shared.config import get_settings
 from shared.texts import AUTH_EMAILS, COUNTRY_NAMES, LANGUAGES, WELCOME, pick
@@ -23,7 +24,7 @@ def _html(body: str, link: str | None) -> str:
     if link:
         safe = html.escape(link, quote=True)
         text = text.replace(html.escape(link), f'<a href="{safe}">{safe}</a>')
-    return (f'<div style="font-family:Inter,Arial,sans-serif;font-size:16px;line-height:1.5;color:#0B1F24">'
+    return (f'<div style="font-family:Inter,Arial,sans-serif;font-size:{T.EMAIL["size"]["body"]}px;line-height:{T.EMAIL["lineHeight"]};color:{T.COLOR["kohl"]}">'
             f"<p>{text}</p><p>BhojanGo</p></div>")
 
 

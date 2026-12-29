@@ -397,7 +397,7 @@ class Sessions:
     def _web(self, page: Any, who: str, market: dict) -> None:
         if who == "fresh":
             self.fresh_email = self.fresh_email or f"r42.fresh.{uuid.uuid4().hex[:8]}@example.com"
-            page.goto(f"{WEB}/signin?way=email&mode=create", wait_until="networkidle")
+            page.goto(f"{WEB}/signup?way=email", wait_until="networkidle")
             page.get_by_role("textbox", name="Email").fill(self.fresh_email)
             page.locator("input[name=new-password]").fill(FRESH_PASSWORD)
             page.get_by_role("button", name="Create account").click()
@@ -411,12 +411,12 @@ class Sessions:
                 page.locator("input[type=password]").first.fill(PASSWORD)
                 page.get_by_role("button", name="Sign in", exact=True).click()
                 try:
-                    page.wait_for_url(re.compile(r"^(?!.*/signin).*$"), timeout=20000)
+                    page.wait_for_url(re.compile(r"^(?!.*/sign(?:in|up)).*$"), timeout=20000)
                     return
                 except Exception:  # noqa: BLE001 - the per-minute sign-in limit
                     page.wait_for_timeout(20000 * (attempt + 1))
             raise Fail(f"could not sign in {email}")
-        page.wait_for_url(re.compile(r"^(?!.*/signin).*$"), timeout=20000)
+        page.wait_for_url(re.compile(r"^(?!.*/sign(?:in|up)).*$"), timeout=20000)
 
 
 sessions = Sessions()

@@ -105,7 +105,7 @@ export function ReportView({ id }: { id: string }) {
         <Link href={back} className="text-label">← {t("account.report.back")}</Link>
         <h1 id="report-title" className="mt-2 text-h1">{t("account.report.title")}</h1>
         {/* R55 (the r54 review): say what a dispute means, and offer support instead of a dead end */}
-        <div role="status" data-testid="report-in-dispute" className="space-y-2 rounded-[18px] bg-[#EFF6F6] p-5">
+        <div role="status" data-testid="report-in-dispute" className="space-y-2 rounded-panel bg-[#EFF6F6] p-5">
           <h2 className="m-0 text-h3">{t("account.report.dispute_title")}</h2>
           <p className="m-0 text-body text-[#083F46]">{t("account.report.dispute_body")}</p>
         </div>
@@ -210,7 +210,7 @@ function SupportChat({ orderId }: { orderId: string }) {
   const [error, setError] = useState<string | null>(null);
   if (sent) {
     return (
-      <div role="status" data-testid="support-sent" className="rounded-[18px] border border-[#E2E7E8] p-5">
+      <div role="status" data-testid="support-sent" className="rounded-panel border border-[#E2E7E8] p-5">
         <b className="block text-label">{t("helpcentre.sent_title")}</b>
         <p className="m-0 mt-1 text-body text-muted">{t("helpcentre.sent_body_signed_in")}</p>
       </div>
@@ -244,7 +244,7 @@ function SupportChat({ orderId }: { orderId: string }) {
       <label className="block text-label">
         {t("account.report.chat_label")}
         <textarea value={message} onChange={(e) => setMessage(e.target.value)} required minLength={10} maxLength={2000} rows={4} autoFocus
-          className="mt-2 block w-full rounded-[14px] border-[1.5px] border-[#C9D3D4] p-3 text-body outline-none focus:border-[#0B5D66]" />
+          className="mt-2 block w-full rounded-field border-[1.5px] border-[#C9D3D4] p-3 text-body outline-none focus:border-[#0B5D66]" />
       </label>
       {error && <p role="alert" className="m-0 text-small text-[#B3261E]">{error}</p>}
       <button type="submit" disabled={busy || message.trim().length < 10} data-testid="support-send"

@@ -37,7 +37,6 @@ const nextConfig = {
     return [
       { source: "/restaurants", destination: "/", permanent: true },
       { source: "/login", destination: "/signin", permanent: true },
-      { source: "/signup", destination: "/signin", permanent: true },
       { source: "/sign-in", destination: "/signin", permanent: true },
       { source: "/orders", destination: "/account/orders", permanent: true },
       { source: "/cart", destination: "/checkout", permanent: true },

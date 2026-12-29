@@ -42,7 +42,7 @@ function useFiltered(dir: Directory, filter: Filter, q: string) {
 function SearchField({ value, onChange, placeholder, className, anchor }: { value: string; onChange: (v: string) => void; placeholder: string; className: string; anchor?: string }) {
   const id = useId();
   return (
-    <label id={anchor} htmlFor={id} className={`flex scroll-mt-[120px] items-center gap-[10px] rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-[18px] text-body focus-within:border-[#0B5D66] ${className}`}>
+    <label id={anchor} htmlFor={id} className={`flex scroll-mt-28 items-center gap-2.5 rounded-full border border-[#E2E7E8] bg-[#F4F6F6] px-4.5 text-body focus-within:border-[#0B5D66] ${className}`}>
       <Search size={18} color="#3D4A4E" />
       <span className="sr-only">{placeholder}</span>
       <input id={id} type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="min-w-0 flex-grow bg-transparent text-[#111418] outline-none placeholder:text-muted" />
@@ -80,17 +80,17 @@ export function LandingDirectory({ dir, country }: { dir: Directory; country: st
   const own = useMemo(() => ownDirectory(dir, country), [dir, country]);
   const shown = useFiltered(own, "all", q);
   return (
-    <section aria-labelledby="where-we-deliver" className="container-page pt-14 md:pt-20">
+    <section aria-labelledby="where-we-deliver" className="container-page pt-8 md:pt-20">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <h2 id="where-we-deliver" className="m-0 text-h1">{t("cities.title")}</h2>
-          <p className="mt-[6px] text-body text-muted">{totalsLine(t, own.totals)}</p>
+          <p className="mt-1.5 text-body text-muted">{totalsLine(t, own.totals)}</p>
         </div>
         <SearchField value={q} onChange={setQ} placeholder={t("home.find_your_city")} className="h-12 w-full md:w-90" />
       </div>
       <div className="mt-6 grid grid-cols-1 gap-6">
         {shown.map((k) => (
-          <div key={k.code} className="rounded-[24px] border border-[#E2E7E8] p-6">
+          <div key={k.code} className="rounded-sheet border border-[#E2E7E8] p-6">
             {k.regions.map((r, i) => (
               <div key={r.code}>
                 <div className={`${i ? "mt-4 " : ""}text-label text-muted`}>{r.name}</div>
@@ -158,10 +158,10 @@ function CityCard({ c, region, cover, country, choosing }: { c: DirCity; region:
       onClick={pick}
       data-city={c.code}
       data-status={c.status}
-      className="flex min-w-0 items-center gap-[14px] rounded-[18px] border border-[#E2E7E8] p-[14px] text-[#111418] hover:border-[#C9D3D4] hover:text-[#111418]"
+      className="flex min-w-0 items-center gap-3.5 rounded-panel border border-[#E2E7E8] p-3.5 text-[#111418] hover:border-[#C9D3D4] hover:text-[#111418]"
     >
       {img ? (
-        <span className="block h-18 w-18 shrink-0 overflow-hidden rounded-[14px] bg-[#EFF6F6]">
+        <span className="block h-18 w-18 shrink-0 overflow-hidden rounded-field bg-[#EFF6F6]">
           {/* eslint-disable-next-line @next/next/no-img-element -- local WebP sizes from the photo library */}
           <img src={img} alt="" loading="lazy" className="block h-full w-full object-cover" />
         </span>
@@ -186,8 +186,8 @@ function CityGrid({ k, covers, choosing }: { k: DirCountry; covers: Record<strin
     <>
       {k.regions.map((r, i) => (
         <div key={r.code}>
-          <h3 className={`m-0 text-label ${i ? "mt-[22px]" : "mt-[14px]"}`}>{r.name}</h3>
-          <div className="mt-[10px] grid grid-cols-1 gap-[14px] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <h3 className={`m-0 text-label ${i ? "mt-5.5" : "mt-3.5"}`}>{r.name}</h3>
+          <div className="mt-2.5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {r.cities.map((c) => (
               <CityCard key={c.code} c={c} region={r.name} cover={covers[c.code] ?? null} country={k} choosing={choosing} />
             ))}

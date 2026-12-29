@@ -262,13 +262,13 @@ def new_phone(k: int) -> str:
 
 
 def sign_up_website(p, email: str) -> None:  # type: ignore[no-untyped-def]
-    p.goto(f"{WEB}/signin?way=email&mode=create", wait_until="networkidle")
+    p.goto(f"{WEB}/signup?way=email", wait_until="networkidle")
     p.get_by_role("textbox", name="Email").fill(email)
     p.locator("input[name=new-password]").fill(PASSWORD)
     p.get_by_role("button", name="Create account").click()
     p.get_by_role("textbox", name="Digit 1").fill(OTP)
     p.get_by_role("button", name="Continue").click()
-    p.wait_for_url(lambda u: "/signin" not in u, timeout=40000)
+    p.wait_for_url(lambda u: "/signin" not in u and "/signup" not in u, timeout=40000)
     p.wait_for_load_state("networkidle")
 
 
@@ -312,7 +312,7 @@ def sign_in_website(p, email: str) -> None:  # type: ignore[no-untyped-def]
     p.get_by_role("textbox", name="Email").fill(email)
     p.locator("input[type=password]").first.fill(PASSWORD)
     p.get_by_role("button", name=re.compile("^Sign in", re.I)).first.click()
-    p.wait_for_url(lambda u: "/signin" not in u, timeout=40000)
+    p.wait_for_url(lambda u: "/signin" not in u and "/signup" not in u, timeout=40000)
     p.wait_for_load_state("networkidle")
 
 

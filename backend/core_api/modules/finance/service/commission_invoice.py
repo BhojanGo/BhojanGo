@@ -28,7 +28,10 @@ from decimal import Decimal
 
 from core_api.modules.finance.service.statements import NEVER_FROM_BANK, below_zero_text
 from core_api.modules.orders.service.receipt import BASE_FONT, _address_lines, _fonts
-from shared.money import format_money as money  # R36: the restaurant's invoice keeps paise (the receipt shows whole rupees)
+from shared import design_tokens as T
+from shared.money import (
+    format_money as money,  # R36: the restaurant's invoice keeps paise (the receipt shows whole rupees)
+)
 from shared.texts import invoice_orders_line
 
 
@@ -105,25 +108,25 @@ def render(inv: CommissionInvoice) -> bytes:
     _fonts(pdf)
     pdf.set_title(f"Tax invoice {inv.invoice_no}")
     pdf.set_author("BhojanGo")
-    pdf.set_auto_page_break(auto=True, margin=15)
+    pdf.set_auto_page_break(auto=True, margin=T.PDF["margin"])
     pdf.add_page()
     width = pdf.w - pdf.l_margin - pdf.r_margin
     nl = {"new_x": XPos.LMARGIN, "new_y": YPos.NEXT}
 
-    def text(s: str, size: float = 10, style: str = "", h: float = 5) -> None:
+    def text(s: str, size: float = T.PDF["size"]["body"], style: str = "", h: float = T.PDF["line"]["body"]) -> None:
         pdf.font_family = ""
         pdf.set_font(BASE_FONT, style, size)
         pdf.multi_cell(width, h, s, **nl)  # type: ignore[arg-type]
 
     def row(label: str, amount: str, style: str = "") -> None:
         pdf.font_family = ""
-        pdf.set_font(BASE_FONT, style, 10)
+        pdf.set_font(BASE_FONT, style, T.PDF["size"]["body"])
         y = pdf.get_y()
-        pdf.multi_cell(width - 45, 6, label, new_x=XPos.RIGHT, new_y=YPos.TOP)
+        pdf.multi_cell(width - T.PDF["amountColumn"], T.PDF["line"]["row"], label, new_x=XPos.RIGHT, new_y=YPos.TOP)
         bottom = pdf.get_y()
-        pdf.set_xy(pdf.l_margin + width - 45, y)
-        pdf.cell(45, 6, amount, align="R", **nl)  # type: ignore[arg-type]
-        pdf.set_y(max(bottom, y + 6, pdf.get_y()))
+        pdf.set_xy(pdf.l_margin + width - T.PDF["amountColumn"], y)
+        pdf.cell(T.PDF["amountColumn"], T.PDF["line"]["row"], amount, align="R", **nl)  # type: ignore[arg-type]
+        pdf.set_y(max(bottom, y + T.PDF["line"]["row"], pdf.get_y()))
 
     def rule() -> None:
         pdf.ln(1)
@@ -133,12 +136,12 @@ def render(inv: CommissionInvoice) -> bytes:
     s = inv.supplier
     if not (s or {}).get("name"):  # R25: never a placeholder for the supplier
         raise LegalEntityMissing("No legal entity name: a tax invoice needs the supplier's legal name")
-    text("Tax invoice", 16, "B", 8)
+    text("Tax invoice", T.PDF["size"]["title"], "B", T.PDF["line"]["title"])
     text(f"Commission on orders through BhojanGo · Invoice number: {inv.invoice_no}")
     last = inv.period_end - timedelta(days=1)
     text(f"Date: {inv.issued_at:%d %b %Y}    Period: {inv.period_start:%d %b %Y} – {last:%d %b %Y}")
     rule()
-    text("Supplier", 10, "B")
+    text("Supplier", T.PDF["size"]["body"], "B")
     text(s["name"])
     if s.get("address"):
         text(s["address"])
@@ -147,7 +150,7 @@ def render(inv: CommissionInvoice) -> bytes:
         text(f"CIN: {s['cin']}")
     pdf.ln(2)
     k = inv.kitchen
-    text("Recipient", 10, "B")
+    text("Recipient", T.PDF["size"]["body"], "B")
     text(k.get("name", ""))
     for line in _address_lines(k.get("address") or {}):
         text(line)
@@ -161,7 +164,7 @@ def render(inv: CommissionInvoice) -> bytes:
     row("Total (taken from your weekly payout)", money(inv.commission + inv.tax, inv.currency), "B")
     if inv.balance:  # R24: the week's statement came to below zero, so this week paid nothing
         pdf.ln(3)
-        text("Your weekly statement", 10, "B")
+        text("Your weekly statement", T.PDF["size"]["body"], "B")
         for line in inv.balance:
             text(line)
         text(NEVER_FROM_BANK, 8)

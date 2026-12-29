@@ -36,7 +36,7 @@ export default async function HelpArticlePage({ params }: Params) {
   if (res.ok && res.data.topic !== topic) permanentRedirect(articleHref(res.data));
   if (!res.ok || !isTopic(topic)) {
     return (
-      <div className="bg-porcelain pb-16">
+      <div className="bg-porcelain pb-10">
         <PageWidth className="space-y-10 pt-10">
           <HelpUnavailable />
           <HelpContact />
@@ -51,7 +51,7 @@ export default async function HelpArticlePage({ params }: Params) {
   const language = LANGUAGES[ctx.language as keyof typeof LANGUAGES]?.name ?? ctx.language;
 
   return (
-    <div className="bg-porcelain pb-16">
+    <div className="bg-porcelain pb-10">
       <PageWidth className="pt-6 md:pt-8">
         <Breadcrumbs label={t("helpcentre.breadcrumb")}
           items={[{ href: "/help", text: t("helpcentre.title") }, { href: `/help/${topic}`, text: topicName }, { text: a.title }]} />
