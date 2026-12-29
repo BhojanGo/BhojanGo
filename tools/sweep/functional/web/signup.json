@@ -1,0 +1,28 @@
+{
+ "app": "web",
+ "route": "/signup",
+ "functions": [
+  {
+   "id": "create-account",
+   "kind": "form",
+   "users": [
+    "us"
+   ],
+   "action": "Email tab: a short password is refused; the page links to sign-in and back",
+   "expected": "A password under 10 characters is refused before anything is sent; 'Sign in' leads to /signin, which links back to /signup",
+   "verify": "UI: message, URL",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "web/signup#create-account"
+  },
+  {
+   "id": "na-permission",
+   "kind": "permission",
+   "na": "the way in: open to everyone"
+  },
+  {
+   "id": "na-empty",
+   "kind": "empty",
+   "na": "a form; nothing to list"
+  }
+ ]
+}

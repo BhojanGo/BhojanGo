@@ -1223,6 +1223,22 @@ def _(t: T) -> str:
     return f"wrong password: {msg!r}; right password signs in"
 
 
+@fn(W, "/signup", "create-account", kind="form", action="Email tab: a short password is refused; the page links to sign-in and back",
+    expected="A password under 10 characters is refused before anything is sent; 'Sign in' leads to /signin, which links back to /signup",
+    verify="UI: message, URL", users=("us",))
+def _(t: T) -> str:
+    p = t.open("/signup?way=email", who="anon")
+    p.get_by_role("textbox", name="Email").fill(f"r75.signup.{os.urandom(3).hex()}@example.com")
+    p.locator("input[name=new-password]").fill("short")
+    p.get_by_role("button", name="Create account").click()
+    p.locator("p[role=alert]").first.wait_for(timeout=15000)
+    msg = p.locator("p[role=alert]").first.inner_text()
+    p.get_by_role("link", name="Sign in", exact=True).first.click()
+    p.wait_for_url(re.compile(r".*/signin.*"), timeout=15000)
+    ok(p.get_by_role("link", name="Create an account").count() > 0, "no link back to /signup")
+    return f"short password: {msg!r}; links both ways"
+
+
 @fn(W, "/signin/code", "code", kind="form", action="Ask for a code, type a wrong one, then the right one",
     expected="A wrong code is refused; the right one signs in and goes to next", verify="UI: message and URL", users=("in",))
 def _(t: T) -> str:
@@ -1318,7 +1334,7 @@ def _(t: T) -> str:
     return "expired, new link offered"
 
 
-for r in ("/signin", "/signin/code", "/signin/forgot", "/signin/reset"):
+for r in ("/signin", "/signup", "/signin/code", "/signin/forgot", "/signin/reset"):
     na(W, r, "permission", "the way in: open to everyone")
     na(W, r, "empty", "a form; nothing to list")
 
@@ -1486,7 +1502,7 @@ DOWN = {"/": "/", "/cities": "/cities", CT: "{path}", K: "{path}/{rest}", "/deli
         "/signin/reset": "/signin/reset?token=" + "x" * 43, "/signin/name": "/signin/name?next=%2F", "/payouts/done": "/payouts/done", "/account/delete": "/account/delete", PR: PR, RC: RC, FV: FV,
         O: "/orders/{placed}", TR: "/orders/{placed}/track", RP: "/orders/{placed}/report", AR: "/account/orders/{placed}/report",
         C: C, CR: "/checkout/return?order={placed}"}
-STATIC = {"/credits", "/account/delete", "/payouts/done", "/deliver/app", "/signin", "/signin/forgot"}  # no data from core-api to load
+STATIC = {"/credits", "/account/delete", "/payouts/done", "/deliver/app", "/signin", "/signup", "/signin/forgot"}  # no data from core-api to load
 SIGNED = {PR, RC, FV, O, TR, RP, AR, C, CR}
 
 for route, path in DOWN.items():

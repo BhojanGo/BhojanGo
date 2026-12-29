@@ -57,7 +57,7 @@ WEB_PAGES = [
     ("/terms/history/[version]", "/terms/history::a[href^='/terms/history/']", False),
     ("/privacy", "/privacy", False), ("/privacy/history", "/privacy/history", False),
     ("/privacy/history/[version]", "/privacy/history::a[href^='/privacy/history/']", False),
-    ("/credits", "/credits", False), ("/signin", "/signin", False), ("/signin/code", "/signin/code?phone=%2B12085550105&next=%2F", False),
+    ("/credits", "/credits", False), ("/signin", "/signin", False), ("/signup", "/signup", False), ("/signin/code", "/signin/code?phone=%2B12085550105&next=%2F", False),
     ("/signin/forgot", "/signin/forgot", False), ("/signin/reset", "/signin/reset?token=expired-sweep-token", False),
     ("/payouts/done", "/payouts/done", False),
     ("/account/profile", "/account/profile", True), ("/account/orders", "/account/orders", True),
