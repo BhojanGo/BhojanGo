@@ -33,7 +33,7 @@ from core_api.modules.identity.schemas.user import (
     MfaEnrolStartResponse,
 )
 from core_api.modules.identity.service import background, email_codes, events, guard, mailer, totp
-from core_api.modules.identity.service.sessions import issue_tokens, requires_mfa
+from core_api.modules.identity.service.sessions import issue_tokens, mfa_waived, requires_mfa
 from shared.redis import get_redis
 
 CHALLENGE_SECONDS = 600
@@ -60,11 +60,12 @@ def locked_error(seconds: int) -> HTTPException:
 
 async def finish_sign_in(db: AsyncSession, user: User, method: str, *,
                          is_new_user: bool = False) -> AuthTokensResponse | MfaChallengeResponse:
-    """The first step passed: tokens, or (admins) the second step."""
-    if await requires_mfa(db, user):
+    """The first step passed: tokens, or (admins) the second step (R75: waived for a QA mfa_exempt password sign-in)."""
+    waived = mfa_waived(user, method)
+    if not waived and await requires_mfa(db, user):
         return await start_challenge(user, method)
     await events.record(db, user.id, "auth.sign_in", method=method)
-    return await issue_tokens(db, user, is_new_user=is_new_user)
+    return await issue_tokens(db, user, is_new_user=is_new_user, mfa=waived)
 
 
 async def start_challenge(user: User, method: str) -> MfaChallengeResponse:

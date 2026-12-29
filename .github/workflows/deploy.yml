@@ -38,6 +38,7 @@ on:
 #          payments-proof[-boi|-hyd]  a real TEST payment per country on QA, then its refund (tools/payments).
 #          fixtures-proof  the QA screen fixtures answer (HTTP codes only); fixtures-key-handback  their key, encrypted
 #          to public_key, for the GitHub secret QA_FIXTURE_KEY (infra/scripts/qa-fixtures.sh, docs/qa-screen-links.md).
+#          qa-logins  the lead's own QA logins in both countries (secret QA_LOGINS_JSON: emails + Argon2 hashes; qa-logins.sh).
 #          money-audit  read-only money records of QA orders, order_id = <us|in>:<ids|unrefunded> (qa-money.sh).
   workflow_dispatch:
     inputs:
@@ -45,7 +46,7 @@ on:
         description: QA task
         required: true
         type: choice
-        options: [check, android-release, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals, rehearsal-cancel-order-boi, rehearsal-cancel-order-hyd, fixtures-proof, fixtures-key-handback, payments-proof, payments-proof-boi, payments-proof-hyd, payments-proof-hyd-webhook, payments-proof-never-accepted, disk, money-audit]
+        options: [check, android-release, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals, rehearsal-cancel-order-boi, rehearsal-cancel-order-hyd, fixtures-proof, fixtures-key-handback, payments-proof, payments-proof-boi, payments-proof-hyd, payments-proof-hyd-webhook, payments-proof-never-accepted, disk, money-audit, qa-logins]
       state_run:
         description: Rehearsal payout / clean-up - the run id of the city run whose state to use
         required: false
@@ -439,6 +440,12 @@ jobs:
       - name: Seed both countries
         if: inputs.qa_task == 'seed'
         run: bash infra/scripts/qa-seed.sh "$GITHUB_SHA"
+      - name: The lead's QA logins, both countries (R75; emails and password hashes from a secret, none printed)
+        if: inputs.qa_task == 'qa-logins'
+        shell: bash
+        env:
+          QA_LOGINS_JSON: ${{ secrets.QA_LOGINS_JSON }}
+        run: bash infra/scripts/qa-logins.sh "$GITHUB_SHA"
       - name: Certificates (Caddy's messages, restart, messages again)
         if: inputs.qa_task == 'tls'
         shell: bash
