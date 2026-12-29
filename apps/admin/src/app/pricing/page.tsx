@@ -494,7 +494,7 @@ function RulesSummary({ rules }: { rules: Rule[] }) {
   const shown = order.filter(([k]) => counts.get(k));
   const other = rules.length - shown.reduce((n, [k]) => n + (counts.get(k) ?? 0), 0);
   return (
-    <section data-testid="rules-summary" aria-label="Rules summary" className="self-start rounded-2xl bg-white p-5">
+    <section data-testid="rules-summary" aria-label="At a glance" className="self-start rounded-2xl bg-white p-5">
       <h2 className="m-0 text-h3">{rules.length === 1 ? "1 rule" : `${rules.length} rules`} here</h2>
       <dl className="m-0 mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-small sm:grid-cols-3">
         {shown.map(([k, label]) => (
