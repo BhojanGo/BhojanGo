@@ -172,6 +172,12 @@ async def refunded_totals(db: AsyncSession, order_ids: list[uuid.UUID]) -> dict[
     return {oid: float(minor) / 100 for oid, minor in rows.all() if minor}
 
 
+# R73: a gateway's reported method (Razorpay payment entity "method") as the order's payment_method.
+# No "wallet": a gateway wallet is not the BhojanGo wallet (see OrderService.record_paid_method).
+PAID_METHOD = {"card": "card", "emi": "card", "paylater": "card", "upi": "upi",
+               "netbanking": "net_banking", "net_banking": "net_banking"}
+
+
 class OrderService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -353,6 +359,20 @@ class OrderService:
             return Decimal("0.00")
         tip = Decimal(str((q["split"].get("detail") or {}).get("tip") or 0))
         return from_cents(card_fee_cents(to_cents(q["total"]), to_cents(tip), rate["percent"], to_cents(rate.get("fixed", 0))))
+
+    async def record_paid_method(self, order_id: uuid.UUID, reported: str) -> None:
+        """R73: the order's payment_method becomes the one the gateway reports (card, UPI, net banking),
+        so the receipt and "refunded to your ..." say how the customer really paid. A gateway wallet
+        (Paytm on Razorpay) is left as it is: the order's "wallet" is the BhojanGo wallet, which refunds
+        credit, so it is never set from a gateway. Cash and BhojanGo wallet orders never change."""
+        method = PAID_METHOD.get((reported or "").strip().lower())
+        order = await self._locked(order_id)
+        if method is None or order is None or order.payment_method in ("cash_on_delivery", "wallet"):
+            return
+        if order.payment_method != method:
+            logger.info("order_paid_method", order_id=str(order_id), chosen=order.payment_method, paid=method)
+            order.payment_method = method
+            await self.db.flush()
 
     async def apply_reported_method(self, order_id: uuid.UUID, reported: str) -> None:
         """R31, local and QA: the gateway said how the customer actually paid inside its checkout (e.g. a
