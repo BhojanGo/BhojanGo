@@ -9,6 +9,9 @@ appId: com.bhojango.partner
     visible: "Which restaurant is this tablet for?"
     timeout: 30000
 - takeScreenshot: docs/screenshots/partner/02-kitchens
+- scrollUntilVisible:
+    element: "Spice Route Kitchen"
+    direction: DOWN
 - tapOn: "Spice Route Kitchen"
 - extendedWaitUntil:
     visible: "Ready for pickup"

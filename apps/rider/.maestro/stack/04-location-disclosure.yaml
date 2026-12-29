@@ -23,6 +23,12 @@ appId: com.bhojango.rider
 - extendedWaitUntil:
     visible: "You're offline|Looking for deliveries"
     timeout: 60000
+# Notifications are denied by the relaunch, so Android may ask for them (R70): say no.
+- runFlow:
+    when:
+      visible: "Don.t allow"
+    commands:
+      - tapOn: "Don.t allow"
 - runFlow:
     when:
       visible: "Go offline"

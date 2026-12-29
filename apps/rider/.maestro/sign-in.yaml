@@ -39,7 +39,7 @@ appId: com.bhojango.rider
     when:
       true: ${CODE_SHOT == "true"}
     commands:
-      - assertVisible: '.*\+1 \(208\) 555-0291.*'
+      - assertVisible: '.*\+1.\(208\).555-0291.*'
       - takeScreenshot: stack-rider-code
 - inputText: "123456"
 - extendedWaitUntil:

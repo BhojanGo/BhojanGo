@@ -58,7 +58,7 @@ export function setOfferNotice(title: string, body: string) {
 export async function prepareOfferAlerts(): Promise<void> {
   await Notifications.setNotificationChannelAsync(OFFER_CHANNEL, {
     // eslint-disable-next-line import/namespace -- exported by expo-notifications; the lint plugin cannot see its enums
-    name: "New deliveries", importance: Notifications.AndroidImportance.MAX, sound: "default", vibrationPattern: [0, 400, 200, 400],
+    name: "New deliveries", importance: Notifications.AndroidImportance.MAX, vibrationPattern: [0, 400, 200, 400],
   }).catch(() => undefined);
   const p = await Notifications.getPermissionsAsync().catch(() => null);
   if (p && p.status !== "granted" && p.canAskAgain) await Notifications.requestPermissionsAsync().catch(() => undefined);

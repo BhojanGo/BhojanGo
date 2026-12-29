@@ -66,11 +66,14 @@ export async function registerPush(n: PushModule, projectId: unknown,
     if (!platform || !route) return null;
     if (platform === "android") {
       // The worker sends with channelId "orders" (shared/providers/push.py): high importance, sound.
-      await n.setNotificationChannelAsync("orders", { name: "BhojanGo", importance: n.AndroidImportance.HIGH, sound: "default" });
+      // No sound key = the phone's default notification sound. ("default" is read as a bundled file name:
+      // the same sound, but debug builds then show an error toast that covers the bottom of the screen.)
+      await n.setNotificationChannelAsync("orders", { name: "BhojanGo", importance: n.AndroidImportance.HIGH });
       for (const c of channels) {
         for (const old of c.deleteOld ?? []) await n.deleteNotificationChannelAsync?.(old).catch(() => undefined);
         await n.setNotificationChannelAsync(c.id, {
-          name: c.name, importance: (c.max ? n.AndroidImportance.MAX : undefined) ?? n.AndroidImportance.HIGH, sound: c.sound ?? "default",
+          name: c.name, importance: (c.max ? n.AndroidImportance.MAX : undefined) ?? n.AndroidImportance.HIGH,
+          ...(c.sound && c.sound !== "default" ? { sound: c.sound } : {}),
           ...(c.vibrationPattern ? { vibrationPattern: c.vibrationPattern } : {}),
           ...(c.alarm ? { audioAttributes: { usage: AUDIO_USAGE_ALARM, contentType: AUDIO_CONTENT_SONIFICATION } } : {}),
         });

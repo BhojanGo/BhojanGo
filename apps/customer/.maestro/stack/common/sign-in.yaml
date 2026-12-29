@@ -30,7 +30,7 @@ appId: com.bhojango.app
     when:
       true: ${CODE_SHOT == "true"}
     commands:
-      - assertVisible: '.*\+91 90000 00101.*'
+      - assertVisible: '.*\+91.90000.00101.*'
       - takeScreenshot: stack-customer-code
 - inputText: "123456"
 - extendedWaitUntil:
