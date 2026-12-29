@@ -673,7 +673,10 @@
     "name_label": "Nombre",
     "name_continue": "Continuar",
     "name_skip": "Omitir por ahora",
-    "name_failed": "No pudimos guardarlo. Inténtalo de nuevo."
+    "name_failed": "No pudimos guardarlo. Inténtalo de nuevo.",
+    "fact_fees": "Cada tarifa se muestra antes de pagar",
+    "fact_menu_price": "Los restaurantes conservan el precio de su menú",
+    "fact_tips": "Los repartidores se quedan con el 100% de las propinas"
   },
   "account": {
     "nav": {

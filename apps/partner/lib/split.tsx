@@ -92,5 +92,6 @@ const s = StyleSheet.create({
   band: { backgroundColor: color.peacock, paddingHorizontal: space[5], paddingBottom: space[5], paddingTop: space[4], gap: space[3] },
   hero: { color: color.white },
   brandCompact: { width: "36%", padding: space[6], gap: space[4] },
-  form: { flexGrow: 1, paddingHorizontal: space[12] + space[6], justifyContent: "center", gap: space[4] },
+  // R76: room above the title too (a form as tall as the screen put "Sign in to your restaurant" right under the test banner)
+  form: { flexGrow: 1, paddingHorizontal: space[12] + space[6], paddingTop: space[8], justifyContent: "center", gap: space[4] },
 });

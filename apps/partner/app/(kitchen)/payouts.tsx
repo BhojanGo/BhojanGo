@@ -7,7 +7,7 @@
 // separate lines (belowZeroLines, shared with admin); "never from your bank" is said once.
 // R25: an invoice refused because our legal name isn't set yet says it isn't ready (not "try again").
 import { Text, api, ApiError, belowZeroLines, LoadError, num, payoutCopy, type PayoutCopy, type PayoutSetup, providerName, repayDay, Screen, space, STATEMENT_NOTES, textFont, touch, type, unwrap, useI18n, weekLabel, size } from "@bhojango/mobile-core";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { useFormat, useKitchen, useLoad } from "../../lib/data";
@@ -132,8 +132,10 @@ export default function Payouts() {
           {data.failure ? <LoadError error={data.failure} onRetry={data.reload} /> : <ActivityIndicator accessibilityLabel={tr("common.loading")} color={color.peacock} />}
         </View>
       ) : (
-      <ScrollView contentContainerStyle={{ padding: narrow ? space[3] : stack ? space[4] : space[6], gap: narrow ? space[3] : space[4], flexDirection: stack ? "column" : "row", alignItems: "stretch" }}>
-        <View testID="payout-account" style={[s.panel, { flex: stack ? undefined : 1 }, narrow && { padding: space[4] }]}>
+      // R76: side by side, the account panel stays put (its own height) and only the statements scroll; before, it
+      // stretched to the statements' height and read as an empty column once scrolled.
+      <Side stack={stack} pad={narrow ? space[3] : stack ? space[4] : space[6]} gap={narrow ? space[3] : space[4]} account={
+        <View testID="payout-account" style={[s.panel, narrow && { padding: space[4] }]}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], flexWrap: "wrap" }}>
             <Text style={[type.h3, { flexShrink: 1 }]}>{tr("partner.payouts.where")}</Text>
             <View testID={`payout-state-${setup.state}`} style={[s.badge, { backgroundColor: BADGE[copy.tone].bg }]}>
@@ -146,7 +148,8 @@ export default function Payouts() {
           {setup.state !== "ready" && setup.account ? <Btn testID="payout-check" title={tr("payout_setup.check_again")} busy={checking} onPress={() => void check()} /> : null}
           {msg ? <Text accessibilityRole="alert" style={[type.small, { color: tone.reject }]}>{msg}</Text> : null}
         </View>
-        <View testID="payout-statements" style={[s.panel, { flex: stack ? undefined : 2 }, narrow && { padding: space[4] }]}>
+      } statements={
+        <View testID="payout-statements" style={[s.panel, narrow && { padding: space[4] }]}>
           {soFar.data ? (
             <View testID="week-so-far" style={{ gap: space[1], padding: space[4], borderRadius: space[4], backgroundColor: color.porcelain }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], flexWrap: "wrap" }}>
@@ -219,7 +222,8 @@ export default function Payouts() {
                   </Text>
                 ) : null}
               </View>
-              <Text style={[type.label, num, { flexShrink: 0 }]}>{cash(st.amount / 100, st.currency)}</Text>
+              {/* R76: a week with a breakdown shows its amount on the breakdown's total line, inside the card */}
+              {st.breakdown?.length ? null : <Text testID={`statement-amount-${st.id}`} style={[type.label, num, { flexShrink: 0 }]}>{cash(st.amount / 100, st.currency)}</Text>}
             </View>
           ))}
           {/* R24: said once for the screen, not on every line below zero */}
@@ -227,9 +231,26 @@ export default function Payouts() {
             <Text testID="payout-never-bank" style={[t.muted, { marginTop: space[1] }]}>{tr("partner.payouts.never_bank")}</Text>
           ) : null}
         </View>
-      </ScrollView>
+      } />
       )}
     </Screen>
+  );
+}
+
+/** The account panel and the statements: one scrolling column when stacked; side by side, the account panel keeps
+ *  its own height on the right and only the statements scroll (R76). */
+function Side({ stack, pad, gap, account, statements }: { stack: boolean; pad: number; gap: number; account: ReactNode; statements: ReactNode }) {
+  if (stack) {
+    return <ScrollView contentContainerStyle={{ padding: pad, gap }}>{account}{statements}</ScrollView>;
+  }
+  return (
+    // the statements (what the screen is for) take the wide left side, so a swipe in the middle scrolls them; the
+    // account is a side panel on the right
+    <View style={{ flex: 1, flexDirection: "row", gap, padding: pad, paddingBottom: 0 }}>
+      {/* flexGrow, not flex: ScrollView's own flexGrow 1 wins over the flex shorthand (the columns came out equal) */}
+      <ScrollView style={{ flexGrow: 2, flexBasis: 0 }} contentContainerStyle={{ paddingBottom: pad }}>{statements}</ScrollView>
+      <View style={{ flexGrow: 1, flexBasis: 0, alignSelf: "flex-start" }}>{account}</View>
+    </View>
   );
 }
 
@@ -259,7 +280,7 @@ const s = StyleSheet.create({
   badge: { borderRadius: radius.pill, paddingHorizontal: space[3], paddingVertical: space[1] },
   header: { minHeight: size.thumb, paddingHorizontal: space[6], backgroundColor: color.white, borderBottomWidth: 1, borderBottomColor: color.line, justifyContent: "center" },
   panel: { backgroundColor: color.white, borderRadius: radius.card, borderWidth: 1, borderColor: color.line, padding: space[5], gap: space[3] },
-  row: { flexDirection: "row", alignItems: "center", gap: space[3], paddingVertical: space[3], borderBottomWidth: 1, borderBottomColor: color.divider },
+  row: { flexDirection: "row", alignItems: "flex-start", gap: space[3], paddingVertical: space[3], borderBottomWidth: 1, borderBottomColor: color.divider },
   carry: { flexDirection: "row", alignItems: "center", gap: space[2], marginTop: space[1], paddingHorizontal: space[3], paddingVertical: space[2], borderRadius: radius.chip,
     backgroundColor: tone.kesarSoft },
 });

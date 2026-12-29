@@ -93,9 +93,19 @@ function AllCountries({ countries }: { countries: OCountry[] }) {
           </section>
         ))}
       </div>
-      <section className="rounded-2xl bg-white p-6" aria-label="Side by side">
+      <section className="rounded-2xl bg-white p-4 md:p-6" aria-label="Side by side">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3"><h2 className="m-0 text-h3">Side by side</h2><span className="text-small text-muted">Today · local time in each city</span></div>
-        <div tabIndex={0} role="region" aria-label="Table" className="table-scroll">
+        <ul data-testid="countries-cards" className="m-0 flex list-none flex-col gap-3 p-0 md:hidden">
+          {countries.map((c) => (
+            <li key={c.code} className="rounded-xl bg-porcelain p-3">
+              <div className="font-bold">{c.name}</div>
+              <Nums items={[["Completed", pct(c.totals.completed_pct)], ["On time", pct(c.totals.on_time_pct)],
+                ["Median delivery", c.totals.median_delivery_min != null ? `${Math.round(c.totals.median_delivery_min)} min` : "—"], ["Live", c.totals.live],
+                ["Restaurants", c.states.reduce((n, s) => n + s.cities.reduce((m, x) => m + x.totals.kitchens, 0), 0)], ["Refunds", pct(c.totals.refund_pct)]]} />
+            </li>
+          ))}
+        </ul>
+        <div tabIndex={0} role="region" aria-label="Table" className="table-scroll hidden md:block">
           <table className="w-full text-left text-small tabular-nums">
             <thead className="text-caption text-muted">
               <tr><th className="py-2">Country</th><th>Completed</th><th>On time</th><th>Median delivery</th><th>Live</th><th>Restaurants</th><th>Refunds</th></tr>
@@ -150,12 +160,30 @@ function Market({ country, scope }: { country: OCountry; scope: string }) {
         <Stat label="GMV today" value={money(t.gmv_today, country.currency)} />
         <Stat label="On time" value={pct(t.on_time_pct)} />
       </div>
-      <section className="rounded-2xl bg-white p-6" aria-label="States and cities">
+      <section className="rounded-2xl bg-white p-4 md:p-6" aria-label="States and cities">
         <div className="mb-3 flex items-baseline justify-between">
           <h2 className="m-0 text-h3">States and cities</h2>
           <Link href={`/markets/${country.code}`} className="text-label text-peacock">Markets →</Link>
         </div>
-        <div tabIndex={0} role="region" aria-label="Table" className="table-scroll"><table className="w-full text-left text-small tabular-nums">
+        {/* R76: on a phone the table's right columns were cut off: one card per state, its cities inside */}
+        <ul data-testid="states-cards" className="m-0 flex list-none flex-col gap-3 p-0 md:hidden">
+          {states.map((s) => (
+            <li key={s.code} className="rounded-xl bg-porcelain p-3">
+              <div className="[overflow-wrap:anywhere]"><Link href={`/overview?scope=${s.code}`} className="font-bold">{s.name}</Link>{" "}
+                <span className="text-small text-muted">· {s.cities.length} {s.cities.length === 1 ? "city" : "cities"} · {s.cities.filter((x) => x.status === "live").length} live · {s.cities.filter((x) => x.status === "draft").length} draft</span></div>
+              <Nums items={[["Restaurants", s.cities.reduce((n, x) => n + x.totals.kitchens, 0)], ["Orders today", s.totals.today], ["On time", pct(s.totals.on_time_pct)], ["Live now", s.totals.live]]} />
+              <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
+                {s.cities.filter((x) => !city || x.code === city).map((x) => (
+                  <li key={x.code} className="rounded-lg bg-white p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2"><Link href={`/overview?scope=${x.code}`} className="font-bold hover:text-peacock">{x.name}</Link><StatusPill status={x.status as MarketStatus} /></div>
+                    <Nums items={[["Restaurants", x.totals.kitchens], ["Orders today", x.totals.today], ["On time", pct(x.totals.on_time_pct)], ["Live now", x.totals.live]]} />
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+        <div tabIndex={0} role="region" aria-label="Table" className="table-scroll hidden md:block"><table className="w-full text-left text-small tabular-nums">
           <thead className="text-caption text-muted"><tr><th className="py-2">Name</th><th>Status</th><th>Restaurants</th><th>Orders today</th><th>On time</th><th>Live now</th></tr></thead>
           <tbody className="divide-y divide-line">
             {states.map((s) => [
@@ -243,4 +271,13 @@ function OverviewPage() {
 
 export default function Page() {
   return <Suspense><OverviewPage /></Suspense>;
+}
+
+/** R76: a card's numbers on a phone, label over value, two to a row. */
+function Nums({ items }: { items: [string, string | number][] }) {
+  return (
+    <dl className="m-0 mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-small tabular-nums">
+      {items.map(([k, v]) => <div key={k}><dt className="text-muted">{k}</dt><dd className="m-0 font-bold">{v}</dd></div>)}
+    </dl>
+  );
 }

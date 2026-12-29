@@ -462,6 +462,8 @@ function PricingPage() {
           ) : relevant.length === 0 ? (
             <p className="p-4 text-small text-muted">{tab === "approvals" ? "Nothing waiting for you. Rules other admins send for approval show here." : mayAdd ? "No rules for this scope yet. Add one above." : "No rules for this scope yet."}</p>
           ) : null}
+          {/* R76: the hint sits in the list column (the right side was an empty card until a rule was picked) */}
+          {relevant.length > 0 && !selected && !adding ? <p data-testid="pick-hint" className="m-0 px-3 py-2 text-small text-muted">Pick a rule to see its settings, history and approvals.</p> : null}
           {relevant.map((r) => (
             <button key={r.id} type="button" onClick={() => { setOpen(r.id); setAdding(false); }}
               className={`block w-full rounded-xl px-3 py-2.5 text-left text-small ${open === r.id ? "bg-peacock-tint" : "hover:bg-porcelain"}`}>
@@ -477,9 +479,30 @@ function PricingPage() {
           <RuleDetail key={selected.id} rule={selected} label={source(selected, scope, names, kitchens, units(selected.market_scope))}
             schema={catalogue.data?.find((c) => c.family === selected.family && c.template === selected.template)?.params_schema}
             onChanged={(id) => void qc.invalidateQueries({ queryKey: ["rules"] }).then(() => setOpen(id ?? null))} />
-        ) : <div className="rounded-2xl bg-white p-6 text-muted">Pick a rule to see its settings, history and approvals.</div>}
+        ) : relevant.length > 0 ? <RulesSummary rules={relevant} /> : null}
       </div>
     </ConsoleShell>
+  );
+}
+
+/** R76: what the list holds, by state, beside it until a rule is picked (instead of an empty card). */
+function RulesSummary({ rules }: { rules: Rule[] }) {
+  const order: [string, string][] = [["live", "Live"], ["paused", "Paused"], ["scheduled", "Scheduled"], ["pending_approval", "Waiting for approval"],
+    ["draft", "Drafts"], ["rejected", "Sent back"]];
+  const counts = new Map<string, number>();
+  for (const r of rules) counts.set(versionState(r).key, (counts.get(versionState(r).key) ?? 0) + 1);
+  const shown = order.filter(([k]) => counts.get(k));
+  const other = rules.length - shown.reduce((n, [k]) => n + (counts.get(k) ?? 0), 0);
+  return (
+    <section data-testid="rules-summary" aria-label="At a glance" className="self-start rounded-2xl bg-white p-5">
+      <h2 className="m-0 text-h3">{rules.length === 1 ? "1 rule" : `${rules.length} rules`} here</h2>
+      <dl className="m-0 mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-small sm:grid-cols-3">
+        {shown.map(([k, label]) => (
+          <div key={k}><dt className="text-muted">{label}</dt><dd className="m-0 text-label font-bold">{counts.get(k)}</dd></div>
+        ))}
+        {other > 0 ? <div><dt className="text-muted">Ended or replaced</dt><dd className="m-0 text-label font-bold">{other}</dd></div> : null}
+      </dl>
+    </section>
   );
 }
 

@@ -673,7 +673,10 @@
     "name_label": "First name",
     "name_continue": "Continue",
     "name_skip": "Skip for now",
-    "name_failed": "We couldn't save that. Try again."
+    "name_failed": "We couldn't save that. Try again.",
+    "fact_fees": "Every fee shown before you pay",
+    "fact_menu_price": "Restaurants keep their menu price",
+    "fact_tips": "Delivery partners keep 100% of tips"
   },
   "account": {
     "nav": {
