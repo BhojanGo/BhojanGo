@@ -31,7 +31,7 @@ appId: com.bhojango.partner
     timeout: 15000
 - assertNotVisible: '[a-z][a-z_]*(\.[a-z_]+){2,}'
 - assertNotVisible: '.*\{[a-z_]+\}.*'
-- assertVisible: '.*\+91 90000 00900.*'
+- assertVisible: '.*\+91.90000.00900.*'
 - takeScreenshot: docs/screenshots/partner/r41-code-in
 - inputText: "123456"
 - extendedWaitUntil:

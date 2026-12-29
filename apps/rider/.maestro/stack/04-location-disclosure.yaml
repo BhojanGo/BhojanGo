@@ -20,6 +20,7 @@ appId: com.bhojango.rider
     permissions:
       all: deny
       location: allow
+      notifications: allow  # else Android asks at a random moment (R70) and covers the screen
 - extendedWaitUntil:
     visible: "You're offline|Looking for deliveries"
     timeout: 60000

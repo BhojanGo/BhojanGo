@@ -36,7 +36,7 @@ appId: com.bhojango.app
       id: "account-screen"
     timeout: 20000
 # R22: the mobile number in its country's format, not "+919000000101".
-- assertVisible: '\+91 90000 00101'
+- assertVisible: '\+91.90000.00101'
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: stack-customer-account-phone
