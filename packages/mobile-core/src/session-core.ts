@@ -164,6 +164,15 @@ export class AdminAccountError extends Error {}
 
 type SignInAnswer = Tokens | { mfa_required: true };
 
+/** R74: an email with an account in more than one country: the sign-in screen asks once which. */
+export interface CountryChoice {
+  countries: { code: string; name: string }[];
+  /** Sign in to that country's account (the others' sessions are ended). */
+  pick: (code: string) => Promise<void>;
+  /** Neither: every session the sign-in opened is ended. */
+  cancel: () => Promise<void>;
+}
+
 export interface SessionCoreOptions {
   deployments: readonly Deployment[];
   store: SecureKeys;
@@ -415,7 +424,9 @@ export function createSessionCore(o: SessionCoreOptions) {
     },
 
     deleteAccount: async () => {
+      const email = get().user?.email;
       unwrap(await api.core.DELETE("/api/v1/users/me"));
+      if (email) await forget(email); // R74: the phone keeps no trace of a deleted account's email
       await get().signOut();
     },
   }));
@@ -491,37 +502,134 @@ export function createSessionCore(o: SessionCoreOptions) {
     }
   }
 
-  // ── email sign-in (round 8, D5) ──
-  // The API answers sign-up, "email me a code" and "forgot password" the same whether or not the email has an account.
-  // Each goes to the sign-in screen's server, named explicitly; the tokens are stored with the server that issued them.
+  // ── email sign-in (round 8, D5; R74: every country's server) ──
+  // An email says nothing about its country, and each country's accounts live only on its own server. So a sign-in,
+  // "email me a code" and "forgot password" go to every server (the sign-in screen's first) and the one with the account
+  // answers: the API's answers are the same whether or not an email has an account there, so this asks nothing new of
+  // it. A new account still goes to the sign-in screen's country. The tokens are stored with the server that issued them.
   async function adoptAnswer(answer: SignInAnswer, country: string): Promise<void> {
     if ("mfa_required" in answer && answer.mfa_required) throw new AdminAccountError("admin");
     await useSession.getState().adopt(answer as Tokens, country);
   }
+  type Tried<T> = { d: Deployment; ok: true; value: T } | { d: Deployment; ok: false; error: unknown };
+  const attempt = <T,>(d: Deployment, step: (d: Deployment) => Promise<T>): Promise<Tried<T>> =>
+    step(d).then((value): Tried<T> => ({ d, ok: true, value }), (error: unknown): Tried<T> => ({ d, ok: false, error }));
+  /** Every server but `skip`, the sign-in screen's first. */
+  const servers = (skip?: string) => [signedOut, ...list.filter((d) => d.code !== signedOut.code)].filter((d) => d.code !== skip);
+  const plain = (e: unknown) => e instanceof ApiError && (e.code === "INVALID_CREDENTIALS" || e.code === "CODE_INVALID");
+  /** No server took it: the answer that tells the person something (locked, too many tries, unreachable), in server
+   * order; a plain "wrong email or password / code" only when every server said just that. */
+  const bestError = (tried: Tried<unknown>[]): unknown => {
+    const failed = tried.flatMap((t) => (t.ok ? [] : [t.error]));
+    return failed.find((e) => !plain(e)) ?? failed[0];
+  };
+
+  // The country each email last signed in to on this phone (kept with the session keys). A returning person's sign-in
+  // goes to that server alone: a password sent to a server without the account counts there as a wrong one (the
+  // lockout is kept per email, account or not), so asking every server each time would lock the email there.
+  const hintKey = "email_countries";
+  const norm = (email: string) => email.trim().toLowerCase();
+  const hints = async (): Promise<Record<string, string>> => {
+    try { return JSON.parse((await read(hintKey)) ?? "{}") as Record<string, string>; } catch { return {}; }
+  };
+  const remember = async (email: string, code: string) => {
+    const all = { ...(await hints()), [norm(email)]: code };
+    const kept = Object.fromEntries(Object.entries(all).slice(-10)); // a few people on one phone at most
+    await o.store.setItemAsync(hintKey, JSON.stringify(kept)).catch(quiet);
+  };
+
+  const forget = async (email: string) => {
+    const all = await hints();
+    delete all[norm(email)];
+    await o.store.setItemAsync(hintKey, JSON.stringify(all)).catch(quiet);
+  };
+
+  /** Accounts on more than one server answered: the person picks the country once; the other sessions are ended. */
+  const countryChoice = (email: string, found: { d: Deployment; value: SignInAnswer }[]): CountryChoice => {
+    const end = (keep: string | null) => Promise.all(found.map(async ({ d, value }) => {
+      if (d.code === keep || !("access_token" in value)) return;
+      await rawFetch(`${d.api}/api/v1/auth/logout`, { method: "POST", headers: { Authorization: `Bearer ${value.access_token}` } }).catch(quiet);
+    })).then(quiet);
+    return {
+      countries: found.map(({ d }) => ({ code: d.code, name: d.name })),
+      pick: async (code: string) => {
+        const chosen = found.find(({ d }) => d.code === code);
+        if (!chosen) throw new Error(`no account in ${code}`);
+        await end(code);
+        await adoptAnswer(chosen.value, code);
+        await remember(email, code);
+      },
+      cancel: () => end(null),
+    };
+  };
+  /** A sign-in: the email's remembered country alone first; else (or a plain "wrong" there) every other server. One
+   * account signs in; accounts in more than one country return the choice. */
+  async function signInAnywhere(email: string, step: (d: Deployment) => Promise<SignInAnswer>): Promise<CountryChoice | null> {
+    const hinted = by((await hints())[norm(email)]);
+    const tried: Tried<SignInAnswer>[] = [];
+    if (hinted) {
+      const first = await attempt(hinted, step);
+      tried.push(first);
+      if (!first.ok && !plain(first.error)) throw first.error; // locked, too many tries, unreachable: the account's own server said so
+    }
+    if (!tried.some((t) => t.ok)) tried.push(...(await Promise.all(servers(hinted?.code).map((d) => attempt(d, step)))));
+    const found = tried.flatMap((t) => (t.ok ? [{ d: t.d, value: t.value }] : []));
+    // An admin account (its second step is on the admin console) never hides an app account in the other country.
+    const usable = found.filter(({ value }) => "access_token" in value);
+    if (!found.length) throw bestError(tried);
+    if (!usable.length) throw new AdminAccountError("admin");
+    if (usable.length > 1) return countryChoice(email, usable);
+    await adoptAnswer(usable[0]!.value, usable[0]!.d.code);
+    await remember(email, usable[0]!.d.code);
+    return null;
+  }
+  /** Sent to every server (each answers the same with or without an account). Too many codes anywhere is that answer
+   * (the limit is kept per email, account or not); a server that couldn't be reached makes it "maybe": the code or link
+   * may not come. */
+  async function sendEverywhere(step: (d: Deployment) => Promise<void>): Promise<{ maybe: boolean }> {
+    const tried = await Promise.all(servers().map((d) => attempt(d, step)));
+    const failed = tried.flatMap((t) => (t.ok ? [] : [t.error]));
+    const limited = failed.find((e) => e instanceof ApiError && e.status === 429);
+    if (limited) throw limited;
+    if (failed.length === tried.length) throw bestError(tried);
+    return { maybe: failed.length > 0 };
+  }
   const emailAuth = {
-    signIn: async (email: string, password: string) => {
-      const r = await inCountry(signedOut.code, async (d) =>
-        unwrap(await api.core.POST("/api/v1/auth/login", { baseUrl: d.api, body: { email, password } })) as SignInAnswer);
-      await adoptAnswer(r.value, r.country);
-    },
-    signUp: async (email: string, password: string, country: string) => {
+    signIn: (email: string, password: string) => signInAnywhere(email, async (d) =>
+      unwrap(await api.core.POST("/api/v1/auth/login", { baseUrl: d.api, body: { email, password } })) as SignInAnswer),
+    /** A new account, in `country` (the detected one); returns the country whose server has it pending (a wrong_country
+     * answer may have moved it): its code is checked there. */
+    signUp: async (email: string, password: string, country: string): Promise<string> => {
       const language = await appLanguage();
-      await inCountry(country, async (d) => {
+      const r = await inCountry(country, async (d) => {
         unwrap(await api.core.POST("/api/v1/auth/email/sign-up", { baseUrl: d.api, body: { email, password, country: d.code, language } }));
       });
+      return r.country;
     },
     sendCode: async (email: string) => {
-      const d = signedOut;
-      unwrap(await api.core.POST("/api/v1/auth/email/code", { baseUrl: d.api, body: { email, language: await appLanguage() } }));
+      const language = await appLanguage();
+      return sendEverywhere(async (d) => {
+        unwrap(await api.core.POST("/api/v1/auth/email/code", { baseUrl: d.api, body: { email, language } }));
+      });
     },
-    verify: async (email: string, code: string) => {
-      const r = await inCountry(signedOut.code, async (d) =>
-        unwrap(await api.core.POST("/api/v1/auth/email/verify", { baseUrl: d.api, body: { email, code } })) as SignInAnswer);
-      await adoptAnswer(r.value, r.country);
+    /** The code from "email me a code" (only the server that sent it knows it; with accounts in both countries each
+     * email names its country, so the code typed is the choice), or, with `country` (signUp's answer), the code that
+     * finishes a new account there. */
+    verify: (email: string, code: string, country?: string) => {
+      const step = async (d: Deployment) =>
+        unwrap(await api.core.POST("/api/v1/auth/email/verify", { baseUrl: d.api, body: { email, code } })) as SignInAnswer;
+      if (!country) return signInAnywhere(email, step);
+      return inCountry(country, step).then(async (r) => {
+        await adoptAnswer(r.value, r.country);
+        await remember(email, r.country);
+        return null;
+      });
     },
     forgot: async (email: string) => {
-      const d = signedOut;
-      unwrap(await api.core.POST("/api/v1/auth/password/forgot", { baseUrl: d.api, body: { email, language: await appLanguage() } }));
+      const language = await appLanguage();
+      return sendEverywhere(async (d) => {
+        unwrap(await api.core.POST("/api/v1/auth/password/forgot", { baseUrl: d.api, body: { email, language } }));
+      });
     },
   };
 

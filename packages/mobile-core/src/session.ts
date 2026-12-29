@@ -41,6 +41,7 @@ const core = createSessionCore({
 export const { useSession, api, emailAuth, beforeSignOut, activeCountry, onDeploymentChange, sessionDeployment } = core;
 bagFollowsSession(useSession); // R73: signing out empties the bag
 export { AdminAccountError };
+export type { CountryChoice } from "./session-core";
 export type { User };
 
 /** Where this session's servers are now. `core` and `realtime` follow the session's market (read them when you use them). */

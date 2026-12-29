@@ -117,6 +117,15 @@ async def test_sign_up_code_and_forgot_answer_the_same_for_known_and_unknown_ema
     assert len(unknown_mail) == 1 and "code" in unknown_mail[0]  # the sign-up code only
 
 
+async def test_the_sign_in_code_email_names_the_accounts_country(client, db_session, outbox) -> None:
+    # R74: the apps ask every country's server for a code; with accounts in two countries the emails tell them apart
+    email = uniq("where")
+    await make_user(db_session, email)  # an India account
+    assert (await client.post("/api/v1/auth/email/code", json={"email": email, "language": "en"})).status_code == 202
+    [mail] = await mails(outbox, email)
+    assert "This code is for your BhojanGo account in India." in str(mail)
+
+
 async def test_sign_up_hashes_the_password_for_an_existing_email_too(client, db_session, monkeypatch) -> None:
     known = uniq("known")
     await make_user(db_session, known)
