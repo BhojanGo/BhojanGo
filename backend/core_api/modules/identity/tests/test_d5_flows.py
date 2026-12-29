@@ -474,6 +474,27 @@ async def test_an_admin_password_alone_gets_no_tokens(client, db_session) -> Non
     assert body["enrolment_required"] is True and body["email_code_sent"] is True and body["expires_in"] == 600
 
 
+async def test_a_qa_mfa_exempt_admin_signs_in_with_the_password_alone_but_never_in_production(
+        client, db_session, monkeypatch) -> None:
+    # R75: the lead's QA logins (tools/seed/qa_logins.py sets users.mfa_exempt); production ignores the flag
+    from shared.config import get_settings
+
+    email, user = await _admin(db_session)
+    user.mfa_exempt = True
+    await db_session.flush()
+    r = await client.post("/api/v1/auth/login", json={"email": email, "password": PW})
+    body = r.json()
+    assert r.status_code == 200 and body.get("mfa_required") is not True and body["access_token"]
+    claims = decode_token(body["access_token"])
+    assert claims["mfa"] is True and claims["adm"] == ["city_ops@IN-TG-HYD"], "the admin console accepts it"
+    refreshed = await client.post("/api/v1/auth/refresh", json={"refresh_token": body["refresh_token"]})
+    assert refreshed.status_code == 200 and decode_token(refreshed.json()["access_token"])["mfa"] is True
+
+    monkeypatch.setattr(get_settings(), "APP_ENV", "production")
+    r = await client.post("/api/v1/auth/login", json={"email": email, "password": PW})
+    assert r.status_code == 200 and r.json()["mfa_required"] is True and "access_token" not in r.json()
+
+
 async def test_enrolment_needs_the_emailed_code_then_a_code_from_the_app(client, db_session, outbox, audit_log) -> None:
     email, user = await _admin(db_session)
     challenge = (await client.post("/api/v1/auth/login", json={"email": email, "password": PW})).json()

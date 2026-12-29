@@ -48,6 +48,8 @@ class User(Base):
     totp_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # The last accepted 30-second step: a code is never accepted twice (RFC 6238 5.2).
     totp_last_step: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # R75: a QA account whose password sign-in needs no second step (sessions.mfa_waived; ignored in production).
+    mfa_exempt: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
 
     # Push notifications
     fcm_token: Mapped[str | None] = mapped_column(Text, nullable=True)
