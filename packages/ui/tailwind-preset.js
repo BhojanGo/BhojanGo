@@ -38,15 +38,12 @@ function fluidSize(min, max) {
  * These are the only font sizes allowed: eslint rule bhojango/no-raw-font-size.
  */
 /**
- * R55 (the r54 review): floors over the fluid scale.
- *   WEB_DESKTOP  the website from 1024 px: prices, bill lines and descriptions (text-small) at least 14 px (13.85 px at
- *                1280 before); body text is 15.6 px and up there already.
- *   ADMIN        the admin console: no text under 14 px at any width (small and the uppercase caption included).
+ * R55: the admin console has no text under 14 px at any width (the uppercase caption included). R75: the website's own
+ * scale starts at 14 (small), so only the caption differs.
  */
-const WEB_DESKTOP = { minWidth: 1024, px: { small: 14 } };
 const ADMIN_FLOOR = 14;
 
-function typeScale_({ floor = 0, desktop = null } = {}) {
+function typeScale_({ floor = 0 } = {}) {
   return function typeScalePlugin({ addBase, addComponents }) {
   const rules = {};
   for (const [role, t] of Object.entries(typeScale)) {
@@ -59,8 +56,6 @@ function typeScale_({ floor = 0, desktop = null } = {}) {
       letterSpacing: t.trackingEm ? `${t.trackingEm}em` : t.tracking ? `${t.tracking}px` : "normal",
     };
     if (t.uppercase) rule.textTransform = "uppercase";
-    const atLeast = desktop?.px[role];
-    if (atLeast && atLeast > min) rule[`@media (min-width: ${desktop.minWidth}px)`] = { fontSize: `max(${rem(atLeast)}, ${fluidSize(min, max)})` };
     rules[`.text-${role}`] = rule;
   }
   addComponents(rules);
@@ -78,18 +73,19 @@ function typeScale_({ floor = 0, desktop = null } = {}) {
   });
   };
 }
-const typeScalePlugin = typeScale_({ desktop: WEB_DESKTOP });
+const typeScalePlugin = typeScale_();
 
 /**
  * Page layout helpers (web and admin):
  *   .container-page  content at most 1200 px wide, centred, gutters 16 / 32 / 48 px
  *                    (phone / from 768 px / from 1024 px)
- *   .section-page    vertical rhythm between page sections: 32 px on a phone, fluid to 64 px
+ *   .section-page    vertical rhythm between page sections: 24 px on a phone, fluid to 48 px (layout.section)
  *   .section-page-tight  half of that (sections that sit close, e.g. under a hero)
  * The React versions are Container and Section in @bhojango/ui.
  */
 function layoutPlugin({ addComponents }) {
   const { maxWidth, gutter } = layout.page;
+  const { phone, desktop } = layout.section;
   addComponents({
     ".container-page": {
       width: "100%",
@@ -102,12 +98,12 @@ function layoutPlugin({ addComponents }) {
       "@media (min-width: 1024px)": { paddingLeft: `${gutter.desktop}px`, paddingRight: `${gutter.desktop}px` },
     },
     ".section-page": {
-      paddingTop: "clamp(2rem, 1.3333rem + 2.963vw, 4rem)",
-      paddingBottom: "clamp(2rem, 1.3333rem + 2.963vw, 4rem)",
+      paddingTop: fluidSize(phone, desktop),
+      paddingBottom: fluidSize(phone, desktop),
     },
     ".section-page-tight": {
-      paddingTop: "clamp(1rem, 0.6667rem + 1.4815vw, 2rem)",
-      paddingBottom: "clamp(1rem, 0.6667rem + 1.4815vw, 2rem)",
+      paddingTop: fluidSize(phone / 2, desktop / 2),
+      paddingBottom: fluidSize(phone / 2, desktop / 2),
     },
   });
 }
@@ -115,7 +111,7 @@ function layoutPlugin({ addComponents }) {
 // R66: Tailwind's spacing steps (0.5 … 96, 1 step = 4 px), each fluid from its usual size at 360 px to fluidSpace times it at
 // 1440 px: padding, margins, gaps, and the w-/h- steps all grow with the screen. 0 and px stay as they are.
 // Every whole step to 100 (400 px), then every 4th to 240 (960 px): a size that is no named token is still a step, never a raw length.
-const STEPS = [0.5, 1.5, 2.5, 3.5, ...Array.from({ length: 100 }, (_, i) => i + 1), ...Array.from({ length: 35 }, (_, i) => 104 + i * 4)];
+const STEPS = [0.5, 0.75, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 11.5, ...Array.from({ length: 100 }, (_, i) => i + 1), ...Array.from({ length: 35 }, (_, i) => 104 + i * 4)];
 const spacing = { 0: "0px", px: "1px", ...Object.fromEntries(STEPS.map((n) => [String(n), fluidSize(n * 4, n * 4 * (n >= 1 ? fluidSpace : 1))])) };
 // Named sizes (tokens.js sizes): w-icon, h-tap, min-h-tap-lg, max-w-form, basis-card …
 const named = Object.fromEntries(Object.entries(sizes).map(([k, [lo, hi]]) => [k, fluidSize(lo, hi)]));
@@ -143,7 +139,7 @@ module.exports = {
         plate: color.plate,
         night: dark,
       },
-      borderRadius: { chip: `${radius.chip}px`, card: `${radius.card}px`, sheet: `${radius.sheet}px`, pill: "999px" },
+      borderRadius: Object.fromEntries(Object.entries(radius).map(([k, v]) => [k, `${v}px`])),
       boxShadow: { float: shadow.float, sheet: shadow.sheet, bar: shadow.bar },
       fontFamily: {
         display: text,
@@ -156,7 +152,6 @@ module.exports = {
 };
 
 module.exports.fluidSize = fluidSize;
-module.exports.WEB_DESKTOP = WEB_DESKTOP;
 module.exports.ADMIN_FLOOR = ADMIN_FLOOR;
 /** R55: the admin console's preset: the same, with no text under 14 px. */
 module.exports.admin = { ...module.exports, plugins: [typeScale_({ floor: ADMIN_FLOOR }), layoutPlugin] };

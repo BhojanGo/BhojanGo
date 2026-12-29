@@ -22,14 +22,14 @@ function classes() {
 
 test("the scale: each role's range, weights, tracking", () => {
   assert.deepEqual(fontSizeRanges, {
-    display: [34, 56], h1: [28, 40], h2: [22, 30], h3: [17, 21], "body-lg": [16, 19], body: [15, 17], label: [14, 16], small: [13, 15], caption: [12, 12],
+    display: [30, 44], h1: [26, 36], h2: [22, 28], h3: [17, 20], "body-lg": [16, 18], body: [16, 16], label: [14, 16], small: [14, 14], caption: [12, 12],
   });
   assert.deepEqual(Object.fromEntries(Object.entries(typeScale).map(([r, t]) => [r, t.weight])), {
     display: "700", h1: "700", h2: "700", h3: "600", "body-lg": "400", body: "400", label: "600", small: "400", caption: "700",
   });
   assert.equal(typeScale.display.tracking, -0.8);
   assert.equal(typeScale.h1.tracking, -0.4);
-  assert.equal(minReadable, 13);
+  assert.equal(minReadable, 14);
   assert.equal(color.muted, "#3D4A4E");
   assert.equal(layout.page.maxWidth, 1200);
 });
@@ -48,29 +48,31 @@ test("the preset's classes are fluid: min at 360 px, max at 1440 px, linear betw
   assert.equal(c[".container-page"].maxWidth, "1296px", "1200 px of content plus the 48 px desktop gutters");
 });
 
-// R55 (the r54 review): the website from 1024 px has prices, bill lines and descriptions (text-small) at 14 px or more
-// and body text at 15 px or more; the admin console has no text under 14 px at any width.
+// R75: the website's scale: body 16, small 14, section heading 22 -> 28, page title 26 -> 36, hero headline 30 -> 44;
+// headings 1.2 line height, body 1.5. The admin console has no text under 14 px at any width.
 function classesOf(p) {
   const out = {};
   for (const plugin of p.plugins) plugin({ addComponents: (r) => Object.assign(out, r), addBase: () => {} });
   return out;
 }
-function maxPx(css, width) {
-  if (!css.startsWith("max(")) return px(css, width);
-  const inner = css.slice(4, -1);
-  const i = inner.indexOf(", ");
-  return Math.max(parseFloat(inner.slice(0, i)) * 16, px(inner.slice(i + 2), width));
-}
-test("website desktop: body at least 15 px, small at least 14 px at 1024, 1280 and 1440 px", () => {
+test("website scale: body 16, small 14, headings 1.2, body 1.5, hero at most 44", () => {
   const c = classesOf(preset);
-  for (const w of [1024, 1280, 1440]) {
-    const small = c[".text-small"]["@media (min-width: 1024px)"].fontSize;
-    assert.ok(maxPx(small, w) >= 14, `small at ${w}: ${maxPx(small, w)}`);
-    assert.ok(px(c[".text-body"].fontSize, w) >= 15, `body at ${w}`);
-    for (const role of ["label", "body-lg", "h3", "h2", "h1", "display"]) assert.ok(px(c[`.text-${role}`].fontSize, w) >= 14, `${role} at ${w}`);
+  for (const w of [360, 768, 1280, 1440, 1920]) {
+    assert.equal(px(c[".text-body"].fontSize, w), 16);
+    assert.equal(px(c[".text-small"].fontSize, w), 14);
+    assert.ok(px(c[".text-display"].fontSize, w) <= 44 + 1e-9, `hero at ${w}`);
+    assert.ok(px(c[".text-h1"].fontSize, w) <= 36 + 1e-9, `page title at ${w}`);
+    assert.ok(px(c[".text-h2"].fontSize, w) <= 28 + 1e-9, `section heading at ${w}`);
   }
-  // phones keep the scale (13 px small at 360 px)
-  assert.ok(Math.abs(px(c[".text-small"].fontSize, 360) - 13) < 0.01);
+  for (const r of ["display", "h1", "h2", "h3"]) assert.equal(c[`.text-${r}`].lineHeight, "1.2");
+  for (const r of ["body", "body-lg", "small"]) assert.equal(c[`.text-${r}`].lineHeight, "1.5");
+  assert.ok(Math.abs(px(c[".text-h1"].fontSize, 1440) - 36) < 0.01);
+  assert.ok(Math.abs(px(c[".text-h1"].fontSize, 360) - 26) < 0.01);
+});
+test("one source: the apps' scale and the emails read tokens.js", () => {
+  const { appTypeScale, email } = require("../tokens");
+  assert.equal(appTypeScale.body.min, 15);
+  assert.equal(email.size.body, 16);
 });
 test("admin: no role under 14 px at any width", () => {
   const c = classesOf(preset.admin);

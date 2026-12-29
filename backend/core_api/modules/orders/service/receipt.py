@@ -18,6 +18,7 @@ from decimal import Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from shared import design_tokens as T
 from shared.money import format_money, paid_after_refunds
 
 TIMEZONE = {"IN": "Asia/Kolkata", "US": "UTC"}
@@ -218,7 +219,7 @@ def render(r: Receipt) -> bytes:
     pdf.set_title(f"{r.title} {r.invoice_no}")
     pdf.set_author("BhojanGo")
     pdf.set_creation_date(r.issued_at)
-    pdf.set_auto_page_break(auto=True, margin=15)
+    pdf.set_auto_page_break(auto=True, margin=T.PDF["margin"])
     pdf.add_page()
     width = pdf.w - pdf.l_margin - pdf.r_margin
     nl = {"new_x": XPos.LMARGIN, "new_y": YPos.NEXT}
@@ -229,26 +230,26 @@ def render(r: Receipt) -> bytes:
         pdf.font_family = ""
         pdf.set_font(BASE_FONT, style, size)
 
-    def text(s: str, size: float = 10, style: str = "", h: float = 5, align: str = "L") -> None:
+    def text(s: str, size: float = T.PDF["size"]["body"], style: str = "", h: float = T.PDF["line"]["body"], align: str = "L") -> None:
         font(style, size)
         pdf.multi_cell(width, h, s, align=align, **nl)  # type: ignore[arg-type]
 
-    def row(label: str, amount: str, style: str = "", size: float = 10) -> None:
+    def row(label: str, amount: str, style: str = "", size: float = T.PDF["size"]["body"]) -> None:
         font(style, size)
         y = pdf.get_y()
-        pdf.multi_cell(width - 45, 6, label, new_x=XPos.RIGHT, new_y=YPos.TOP)
+        pdf.multi_cell(width - T.PDF["amountColumn"], T.PDF["line"]["row"], label, new_x=XPos.RIGHT, new_y=YPos.TOP)
         bottom = pdf.get_y()
-        pdf.set_xy(pdf.l_margin + width - 45, y)
-        pdf.cell(45, 6, amount, align="R", **nl)  # type: ignore[arg-type]
-        pdf.set_y(max(bottom, y + 6, pdf.get_y()))
+        pdf.set_xy(pdf.l_margin + width - T.PDF["amountColumn"], y)
+        pdf.cell(T.PDF["amountColumn"], T.PDF["line"]["row"], amount, align="R", **nl)  # type: ignore[arg-type]
+        pdf.set_y(max(bottom, y + T.PDF["line"]["row"], pdf.get_y()))
 
     def rule() -> None:
         pdf.ln(1)
         pdf.line(pdf.l_margin, pdf.get_y(), pdf.l_margin + width, pdf.get_y())
         pdf.ln(2)
 
-    text("BhojanGo", 18, "B", 9)
-    text(r.title, 14, "B", 8)
+    text("BhojanGo", T.PDF["size"]["brand"], "B", T.PDF["line"]["brand"])
+    text(r.title, T.PDF["size"]["title"], "B", T.PDF["line"]["title"])
     tz = ZoneInfo(r.time_zone or TIMEZONE.get(r.country, "UTC"))
     text(f"{'Invoice' if r.country == 'IN' else 'Receipt'} number: {r.invoice_no}")
     text(f"Date: {receipt_date(r.issued_at.astimezone(tz), r.country)}    Order: {r.order_code}")
@@ -257,7 +258,7 @@ def render(r: Receipt) -> bytes:
     rule()
 
     k = r.kitchen
-    text("Sold by", 10, "B")
+    text("Sold by", T.PDF["size"]["body"], "B")
     text(k.get("name", ""))
     for line in _address_lines(k.get("address") or {}):
         text(line)
@@ -266,7 +267,7 @@ def render(r: Receipt) -> bytes:
         if k.get("gstin"):
             text(f"GSTIN: {k['gstin']}")
     pdf.ln(2)
-    text("Billed to", 10, "B")
+    text("Billed to", T.PDF["size"]["body"], "B")
     text(r.customer_name)
     for line in _address_lines(r.delivery_address):
         text(line)
@@ -285,14 +286,14 @@ def render(r: Receipt) -> bytes:
         row(label, amount)
         font("", 8)
         pdf.set_text_color(90, 100, 104)
-        pdf.multi_cell(width - 45, 4, who, **nl)  # type: ignore[arg-type]
+        pdf.multi_cell(width - T.PDF["amountColumn"], 4, who, **nl)  # type: ignore[arg-type]
         pdf.set_text_color(0, 0, 0)
     rule()
-    row("Total", money(r.total, r.currency), "B", 12)
+    row("Total", money(r.total, r.currency), "B", T.PDF["size"]["total"])
     if r.refunds:  # R27: what came back, and what was paid after it
         for label, amount in refund_rows(r.refunds, r.currency, r.cancelled):
             row(label, amount)
-        row("Total paid", money(paid_after_refunds(r.total, r.refunds)[1], r.currency), "B", 12)
+        row("Total paid", money(paid_after_refunds(r.total, r.refunds)[1], r.currency), "B", T.PDF["size"]["total"])
     pdf.ln(4)
     op = r.operator or {}
     if op.get("name"):  # R15: the platform's legal entity, from Markets
