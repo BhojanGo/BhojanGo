@@ -37,9 +37,10 @@ export function Split({ children }: { children: ReactNode }) {
             <Text maxFontSizeMultiplier={1.3} style={[type.label, { color: color.white, flex: 1 }]}>{t("partner.brand")}</Text>
             <LanguagePill />
           </View>
-          {showHero ? <Text style={[type.h2, s.hero]}>{t("partner.split.hero")}</Text> : null}
+          {/* R77: h3 (was h2) and a tighter form below, so the whole sign-in fits a 411 x 914 dp phone (Moto g31, Pixel 6) unscrolled */}
+          {showHero ? <Text style={[type.h3, s.hero]}>{t("partner.split.hero")}</Text> : null}
         </Screen>
-        <ScrollView ref={scroller} onLayout={toEnd} style={{ flex: 1 }} contentContainerStyle={[s.form, { paddingHorizontal: space[5], paddingVertical: space[6], paddingBottom: space[6] + pad, justifyContent: "flex-start" }]}
+        <ScrollView ref={scroller} onLayout={toEnd} style={{ flex: 1 }} contentContainerStyle={[s.form, { paddingHorizontal: space[5], paddingTop: space[5], paddingBottom: space[5] + pad, gap: space[3], justifyContent: "flex-start" }]}
           keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>

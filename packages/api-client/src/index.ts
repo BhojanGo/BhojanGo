@@ -216,12 +216,17 @@ function within<T>(p: Promise<T>, ms: number): Promise<T> {
  * after the 15-minute access token expired got its 200 and then failed, so the bag said "Can't reach
  * BhojanGo" after sitting idle (QA, R28: API log 401 -> refresh 200 -> retry 200; app: that error).
  * The answer is copied into a global Response (same status, headers and body).
+ * R77 (Moto, Play v5): a JSON or text answer is copied as text, never as bytes. React Native's global Response is the
+ * whatwg-fetch polyfill, which reads an ArrayBuffer body one byte per character (Latin-1): after a token refresh the
+ * orders list said "2 Ã\u0097 Appam" for "2 × Appam", and any Hindi or Telugu name would break the same way.
  */
 export async function asResponse(got: Response): Promise<Response> {
   if (got instanceof Response) return got;
-  const other: Pick<Response, "status" | "statusText" | "headers" | "arrayBuffer"> = got;
+  const other: Pick<Response, "status" | "statusText" | "headers" | "arrayBuffer" | "text"> = got;
   const empty = other.status === 204 || other.status === 205 || other.status === 304;
-  const body = empty ? null : await other.arrayBuffer();
+  const type = other.headers.get("content-type") ?? "";
+  const textual = type === "" || /json|text|xml|urlencoded/i.test(type);
+  const body = empty ? null : textual ? await other.text() : await other.arrayBuffer();
   return new Response(body, { status: other.status, statusText: other.statusText, headers: new Headers(other.headers) });
 }
 
