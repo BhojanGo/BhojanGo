@@ -151,7 +151,7 @@ class EmailAuthService:
         if user is not None and user.is_active:
             code = await email_codes.issue("signin", email)
             lang = mailer.language(data.language, user.preferred_locale)
-            background.spawn(mailer.send_code(email, code, lang, email_codes.ttl_minutes()), name="mail:signin")
+            background.spawn(mailer.send_code(email, code, lang, email_codes.ttl_minutes(), user.country), name="mail:signin")
         else:
             await _same_work()
         return SENT

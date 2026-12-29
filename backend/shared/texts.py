@@ -237,9 +237,29 @@ WELCOME: dict[str, dict[str, str]] = {
 }
 
 
+# R74: the countries' names in the sign-in code email ("code.country").
+COUNTRY_NAMES: dict[str, dict[str, str]] = {
+    "US": {"en": "the United States", "hi": "अमेरिका", "te": "అమెరికా", "ta": "அமெரிக்கா", "kn": "ಅಮೆರಿಕ", "mr": "अमेरिका",
+           "bn": "আমেরিকা", "es": "Estados Unidos"},
+    "IN": {"en": "India", "hi": "भारत", "te": "భారత్", "ta": "இந்தியா", "kn": "ಭಾರತ", "mr": "भारत", "bn": "ভারত", "es": "India"},
+}
+
+
 # ── sign-in emails (core_api identity, Round 8 D5) ───────────────────────────
 # {code}: 6 digits; {minutes}: how long it works; {link}: a website address.
 AUTH_EMAILS: dict[str, dict[str, str]] = {
+    # R74: the apps ask every country's server for a sign-in code, so a person with an account in two countries gets
+    # two emails: each names its account's country ({country}: COUNTRY_NAMES), and the code typed picks the account.
+    "code.country": {
+        "en": "This code is for your BhojanGo account in {country}.",
+        "hi": "यह कोड {country} में आपके BhojanGo खाते के लिए है।",
+        "te": "ఈ కోడ్ {country}లోని మీ BhojanGo ఖాతా కోసం.",
+        "ta": "இந்தக் குறியீடு {country}-இல் உள்ள உங்கள் BhojanGo கணக்குக்கானது.",
+        "kn": "ಈ ಕೋಡ್ {country}ನಲ್ಲಿರುವ ನಿಮ್ಮ BhojanGo ಖಾತೆಗಾಗಿ.",
+        "mr": "हा कोड {country} मधील तुमच्या BhojanGo खात्यासाठी आहे.",
+        "bn": "এই কোডটি {country}-এ আপনার BhojanGo অ্যাকাউন্টের জন্য।",
+        "es": "Este código es para tu cuenta de BhojanGo en {country}.",
+    },
     "code.subject": {
         "en": "{code} is your BhojanGo code",
         "hi": "{code} आपका BhojanGo कोड है",

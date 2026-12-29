@@ -2673,6 +2673,7 @@
     "back_to_sign_in": "Back to sign in",
     "which_country_heading": "Which country?",
     "which_country": "{email} has an account in more than one country. Sign in to:",
+    "maybe_not_sent": "One country's server didn't answer, so the email may not come. If it doesn't, try again in a minute.",
     "reset_title": "Choose a new password",
     "reset_sub": "Saving it signs you out on every device; then sign in with the new one.",
     "new_password": "New password",

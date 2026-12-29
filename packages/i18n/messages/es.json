@@ -2673,6 +2673,7 @@
     "back_to_sign_in": "Volver a iniciar sesión",
     "which_country_heading": "¿Qué país?",
     "which_country": "{email} tiene una cuenta en más de un país. Iniciar sesión en:",
+    "maybe_not_sent": "El servidor de un país no respondió, así que puede que el correo no llegue. Si no llega, inténtalo de nuevo en un minuto.",
     "reset_title": "Elige una contraseña nueva",
     "reset_sub": "Al guardarla se cerrará tu sesión en todos los dispositivos; después inicia sesión con la nueva.",
     "new_password": "Contraseña nueva",
