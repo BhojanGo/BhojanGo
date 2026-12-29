@@ -98,3 +98,12 @@ test("R66: spacing steps and named sizes are fluid: their usual size at 360 px, 
   }
   assert.ok(sizes.tap[0] >= 44, "a tap target is at least 44 px");
 });
+
+test("admin: compact headings, page title at most 24 px and section heading at most 20 px at any width", () => {
+  const c = classesOf(preset.admin);
+  for (const w of [360, 768, 1280, 1440, 1920]) {
+    assert.ok(px(c[".text-h1"].fontSize, w) <= 24 + 1e-9, `page title at ${w}`);
+    assert.ok(px(c[".text-h2"].fontSize, w) <= 20 + 1e-9, `section heading at ${w}`);
+    assert.equal(px(c[".text-body"].fontSize, w), 16);
+  }
+});

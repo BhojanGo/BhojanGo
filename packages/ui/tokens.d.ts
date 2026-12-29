@@ -35,6 +35,8 @@ export type TypeToken = {
   uppercase?: true;
 };
 export declare const typeScale: Record<TypeRole, TypeToken>;
+/** The admin console's scale: the same roles with compact headings (page title at most 24 px). */
+export declare const adminTypeScale: Record<TypeRole, TypeToken>;
 /** The size of a role in px at a viewport width (min at 360, max at 1440, linear between). */
 export declare function fontSizeAt(role: TypeRole, width: number): number;
 /** Each role's [min, max] in px. */

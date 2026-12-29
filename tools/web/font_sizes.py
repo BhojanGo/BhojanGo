@@ -49,6 +49,11 @@ SCALE = {
     "display": (30, 44), "h1": (26, 36), "h2": (22, 28), "h3": (17, 20), "body-lg": (16, 18),
     "body": (16, 16), "label": (14, 16), "small": (14, 14), "caption": (12, 12),
 }
+# The admin console's compact headings (tokens.js adminTypeScale).
+ADMIN_SCALE = {
+    "display": (22, 24), "h1": (20, 24), "h2": (18, 20), "h3": (16, 18), "body-lg": (16, 18),
+    "body": (16, 16), "label": (14, 16), "small": (14, 14), "caption": (14, 14),
+}
 FLUID = (360, 1440)
 CAPTION = 12
 MIN_READABLE = 14
@@ -107,9 +112,9 @@ COLLECT_JS = r"""({ scale, fluid, caption, minReadable, tolerance }) => {
 }"""
 
 
-def collect(page) -> dict:  # type: ignore[no-untyped-def]
+def collect(page, scale: dict | None = None) -> dict:  # type: ignore[no-untyped-def]
     """{"sizes": {px: text nodes}, "bad": [samples of text off the scale, under 13 px or lowercase at 12 px], "width": vw}."""
-    return page.evaluate(COLLECT_JS, {"scale": {r: list(v) for r, v in SCALE.items()}, "fluid": list(FLUID),
+    return page.evaluate(COLLECT_JS, {"scale": {r: list(v) for r, v in (scale or SCALE).items()}, "fluid": list(FLUID),
                                       "caption": CAPTION, "minReadable": MIN_READABLE, "tolerance": TOLERANCE})
 
 

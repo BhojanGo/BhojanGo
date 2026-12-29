@@ -1,5 +1,5 @@
 // Tailwind preset from the design tokens: `presets: [require("@bhojango/ui/tailwind-preset")]`.
-const { color, dark, radius, shadow, font, fluid, typeScale, layout, fluidSpace, sizes } = require("./tokens");
+const { color, dark, radius, shadow, font, fluid, typeScale: webTypeScale, adminTypeScale, layout, fluidSpace, sizes } = require("./tokens");
 
 // Inter is self-hosted (apps/*/src/app/fonts.ts imports @fontsource-variable/inter,
 // whose @font-face family is "Inter Variable"); "Inter Fallback" is a local face
@@ -43,10 +43,10 @@ function fluidSize(min, max) {
  */
 const ADMIN_FLOOR = 14;
 
-function typeScale_({ floor = 0 } = {}) {
+function typeScale_({ floor = 0, scale = webTypeScale } = {}) {
   return function typeScalePlugin({ addBase, addComponents }) {
   const rules = {};
-  for (const [role, t] of Object.entries(typeScale)) {
+  for (const [role, t] of Object.entries(scale)) {
     const min = Math.max(t.min, floor);
     const max = Math.max(t.max, floor);
     const rule = {
@@ -61,7 +61,7 @@ function typeScale_({ floor = 0 } = {}) {
   addComponents(rules);
   // Text without a role class reads as body.
   addBase({
-    body: { fontSize: fluidSize(typeScale.body.min, typeScale.body.max), lineHeight: String(typeScale.body.lineHeight) },
+    body: { fontSize: fluidSize(scale.body.min, scale.body.max), lineHeight: String(scale.body.lineHeight) },
     "@font-face": {
       fontFamily: "'Inter Fallback'",
       src: "local('Arial')",
@@ -172,4 +172,4 @@ module.exports = {
 module.exports.fluidSize = fluidSize;
 module.exports.ADMIN_FLOOR = ADMIN_FLOOR;
 /** R55: the admin console's preset: the same, with no text under 14 px. */
-module.exports.admin = { ...module.exports, plugins: [typeScale_({ floor: ADMIN_FLOOR }), layoutPlugin, focusPlugin] };
+module.exports.admin = { ...module.exports, plugins: [typeScale_({ floor: ADMIN_FLOOR, scale: adminTypeScale }), layoutPlugin, focusPlugin] };

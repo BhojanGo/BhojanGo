@@ -153,7 +153,7 @@ def run() -> int:
                     pg.goto(admin + path, wait_until="networkidle")
                     if "/login" in pg.url:
                         continue  # the console needs a login the run does not have
-                    for line in font_sizes.problems(font_sizes.collect(pg)):
+                    for line in font_sizes.problems(font_sizes.collect(pg, font_sizes.ADMIN_SCALE)):
                         fail(f"admin {path} at {w}x{h}: font size {line}")
                     sw, vw = pg.evaluate("[document.documentElement.scrollWidth, innerWidth]")
                     if sw > vw + 1:

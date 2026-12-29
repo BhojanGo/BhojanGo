@@ -100,6 +100,17 @@ const typeScale = {
   caption: { min: 12, max: 12, weight: "700", lineHeight: 1.3, tracking: 0, trackingEm: 0.06, uppercase: true }, // fixed: the only size under 14
 };
 
+// R75: the admin console is a dense tool: its own compact heading steps from the same roles (page title 20 -> 24, section
+// heading 18 -> 20, card title 16 -> 18; body, label, small and caption as on the web, none under 14).
+const adminTypeScale = {
+  ...typeScale,
+  display: { ...typeScale.display, min: 22, max: 24, lineHeight: 1.2 },
+  h1: { ...typeScale.h1, min: 20, max: 24 },
+  h2: { ...typeScale.h2, min: 18, max: 20 },
+  h3: { ...typeScale.h3, min: 16, max: 18 },
+  caption: { ...typeScale.caption, min: 14, max: 14 },
+};
+
 // R75: the apps' scale (dp), on the window's shorter side: min at 360 dp, max from 840 dp. `cap` is the largest the
 // phone's text-size setting may grow the role (maxFontSizeMultiplier). Read by packages/mobile-core/src/ui/type.ts.
 const appFluid = { minWidth: 360, maxWidth: 840 };
@@ -216,4 +227,4 @@ const layout = {
   section: { phone: 24, desktop: 48 },
 };
 
-module.exports = { color, dark, space, radius, touch, font, fluid, typeScale, appFluid, appTypeScale, email, pdf, fontSizeAt, fontSizeRanges, minReadable, type, shadow, layout, fluidSpace, sizes };
+module.exports = { color, dark, space, radius, touch, font, fluid, typeScale, adminTypeScale, appFluid, appTypeScale, email, pdf, fontSizeAt, fontSizeRanges, minReadable, type, shadow, layout, fluidSpace, sizes };
