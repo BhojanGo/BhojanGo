@@ -39,6 +39,8 @@ async def _paid(client: AsyncClient, reported: str) -> tuple[str, str]:
     await rzp(client, "payment.captured", r.json()["checkout"]["order_id"], f"pay_{reported}_{order['id'][:8]}", method=reported, fee=700)
     stored = (await _sql("SELECT payment_method FROM orders WHERE id = CAST(:o AS uuid)", o=order["id"]))[0][0]
     shown = (await client.get(f"/api/v1/orders/{order['id']}", headers=cust)).json()["payment_method"]
+    # never left waiting for the kitchen: the timeout sweep of later tests (R72's refund counts) must not see it
+    await _sql("UPDATE orders SET status = 'delivered' WHERE id = CAST(:o AS uuid)", o=order["id"])
     return stored, shown
 
 

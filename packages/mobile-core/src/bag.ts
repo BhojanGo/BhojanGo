@@ -74,7 +74,7 @@ export const useBag = create<BagState>()((set) => ({
       return {
         restaurantId: restaurant.id,
         restaurantName: restaurant.name,
-        // R73: a tip is an amount in the old bag's currency (a ₹20 tip became $20 in a Boise bag): a new bag starts at 0
+        // R73: a tip is an amount in the old bag's currency (a tip of 20 rupees became 20 dollars): a new bag starts at 0
         ...(same ? {} : { tip: 0 }),
         lines: existing
           ? lines.map((l) => (l.key === key ? { ...l, quantity: l.quantity + line.quantity } : l))
