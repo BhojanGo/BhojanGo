@@ -67,12 +67,15 @@ export const useBag = create<BagState>()((set) => ({
   add: (restaurant, line) =>
     set((s) => {
       // A bag holds one restaurant: adding from another starts a new bag.
-      const lines = s.restaurantId === restaurant.id ? s.lines : [];
+      const same = s.restaurantId === restaurant.id;
+      const lines = same ? s.lines : [];
       const key = keyOf(line.menuItemId, line.picks);
       const existing = lines.find((l) => l.key === key);
       return {
         restaurantId: restaurant.id,
         restaurantName: restaurant.name,
+        // R73: a tip is an amount in the old bag's currency (a ₹20 tip became $20 in a Boise bag): a new bag starts at 0
+        ...(same ? {} : { tip: 0 }),
         lines: existing
           ? lines.map((l) => (l.key === key ? { ...l, quantity: l.quantity + line.quantity } : l))
           : [...lines, { ...line, key }],
@@ -102,4 +105,12 @@ export function defaultPicks(groups: OptionGroup[]): Pick[] {
     if (opt) picks.push({ group: g.name, option: opt.name });
   }
   return picks;
+}
+
+/** R73: the bag belongs to whoever is signed in: signing out empties it (another account, maybe another country,
+ * signed in next found the last person's dishes and tip). A bag filled while signed out stays through a sign-in. */
+export function bagFollowsSession(session: { subscribe: (l: (s: { status: string }, prev: { status: string }) => void) => unknown }): void {
+  session.subscribe((s, prev) => {
+    if (s.status === "signed-out" && prev.status !== "signed-out") useBag.getState().clear();
+  });
 }
