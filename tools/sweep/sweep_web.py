@@ -345,7 +345,7 @@ def sign_in(page, app: str, market: str, phone: str) -> bool:  # type: ignore[no
             page.wait_for_url(re.compile(r"/signin/code\?"), timeout=15000)
             page.get_by_role("textbox", name="Digit 1").fill(OTP)
             page.get_by_role("button", name="Verify and continue").click()
-            page.wait_for_url(re.compile(r"^(?!.*/signin)"), timeout=20000)
+            page.wait_for_url(re.compile(r"^(?!.*/sign(?:in|up))"), timeout=20000)
             return True
         except Exception:  # noqa: BLE001
             page.wait_for_timeout(20000)

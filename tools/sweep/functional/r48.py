@@ -36,7 +36,7 @@ def fresh_cart(t: T) -> None:
     p.get_by_role("button", name="Create account").click()
     p.get_by_role("textbox", name="Digit 1").fill(OTP)
     p.get_by_role("button", name="Continue").click()
-    p.wait_for_url(lambda u: "/signin" not in u, timeout=30000)
+    p.wait_for_url(lambda u: "/signin" not in u and "/signup" not in u, timeout=30000)
     p.wait_for_load_state("networkidle")
     p.goto(f"{WEB}{t.m['path']}/{t.m['rest']}", wait_until="networkidle")
     p.get_by_role("button", name=f"Add {t.m['dish']}").first.click()

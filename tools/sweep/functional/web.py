@@ -1186,7 +1186,7 @@ def _(t: T) -> str:
     p.get_by_role("button", name="Create account").click()
     p.get_by_role("textbox", name="Digit 1").fill(OTP)
     p.get_by_role("button", name="Continue").click()
-    p.wait_for_url(re.compile(r"^(?!.*/signin).*$"), timeout=20000)
+    p.wait_for_url(re.compile(r"^(?!.*/sign(?:in|up)).*$"), timeout=20000)
     if "/account/delete" not in p.url:  # a new account may first be asked for its name
         p.goto(WEB + AD, wait_until="networkidle")
     p.locator("[data-testid=delete-account]").click()
@@ -1219,7 +1219,7 @@ def _(t: T) -> str:
     t.shot("wrong-password")
     p.locator("input[type=password]").first.fill("BhojanGo123")
     p.get_by_role("button", name="Sign in", exact=True).click()
-    p.wait_for_url(re.compile(r"^(?!.*/signin).*$"), timeout=20000)
+    p.wait_for_url(re.compile(r"^(?!.*/sign(?:in|up)).*$"), timeout=20000)
     return f"wrong password: {msg!r}; right password signs in"
 
 
@@ -1253,7 +1253,7 @@ def _(t: T) -> str:
     msg = p.locator("[role=alert]").first.inner_text()
     p.get_by_role("textbox", name="Digit 1").fill(OTP)
     p.get_by_role("button", name="Verify and continue").click()
-    p.wait_for_url(re.compile(r"^(?!.*/signin).*$"), timeout=20000)
+    p.wait_for_url(re.compile(r"^(?!.*/sign(?:in|up)).*$"), timeout=20000)
     return f"wrong code: {msg!r}; right code signs in"
 
 
@@ -1279,7 +1279,7 @@ def _name_step(t: T, name: str | None) -> str:
         p.get_by_role("button", name="Continue").click()
     else:
         p.get_by_role("button", name="Skip for now").click()
-    p.wait_for_url(re.compile(r"^(?!.*/signin).*$"), timeout=20000)
+    p.wait_for_url(re.compile(r"^(?!.*/sign(?:in|up)).*$"), timeout=20000)
     p.wait_for_load_state("domcontentloaded")
     body = p.locator("body").inner_text()
     ok("BhojanGo customer" not in body, "the placeholder name is shown")

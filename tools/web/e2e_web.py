@@ -705,7 +705,7 @@ with sync_playwright() as p:
     em.get_by_role("textbox", name="Email").fill("customer2.hyd@example.com")
     em.locator("input[name=password]").fill(PASSWORDS.get("customer2.hyd@example.com", "BhojanGo123"))
     em.get_by_role("button", name="Sign in", exact=True).click()
-    step("email sign-in: the seeded customer's password signs in", lambda: url_is(em, r"^(?!.*/signin).*$"))
+    step("email sign-in: the seeded customer's password signs in", lambda: url_is(em, r"^(?!.*/sign(?:in|up)).*$"))
     em_ctx.close()
 
     em_ctx = b.new_context(viewport={"width": 390, "height": 844})
@@ -728,7 +728,7 @@ with sync_playwright() as p:
     shot(em, "09c-signup-code-phone")
     em.get_by_role("textbox", name="Digit 1").fill(OTP)  # @example.com: the fixed code outside production
     em.get_by_role("button", name="Continue").click()
-    step("new account: the code signs the new account in", lambda: url_is(em, r"^(?!.*/signin).*$"))
+    step("new account: the code signs the new account in", lambda: url_is(em, r"^(?!.*/sign(?:in|up)).*$"))
     em.goto(base + "/account/profile", wait_until="networkidle")
     check("profile: Sign-in and security shows the verified email and the password", lambda: (
         expect(em.get_by_role("heading", name="Sign-in and security")).to_be_visible(timeout=15000),
@@ -1983,7 +1983,7 @@ with sync_playwright() as p:
             pg.goto(f"{base}/signin", wait_until="networkidle")
             try:
                 sign_in(pg, phone, country)
-                pg.wait_for_url(re.compile(r"^(?!.*/signin)"), timeout=20000)
+                pg.wait_for_url(re.compile(r"^(?!.*/sign(?:in|up))"), timeout=20000)
                 break
             except Exception:  # noqa: BLE001
                 pg.wait_for_timeout(20000)

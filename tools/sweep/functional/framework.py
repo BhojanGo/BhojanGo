@@ -411,12 +411,12 @@ class Sessions:
                 page.locator("input[type=password]").first.fill(PASSWORD)
                 page.get_by_role("button", name="Sign in", exact=True).click()
                 try:
-                    page.wait_for_url(re.compile(r"^(?!.*/signin).*$"), timeout=20000)
+                    page.wait_for_url(re.compile(r"^(?!.*/sign(?:in|up)).*$"), timeout=20000)
                     return
                 except Exception:  # noqa: BLE001 - the per-minute sign-in limit
                     page.wait_for_timeout(20000 * (attempt + 1))
             raise Fail(f"could not sign in {email}")
-        page.wait_for_url(re.compile(r"^(?!.*/signin).*$"), timeout=20000)
+        page.wait_for_url(re.compile(r"^(?!.*/sign(?:in|up)).*$"), timeout=20000)
 
 
 sessions = Sessions()
