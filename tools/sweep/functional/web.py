@@ -1497,7 +1497,7 @@ DOWN = {"/": "/", "/cities": "/cities", CT: "{path}", K: "{path}/{rest}", "/deli
         "/partner": "/partner", "/help": "/help", "/help/[topic]": "/help/orders", "/help/[topic]/[slug]": "/help/orders/cancel-an-order",
         "/help/a/[slug]": "/help/a/how-refunds-work", "/terms": "/terms", "/terms/history": "/terms/history",
         "/terms/history/[version]": "/terms/history/1", "/privacy": "/privacy", "/privacy/history": "/privacy/history",
-        "/privacy/history/[version]": "/privacy/history/1", "/credits": "/credits", "/signin": "/signin",
+        "/privacy/history/[version]": "/privacy/history/1", "/credits": "/credits", "/signin": "/signin", "/signup": "/signup",
         "/signin/code": "/signin/code?phone=%2B12085550105&next=%2F", "/signin/forgot": "/signin/forgot",
         "/signin/reset": "/signin/reset?token=" + "x" * 43, "/signin/name": "/signin/name?next=%2F", "/payouts/done": "/payouts/done", "/account/delete": "/account/delete", PR: PR, RC: RC, FV: FV,
         O: "/orders/{placed}", TR: "/orders/{placed}/track", RP: "/orders/{placed}/report", AR: "/account/orders/{placed}/report",
