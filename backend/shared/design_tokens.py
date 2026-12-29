@@ -33,5 +33,5 @@ COLOR = {
 }
 RADIUS = {"chip":8,"field":12,"card":16,"panel":20,"sheet":24,"hero":32,"pill":999}
 FONT_FAMILY = "Inter"
-EMAIL = {"width":520,"padding":28,"gutter":12,"radius":16,"size":{"brand":20,"title":24,"body":16,"small":14,"caption":14},"lineHeight":1.5}
+EMAIL = {"width":520,"padding":28,"gutter":12,"radius":16,"space":{"sm":8,"md":12,"lg":16,"xl":24},"size":{"brand":20,"title":24,"body":16,"small":14,"caption":14},"lineHeight":1.5}
 PDF = {"size":{"brand":18,"title":14,"total":12,"body":10,"small":9},"line":{"brand":9,"title":8,"body":5,"row":6},"margin":15,"amountColumn":45}

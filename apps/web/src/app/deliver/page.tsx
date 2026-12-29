@@ -48,7 +48,7 @@ export default async function Deliver({ searchParams }: { searchParams: Promise<
   const ex = ok?.example ?? null;
 
   return (
-    <div className="pb-16 md:pb-24">
+    <div className="pb-10 md:pb-14">
       {/* Hero */}
       <section data-hero className="bg-[linear-gradient(180deg,#EFF6F6_0%,#FFFFFF_100%)]">
         {/* R75: one screen under the header: the photo sits beside the text from 1024 px, the trip card follows the text below that. R27: grid-cols-1 (minmax(0,1fr)) on phones: a long Tamil word no longer widens the page */}
@@ -94,7 +94,7 @@ export default async function Deliver({ searchParams }: { searchParams: Promise<
       </section>
 
       {/* Pay */}
-      <section id="pay" aria-labelledby="pay-title" className={`${WRAP} scroll-mt-24 pt-12 md:pt-16`}>
+      <section id="pay" aria-labelledby="pay-title" className={`${WRAP} scroll-mt-24 pt-8 md:pt-10`}>
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <h2 id="pay-title" className="m-0 text-h1">{cityName ? t("deliver_page.pay_title", { city: cityName }) : t("deliver_page.how_pay_works")}</h2>
           {ok && ok.cities.length > 1 && <CityPicker cities={ok.cities} value={ok.city.code} label={t("deliver_page.city_label")} />}
@@ -121,7 +121,7 @@ export default async function Deliver({ searchParams }: { searchParams: Promise<
       {ok && <Requirements ok={ok} t={t} language={language} countryName={termsCountry?.name ?? ""} />}
 
       {/* How it works */}
-      <section aria-labelledby="how-title" className={`${WRAP} pt-12 md:pt-16`}>
+      <section aria-labelledby="how-title" className={`${WRAP} pt-8 md:pt-10`}>
         <h2 id="how-title" className="m-0 text-h1">{t("deliver_page.how_title")}</h2>
         <ol className="m-0 mt-6 grid grid-cols-1 list-none gap-4 p-0 md:grid-cols-3 md:gap-6">
           {([1, 2, 3] as const).map((n) => (
@@ -135,7 +135,7 @@ export default async function Deliver({ searchParams }: { searchParams: Promise<
       </section>
 
       {/* Get started */}
-      <section id="get-started" aria-labelledby="gs-title" className={`${WRAP} scroll-mt-24 pt-12 md:pt-16`}>
+      <section id="get-started" aria-labelledby="gs-title" className={`${WRAP} scroll-mt-24 pt-8 md:pt-10`}>
         <div className="grid grid-cols-1 gap-8 rounded-hero bg-[#0C1416] p-5 text-[#F2F5F5] sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)] lg:p-12">
           <div>
             <h2 id="gs-title" className="m-0 text-h1">{t("deliver_page.gs_title")}</h2>
@@ -226,7 +226,7 @@ function Requirements({ ok, t, language, countryName }: { ok: DeliveryTerms; t: 
     ...r.papers.map((d) => ({ key: d.key, title: t(`deliver_page.doc_${d.key}`), body: t(`deliver_page.doc_${d.key}_body`) })),
   ];
   return (
-    <section id="requirements" aria-labelledby="req-title" className={`${WRAP} pt-12 md:pt-16`}>
+    <section id="requirements" aria-labelledby="req-title" className={`${WRAP} pt-8 md:pt-10`}>
       <h2 id="req-title" className="m-0 text-h1">{t("deliver_page.req_title")}</h2>
       <p className="m-0 mt-1 text-body text-muted">{t("deliver_page.req_sub", { country: countryName })}</p>
       <ul className="m-0 mt-6 grid grid-cols-1 list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3" data-testid="requirements" data-country={ok.country}>
@@ -277,7 +277,7 @@ function Faq({ ok, t, m, loc, language, countryName }: { ok: DeliveryTerms; t: T
     { id: "fee", q: t("deliver_page.faq_fee_q"), a: t("deliver_page.faq_fee_a") },
   ];
   return (
-    <section aria-labelledby="faq-title" className={`${WRAP} pt-12 md:pt-16`}>
+    <section aria-labelledby="faq-title" className={`${WRAP} pt-8 md:pt-10`}>
       <h2 id="faq-title" className="m-0 text-h1">{t("deliver_page.faq_title")}</h2>
       <div className="mt-6 divide-y divide-line rounded-sheet border border-line bg-white" data-testid="faq">
         {qa.map((x) => (

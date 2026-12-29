@@ -27,9 +27,9 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ q
   const counts = new Map(home.ok ? home.data.topics.map((x) => [x.topic, x.count]) : []);
 
   return (
-    <div className="bg-porcelain pb-16">
+    <div className="bg-porcelain pb-10">
       <div className="bg-peacock-deep text-white">
-        <PageWidth className="py-10 md:py-14">
+        <PageWidth className="py-10 md:py-10">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-caption text-peacock-tint">{t("helpcentre.title")}</p>
             <h1 className="mt-2 text-display">{t("helpcentre.hero_title")}</h1>

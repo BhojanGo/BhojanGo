@@ -164,5 +164,24 @@ def run() -> int:
     return 1 if fails else 0
 
 
+def self_test() -> int:
+    """The doubled-border detector flags a bordered box flush inside a bordered box, and not one with padding between."""
+    from playwright.sync_api import sync_playwright
+
+    flush = '<div style="border:2px solid #000;width:200px"><input style="border:2px solid #000;width:100%;box-sizing:border-box"></div>'
+    padded = '<div style="border:2px solid #000;width:200px;padding:8px"><input style="border:2px solid #000;width:100%;box-sizing:border-box"></div>'
+    with sync_playwright() as p:
+        b = p.chromium.launch(executable_path=os.environ.get("CHROMIUM") or None)
+        pg = b.new_page()
+        pg.set_content(flush)
+        bad = pg.evaluate(DOUBLED_JS)
+        pg.set_content(padded)
+        good = pg.evaluate(DOUBLED_JS)
+        b.close()
+    print("flush:", bad)
+    print("padded:", good)
+    return 0 if bad and not good else 1
+
+
 if __name__ == "__main__":
-    sys.exit(run())
+    sys.exit(self_test() if "--self-test" in sys.argv else (self_test() or run()))

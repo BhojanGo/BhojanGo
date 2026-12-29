@@ -246,7 +246,7 @@ export function HomeFeed({
     });
 
   return (
-    <div className="flex container-page flex-col gap-6 pb-16 pt-4 md:gap-10 md:pb-24 md:pt-6">
+    <div className="flex container-page flex-col gap-6 pb-10 pt-4 md:gap-10 md:pb-14 md:pt-6">
       {active && <ActiveOrderBar order={active} cover={covers[active.restaurant_id] ?? null} />}
 
       <section aria-labelledby="greeting" className="order-2 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">

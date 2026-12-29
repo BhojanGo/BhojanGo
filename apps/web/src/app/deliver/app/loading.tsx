@@ -2,7 +2,7 @@
 export default function Loading() {
   const bar = "animate-pulse rounded-field bg-porcelain";
   return (
-    <div aria-busy="true" className="container-page py-12 md:py-16">
+    <div aria-busy="true" className="container-page py-8 md:py-10">
       <div className="max-w-measure">
         <div className={`${bar} h-4 w-40`} />
         <div className={`${bar} mt-4 h-10 w-3/4`} />

@@ -114,10 +114,10 @@ async function LiveCity({ c, search }: { c: CityPage; search: Awaited<Query> }) 
         {/* eslint-disable-next-line @next/next/no-img-element -- local WebP sizes from the photo library */}
         {cover && <img src={cover} alt="" className="absolute inset-0 block h-full w-full object-cover" />}
         <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(17,20,24,0.86)_0%,rgba(17,20,24,0.55)_50%,rgba(17,20,24,0.1)_100%)]" />
-        <div className="relative container-page py-10 text-white md:py-16">
+        <div className="relative container-page py-10 text-white md:py-10">
           <div className="max-w-measure">
             <Crumbs c={c} />
-            <h1 className="mt-4 text-display leading-none">{t("city.title", { city: c.name })}</h1>
+            <h1 className="mt-4 text-display">{t("city.title", { city: c.name })}</h1>
             <p className="mt-3.5 text-body-lg text-[#DDE5E6]">
               {[
                 t("city.kitchens", { count: c.restaurants }),
@@ -147,7 +147,7 @@ async function LiveCity({ c, search }: { c: CityPage; search: Awaited<Query> }) 
           </section>
         )}
 
-        <section id="kitchens" aria-labelledby="kitchens-title" className="pt-12 md:pt-14">
+        <section id="kitchens" aria-labelledby="kitchens-title" className="pt-8 md:pt-8">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <h2 id="kitchens-title" className="m-0 text-h2">
               {cuisine ? t("city.cuisine_kitchens", { cuisine: cuisineName(t, cuisine), city: c.name }) : t("city.kitchens_title", { city: c.name })}
@@ -200,7 +200,7 @@ async function LiveCity({ c, search }: { c: CityPage; search: Awaited<Query> }) 
         </section>
 
         {offers.length > 0 && (
-          <section aria-labelledby="city-offers" className="pt-12 md:pt-14">
+          <section aria-labelledby="city-offers" className="pt-8 md:pt-8">
             <h2 id="city-offers" className="m-0 text-h2">{t("city.offers_title", { city: c.name })}</h2>
             <p className="mt-1 text-body text-muted">{t("offers.who_pays")}</p>
             <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -219,7 +219,7 @@ async function LiveCity({ c, search }: { c: CityPage; search: Awaited<Query> }) 
           </section>
         )}
 
-        <section aria-labelledby="plainly" className="grid grid-cols-1 items-start gap-10 pb-16 pt-12 md:pb-24 md:pt-16 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_440px]">
+        <section aria-labelledby="plainly" className="grid grid-cols-1 items-start gap-10 pb-10 pt-8 md:pb-14 md:pt-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_440px]">
           <div>
             <h2 id="plainly" className="m-0 text-h2">{t("city.plainly_title", { city: c.name })}</h2>
             <dl className="m-0 mt-2">
@@ -263,10 +263,10 @@ async function SoonCity({ c }: { c: CityPage }) {
   return (
     <>
       <section className="bg-[#111418]">
-        <div className="container-page py-10 text-white md:py-16">
+        <div className="container-page py-10 text-white md:py-10">
           <div className="max-w-measure">
             <Crumbs c={c} />
-            <h1 className="mt-4 text-display leading-none">{t("city.soon_title", { city: c.name })}</h1>
+            <h1 className="mt-4 text-display">{t("city.soon_title", { city: c.name })}</h1>
             <p className="mt-3.5 text-body-lg text-[#DDE5E6]">{t("city.soon_body", { city: c.name })}</p>
             {waiting > 0 && (
               <p className="mt-4 inline-flex min-h-9 items-center gap-2 rounded-full bg-[#1C3A3E] px-4 text-label text-[#F2F5F5] py-1.5">
@@ -277,7 +277,7 @@ async function SoonCity({ c }: { c: CityPage }) {
           </div>
         </div>
       </section>
-      <div className="container-page py-10 md:py-14">
+      <div className="container-page py-10 md:py-10">
         <div className="max-w-measure">
           <NotifyMe variant="card" source="soon_city" cityCode={c.code} cityName={c.name} />
           <p className="mt-4 text-body text-muted">

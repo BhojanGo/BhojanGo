@@ -89,7 +89,7 @@ export async function Landing() {
       </section>
 
       {city && tiles.length > 0 && (
-        <section aria-labelledby="cooking" className="container-page pt-14 md:pt-18">
+        <section aria-labelledby="cooking" className="container-page pt-8 md:pt-18">
           <div className="flex flex-col gap-1 md:flex-row md:items-baseline md:justify-between">
             <h2 id="cooking" className="m-0 text-h1">{t("home.cooking_title")}</h2>
             <span className="text-body text-muted">{t("home.cooking_note")}</span>

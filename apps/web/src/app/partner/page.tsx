@@ -92,7 +92,7 @@ export default async function Partner() {
       </section>
 
       {/* ── why ──────────────────────────────────────────────────────────── */}
-      <section aria-labelledby="why" className={`${PAGE} pt-12 md:pt-16`}>
+      <section aria-labelledby="why" className={`${PAGE} pt-8 md:pt-10`}>
         <h2 id="why" className="m-0 text-h1">{t("kitchen_join.why_title")}</h2>
         <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_400px] lg:gap-10">
           <ul className="m-0 grid grid-cols-1 list-none gap-4 p-0 sm:grid-cols-2">
@@ -132,7 +132,7 @@ export default async function Partner() {
       </section>
 
       {/* ── how it works ─────────────────────────────────────────────────── */}
-      <section aria-labelledby="how" className={`${PAGE} pt-12 md:pt-16`}>
+      <section aria-labelledby="how" className={`${PAGE} pt-8 md:pt-10`}>
         <h2 id="how" className="m-0 text-h1">{t("kitchen_join.how_title")}</h2>
         <ol className="m-0 mt-6 grid grid-cols-1 list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((n) => (
@@ -146,7 +146,7 @@ export default async function Partner() {
       </section>
 
       {/* ── documents ───────────────────────────────────────────────────── */}
-      <section aria-labelledby="docs" className={`${PAGE} pt-12 md:pt-16`}>
+      <section aria-labelledby="docs" className={`${PAGE} pt-8 md:pt-10`}>
         <div className="rounded-sheet bg-peacock-mist p-5 md:p-8">
           <h2 id="docs" className="m-0 text-h2">{t("kitchen_join.docs_title")}</h2>
           {terms && terms.documents.length > 0 ? (
@@ -173,7 +173,7 @@ export default async function Partner() {
       </section>
 
       {/* ── apply ───────────────────────────────────────────────────────── */}
-      <section id="apply" aria-labelledby="apply-title" className={`${PAGE} scroll-mt-20 pt-12 md:pt-16`}>
+      <section id="apply" aria-labelledby="apply-title" className={`${PAGE} scroll-mt-20 pt-8 md:pt-10`}>
         <ApplyPanel
           terms={terms}
           visitorCity={here?.code ?? null}
@@ -185,7 +185,7 @@ export default async function Partner() {
       </section>
 
       {/* ── FAQ ─────────────────────────────────────────────────────────── */}
-      <section aria-labelledby="faq" className={`${PAGE} pb-16 pt-12 md:pb-24 md:pt-16`}>
+      <section aria-labelledby="faq" className={`${PAGE} pb-10 pt-8 md:pb-14 md:pt-10`}>
         <h2 id="faq" className="m-0 text-h1">{t("kitchen_join.faq_title")}</h2>
         <div className="mt-4 divide-y divide-line border-y border-line">
           {faq.map((q) => (

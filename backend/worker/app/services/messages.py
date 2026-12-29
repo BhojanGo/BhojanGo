@@ -422,22 +422,22 @@ def operator_line(language: str, operator: dict | None) -> str:
 def email_html(r: Rendered, *, total: str | None = None, code: str | None = None, operator: dict | None = None) -> str:
     """The brand email: Peacock heading, the message, an optional total line. Colours, sizes and radius from the design tokens."""
     esc = html.escape
-    c, sz = T.COLOR, T.EMAIL["size"]
+    c, sz, sp = T.COLOR, T.EMAIL["size"], T.EMAIL["space"]
     rows = ""
     if total:
-        rows = (f'<tr><td style="padding:12px 0 0;color:{c["muted"]}">{esc(EMAIL_ORDER[r.language])} {esc(code or "")}</td>'
-                f'<td style="padding:12px 0 0;text-align:right;font-weight:700">{esc(EMAIL_TOTAL[r.language])} {esc(total)}</td></tr>')
+        rows = (f'<tr><td style="padding:{sp["md"]}px 0 0;color:{c["muted"]}">{esc(EMAIL_ORDER[r.language])} {esc(code or "")}</td>'
+                f'<td style="padding:{sp["md"]}px 0 0;text-align:right;font-weight:700">{esc(EMAIL_TOTAL[r.language])} {esc(total)}</td></tr>')
     op = operator_line(r.language, operator)
-    op_row = f'<tr><td colspan="2" style="font-size:{sz["caption"]}px;color:{c["muted"]};padding-top:8px">{esc(op)}</td></tr>' if op else ""
+    op_row = f'<tr><td colspan="2" style="font-size:{sz["caption"]}px;color:{c["muted"]};padding-top:{sp["sm"]}px">{esc(op)}</td></tr>' if op else ""
     return f"""<!doctype html><html lang="{r.language}"><body style="margin:0;background:{c["porcelain"]}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{c["porcelain"]};padding:{T.EMAIL["padding"]}px {T.EMAIL["gutter"]}px">
 <tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"
  style="max-width:{T.EMAIL["width"]}px;background:{c["white"]};border-radius:{T.EMAIL["radius"]}px;padding:{T.EMAIL["padding"]}px;font-family:Inter,
  'Noto Sans Devanagari','Noto Sans Telugu','Noto Sans Tamil','Noto Sans Kannada','Noto Sans Bengali',Arial,sans-serif;color:{c["kohl"]}">
-<tr><td colspan="2" style="font-size:{sz["brand"]}px;font-weight:700;color:{c["peacock"]};padding-bottom:16px">BhojanGo</td></tr>
-<tr><td colspan="2" style="font-size:{sz["title"]}px;font-weight:700;padding-bottom:8px">{esc(r.title)}</td></tr>
+<tr><td colspan="2" style="font-size:{sz["brand"]}px;font-weight:700;color:{c["peacock"]};padding-bottom:{sp["lg"]}px">BhojanGo</td></tr>
+<tr><td colspan="2" style="font-size:{sz["title"]}px;font-weight:700;padding-bottom:{sp["sm"]}px">{esc(r.title)}</td></tr>
 <tr><td colspan="2" style="font-size:{sz["body"]}px;line-height:{T.EMAIL["lineHeight"]}">{esc(r.body)}</td></tr>
 {rows}
-<tr><td colspan="2" style="font-size:{sz["small"]}px;color:{c["muted"]};padding-top:24px">{esc(EMAIL_FOOTER[r.language])}</td></tr>
+<tr><td colspan="2" style="font-size:{sz["small"]}px;color:{c["muted"]};padding-top:{sp["xl"]}px">{esc(EMAIL_FOOTER[r.language])}</td></tr>
 {op_row}
 </table></td></tr></table></body></html>"""

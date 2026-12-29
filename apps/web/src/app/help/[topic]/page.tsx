@@ -28,7 +28,7 @@ export default async function HelpTopicPage({ params }: Params) {
   const name = t(`helpcentre.topics.${topic}.title`);
 
   return (
-    <div className="bg-porcelain pb-16">
+    <div className="bg-porcelain pb-10">
       <div className="border-b border-line bg-white">
         <PageWidth className="space-y-5 py-6 md:py-8">
           <Breadcrumbs label={t("helpcentre.breadcrumb")} items={[{ href: "/help", text: t("helpcentre.title") }, { text: name }]} />

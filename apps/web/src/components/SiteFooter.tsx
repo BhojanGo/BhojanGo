@@ -12,7 +12,7 @@ export async function SiteFooter() {
   const link = "flex min-h-11 items-center md:min-h-0"; // R65: a 44 px tap target on a phone
   return (
     <footer data-site-footer className="mt-18 bg-[#F4F6F6] print:hidden">
-      <div className="grid container-page grid-cols-2 gap-8 py-12 text-body md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+      <div className="grid container-page grid-cols-2 gap-8 py-8 text-body md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="col-span-2 md:col-span-1">
           <div className="flex items-center gap-2.5">
             <LogoMark size={30} />

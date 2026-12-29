@@ -56,5 +56,5 @@ export declare const appFluid: { minWidth: 360; maxWidth: 840 };
 export type AppTypeToken = { min: number; max: number; weight: "400" | "600" | "700"; lineHeight: number; tracking: number; cap: number; upper?: true };
 export declare const appTypeScale: Record<"display" | "h1" | "h2" | "h3" | "bodyLg" | "body" | "label" | "small" | "caption", AppTypeToken>;
 /** Emails (inline CSS px) and PDFs (pt): fixed values; backend/shared/design_tokens.py is generated from them. */
-export declare const email: { width: number; padding: number; gutter: number; radius: number; size: Record<"brand" | "title" | "body" | "small" | "caption", number>; lineHeight: number };
+export declare const email: { width: number; padding: number; gutter: number; radius: number; space: Record<"sm" | "md" | "lg" | "xl", number>; size: Record<"brand" | "title" | "body" | "small" | "caption", number>; lineHeight: number };
 export declare const pdf: { size: Record<"brand" | "title" | "total" | "body" | "small", number>; line: Record<"brand" | "title" | "body" | "row", number>; margin: number; amountColumn: number };

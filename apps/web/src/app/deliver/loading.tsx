@@ -2,7 +2,7 @@
 export default function Loading() {
   const bar = "animate-pulse rounded-field bg-porcelain";
   return (
-    <div aria-busy="true" className="container-page pb-16 pt-8 md:pt-14">
+    <div aria-busy="true" className="container-page pb-10 pt-8 md:pt-8">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_520px] lg:gap-12">
         <div>
           <div className={`${bar} h-4 w-40`} />

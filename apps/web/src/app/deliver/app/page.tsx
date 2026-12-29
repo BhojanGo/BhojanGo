@@ -28,7 +28,7 @@ export default async function DeliveryApp({ searchParams }: { searchParams: Prom
   ].filter((x): x is { href: string; label: string } => !!x);
 
   return (
-    <div className="container-page py-12 md:py-16">
+    <div className="container-page py-8 md:py-10">
       <div className="max-w-measure">
         <p className="m-0 text-caption text-peacock">{t("deliver_page.eyebrow")}</p>
         <h1 className="m-0 mt-3 text-h1">{t("deliver_page.app_title")}</h1>

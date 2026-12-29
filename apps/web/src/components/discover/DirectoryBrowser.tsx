@@ -80,7 +80,7 @@ export function LandingDirectory({ dir, country }: { dir: Directory; country: st
   const own = useMemo(() => ownDirectory(dir, country), [dir, country]);
   const shown = useFiltered(own, "all", q);
   return (
-    <section aria-labelledby="where-we-deliver" className="container-page pt-14 md:pt-20">
+    <section aria-labelledby="where-we-deliver" className="container-page pt-8 md:pt-20">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <h2 id="where-we-deliver" className="m-0 text-h1">{t("cities.title")}</h2>

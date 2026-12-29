@@ -122,6 +122,7 @@ const email = {
   padding: 28,
   gutter: 12, // around the column
   radius: radius.card,
+  space: { sm: 8, md: 12, lg: 16, xl: 24 }, // gaps between the rows
   size: { brand: 20, title: 24, body: 16, small: 14, caption: 14 },
   lineHeight: 1.5,
 };
