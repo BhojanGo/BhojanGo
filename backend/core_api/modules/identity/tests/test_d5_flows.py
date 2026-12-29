@@ -117,6 +117,15 @@ async def test_sign_up_code_and_forgot_answer_the_same_for_known_and_unknown_ema
     assert len(unknown_mail) == 1 and "code" in unknown_mail[0]  # the sign-up code only
 
 
+async def test_the_sign_in_code_email_names_the_accounts_country(client, db_session, outbox) -> None:
+    # R74: the apps ask every country's server for a code; with accounts in two countries the emails tell them apart
+    email = uniq("where")
+    await make_user(db_session, email)  # an India account
+    assert (await client.post("/api/v1/auth/email/code", json={"email": email, "language": "en"})).status_code == 202
+    [mail] = await mails(outbox, email)
+    assert "This code is for your BhojanGo account in India." in str(mail)
+
+
 async def test_sign_up_hashes_the_password_for_an_existing_email_too(client, db_session, monkeypatch) -> None:
     known = uniq("known")
     await make_user(db_session, known)
@@ -472,6 +481,37 @@ async def test_an_admin_password_alone_gets_no_tokens(client, db_session) -> Non
     body = r.json()
     assert r.status_code == 200 and body["mfa_required"] is True and "access_token" not in body
     assert body["enrolment_required"] is True and body["email_code_sent"] is True and body["expires_in"] == 600
+
+
+async def test_a_qa_mfa_exempt_admin_signs_in_with_the_password_alone_but_never_in_production(
+        client, db_session, monkeypatch, outbox) -> None:
+    # R75: the lead's QA logins (tools/seed/qa_logins.py sets users.mfa_exempt); production ignores the flag
+    from shared.config import get_settings
+
+    email, user = await _admin(db_session)
+    user.mfa_exempt = True
+    await db_session.flush()
+    r = await client.post("/api/v1/auth/login", json={"email": email, "password": PW})
+    assert r.json()["mfa_required"] is True, "outside APP_ENV=qa (here: the tests' development) nothing is waived"
+    monkeypatch.setattr(get_settings(), "APP_ENV", "qa")
+    r = await client.post("/api/v1/auth/login", json={"email": email, "password": PW})
+    body = r.json()
+    assert r.status_code == 200 and body.get("mfa_required") is not True and body["access_token"]
+    claims = decode_token(body["access_token"])
+    assert claims["mfa"] is True and claims["adm"] == ["city_ops@IN-TG-HYD"], "the admin console accepts it"
+    refreshed = await client.post("/api/v1/auth/refresh", json={"refresh_token": body["refresh_token"]})
+    assert refreshed.status_code == 200 and decode_token(refreshed.json()["access_token"])["mfa"] is True
+
+    # an emailed code (anyone who can read that mailbox) still needs the second step
+    await client.post("/api/v1/auth/email/code", json={"email": email})
+    mail = (await mails(outbox, email))[-1]
+    code = re.search(r"\b(\d{6})\b", mail["subject"]).group(1)  # type: ignore[union-attr]
+    r = await client.post("/api/v1/auth/email/verify", json={"email": email, "code": code})
+    assert r.json()["mfa_required"] is True and "access_token" not in r.json()
+
+    monkeypatch.setattr(get_settings(), "APP_ENV", "production")
+    r = await client.post("/api/v1/auth/login", json={"email": email, "password": PW})
+    assert r.status_code == 200 and r.json()["mfa_required"] is True and "access_token" not in r.json()
 
 
 async def test_enrolment_needs_the_emailed_code_then_a_code_from_the_app(client, db_session, outbox, audit_log) -> None:

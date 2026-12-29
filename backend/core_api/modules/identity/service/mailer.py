@@ -5,7 +5,7 @@ import html
 from shared import design_tokens as T
 from shared import notify
 from shared.config import get_settings
-from shared.texts import AUTH_EMAILS, LANGUAGES, WELCOME, pick
+from shared.texts import AUTH_EMAILS, COUNTRY_NAMES, LANGUAGES, WELCOME, pick
 
 
 def language(lang: str | None, fallback_locale: str | None = None) -> str:
@@ -28,16 +28,20 @@ def _html(body: str, link: str | None) -> str:
             f"<p>{text}</p><p>BhojanGo</p></div>")
 
 
-async def send(to: str, kind: str, lang: str, **values: str | int) -> bool:
-    """kind: code | exists | reset | changed | email_replaced."""
+async def send(to: str, kind: str, lang: str, *, extra: str = "", **values: str | int) -> bool:
+    """kind: code | exists | reset | changed | email_replaced. ``extra``: a sentence added to the body."""
     subject = pick(AUTH_EMAILS[f"{kind}.subject"], lang).format(**values)
-    body = pick(AUTH_EMAILS[f"{kind}.body"], lang).format(**values)
+    body = pick(AUTH_EMAILS[f"{kind}.body"], lang).format(**values) + (f" {extra}" if extra else "")
     link = values.get("link")
     return await notify.send("email", to, _html(body, str(link) if link else None), subject=subject)
 
 
-async def send_code(to: str, code: str, lang: str, minutes: int) -> bool:
-    return await send(to, "code", lang, code=code, minutes=minutes)
+async def send_code(to: str, code: str, lang: str, minutes: int, country: str | None = None) -> bool:
+    """``country``: the account's (US, IN): the email names it (R74: a person with accounts in two countries gets a
+    code from each)."""
+    name = COUNTRY_NAMES.get((country or "").upper())
+    extra = pick(AUTH_EMAILS["code.country"], lang).format(country=pick(name, lang)) if name else ""
+    return await send(to, "code", lang, extra=extra, code=code, minutes=minutes)
 
 
 async def send_welcome(to: str, name: str, lang: str) -> bool:

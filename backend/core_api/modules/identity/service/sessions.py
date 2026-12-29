@@ -25,6 +25,7 @@ from core_api.modules.identity.schemas.user import AuthTokensResponse, UserRespo
 from core_api.modules.identity.service.redis_keys import blacklist_key, refresh_families_key, refresh_family_key
 from core_api.modules.identity.service.security import create_access_token, create_refresh_token, decode_token
 from shared.auth import InvalidTokenError
+from shared.config import get_settings
 from shared.redis import get_redis
 
 ADMIN_PERSONAS = ("admin", "super_admin")
@@ -32,6 +33,13 @@ ADMIN_PERSONAS = ("admin", "super_admin")
 
 async def admin_roles(db: AsyncSession, user: User) -> list[str]:
     return [f"{a.role}@{a.scope}" for a in await AdminRoleRepository(db).for_user(user.id)]
+
+
+def mfa_waived(user: User, method: str | None) -> bool:
+    """R75: a QA account set up without the second step (users.mfa_exempt, set only by the QA-only qa-logins task):
+    its PASSWORD sign-in counts as both steps (a code, phone or Google/Apple sign-in still needs the second step).
+    Only where APP_ENV is exactly qa: never production, nor a box whose APP_ENV is missing or anything else."""
+    return method == "password" and bool(user.mfa_exempt) and get_settings().APP_ENV.strip().lower() == "qa"
 
 
 async def requires_mfa(db: AsyncSession, user: User) -> bool:
@@ -42,7 +50,7 @@ async def requires_mfa(db: AsyncSession, user: User) -> bool:
 async def issue_tokens(db: AsyncSession, user: User, *, family: str | None = None, is_new_user: bool = False,
                        mfa: bool = False) -> AuthTokensResponse:
     """Access + refresh token pair; starts a new refresh family unless one is given.
-    Refuses an admin account unless its second step was passed (``mfa``)."""
+    Refuses an admin account unless its second step was passed (``mfa``; QA: or waived, mfa.finish_sign_in)."""
     admin = await admin_roles(db, user)
     if (admin or user.role in ADMIN_PERSONAS) and not mfa:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,

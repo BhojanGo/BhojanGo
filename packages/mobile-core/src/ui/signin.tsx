@@ -6,11 +6,11 @@
 // The API never says whether an email has an account, so neither do these screens.
 import { ApiError } from "@bhojango/api-client";
 import { phoneExample } from "@bhojango/i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { useI18n, type Translate } from "../i18n";
-import { AdminAccountError, emailAuth } from "../session";
+import { AdminAccountError, emailAuth, type CountryChoice } from "../session";
 import { Button, Input } from "./components";
 import { color, dark, radius, space, touch } from "./theme";
 import { CONTROL_FONT_SCALE, field, type } from "./type";
@@ -94,7 +94,7 @@ export function authErrorText(err: unknown, t: Translate): string {
 }
 
 const looksLikeEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
-type Mode = "signin" | "create" | "code" | "link-sent";
+type Mode = "signin" | "create" | "code" | "link-sent" | "country";
 const WAIT = 30;
 const clock = () => Date.now();
 
@@ -116,6 +116,13 @@ export function EmailSignIn({ country, onSignedIn, tone = "light", buttonVariant
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentAt, setSentAt] = useState(0);
+  // R74: the email has an account in more than one country (each country's accounts are on its own server)
+  const [choice, setChoice] = useState<CountryChoice | null>(null);
+  const [pendingIn, setPendingIn] = useState<string | null>(null); // the country whose server has the new account pending
+  const [maybe, setMaybe] = useState(false); // a country's server didn't answer: the code or link may not come
+  // The country question left any way but a pick (Android back, the screen closed): the sessions it opened are ended.
+  const open = useRef<CountryChoice | null>(null);
+  useEffect(() => () => void open.current?.cancel(), []);
   const [now, setNow] = useState(clock);
   const wait = Math.max(0, WAIT - Math.floor(Math.max(0, now - sentAt) / 1000));
   const muted = d ? dark.muted : color.muted;
@@ -151,14 +158,43 @@ export function EmailSignIn({ country, onSignedIn, tone = "light", buttonVariant
   async function signIn() {
     if (!looksLikeEmail(email)) return setError(t("auth.err_email"));
     if (!password) return setError(t("auth.err_password_missing"));
-    if (await run(() => emailAuth.signIn(email.trim(), password))) onSignedIn();
+    await signedInOrAsk(() => emailAuth.signIn(email.trim(), password));
+  }
+
+  /** A sign-in answered on every country's server: signed in, or (accounts in more than one) the country question. */
+  async function signedInOrAsk(attempt: () => Promise<CountryChoice | null>): Promise<boolean> {
+    let asked: CountryChoice | null = null;
+    const ok = await run(async () => { asked = await attempt(); });
+    if (!ok) return false;
+    if (asked) {
+      open.current = asked;
+      setChoice(asked);
+      go("country");
+    } else onSignedIn();
+    return true;
+  }
+
+  async function pick(code: string) {
+    const c = choice;
+    if (!c) return;
+    open.current = null; // from here a closed screen must not end the session being picked
+    if (await run(() => c.pick(code))) onSignedIn();
+    else open.current = c;
+  }
+
+  function notNow() {
+    void choice?.cancel();
+    open.current = null;
+    setChoice(null);
+    go("signin");
   }
 
   async function create() {
     if (!looksLikeEmail(email)) return setError(t("auth.err_email"));
     if (password.length < 10) return setError(t("auth.err_too_short"));
     if (!country) return setError(t("auth.err_generic"));
-    if (await run(() => emailAuth.signUp(email.trim(), password, country))) {
+    if (await run(async () => setPendingIn(await emailAuth.signUp(email.trim(), password, country)))) {
+      setMaybe(false);
       setFrom("create");
       setSentAt(clock());
       setCode("");
@@ -168,7 +204,7 @@ export function EmailSignIn({ country, onSignedIn, tone = "light", buttonVariant
 
   async function askForCode() {
     if (!looksLikeEmail(email)) return setError(t("auth.err_email"));
-    if (await run(() => emailAuth.sendCode(email.trim()))) {
+    if (await run(async () => setMaybe((await emailAuth.sendCode(email.trim())).maybe))) {
       setFrom("signin");
       setSentAt(clock());
       setCode("");
@@ -177,7 +213,9 @@ export function EmailSignIn({ country, onSignedIn, tone = "light", buttonVariant
   }
 
   async function resend() {
-    const again = from === "create" ? () => emailAuth.signUp(email.trim(), password, country ?? "") : () => emailAuth.sendCode(email.trim());
+    const again = from === "create"
+      ? async () => setPendingIn(await emailAuth.signUp(email.trim(), password, country ?? ""))
+      : async () => setMaybe((await emailAuth.sendCode(email.trim())).maybe);
     if (await run(again)) {
       setSentAt(clock());
       setCode("");
@@ -186,13 +224,12 @@ export function EmailSignIn({ country, onSignedIn, tone = "light", buttonVariant
 
   async function verify() {
     if (code.length !== 6) return;
-    if (await run(() => emailAuth.verify(email.trim(), code))) onSignedIn();
-    else setCode("");
+    if (!(await signedInOrAsk(() => emailAuth.verify(email.trim(), code, from === "create" ? pendingIn ?? country ?? undefined : undefined)))) setCode("");
   }
 
   async function forgot() {
     if (!looksLikeEmail(email)) return setError(t("auth.err_email"));
-    if (await run(() => emailAuth.forgot(email.trim()))) go("link-sent");
+    if (await run(async () => setMaybe((await emailAuth.forgot(email.trim())).maybe))) go("link-sent");
   }
 
   const link = (label: string, onPress: () => void, testID?: string) => (
@@ -206,12 +243,28 @@ export function EmailSignIn({ country, onSignedIn, tone = "light", buttonVariant
       autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" returnKeyType="next" />
   );
 
+  if (mode === "country" && choice) {
+    return (
+      <View style={s.stack}>
+        <Text accessibilityRole="header" style={[type.h3, { color: ink }]}>{t("auth.which_country_heading")}</Text>
+        <Text style={[type.body, { color: muted }]}>{t("auth.which_country", { email: email.trim() })}</Text>
+        {choice.countries.map((c) => (
+          <Button key={c.code} testID={`country-${c.code}`} title={c.name} variant={buttonVariant} size="lg" block
+            disabled={busy} onPress={() => void pick(c.code)} />
+        ))}
+        {errorLine}
+        {link(t("auth.back_to_sign_in"), notNow, "back-to-sign-in")}
+      </View>
+    );
+  }
+
   if (mode === "link-sent") {
     return (
       <View style={s.stack}>
         <Text accessibilityRole="header" style={[type.h3, { color: ink }]}>{t("auth.link_sent_heading")}</Text>
         <Text style={[type.body, { color: muted }]}>{t("auth.link_sent", { email: email.trim() })}</Text>
         <Text style={[type.small, { color: muted }]}>{t("auth.check_spam")}</Text>
+        {maybe ? <Text style={[type.small, { color: errorColor }]}>{t("auth.maybe_not_sent")}</Text> : null}
         {link(t("auth.back_to_sign_in"), () => go("signin"), "back-to-sign-in")}
       </View>
     );
@@ -223,6 +276,7 @@ export function EmailSignIn({ country, onSignedIn, tone = "light", buttonVariant
         {link(`← ${t("auth.use_other_email")}`, () => go(from))}
         <Text accessibilityRole="header" style={[type.h3, { color: ink }]}>{t("auth.code_heading")}</Text>
         <Text style={[type.body, { color: muted }]}>{t("auth.code_sent", { email: email.trim() })}</Text>
+        {maybe ? <Text style={[type.small, { color: errorColor }]}>{t("auth.maybe_not_sent")}</Text> : null}
         <Text style={[type.label, { color: ink }]}>{t("auth.code_label")}</Text>
         <TextInput
           testID="email-code"
