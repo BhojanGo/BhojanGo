@@ -2671,6 +2671,8 @@
     "link_sent_heading": "Check your email",
     "link_sent": "If {email} has a BhojanGo account, a link to choose a new password is on its way. It works once, for 30 minutes.",
     "back_to_sign_in": "Back to sign in",
+    "which_country_heading": "Which country?",
+    "which_country": "{email} has an account in more than one country. Sign in to:",
     "reset_title": "Choose a new password",
     "reset_sub": "Saving it signs you out on every device; then sign in with the new one.",
     "new_password": "New password",

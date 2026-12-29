@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { useI18n, type Translate } from "../i18n";
-import { AdminAccountError, emailAuth } from "../session";
+import { AdminAccountError, emailAuth, type CountryChoice } from "../session";
 import { Button, Input } from "./components";
 import { color, dark, radius, space, touch } from "./theme";
 import { CONTROL_FONT_SCALE, field, type } from "./type";
@@ -94,7 +94,7 @@ export function authErrorText(err: unknown, t: Translate): string {
 }
 
 const looksLikeEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
-type Mode = "signin" | "create" | "code" | "link-sent";
+type Mode = "signin" | "create" | "code" | "link-sent" | "country";
 const WAIT = 30;
 const clock = () => Date.now();
 
@@ -116,6 +116,8 @@ export function EmailSignIn({ country, onSignedIn, tone = "light", buttonVariant
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentAt, setSentAt] = useState(0);
+  // R74: the email has an account in more than one country (each country's accounts are on its own server)
+  const [choice, setChoice] = useState<CountryChoice | null>(null);
   const [now, setNow] = useState(clock);
   const wait = Math.max(0, WAIT - Math.floor(Math.max(0, now - sentAt) / 1000));
   const muted = d ? dark.muted : color.muted;
@@ -151,7 +153,30 @@ export function EmailSignIn({ country, onSignedIn, tone = "light", buttonVariant
   async function signIn() {
     if (!looksLikeEmail(email)) return setError(t("auth.err_email"));
     if (!password) return setError(t("auth.err_password_missing"));
-    if (await run(() => emailAuth.signIn(email.trim(), password))) onSignedIn();
+    await signedInOrAsk(() => emailAuth.signIn(email.trim(), password));
+  }
+
+  /** A sign-in answered on every country's server: signed in, or (accounts in more than one) the country question. */
+  async function signedInOrAsk(attempt: () => Promise<CountryChoice | null>): Promise<boolean> {
+    let asked: CountryChoice | null = null;
+    const ok = await run(async () => { asked = await attempt(); });
+    if (!ok) return false;
+    if (asked) {
+      setChoice(asked);
+      go("country");
+    } else onSignedIn();
+    return true;
+  }
+
+  async function pick(code: string) {
+    const c = choice;
+    if (c && (await run(() => c.pick(code)))) onSignedIn();
+  }
+
+  function notNow() {
+    void choice?.cancel();
+    setChoice(null);
+    go("signin");
   }
 
   async function create() {
@@ -186,8 +211,7 @@ export function EmailSignIn({ country, onSignedIn, tone = "light", buttonVariant
 
   async function verify() {
     if (code.length !== 6) return;
-    if (await run(() => emailAuth.verify(email.trim(), code))) onSignedIn();
-    else setCode("");
+    if (!(await signedInOrAsk(() => emailAuth.verify(email.trim(), code, from === "create" ? country ?? undefined : undefined)))) setCode("");
   }
 
   async function forgot() {
@@ -205,6 +229,21 @@ export function EmailSignIn({ country, onSignedIn, tone = "light", buttonVariant
     <Input testID="email" dark={d} label={t("auth.email")} value={email} onChangeText={setEmail} keyboardType="email-address"
       autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" returnKeyType="next" />
   );
+
+  if (mode === "country" && choice) {
+    return (
+      <View style={s.stack}>
+        <Text accessibilityRole="header" style={[type.h3, { color: ink }]}>{t("auth.which_country_heading")}</Text>
+        <Text style={[type.body, { color: muted }]}>{t("auth.which_country", { email: email.trim() })}</Text>
+        {choice.countries.map((c) => (
+          <Button key={c.code} testID={`country-${c.code}`} title={c.name} variant={buttonVariant} size="lg" block
+            disabled={busy} onPress={() => void pick(c.code)} />
+        ))}
+        {errorLine}
+        {link(t("auth.back_to_sign_in"), notNow, "back-to-sign-in")}
+      </View>
+    );
+  }
 
   if (mode === "link-sent") {
     return (

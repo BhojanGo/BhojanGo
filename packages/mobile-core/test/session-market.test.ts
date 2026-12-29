@@ -26,11 +26,14 @@ interface Server {
   down: boolean;
   gate?: Promise<void>; // holds signed-out answers back (a late 401)
   loggedOut: string[]; // access tokens a logout revoked
+  accounts: Map<string, string>; // R74: email -> password (each country's accounts are on its own server only)
+  codes: Map<string, string>; // R74: email -> the sign-in code this server emailed
+  mailed: string[]; // R74: emails this server sent (codes, reset links)
 }
 
 function world() {
   const servers: Record<string, Server> = {};
-  for (const d of LIST) servers[d.code] = { code: d.code, access: new Set(), refresh: new Map(), authed: 0, seen: [], down: false, loggedOut: [] };
+  for (const d of LIST) servers[d.code] = { code: d.code, access: new Set(), refresh: new Map(), authed: 0, seen: [], down: false, loggedOut: [], accounts: new Map(), codes: new Map(), mailed: [] };
   let n = 0;
   const issue = (code: string, claim = true) => {
     n += 1;
@@ -63,6 +66,24 @@ function world() {
       return json(200, { sent: true });
     }
     if (path === "/api/v1/auth/phone") return json(200, issue(d.code));
+    // R74: the email endpoints answer the same with or without an account; only the account's own server acts
+    const b = (path.startsWith("/api/v1/auth/") && body ? JSON.parse(body) : {}) as { email?: string; password?: string; code?: string };
+    if (path === "/api/v1/auth/login") {
+      if (s.accounts.get(b.email ?? "") !== b.password) return json(401, { detail: { code: "INVALID_CREDENTIALS", message: "Wrong email or password" } });
+      return json(200, issue(d.code));
+    }
+    if (path === "/api/v1/auth/email/code" || path === "/api/v1/auth/password/forgot") {
+      if (s.accounts.has(b.email ?? "")) {
+        s.mailed.push(`${path.endsWith("code") ? "code" : "reset"} ${b.email}`);
+        if (path.endsWith("code")) s.codes.set(b.email!, `${d.code === "US" ? 1 : 2}23456`);
+      }
+      return json(202, { message: "sent" });
+    }
+    if (path === "/api/v1/auth/email/verify") {
+      if (!b.code || s.codes.get(b.email ?? "") !== b.code) return json(400, { detail: { code: "CODE_INVALID", message: "Wrong code" } });
+      s.codes.delete(b.email!);
+      return json(200, issue(d.code));
+    }
     if (path === "/api/v1/auth/logout") {
       if (!token || !s.access.has(token)) return json(401, { detail: "Not signed in" });
       s.loggedOut.push(token);
@@ -326,4 +347,88 @@ test("a request that carried another session's token is not retried with the cur
   assert.equal(await c.useSession.getState().refresh(null), null);
   assert.equal(c.useSession.getState().accessToken, now);
   assert.equal(c.useSession.getState().status, "signed-in");
+});
+
+// R74: an email account is on its own country's server only, and the phone can't tell which: every server is asked.
+for (const [account, device] of [["IN", "US"], ["US", "IN"]] as const) {
+  test(`email sign-in: an ${account} account on a phone set to ${device} signs in to ${account}, no country asked`, async () => {
+    const w = world();
+    w.servers[account]!.accounts.set("kitchen@example.test", "right-password-1");
+    const c = w.core();
+    await c.useSession.getState().initialize();
+    c.useSession.getState().chooseCountry(device);
+    assert.equal(await c.emailAuth.signIn("kitchen@example.test", "right-password-1"), null);
+    assert.equal(c.useSession.getState().status, "signed-in");
+    assert.equal(c.activeCountry(), account);
+    assert.equal(w.store.get(SESSION_KEYS.market), account);
+    assert.equal((await ping(c))?.server, account);
+    assert.ok(w.servers[device]!.seen.includes("POST /api/v1/auth/login"), "the phone's own country was asked too");
+  });
+
+  test(`email code: an ${account} account on a phone set to ${device}: one email, and its code signs in to ${account}`, async () => {
+    const w = world();
+    w.servers[account]!.accounts.set("rider@example.test", "pw-1234567890");
+    const c = w.core();
+    await c.useSession.getState().initialize();
+    c.useSession.getState().chooseCountry(device);
+    await c.emailAuth.sendCode("rider@example.test");
+    assert.deepEqual(w.servers[account]!.mailed, ["code rider@example.test"]);
+    assert.deepEqual(w.servers[device]!.mailed, []);
+    assert.equal(await c.emailAuth.verify("rider@example.test", w.servers[account]!.codes.get("rider@example.test")!), null);
+    assert.equal(c.activeCountry(), account);
+    assert.equal(c.useSession.getState().status, "signed-in");
+  });
+}
+
+test("email sign-in: accounts in both countries ask once; the pick signs in there and the other session is ended", async () => {
+  const w = world();
+  for (const code of ["US", "IN"]) w.servers[code]!.accounts.set("both@example.test", "same-password-1");
+  const c = w.core();
+  await c.useSession.getState().initialize();
+  c.useSession.getState().chooseCountry("US");
+  const choice = await c.emailAuth.signIn("both@example.test", "same-password-1");
+  assert.ok(choice, "the country question");
+  assert.deepEqual(choice.countries.map((x) => x.code), ["US", "IN"], "the sign-in screen's country first");
+  assert.equal(c.useSession.getState().status, "signed-out", "nothing stored until the person picks");
+  await choice.pick("IN");
+  assert.equal(c.useSession.getState().status, "signed-in");
+  assert.equal(c.activeCountry(), "IN");
+  assert.equal(w.servers.US!.loggedOut.length, 1, "the US session the sign-in opened is ended");
+  assert.equal(w.servers.IN!.loggedOut.length, 0);
+});
+
+test("email sign-in: back from the country question ends both sessions and stores nothing", async () => {
+  const w = world();
+  for (const code of ["US", "IN"]) w.servers[code]!.accounts.set("both@example.test", "same-password-1");
+  const c = w.core();
+  await c.useSession.getState().initialize();
+  const choice = await c.emailAuth.signIn("both@example.test", "same-password-1");
+  await choice!.cancel();
+  assert.equal(w.servers.US!.loggedOut.length + w.servers.IN!.loggedOut.length, 2);
+  assert.equal(c.useSession.getState().status, "signed-out");
+  assert.equal(w.store.get(SESSION_KEYS.market), undefined);
+});
+
+test("email sign-in: a wrong password everywhere is 'wrong email or password'; an unreachable server says so instead", async () => {
+  const w = world();
+  w.servers.IN!.accounts.set("kitchen@example.test", "right-password-1");
+  const c = w.core();
+  await c.useSession.getState().initialize();
+  c.useSession.getState().chooseCountry("US");
+  await assert.rejects(c.emailAuth.signIn("kitchen@example.test", "wrong"), (e: { code?: string }) => e.code === "INVALID_CREDENTIALS");
+  w.servers.IN!.down = true; // the account's server can't be reached: never "wrong password"
+  await assert.rejects(c.emailAuth.signIn("kitchen@example.test", "right-password-1"), (e: unknown) => e instanceof TypeError);
+  assert.equal(c.useSession.getState().status, "signed-out");
+});
+
+test("email: forgot password goes to every server; only the account's own sends the link", async () => {
+  const w = world();
+  w.servers.IN!.accounts.set("kitchen@example.test", "right-password-1");
+  const c = w.core();
+  await c.useSession.getState().initialize();
+  c.useSession.getState().chooseCountry("US");
+  await c.emailAuth.forgot("kitchen@example.test");
+  assert.deepEqual(w.servers.IN!.mailed, ["reset kitchen@example.test"]);
+  assert.deepEqual(w.servers.US!.mailed, []);
+  assert.ok(w.servers.US!.seen.includes("POST /api/v1/auth/password/forgot"));
 });

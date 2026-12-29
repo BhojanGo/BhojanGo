@@ -2671,6 +2671,8 @@
     "link_sent_heading": "Revisa tu correo",
     "link_sent": "Si {email} tiene una cuenta de BhojanGo, va en camino un enlace para elegir una contraseña nueva. Sirve una vez, durante 30 minutos.",
     "back_to_sign_in": "Volver a iniciar sesión",
+    "which_country_heading": "¿Qué país?",
+    "which_country": "{email} tiene una cuenta en más de un país. Iniciar sesión en:",
     "reset_title": "Elige una contraseña nueva",
     "reset_sub": "Al guardarla se cerrará tu sesión en todos los dispositivos; después inicia sesión con la nueva.",
     "new_password": "Contraseña nueva",
