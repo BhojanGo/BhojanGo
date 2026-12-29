@@ -7,7 +7,7 @@ no plain password ever reaches the server, the repository or a log, and this pri
   admin  super admin (super_admin @ *), no second step on QA (users.mfa_exempt; ignored in production)
   owner  restaurant owner of one demo restaurant in the country (OWNED below; the seed partner owned it before:
          run this again after a seed, which gives it back)
-  rider  delivery partner with onboarding finished (licence, insurance, background check approved), like the seed's
+  rider  delivery partner ready to go online: every onboarding step done (fake payout account), like the seed's
 
 Idempotent: users are upserted by email (an existing account keeps its id and history).
   usage: QA_LOGINS_JSON=... python qa_logins.py --country US|IN
@@ -84,7 +84,15 @@ async def run(url: str, country: str, logins: dict) -> list[str]:
                 ON CONFLICT (rider_id, kind) DO UPDATE SET status = 'approved', updated_at = now(), reviewed_at = now()"""),
                 {"id": uuid.uuid5(NS, f"rider_document/{ids['rider']}/{kind}"), "r": ids["rider"], "kind": kind,
                  "key": None if kind == "background_check" else f"rider_document/{ids['rider']}/seed-{kind}.jpg"})
-        done.append("rider: onboarding approved (licence, insurance, background check)")
+        # Ready to go online: the identity step (no phone on this login: marked verified, QA only) and a payout
+        # account with the fake provider, like the seed's riders.
+        await conn.execute(text("UPDATE users SET is_phone_verified = true WHERE id = :u"), {"u": ids["rider"]})
+        await conn.execute(text("""
+            INSERT INTO payout_accounts (id, payee_type, payee_id, provider, external_id, status, country, created_at)
+            VALUES (:id, 'rider', :r, 'fake', :ext, 'active', :c, now()) ON CONFLICT (id) DO NOTHING"""),
+            {"id": uuid.uuid5(NS, f"payout_account/{ids['rider']}"), "r": ids["rider"],
+             "ext": f"fake_acct_{ids['rider'].hex[:12]}", "c": country})
+        done.append("rider: onboarding approved (identity, licence, insurance, background check, payout account)")
     await engine.dispose()
     return done
 
