@@ -35,26 +35,22 @@ async def admin_roles(db: AsyncSession, user: User) -> list[str]:
     return [f"{a.role}@{a.scope}" for a in await AdminRoleRepository(db).for_user(user.id)]
 
 
-def mfa_waived(user: User) -> bool:
+def mfa_waived(user: User, method: str | None) -> bool:
     """R75: a QA account set up without the second step (users.mfa_exempt, set only by the QA-only qa-logins task):
-    its password sign-in counts as both steps. Never in production: the flag is ignored in any environment that is
-    production or named like it, whatever the database says."""
-    s = get_settings()
-    return bool(user.mfa_exempt) and not s.is_production and not s.production_named
+    its PASSWORD sign-in counts as both steps (a code, phone or Google/Apple sign-in still needs the second step).
+    Only where APP_ENV is exactly qa: never production, nor a box whose APP_ENV is missing or anything else."""
+    return method == "password" and bool(user.mfa_exempt) and get_settings().APP_ENV.strip().lower() == "qa"
 
 
 async def requires_mfa(db: AsyncSession, user: User) -> bool:
-    """Admins (any admin role, or the admin persona) sign in with a second step (not a QA mfa_waived account)."""
-    if mfa_waived(user):
-        return False
+    """Admins (any admin role, or the admin persona) sign in with a second step."""
     return user.role in ADMIN_PERSONAS or bool(await admin_roles(db, user))
 
 
 async def issue_tokens(db: AsyncSession, user: User, *, family: str | None = None, is_new_user: bool = False,
                        mfa: bool = False) -> AuthTokensResponse:
     """Access + refresh token pair; starts a new refresh family unless one is given.
-    Refuses an admin account unless its second step was passed (``mfa``) or is waived (QA, ``mfa_waived``)."""
-    mfa = mfa or mfa_waived(user)
+    Refuses an admin account unless its second step was passed (``mfa``; QA: or waived, mfa.finish_sign_in)."""
     admin = await admin_roles(db, user)
     if (admin or user.role in ADMIN_PERSONAS) and not mfa:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,

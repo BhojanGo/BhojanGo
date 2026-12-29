@@ -12,6 +12,8 @@ REGION=us-west-2
 [ -n "${QA_LOGINS_JSON:-}" ] || { echo "::error::the QA_LOGINS_JSON secret is not set"; exit 1; }
 echo "$QA_LOGINS_JSON" | jq -e 'has("admin") and has("owner") and has("rider")' >/dev/null \
   || { echo "::error::QA_LOGINS_JSON needs admin, owner and rider"; exit 1; }
+# Every value is masked on its own too (the secret as a whole is masked by GitHub, its parts are not).
+while IFS= read -r v; do [ -n "$v" ] && echo "::add-mask::$v"; done < <(echo "$QA_LOGINS_JSON" | jq -r '.[] | .email, .hash')
 B64=$(printf '%s' "$QA_LOGINS_JSON" | base64 -w0)
 echo "::add-mask::$B64"
 ID=$(aws ec2 describe-instances --region "$REGION" \

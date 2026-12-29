@@ -48,7 +48,7 @@ RETURNING id
 
 async def run(url: str, country: str, logins: dict) -> list[str]:
     done: list[str] = []
-    engine = create_async_engine(url)
+    engine = create_async_engine(url, hide_parameters=True)  # an error never shows an email or a hash
     async with engine.begin() as conn:
         ids = {}
         for who in ("admin", "owner", "rider"):
@@ -102,7 +102,11 @@ def main() -> None:
     logins = json.loads(os.environ.get("QA_LOGINS_JSON") or "{}")
     if set(logins) != {"admin", "owner", "rider"}:
         sys.exit("QA_LOGINS_JSON needs admin, owner and rider")
-    for line in asyncio.run(run(url, country, logins)):
+    try:
+        done = asyncio.run(run(url, country, logins))
+    except Exception as e:  # noqa: BLE001 - only the error's kind: its text could carry an email (public CI log)
+        sys.exit(f"{country} qa logins failed: {type(e).__name__}")
+    for line in done:
         print(f"{country} {line}")
 
 

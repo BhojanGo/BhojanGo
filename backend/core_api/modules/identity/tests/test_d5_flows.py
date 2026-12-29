@@ -475,7 +475,7 @@ async def test_an_admin_password_alone_gets_no_tokens(client, db_session) -> Non
 
 
 async def test_a_qa_mfa_exempt_admin_signs_in_with_the_password_alone_but_never_in_production(
-        client, db_session, monkeypatch) -> None:
+        client, db_session, monkeypatch, outbox) -> None:
     # R75: the lead's QA logins (tools/seed/qa_logins.py sets users.mfa_exempt); production ignores the flag
     from shared.config import get_settings
 
@@ -483,12 +483,22 @@ async def test_a_qa_mfa_exempt_admin_signs_in_with_the_password_alone_but_never_
     user.mfa_exempt = True
     await db_session.flush()
     r = await client.post("/api/v1/auth/login", json={"email": email, "password": PW})
+    assert r.json()["mfa_required"] is True, "outside APP_ENV=qa (here: the tests' development) nothing is waived"
+    monkeypatch.setattr(get_settings(), "APP_ENV", "qa")
+    r = await client.post("/api/v1/auth/login", json={"email": email, "password": PW})
     body = r.json()
     assert r.status_code == 200 and body.get("mfa_required") is not True and body["access_token"]
     claims = decode_token(body["access_token"])
     assert claims["mfa"] is True and claims["adm"] == ["city_ops@IN-TG-HYD"], "the admin console accepts it"
     refreshed = await client.post("/api/v1/auth/refresh", json={"refresh_token": body["refresh_token"]})
     assert refreshed.status_code == 200 and decode_token(refreshed.json()["access_token"])["mfa"] is True
+
+    # an emailed code (anyone who can read that mailbox) still needs the second step
+    await client.post("/api/v1/auth/email/code", json={"email": email})
+    mail = (await mails(outbox, email))[-1]
+    code = re.search(r"\b(\d{6})\b", mail["subject"]).group(1)  # type: ignore[union-attr]
+    r = await client.post("/api/v1/auth/email/verify", json={"email": email, "code": code})
+    assert r.json()["mfa_required"] is True and "access_token" not in r.json()
 
     monkeypatch.setattr(get_settings(), "APP_ENV", "production")
     r = await client.post("/api/v1/auth/login", json={"email": email, "password": PW})
