@@ -76,6 +76,12 @@ EOF
     pause=0
     case "$flow" in *incident-pause*) pause=1; python3 "$ROOT/tools/mobile/incident_pause.py" on > "$LOGS/$name-pause.log" 2>&1 ;; esac
     # R23: a kitchen week below zero and the next week's carried line (tools/mobile/carried_statement.py).
+    # R77: a small phone (360 x 780 dp) for flows named *small*, on the phone run only.
+    small=0
+    case "$flow" in *small*)
+      [ "$DEVICE_KIND" = phone ] || continue
+      small=1; adb -s "$DEVICE" shell wm size 720x1560 >/dev/null; adb -s "$DEVICE" shell wm density 320 >/dev/null ;;
+    esac
     case "$flow" in *payouts-carried*) python3 "$ROOT/tools/mobile/carried_statement.py" > "$LOGS/$name-data.log" 2>&1 || cat "$LOGS/$name-data.log" ;; esac
     # R20: the app's own console warnings and errors (LogBox only says "Open debugger to view
     # warnings"; the JS console also goes to logcat as ReactNativeJS), one file per flow.
@@ -100,6 +106,7 @@ EOF
     adb -s "$DEVICE" logcat -d -v brief ReactNativeJS:W '*:S' > "$LOGS/$name-js-warnings.log" 2>/dev/null
     n=$(grep -c '^[WE]/ReactNativeJS' "$LOGS/$name-js-warnings.log" 2>/dev/null); echo "   $name: ${n:-0} JS warnings/errors (logs/$name-js-warnings.log)"
     curl -s -m 5 localhost:8011/__slow/off >/dev/null
+    [ "$small" = 1 ] && { adb -s "$DEVICE" shell wm size reset >/dev/null; adb -s "$DEVICE" shell wm density reset >/dev/null; }
     [ "$pause" = 1 ] && python3 "$ROOT/tools/mobile/incident_pause.py" off >> "$LOGS/$name-pause.log" 2>&1
   done
   done

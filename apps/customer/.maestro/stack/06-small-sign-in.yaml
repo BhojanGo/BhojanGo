@@ -1,0 +1,20 @@
+# R77: the sign-in's Email/Phone switch on a small phone (360 x 780 dp: stack-screens.sh
+# shrinks the screen for flows named *small*, phone run only). One segmented control,
+# like the website: no box inside the box. Reads only. Throwaway stack only.
+appId: com.bhojango.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "Sign in or create an account"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: stack-customer-small-sign-in-phone
+- tapOn:
+    id: "way-email"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: stack-customer-small-sign-in-email

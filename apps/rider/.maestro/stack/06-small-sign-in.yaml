@@ -1,0 +1,21 @@
+# R77: the sign-in's Email/Phone switch on a small phone (360 x 780 dp: stack-screens.sh
+# shrinks the screen for flows named *small*, phone run only). One segmented control,
+# like the website: no box inside the box. Reads only. Throwaway stack only.
+appId: com.bhojango.rider
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      id: "sign-in-screen"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: stack-rider-small-sign-in-phone
+- tapOn:
+    id: "way-email"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: stack-rider-small-sign-in-email
