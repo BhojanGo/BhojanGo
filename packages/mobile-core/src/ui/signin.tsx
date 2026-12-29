@@ -39,7 +39,7 @@ export function SignInWays({ value, onChange, order = ["phone", "email"], tone =
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(w)}
-            style={[s.way, on && (d ? { backgroundColor: dark.surface, borderColor: dark.link } : s.wayOn)]}
+            style={[s.way, on && (d ? { backgroundColor: dark.surface } : s.wayOn)]}
           >
             <Text style={[type.label, { color: on ? (d ? dark.link : color.peacock) : d ? dark.muted : color.muted }]}>
               {t(w === "phone" ? "auth.tab_phone" : "auth.tab_email")}
@@ -335,9 +335,10 @@ export function EmailSignIn({ country, onSignedIn, tone = "light", buttonVariant
 
 const s = StyleSheet.create({
   ways: { flexDirection: "row", gap: space[1], padding: space[1], borderRadius: radius.pill, backgroundColor: color.line },
-  way: { flex: 1, minHeight: touch.min, alignItems: "center", justifyContent: "center", borderRadius: radius.pill,
-    borderWidth: 2, borderColor: "transparent" },
-  wayOn: { backgroundColor: color.white, borderColor: color.peacock, shadowColor: color.kohl, shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  // One segmented control, like the website: the chosen way is a white pill with peacock text and a
+  // soft shadow; no border of its own (R77: a border read as a box inside the box).
+  way: { flex: 1, minHeight: touch.min, alignItems: "center", justifyContent: "center", borderRadius: radius.pill },
+  wayOn: { backgroundColor: color.white, shadowColor: color.kohl, shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   stack: { gap: space[3] },
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: space[3] },
   link: { minHeight: touch.min, justifyContent: "center" },
