@@ -238,15 +238,17 @@ export default function Payouts() {
 }
 
 /** The account panel and the statements: one scrolling column when stacked; side by side, the account panel keeps
- *  its own height on the left and only the statements scroll (R76). */
+ *  its own height on the right and only the statements scroll (R76). */
 function Side({ stack, pad, gap, account, statements }: { stack: boolean; pad: number; gap: number; account: ReactNode; statements: ReactNode }) {
   if (stack) {
     return <ScrollView contentContainerStyle={{ padding: pad, gap }}>{account}{statements}</ScrollView>;
   }
   return (
+    // the statements (what the screen is for) take the wide left side, so a swipe in the middle scrolls them; the
+    // account is a side panel on the right
     <View style={{ flex: 1, flexDirection: "row", gap, padding: pad, paddingBottom: 0 }}>
-      <View style={{ flex: 1, alignSelf: "flex-start" }}>{account}</View>
       <ScrollView style={{ flex: 2 }} contentContainerStyle={{ paddingBottom: pad }}>{statements}</ScrollView>
+      <View style={{ flex: 1, alignSelf: "flex-start" }}>{account}</View>
     </View>
   );
 }
