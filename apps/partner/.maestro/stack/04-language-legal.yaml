@@ -11,6 +11,9 @@ appId: com.bhojango.partner
 - extendedWaitUntil:
     visible: "Sign in to your restaurant"
     timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: stack-partner-sign-in-top  # R76: the first view, before scrolling (room under the test banner)
 - scrollUntilVisible:
     element:
       id: "signin-legal"

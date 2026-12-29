@@ -247,8 +247,9 @@ function Side({ stack, pad, gap, account, statements }: { stack: boolean; pad: n
     // the statements (what the screen is for) take the wide left side, so a swipe in the middle scrolls them; the
     // account is a side panel on the right
     <View style={{ flex: 1, flexDirection: "row", gap, padding: pad, paddingBottom: 0 }}>
-      <ScrollView style={{ flex: 2 }} contentContainerStyle={{ paddingBottom: pad }}>{statements}</ScrollView>
-      <View style={{ flex: 1, alignSelf: "flex-start" }}>{account}</View>
+      {/* flexGrow, not flex: ScrollView's own flexGrow 1 wins over the flex shorthand (the columns came out equal) */}
+      <ScrollView style={{ flexGrow: 2, flexBasis: 0 }} contentContainerStyle={{ paddingBottom: pad }}>{statements}</ScrollView>
+      <View style={{ flexGrow: 1, flexBasis: 0, alignSelf: "flex-start" }}>{account}</View>
     </View>
   );
 }
