@@ -4,6 +4,7 @@
 // refresh shared by concurrent requests, at the session's own server) and signs out if the refresh token is refused.
 import * as SecureStore from "expo-secure-store";
 
+import { bagFollowsSession } from "./bag";
 import type { Deployment } from "./deployment";
 import { appEnv } from "./env";
 import { getTimeoutMs, timeoutFetch } from "./load";
@@ -38,6 +39,7 @@ const core = createSessionCore({
 });
 
 export const { useSession, api, emailAuth, beforeSignOut, activeCountry, onDeploymentChange, sessionDeployment } = core;
+bagFollowsSession(useSession); // R73: signing out empties the bag
 export { AdminAccountError };
 export type { User };
 

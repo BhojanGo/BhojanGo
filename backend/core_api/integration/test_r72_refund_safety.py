@@ -32,14 +32,17 @@ class Boom(Exception):
     pass
 
 
-def refund_fails(monkeypatch, times: int | None = None) -> dict:  # type: ignore[no-untyped-def]
-    """The fake provider's refund fails (``times`` times, or always); counts the calls."""
+def refund_fails(monkeypatch, order_id: str, times: int | None = None) -> dict:  # type: ignore[no-untyped-def]
+    """The fake provider's refund of ``order_id`` fails (``times`` times, or always); counts its calls. Other orders'
+    refunds go through uncounted: orders earlier tests in the shard left paid and waiting are swept too (R73)."""
     from core_api.modules.payments.service.gateways import FakeGateway
 
     real = FakeGateway.refund
     calls = {"n": 0, "keys": []}
 
     async def refund(self, provider_payment_id, amount, idempotency_key, meta):  # type: ignore[no-untyped-def]
+        if (meta or {}).get("order_id") != order_id:
+            return await real(self, provider_payment_id, amount, idempotency_key, meta)
         calls["n"] += 1
         calls["keys"].append(idempotency_key)
         if times is None or calls["n"] <= times:
@@ -86,7 +89,7 @@ async def never_accepted_without_refund(client: AsyncClient, monkeypatch, email:
     cust = await login(client, email)
     order = await new_order(client, cust)
     await pay(client, cust, order)
-    calls = refund_fails(monkeypatch, times=1)
+    calls = refund_fails(monkeypatch, order["id"], times=1)
     await sweep(minutes=4)
     o = await get(client, cust, order["id"])
     assert (o["status"], o["cancellation_reason"]) == ("cancelled", "restaurant_no_response")
@@ -131,7 +134,7 @@ async def test_failures_back_off_page_once_at_three_and_give_up_after_two_days(c
 
     s = await never_accepted_without_refund(client, monkeypatch, "customer3.hyd@example.com")
     oid = s["order"]["id"]
-    calls = refund_fails(monkeypatch)  # always
+    calls = refund_fails(monkeypatch, oid)  # always
     for minutes in (10, 11.5, 17, 18, 33):  # tries at 10, 11.5 (after 1 min), 17 (after 5); 18 is too soon; 33 (after 15)
         await held_sweep(minutes)
     assert calls["n"] == 4
@@ -160,7 +163,7 @@ async def test_failures_back_off_page_once_at_three_and_give_up_after_two_days(c
 async def test_a_refund_turned_down_for_a_while_is_made_once_the_provider_takes_it(client: AsyncClient, monkeypatch) -> None:  # noqa: F811
     s = await never_accepted_without_refund(client, monkeypatch, "customer2.hyd@example.com")
     oid = s["order"]["id"]
-    calls = refund_fails(monkeypatch, times=2)  # turned down twice, then taken
+    calls = refund_fails(monkeypatch, oid, times=2)  # turned down twice, then taken
     for minutes in (10, 11.5, 17, 40, 60):
         await held_sweep(minutes)
     assert calls["n"] == 3
@@ -214,7 +217,7 @@ async def test_razorpay_refund_processed_settles_and_failed_is_refunded_again(cl
     r = await post_razorpay(client, monkeypatch, razorpay_body("refund.failed", rid, "failed", p["amount"]))
     assert r.json().get("duplicate") is True
 
-    calls = refund_fails(monkeypatch, times=0)  # the provider works now: count the calls and keys
+    calls = refund_fails(monkeypatch, order["id"], times=0)  # the provider works now: count the calls and keys
     await held_sweep()
     rows = await refunds_of(order["id"])
     assert [x.status for x in rows] == ["failed", "succeeded"] and calls["n"] == 1
