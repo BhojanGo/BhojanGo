@@ -424,7 +424,9 @@ export function createSessionCore(o: SessionCoreOptions) {
     },
 
     deleteAccount: async () => {
+      const email = get().user?.email;
       unwrap(await api.core.DELETE("/api/v1/users/me"));
+      if (email) await forget(email); // R74: the phone keeps no trace of a deleted account's email
       await get().signOut();
     },
   }));
@@ -534,6 +536,12 @@ export function createSessionCore(o: SessionCoreOptions) {
     const all = { ...(await hints()), [norm(email)]: code };
     const kept = Object.fromEntries(Object.entries(all).slice(-10)); // a few people on one phone at most
     await o.store.setItemAsync(hintKey, JSON.stringify(kept)).catch(quiet);
+  };
+
+  const forget = async (email: string) => {
+    const all = await hints();
+    delete all[norm(email)];
+    await o.store.setItemAsync(hintKey, JSON.stringify(all)).catch(quiet);
   };
 
   /** Accounts on more than one server answered: the person picks the country once; the other sessions are ended. */

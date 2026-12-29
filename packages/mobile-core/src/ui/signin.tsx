@@ -176,10 +176,10 @@ export function EmailSignIn({ country, onSignedIn, tone = "light", buttonVariant
 
   async function pick(code: string) {
     const c = choice;
-    if (c && (await run(() => c.pick(code)))) {
-      open.current = null;
-      onSignedIn();
-    }
+    if (!c) return;
+    open.current = null; // from here a closed screen must not end the session being picked
+    if (await run(() => c.pick(code))) onSignedIn();
+    else open.current = c;
   }
 
   function notNow() {
