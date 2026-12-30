@@ -11,6 +11,7 @@ import collections
 import glob
 import json
 import os
+import subprocess
 import sys
 
 
@@ -41,10 +42,25 @@ def summary(rows: list[dict]) -> dict:
     return out
 
 
+def level_roles() -> dict[str, set[str]]:
+    """R80: the roles the design tokens hold at one size on every width (min == max; since R75 body text is 16 px everywhere).
+    `base` (the page's own size) is body text. Read from packages/ui/tokens.js, the one token source."""
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+    js = ("const t=require('./packages/ui/tokens');const f=s=>Object.keys(s).filter(k=>s[k].min===s[k].max);"
+          "console.log(JSON.stringify({web:f(t.typeScale),admin:f(t.adminTypeScale)}))")
+    try:
+        got = json.loads(subprocess.run(["node", "-e", js], cwd=root, capture_output=True, text=True, check=True, timeout=30).stdout)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return {"web": set(), "admin": set()}
+    return {app: set(roles) | ({"base"} if "body" in roles else set()) for app, roles in got.items()}
+
+
 def class_problems(rows: list[dict]) -> list[str]:
     """R66: across widths, at zoom 100%: every type role a page renders (body, small, headings, and the page's base size) is larger
     at 768 than at 360 and at 1440 than at 768 (a tablet never reads the small phone's sizes, a desktop never the tablet's).
-    Roles held at a floor (the admin console's 14 px minimum) may stay level; they never shrink."""
+    Roles held at a floor (the admin console's 14 px minimum) or at one size by the tokens (R75: body 16 px) may stay level;
+    they never shrink."""
+    level = level_roles()
     by: dict[tuple, dict] = collections.defaultdict(dict)
     for r in rows:
         c = r.get("classes")
@@ -57,7 +73,7 @@ def class_problems(rows: list[dict]) -> list[str]:
                 continue
             for role in sorted(set(w[lo]) & set(w[hi])):
                 a, b = w[lo][role], w[hi][role]
-                floor = k[0] == "admin" and a <= 14.01 and role in ("small", "caption", "label")
+                floor = (k[0] == "admin" and a <= 14.01 and role in ("small", "caption", "label")) or role in level.get(k[0], set())
                 if b < a - 0.01 or (b <= a + 0.01 and not floor):
                     out.append(f"{k[0]} {k[1]} ({k[2]} {k[3]} {k[4]}): {role} {b} px at {hi} is not larger than {a} px at {lo}")
     return out
