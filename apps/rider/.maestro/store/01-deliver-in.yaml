@@ -46,6 +46,11 @@ env:
     latitude: 17.4496
     longitude: 78.3926
 - extendedWaitUntil:
+    visible: "__never__"  # the offer is up within seconds (30 s to take it): a capture that doesn't wait on the tree
+    timeout: 9000
+    optional: true
+- takeScreenshot: store-offer-probe
+- extendedWaitUntil:
     visible: "NEW DELIVERY"
     timeout: 90000
 - waitForAnimationToEnd:
