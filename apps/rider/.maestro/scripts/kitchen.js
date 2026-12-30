@@ -124,7 +124,8 @@ if (STEP === "order") {
   menu.categories.forEach(function (c) { c.items.forEach(function (i) { if (i.name === "Veg Dum Biryani") item = i; }); });
   var cart = [{ menu_item_id: item.id, quantity: 2 }];
   var drop = { lat: 17.4307, lng: 78.4072 }; // Priya's home in Jubilee Hills
-  var q = call("POST", API + "/pricing/quote", customer, { restaurant_id: rest.id, items: cart, deliver_to: drop });
+  var tip = typeof TIP !== "undefined" && TIP ? Number(TIP) : 0;  // the store screenshots' offer shows pay with a tip
+  var q = call("POST", API + "/pricing/quote", customer, { restaurant_id: rest.id, items: cart, deliver_to: drop, tip: tip });
   if (q.status !== 200) throw new Error("quote " + q.status + " " + JSON.stringify(q.body));
   var o = call("POST", API + "/orders", customer, {
     restaurant_id: rest.id, items: cart, payment_method: "upi", quote_token: q.body.token,

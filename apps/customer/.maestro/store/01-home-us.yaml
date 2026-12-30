@@ -1,0 +1,22 @@
+# Store screenshots (tools/mobile/store-screens.sh): home in Boise, the demo customer Hannah.
+appId: com.bhojango.app
+---
+- setLocation:
+    latitude: 43.6230
+    longitude: -116.1900
+- runFlow:
+    file: ../stack/common/sign-in.yaml
+    env:
+      PHONE: "2085550301"
+      COUNTRY: "US"
+- extendedWaitUntil:
+    visible:
+      id: "home"
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: "kitchens"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 8000  # the photos
+- takeScreenshot: store-home-us

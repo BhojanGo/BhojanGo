@@ -1,0 +1,35 @@
+# Store screenshots (tools/mobile/store-screens.sh): Spice Route's board (orders cooking and ready, from
+# tools/mobile/store_data.py board), then a new order ringing (../scripts/customer.js).
+appId: com.bhojango.partner
+---
+- runScript: ../scripts/r54_clear_new.js
+- runFlow: ../sign-in.yaml
+- extendedWaitUntil:
+    visible: "Which restaurant is this tablet for?"
+    timeout: 60000
+- scrollUntilVisible:
+    element: "Spice Route Kitchen"
+    direction: DOWN
+- tapOn: "Spice Route Kitchen"
+- extendedWaitUntil:
+    visible:
+      id: "column-preparing"
+    timeout: 30000
+- tapOn:
+    id: "column-preparing"
+- extendedWaitUntil:
+    visible: "(?i).*min left.*"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: store-board-in
+- runScript: ../scripts/customer.js
+- extendedWaitUntil:
+    visible: "(?i)to accept"
+    timeout: 30000
+- tapOn: "Ready in 25"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: store-new-order-in
+- tapOn:
+    id: "accept"

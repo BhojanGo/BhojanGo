@@ -1,0 +1,60 @@
+# Store screenshots (tools/mobile/store-screens.sh): online near Spice Route, an offer with its pay and tip, the
+# pickup and the drop-off (India, the delivery flow's own steps).
+appId: com.bhojango.rider
+env:
+  PHONE: "9000000201"
+  INDIA: "true"
+---
+- runScript:
+    file: ../scripts/kitchen.js
+    env:
+      STEP: cleanup
+- setLocation:
+    latitude: 17.4495
+    longitude: 78.3925
+- runFlow: ../sign-in.yaml
+- extendedWaitUntil:
+    visible: "You're offline|Looking for deliveries"
+    timeout: 60000
+- setLocation:
+    latitude: 17.4495
+    longitude: 78.3925
+- tapOn: "Go online"
+- extendedWaitUntil:
+    visible: "Looking for deliveries"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "__never__"  # the map's tiles
+    timeout: 12000
+    optional: true
+- takeScreenshot: store-online-in
+- runScript:
+    file: ../scripts/kitchen.js
+    env:
+      STEP: order
+      TIP: "40"
+- extendedWaitUntil:
+    visible: "NEW DELIVERY"
+    timeout: 45000
+- takeScreenshot: store-offer-in
+- tapOn: "Accept"
+- extendedWaitUntil:
+    visible: "Pickup . step 1 of 2"
+    timeout: 20000
+- runScript:
+    file: ../scripts/kitchen.js
+    env:
+      STEP: ready
+- extendedWaitUntil:
+    visible: "Ready for pickup.*"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: store-pickup-in
+- tapOn: "Picked up"
+- extendedWaitUntil:
+    visible: "Proof of delivery"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: store-dropoff-in
