@@ -32,7 +32,7 @@ import { Text,
 import { router } from "expo-router";
 import "../lib/signin-position";
 import { useState } from "react";
-import { ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 
 import { SignInCollage } from "../components/SignInCollage";
 
@@ -40,6 +40,10 @@ export default function SignIn() {
   // R66: a tablet on its side puts the tagline and photos beside the form. R67: expanded only: on a medium window the tagline's
   // column beside the form was a few letters wide at text 1.3 ("Rea l fo od."); there the form sits below the tagline
   const wide = useWindowClass() === "expanded";
+  // R80: a short phone (a 360 x 800 dp phone with 3-button navigation leaves ~750 dp): the tagline at heading size and less
+  // padding, so the whole form and its Terms line fit without scrolling at the default text size
+  const winHeight = useWindowDimensions().height;
+  const short = !wide && winHeight < SHORT_WINDOW;
   const sendCode = useSession((s) => s.sendCode);
   // Spec 03: the countries are markets.json's; the phone country picks the server.
   const { country, pick } = useSignInCountry();
@@ -90,13 +94,13 @@ export default function SignIn() {
           <LanguagePill />
         </View>
         <ScrollView ref={scroll} onLayout={onScrollLayout} contentContainerStyle={[{ flexGrow: 1 }, wide && { flexDirection: "row" }]} keyboardShouldPersistTaps="handled">
-          <View style={[styles.hero, wide && { flex: 1 }]}>
-            <Txt variant="display">{t("common.tagline")}</Txt>
+          <View style={[styles.hero, wide && { flex: 1 }, short && styles.heroShort]}>
+            <Txt variant={short ? "h2" : "display"}>{t("common.tagline")}</Txt>
             <Txt style={{ color: color.muted, marginTop: space[3] }}>{t("signin.promise_fees")}</Txt>
             {/* Food photos filling the room down to the sheet (R8: no empty middle on tall phones). */}
             {unreachable ? <View style={{ flex: 1 }} /> : <SignInCollage />}
           </View>
-          <View style={[styles.sheet, wide && { width: size.form, borderRadius: radius.sheet, alignSelf: "center", marginRight: space[5] }]} accessibilityLabel={t("signin.title")}>
+          <View style={[styles.sheet, short && styles.sheetShort, wide && { width: size.form, borderRadius: radius.sheet, alignSelf: "center", marginRight: space[5] }]} accessibilityLabel={t("signin.title")}>
             <View collapsable={false} ref={keepRef("heading")}><Txt variant="h2" accessibilityRole="header">{t("signin.heading")}</Txt></View>
             {unreachable ? <LoadError error={failure} onRetry={reload} style={{ paddingHorizontal: 0 }} /> : null}
             {unreachable ? null : <SignInWays value={way} onChange={setWay} />}
@@ -137,15 +141,20 @@ export default function SignIn() {
   );
 }
 
+/** R80: under this window height (dp) the sign-in uses its compact hero. */
+const SHORT_WINDOW = 800;
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.peacockMist },
   brand: { flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[5], paddingTop: space[4] },
   word: { color: color.kohl },
   hero: { paddingHorizontal: space[5], paddingTop: space[8], paddingBottom: space[6], flex: 1 },
+  heroShort: { paddingTop: space[4], paddingBottom: space[4] },
   sheet: {
     backgroundColor: color.white, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
     padding: space[6], paddingBottom: space[8], gap: space[3],
   },
+  sheetShort: { padding: space[5], paddingBottom: space[5] },
   label: { color: color.kohl, marginTop: space[2] },
   phone: { flexDirection: "row", gap: space[2] },
   number: {
