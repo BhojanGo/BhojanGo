@@ -64,8 +64,14 @@ export default function Bag() {
         ? { reason_code: refusal.reason_code } : null), refusal?.code === "KITCHEN_OFFLINE"));
   // R19: the admin's note on the pause, as written (e.g. when ordering comes back).
   const notes = pauses.length ? [...new Set(pauses.map((p) => p.note?.trim()).filter((n): n is string => !!n))] : [];
-  const { country } = useCountry(); // the delivery address's country (Markets): currency, payment methods
-  const currency = market?.currency ?? country?.currency ?? "";
+  const [rest, setRest] = useState<{ id: string; pickup: boolean; name: string; street?: string; city?: string; lat?: number | null; lng?: number | null;
+    min?: number; max?: number; tz?: string | null; currency?: string; country?: string } | null>(null);
+  const { country: here, countries } = useCountry(); // the account's / address's country (Markets)
+  // R80: the bag's money and payment are the restaurant's country's (Markets), whatever the phone's location says: with the
+  // delivery point cleared, an India bag read "$399.00", offered Card and "Couldn't check payments" (asked the US).
+  const kitchenCountry = (rest?.id === bag.restaurantId ? rest?.country : null) || bag.country;
+  const country = (kitchenCountry && countries.find((c) => c.code === kitchenCountry)) || here;
+  const currency = (rest?.id === bag.restaurantId ? rest?.currency : null) || bag.currency || market?.currency || country?.currency || "";
   const method: "upi" | "card" = country?.payment_methods.includes("upi") ? "upi" : "card";
   // Stripe PaymentSheet or the test sheet: the server decides (its keys for this country).
   // R19: fails closed: Pay is off without a live provider; the test sheet only ever opens in a test build.
@@ -93,8 +99,6 @@ export default function Bag() {
   }, [payCountry, providerAsk, attempt]);
 
   // R32: Delivery or Pickup, when the restaurant takes pickup orders (no delivery fee, no tip, no address).
-  const [rest, setRest] = useState<{ id: string; pickup: boolean; name: string; street?: string; city?: string; lat?: number | null; lng?: number | null;
-    min?: number; max?: number; tz?: string | null } | null>(null);
   // R36: the choice made on the menu's switch (or here) lives in the bag
   const how = bag.fulfillment;
   const setHow = bag.setFulfillment;
@@ -105,7 +109,7 @@ export default function Bag() {
       .then((r) => {
         const d = r.data;
         if (live && d) setRest({ id: d.id, pickup: !!d.pickup_enabled, name: d.name, street: (d.address as { street?: string }).street, city: d.city, lat: d.lat, lng: d.lng,
-          min: d.delivery_time_min, max: d.delivery_time_max, tz: (d as { time_zone?: string | null }).time_zone });
+          min: d.delivery_time_min, max: d.delivery_time_max, tz: (d as { time_zone?: string | null }).time_zone, currency: d.currency, country: d.country });
       })
       .catch(() => undefined);
     return () => {

@@ -31,3 +31,19 @@ test("signing out empties the bag; a sign-in keeps a bag filled while signed out
   listener!({ status: "signed-out" }, { status: "signed-in" });
   assert.deepEqual([useBag.getState().restaurantId, useBag.getState().lines.length, useBag.getState().tip], [null, 0, 0]);
 });
+
+// R80 (v7 from Play): with the delivery point cleared, an India bag read "$399.00" and asked the US for payments. The bag
+// keeps the restaurant's currency and country; a line from a screen that doesn't know them keeps the same kitchen's.
+test("the bag keeps the restaurant's currency and country", () => {
+  useBag.getState().clear();
+  useBag.getState().add({ id: "forno", name: "Forno Fiamma", currency: "INR", country: "IN" }, dish("margherita", 399));
+  useBag.getState().add({ id: "forno", name: "Forno Fiamma" }, dish("garlic-bread", 149));
+  assert.deepEqual([useBag.getState().currency, useBag.getState().country], ["INR", "IN"]);
+  useBag.getState().add({ id: "boise-bowl", name: "Boise Bowl Co." }, dish("bowl", 14.5));
+  assert.deepEqual([useBag.getState().currency, useBag.getState().country], [null, null]);
+  useBag.getState().add({ id: "boise-bowl", name: "Boise Bowl Co.", currency: "USD", country: "US" }, dish("salad", 9));
+  assert.deepEqual([useBag.getState().currency, useBag.getState().country], ["USD", "US"]);
+  useBag.getState().setQuantity(useBag.getState().lines[0]!.key, 0);
+  useBag.getState().setQuantity(useBag.getState().lines[0]!.key, 0);
+  assert.deepEqual([useBag.getState().restaurantId, useBag.getState().currency], [null, null]);
+});

@@ -63,7 +63,7 @@ export { QuickChat, useQuickMessages } from "./chat";
 export { DeleteAccount, LegalLinks, legalUrl, SignInLegal } from "./account";
 export { deleteAccountProblem, legalPageUrl } from "./account-text";
 export type { AccountTone } from "./account";
-export type { BagLine, OptionGroup, Pick, PriceChange } from "./bag";
+export type { BagLine, BagRestaurant, OptionGroup, Pick, PriceChange } from "./bag";
 export { ACTIVE_STATUSES, ApiError, errorMessage, quoteRefusal, unwrap, type QuoteRefusal } from "@bhojango/api-client";
 export type { CoreSchemas, OrderStatus } from "@bhojango/api-client";
 
