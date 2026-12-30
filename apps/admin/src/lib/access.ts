@@ -60,7 +60,7 @@ export type Access = "ok" | "no-section" | "no-scope";
  * May this admin open this section at this scope? `scope` is the console's
  * (null or "*": the page shows what is inside your scopes).
  * - "no-section": the role never has the section's permission (a viewer on Settings);
- * - "no-scope": it has it, but not here (a viewer for India on ?scope=US).
+ * - "no-scope": it has it, but not here (a viewer for one country on another's scope).
  */
 export function sectionAccess(perms: Permissions | undefined, section: string, scope: string | null | undefined): Access {
   const perm = sectionPerm(section);
@@ -79,7 +79,7 @@ export function pickableCountries<T extends { code: string }>(countries: T[] | u
   return countries.filter((c) => holdsAround(perms, perm, c.code));
 }
 
-/** "the United States" / "IN-TG-HYD": the words for the no-access message. */
+/** The country's name / a place code: the words for the no-access message. */
 export function noAccessText(access: Access, section: string, where: string | null): { title: string; body: string } {
   if (access === "no-section") {
     return { title: "You don't have access to " + section,

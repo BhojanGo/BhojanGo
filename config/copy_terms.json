@@ -1,0 +1,22 @@
+{
+  "_about": "R79: words user-facing copy must not contain (tools/web/check_templates.py, copy check). The seeded cities, states and countries (tools/seed/data.py) are added automatically; this file adds their other spellings, the language names and the payment names. Config, not copy: only the check reads it.",
+  "place_aliases": [
+    "USA", "U.S.", "U.S.A.", "America", "Estados Unidos", "EE. UU.", "EE.UU.",
+    "भारत", "हैदराबाद", "हैद्राबाद", "बॉइसी", "बोइसी", "आइडाहो", "अमेरिका", "तेलंगाना",
+    "భారత్", "భారతదేశం", "హైదరాబాద్", "బోయిసీ", "ఐడాహో", "అమెరికా", "తెలంగాణ",
+    "இந்தியா", "ஹைதராபாத்", "அமெரிக்கா", "ಭಾರತ", "ಹೈದರಾಬಾದ್", "ಅಮೆರಿಕ", "ভারত", "হায়দরাবাদ", "আমেরিকা"
+  ],
+  "languages": [
+    "English", "Spanish", "Hindi", "Telugu", "Tamil", "Kannada", "Marathi", "Bengali",
+    "inglés", "español", "Español", "canarés", "maratí", "bengalí",
+    "हिन्दी", "हिंदी", "अंग्रेज़ी", "अंग्रेजी", "स्पेनिश", "तेलुगु", "तमिल", "कन्नड़", "बांग्ला", "मराठी",
+    "తెలుగు", "ఇంగ్లీష్", "స్పానిష్", "హిందీ", "తమిళం", "కన్నడ", "మరాఠీ", "బెంగాలీ",
+    "தமிழ்", "ஆங்கிலம்", "ஆங்கிலத்தில்", "ಕನ್ನಡ", "ಇಂಗ್ಲಿಷ್", "বাংলা", "ইংরেজি", "ইংরেজিতে", "इंग्रजी", "इंग्रजीत"
+  ],
+  "payments": ["Stripe", "Razorpay", "UPI", "Netbanking", "Net banking", "netbanking", "Google Pay", "Apple Pay", "PayPal", "Paytm", "PhonePe"],
+  "_allowed_message_keys": "Message keys whose values may hold these words: localized names of the user's own country and of cuisines (data, keyed by code), and the checkout and saved-payment screens, which show the methods of the user's market.",
+  "allowed_message_keys": [
+    "country_names", "cuisine_names",
+    "checkout", "account.pay", "account.payments", "app.pay", "app.payments", "app.payment_failed"
+  ]
+}

@@ -1,7 +1,7 @@
 "use client";
 /**
  * R29 fee model v2: Pricing & Rules ▸ Fees. Pick a level (Country → State → City → Restaurant) and see each fee
- * setting's effective value and where it comes from ("Inherited from: United States"), the level's own value with
+ * setting's effective value and where it comes from ("Inherited from: <country>"), the level's own value with
  * its dates, changes waiting for a second admin, and who changed what (old → new). Setting a value sends it for
  * approval (money rule); clearing it makes the level inherit again. API: /rules/fees (core_api rules/api/v1/fees.py).
  * R30: the payment fee estimate per payment method (card, UPI, wallet, net banking; cash has none). R31: the delivery

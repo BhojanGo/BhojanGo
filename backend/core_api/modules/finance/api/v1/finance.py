@@ -449,7 +449,7 @@ async def open_account(data: AccountCreate, user: User, db: DB) -> dict:
             profile = {**profile, "email": data.contact_email.strip()}
         elif await _hosted(db, country) and await _account_for(db, data.payee_type, payee_id, country) is None:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail={
-                "code": "EMAIL_NEEDED", "message": "Add an email address: Stripe sends your payout notices there"})
+                "code": "EMAIL_NEEDED", "message": "Add an email address: our payment partner sends your payout notices there"})
     try:
         acct, url = await payouts.open_account(db, data.payee_type, payee_id, country, profile)
     except FinanceError as e:  # the country has no payout provider in Markets

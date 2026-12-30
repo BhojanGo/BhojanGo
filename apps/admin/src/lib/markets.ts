@@ -35,7 +35,7 @@ export interface Region {
   id: string;
   code: string;
   name: string;
-  /** What people write after a city ("Boise, ID"): the location line on the website and in the app (round 20). */
+  /** What people write after a city ("<city>, <state code>"): the location line on the website and in the app (round 20). */
   short_code: string | null;
   timezone: string | null;
   settings: Record<string, unknown>;

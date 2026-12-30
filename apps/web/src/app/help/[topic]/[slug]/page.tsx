@@ -64,7 +64,7 @@ export default async function HelpArticlePage({ params }: Params) {
                 <p className="text-small text-muted">{t("helpcentre.updated", { date: date(a.updated_at, ctx.dateLocale, ctx.country?.timezone, { year: "numeric" }) })}</p>
               </header>
               {a.fallback ? (
-                <p className="mt-5 rounded-xl bg-porcelain px-4 py-3 text-small text-muted">{t("helpcentre.fallback_note", { language })}</p>
+                <p className="mt-5 rounded-xl bg-porcelain px-4 py-3 text-small text-muted">{t("helpcentre.fallback_note", { language, fallback: LANGUAGES[a.language as keyof typeof LANGUAGES]?.name ?? a.language })}</p>
               ) : null}
               <div className="mt-6 max-w-[68ch]">
                 <ArticleBody markdown={a.body} />

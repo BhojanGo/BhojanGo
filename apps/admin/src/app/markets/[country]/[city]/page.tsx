@@ -170,7 +170,7 @@ export default function CityPage() {
               <label className="text-small text-muted">Opens<input type="time" required value={hours.open} onChange={(e) => setHours({ ...hours, open: e.target.value })} className="mt-1 block rounded-lg border border-line px-2 py-1 text-small text-kohl" /></label>
               <label className="text-small text-muted">Closes<input type="time" required value={hours.close} onChange={(e) => setHours({ ...hours, close: e.target.value })} className="mt-1 block rounded-lg border border-line px-2 py-1 text-small text-kohl" /></label>
               {/* R27: the city's own time zone: kitchen and delivery hours, order times and receipts are on its clock. */}
-              <label className="text-small text-muted">Time zone<input required value={hours.timezone} placeholder="America/Boise" data-testid="city-timezone"
+              <label className="text-small text-muted">Time zone<input required value={hours.timezone} placeholder="Area/City (IANA time zone)" data-testid="city-timezone"
                 onChange={(e) => setHours({ ...hours, timezone: e.target.value })} className="mt-1 block w-44 rounded-lg border border-line px-2 py-1 text-small text-kohl" /></label>
               <button type="submit" className="min-h-9 rounded-full bg-peacock px-4 text-label text-white py-1.5">Save</button>
               <button type="button" onClick={() => setEditingHours(false)} className="h-9 px-2 text-label text-muted">Cancel</button>
