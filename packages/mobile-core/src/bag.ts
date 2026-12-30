@@ -46,7 +46,8 @@ interface BagState {
   reprice: (prices: Record<string, number>) => void;
 }
 
-/** The restaurant a line comes from; currency and country when the screen knows them (the menu, search and receipts do). */
+/** The restaurant a line comes from, with its currency and country where the screen has them (the menu and dish screens; search
+ *  only the currency). A reorder adds none: the cart screen reads them from the restaurant before using a fallback. */
 export interface BagRestaurant {
   id: string;
   name: string;

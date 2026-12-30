@@ -162,7 +162,7 @@ export function useDispatch(city: string | null) {
 
 export interface Kitchen {
   id: string; name: string; slug: string; city: string; country: string; status: string; cuisine_types: string[]; rating: number;
-  fssai_number?: string | null; fssai_expires_on?: string | null; is_open?: boolean; created_at?: string; address?: Record<string, string>;
+  currency?: string; fssai_number?: string | null; fssai_expires_on?: string | null; is_open?: boolean; created_at?: string; address?: Record<string, string>;
 }
 
 export interface RiderDoc {

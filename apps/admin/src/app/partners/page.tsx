@@ -171,7 +171,7 @@ function Kitchens({ scope }: { scope: string }) {
       )}
       {opened ? <KitchenCommission key={opened.id} kitchen={opened} /> : null}
       {opened ? <PayoutSetupPanel key={`payouts-${opened.id}`} kind="restaurant" id={opened.id} name={opened.name} /> : null}
-      {opened && markets ? <MenuHistory key={`menu-${opened.id}`} restaurantId={opened.id} currency={markets.find((m) => m.code === opened.country)?.currency ?? ""}
+      {opened ? <MenuHistory key={`menu-${opened.id}`} restaurantId={opened.id} currency={opened.currency || markets?.find((m) => m.code === opened.country)?.currency || ""}
         timeZone={cities.find((c) => c.name === opened.city)?.timezone ?? undefined} /> : null}
     </section>
   );

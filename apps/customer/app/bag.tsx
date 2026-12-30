@@ -80,7 +80,8 @@ export default function Bag() {
   const [provider, setProvider] = useState<ProviderAnswer>(null);
   const [providerAsk, setProviderAsk] = useState(0);
   const mode = payMode(provider, appEnv() === "production", hasRazorpay());
-  const payCountry = point?.country || country?.code || "";
+  // R80 (review): the restaurant's country takes the payment, also for a pickup while the chosen point is in another country
+  const payCountry = kitchenCountry || point?.country || here?.code || "";
   useEffect(() => {
     if (!payCountry) return;
     let live = true;

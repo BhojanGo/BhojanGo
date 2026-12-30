@@ -123,7 +123,7 @@ function DishResult({ d, currency }: { d: Dish; currency: string | null }) {
     if (!orderable || d.sold_out) return;
     if (d.has_options || (bag.restaurantId && bag.restaurantId !== d.restaurant_id)) return open();
     if (d.pickup_only) bag.setFulfillment("pickup");
-    bag.add({ id: d.restaurant_id, name: d.restaurant_name }, { menuItemId: d.id, name: d.name, unitPrice: Number(d.price), quantity: 1, picks: [], summary: "" });
+    bag.add({ id: d.restaurant_id, name: d.restaurant_name, currency }, { menuItemId: d.id, name: d.name, unitPrice: Number(d.price), quantity: 1, picks: [], summary: "" });
   };
   const pic = photo(d.photo_url, 400);
   return (
