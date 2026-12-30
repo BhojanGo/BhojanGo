@@ -68,7 +68,7 @@ export default function Bag() {
     min?: number; max?: number; tz?: string | null; currency?: string; country?: string } | null>(null);
   const { country: here, countries } = useCountry(); // the account's / address's country (Markets)
   // R80: the bag's money and payment are the restaurant's country's (Markets), whatever the phone's location says: with the
-  // delivery point cleared, an India bag read "$399.00", offered Card and "Couldn't check payments" (asked the US).
+  // delivery point cleared, a rupee bag read in dollars, offered Card and "Couldn't check payments" (asked the other country).
   const kitchenCountry = (rest?.id === bag.restaurantId ? rest?.country : null) || bag.country;
   const country = (kitchenCountry && countries.find((c) => c.code === kitchenCountry)) || here;
   const currency = (rest?.id === bag.restaurantId ? rest?.currency : null) || bag.currency || market?.currency || country?.currency || "";

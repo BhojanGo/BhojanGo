@@ -30,7 +30,7 @@ interface BagState {
   restaurantId: string | null;
   restaurantName: string | null;
   /** R80: the restaurant's currency and country (Markets): the bag's money and payment follow the kitchen, not where the
-   *  phone is (an India bag priced "$399.00" with "Couldn't check payments" once the delivery point was cleared). */
+   *  phone is (a rupee bag priced in dollars, with "Couldn't check payments", once the delivery point was cleared). */
   currency: string | null;
   country: string | null;
   lines: BagLine[];
