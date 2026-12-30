@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   chart: { padding: space[5], borderRadius: radius.card, backgroundColor: night.surface },
   bars: { height: size.artLg, flexDirection: "row", gap: space[2], alignItems: "flex-end" }, // fixed-ok: a chart bar, no text
   barCol: { flex: 1, alignItems: "center", gap: space[2] },
-  // R80 (Moto g31, text 1.3 + Large display): a seventh of the width read "₹1…" for ₹190: the amount also takes the half gaps
+  // R80 (Moto g31, text 1.3 + Large display): a seventh of the width cut a three-digit amount to its first digit: the amount also takes the half gaps
   // beside its bar (the bars stay apart)
   barAmount: { alignSelf: "stretch", marginHorizontal: -space[1], textAlign: "center" },
   dayLabel: { flex: 1, textAlign: "center", color: night.muted },
