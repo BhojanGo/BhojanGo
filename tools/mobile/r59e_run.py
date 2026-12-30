@@ -273,7 +273,9 @@ class Run:
             if not box:
                 m.swipe_up(self.S, .4) if up else self.swipe_down()
                 return
-            x, top, h = (box[0] + box[2]) // 2, box[1], box[3] - box[1]
+            # R80: at its right edge, clear of the form's fields: from the middle it started on the email field (8in tablet on its
+            # side, text 2.0, the form scrolled to its end) and the drag moved nothing
+            x, top, h = box[2] - max(12, (box[2] - box[0]) // 40), box[1], box[3] - box[1]
             y0, y1 = (top + int(h * .85), top + int(h * .5)) if up else (top + int(h * .5), top + int(h * .95))
             m.sh(self.S, f"input swipe {x} {y0} {x} {y1} 350")
         for _ in range(tries):
