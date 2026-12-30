@@ -13,13 +13,13 @@ appId: com.bhojango.app
     visible:
       id: "home"
     timeout: 60000
-# The home can come up a little way down (the sign-in keyboard): pull it to the top.
-- swipe:
-    start: 60%, 35%
-    end: 60%, 85%
-- swipe:
-    start: 60%, 35%
-    end: 60%, 85%
+# The home can come up a little way down after sign-in (the keyboard): start the app again, at the top.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "open-favourites"
+    timeout: 120000
 - extendedWaitUntil:
     visible: "__never__"  # the photos
     timeout: 10000
