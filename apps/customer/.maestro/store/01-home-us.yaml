@@ -13,10 +13,13 @@ appId: com.bhojango.app
     visible:
       id: "home"
     timeout: 60000
+- scrollUntilVisible:  # the home may come up part-way down
+    element:
+      id: "location-line"
+    direction: UP
+    timeout: 20000
 - extendedWaitUntil:
-    visible:
-      id: "kitchens"
-    timeout: 60000
-- waitForAnimationToEnd:
-    timeout: 8000  # the photos
+    visible: "__never__"  # the photos
+    timeout: 10000
+    optional: true
 - takeScreenshot: store-home-us

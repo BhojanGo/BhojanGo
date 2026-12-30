@@ -11,7 +11,7 @@ shift
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 DEVICE="${DEVICE:-emulator-5554}"
 OUT="${OUT:-$ROOT/store-screens-out}"
-LOGS="$OUT/logs"
+LOGS="$OUT/logs/$KIND"  # one folder per device class: the three artifacts are merged into one
 mkdir -p "$LOGS"
 COMPOSE="docker compose -f $ROOT/infra/docker/compose.yaml"
 
@@ -20,14 +20,17 @@ python3 "$ROOT/tools/target_guard.py" api http://localhost:8001 http://localhost
 
 case "$KIND" in
   phone) SIZE=1080x2280; DENSITY=420 ;;
-  tablet-7in) SIZE=1200x1920; DENSITY=320 ;;
-  tablet-10in) SIZE=2560x1600; DENSITY=320 ;;
+  # Tall enough that what is left under the cut band is about 9:16 or 16:9, so little padding is added.
+  tablet-7in) SIZE=1200x2260; DENSITY=320 ;;
+  tablet-10in) SIZE=2560x1580; DENSITY=320 ;;
   *) echo "unknown device class $KIND" >&2; exit 2 ;;
 esac
 adb -s "$DEVICE" shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do
   adb -s "$DEVICE" shell settings put global "$s" 0 >/dev/null 2>&1
 done
+# A large screen keeps the launcher's taskbar (other apps' icons) over the app; without the launcher there is none.
+[ "$KIND" = phone ] || adb -s "$DEVICE" shell pm disable-user --user 0 com.google.android.apps.nexuslauncher
 adb -s "$DEVICE" shell wm size "$SIZE"
 adb -s "$DEVICE" shell wm density "$DENSITY"
 trap 'kill $(jobs -p) 2>/dev/null; adb -s "$DEVICE" shell wm size reset; adb -s "$DEVICE" shell wm density reset' EXIT
@@ -62,8 +65,8 @@ ENV
       end=$(( $(date +%s) + 180 ))
       until grep -q "TRACK READY" "$LOGS/track.log" || ! kill -0 "$TRACK" 2>/dev/null || [ "$(date +%s)" -ge "$end" ]; do sleep 3; done
       grep -q "TRACK READY" "$LOGS/track.log" || { echo "tracking order not ready"; cat "$LOGS/track.log"; fail=1; } ;;
-    partner) { data payouts && data board "$LOGS/board.json"; } || { cat "$LOGS/data-$app.log"; fail=1; } ;;
-    rider) { data clear "$LOGS/board.json" && data payouts; } || { cat "$LOGS/data-$app.log"; fail=1; } ;;
+    partner) { data week "$LOGS/week.done" && data payouts && data board "$LOGS/board.json"; } || { cat "$LOGS/data-$app.log"; fail=1; } ;;
+    rider) { data clear "$LOGS/board.json" && data week "$LOGS/week.done" && data payouts; } || { cat "$LOGS/data-$app.log"; fail=1; } ;;
   esac
   echo "== $app: Metro"
   (cd "$ROOT/apps/$app" && CI=1 exec pnpm exec expo start -c --port 8081) > "$LOGS/metro-$app.log" 2>&1 &
@@ -75,12 +78,19 @@ ENV
     $COMPOSE exec -T redis sh -c "redis-cli -n 0 --scan --pattern 'otp_*' | xargs -r redis-cli -n 0 del" >/dev/null 2>&1
     name="$app-$(basename "$flow" .yaml)"
     mkdir -p "$OUT/run/$name"
-    if (cd "$OUT/run/$name" && timeout 600 maestro --device "$DEVICE" test "$flow") > "$LOGS/$name.log" 2>&1; then
-      echo "PASS $name"
-    else
-      echo "FAIL $name"; tail -30 "$LOGS/$name.log"; fail=1
+    ok=0
+    for try in 1 2; do  # an emulator hiccup gets one more go; a broken flow fails both
+      adb -s "$DEVICE" logcat -c >/dev/null 2>&1
+      if (cd "$OUT/run/$name" && timeout 600 maestro --device "$DEVICE" test "$flow") > "$LOGS/$name.log" 2>&1; then
+        echo "PASS $name (try $try)"; ok=1; break
+      fi
+      echo "FAIL $name (try $try)"; tail -30 "$LOGS/$name.log"
       adb -s "$DEVICE" exec-out screencap -p > "$LOGS/$name-failed.png" 2>/dev/null
-    fi
+      adb -s "$DEVICE" logcat -d -v time > "$LOGS/$name-logcat.log" 2>/dev/null
+      last="$(ls -td "$HOME"/.maestro/tests/*/ 2>/dev/null | head -1)"
+      [ -n "$last" ] && cp -r "$last" "$LOGS/$name-maestro-$try" 2>/dev/null
+    done
+    [ "$ok" = 1 ] || fail=1
   done
   [ -n "$TRACK" ] && kill "$TRACK" 2>/dev/null
   kill "$METRO" 2>/dev/null; wait "$METRO" 2>/dev/null
@@ -89,7 +99,7 @@ ENV
   # Each app's run is after the last one's files were copied, so only newer ones are taken.
   raw="$OUT/store/$app/$KIND/raw"
   mkdir -p "$raw"
-  find "$HOME/.maestro" "$OUT/run" -name 'store-*.png' -newer "$LOGS/install-$app.log" 2>/dev/null |
+  find "$HOME/.maestro" "$OUT/run" -name 'store-*.png' -not -path '*/logs/*' -newer "$LOGS/install-$app.log" 2>/dev/null |
     while read -r f; do b="$(basename "$f")"; cp -f "$f" "$raw/${b#store-}"; done
   python3 "$ROOT/tools/mobile/store_crop.py" "$OUT" "$app" "$KIND" "$STATUS_BAR" || fail=1
 done

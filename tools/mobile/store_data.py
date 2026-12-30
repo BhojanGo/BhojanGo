@@ -2,7 +2,8 @@
 This machine's stack only (tools/target_guard.py).
 
     python tools/mobile/store_data.py payouts          last weeks' payout statements (US and India) and payout set-up
-    python tools/mobile/store_data.py board <state>    Spice Route's board: two orders cooking, two ready
+    python tools/mobile/store_data.py board <state>    Nawabi Dum Biryani House's board: two orders cooking, two ready
+    python tools/mobile/store_data.py week <marker>    this week's deliveries in Boise (payouts and earnings aren't zero)
     python tools/mobile/store_data.py clear <state>    cancel the board's orders (they would be offered to the rider)
     python tools/mobile/store_data.py track            Priya's order on its way, its rider moving; runs until killed
 """
@@ -23,6 +24,7 @@ from totp_signin import finish  # noqa: E402
 CORE, RT = "http://localhost:8001/api/v1", "http://localhost:8004/api/v1"
 PASSWORD, ADMIN_PASSWORD = "BhojanGo123", "BhojanGoAdmin1"
 KITCHEN = "Spice Route Kitchen"
+BOARD = "Nawabi Dum Biryani House"  # a demo restaurant with months of orders and ratings
 
 
 def call(url: str, method: str = "GET", token: str | None = None, body: object = None, ok: bool = True):
@@ -59,24 +61,24 @@ def restaurant(name: str) -> dict:
     return next(r for r in call(f"{CORE}/restaurants?limit=100")["items"] if r["name"] == name)
 
 
-def order(who: str, dishes: list[tuple[str, int]], tip: int = 30) -> tuple[str, str, dict]:
-    """A paid order at Spice Route from a customer to their default address: (order id, customer token, restaurant)."""
+def order(who: str, dishes: list[tuple[str, int]], tip: int = 30, name: str = KITCHEN,
+          method: str = "upi") -> tuple[str, str, dict]:
+    """A paid order at a restaurant from a customer to their default address: (order id, customer token, restaurant)."""
     customer = login(f"{who}@example.com")
-    rest = restaurant(KITCHEN)
+    rest = restaurant(name)
     menu = call(f"{CORE}/restaurants/{rest['id']}/menu")
     by_name = {i["name"]: i["id"] for c in menu["categories"] for i in c["items"]}
     cart = [{"menu_item_id": by_name[name], "quantity": n} for name, n in dishes]
-    addresses = call(f"{CORE}/users/me/addresses", token=customer)
-    addresses = addresses["items"] if isinstance(addresses, dict) else addresses
+    addresses = call(f"{CORE}/me/addresses", token=customer)
     home = next((a for a in addresses if a.get("is_default")), addresses[0])
     address = {k: home[k] for k in ("street", "city", "state", "country", "lat", "lng")}
-    address["zip"] = home.get("zip") or home.get("postal_code")
+    address["zip"] = home["postal_code"]
     quote = call(f"{CORE}/pricing/quote", "POST", customer, {
         "restaurant_id": rest["id"], "items": cart, "tip": tip, "deliver_to": {"lat": home["lat"], "lng": home["lng"]}})
     made = call(f"{CORE}/orders", "POST", customer, {
-        "restaurant_id": rest["id"], "items": cart, "payment_method": "upi", "quote_token": quote["token"],
+        "restaurant_id": rest["id"], "items": cart, "payment_method": method, "quote_token": quote["token"],
         "delivery_address": address})
-    call(f"{CORE}/payments/initiate", "POST", customer, {"order_id": made["id"], "payment_method_type": "upi"})
+    call(f"{CORE}/payments/initiate", "POST", customer, {"order_id": made["id"], "payment_method_type": method})
     wait(lambda: call(f"{CORE}/orders/{made['id']}", token=customer)["status"] == "placed", "the payment")
     return made["id"], customer, rest
 
@@ -87,16 +89,16 @@ def advance(order_id: str, partner: str, *states: str) -> None:
 
 
 def board(state: Path) -> None:
-    partner = login("partner.hyd@example.com")
+    partner = login("partner.demo.hyd@example.com")
     cooking = ("accepted", "preparing")
     ids = []
     for who, dishes, states in (
-        ("demo2.hyd", [("Chicken Dum Biryani", 1), ("Paneer Tikka", 1)], cooking),
-        ("customer1.hyd", [("Veg Dum Biryani", 2)], cooking),
-        ("demo1.hyd", [("Paneer Tikka", 2)], (*cooking, "almost_ready", "ready")),
-        ("demo3.hyd", [("Chicken Dum Biryani", 2)], (*cooking, "almost_ready", "ready")),
+        ("demo2.hyd", [("Egg Biryani", 1), ("Apollo Fish", 1)], cooking),
+        ("demo3.hyd", [("Paneer 65", 1), ("Double Ka Meetha", 2)], cooking),
+        ("customer2.hyd", [("Apollo Fish", 1), ("Mirchi Ka Salan", 1)], (*cooking, "almost_ready", "ready")),
+        ("demo2.hyd", [("Egg Biryani", 2)], (*cooking, "almost_ready", "ready")),
     ):
-        order_id, _, _ = order(who, dishes)
+        order_id, _, _ = order(who, dishes, name=BOARD)
         advance(order_id, partner, *states)
         ids.append(order_id)
     state.write_text(json.dumps(ids))
@@ -114,7 +116,8 @@ def track() -> None:
     order_id, customer, rest = order("customer2.hyd", [("Chicken Dum Biryani", 1), ("Paneer Tikka", 1)])
     partner = login("partner.hyd@example.com")
     rider = login("rider2.hyd@example.com")
-    start = (rest["lat"], rest["lng"])
+    placed = call(f"{CORE}/orders/{order_id}", token=customer)
+    start, home = (placed["pickup_lat"], placed["pickup_lng"]), (placed["delivery_lat"], placed["delivery_lng"])
     call(f"{RT}/riders/me/online", "POST", rider, {"lat": start[0], "lng": start[1]})
     advance(order_id, partner, "accepted", "preparing", "almost_ready")
 
@@ -131,8 +134,6 @@ def track() -> None:
     fix(start)
     advance(order_id, partner, "ready")
     call(f"{CORE}/orders/{order_id}/status", "PUT", rider, {"status": "picked_up"})
-    detail = call(f"{CORE}/orders/{order_id}", token=customer)["delivery_address"]
-    home = (detail["lat"], detail["lng"])
     step = 0
     while True:  # 2 % of the way every 3 s, up to 55 %: still on the way whenever the flow looks
         k = min(step / 50, 0.55)
@@ -143,6 +144,43 @@ def track() -> None:
         time.sleep(3)
         if step % 100 == 0:
             rider = login("rider2.hyd@example.com")
+
+
+def week(marker: Path) -> None:
+    """Three orders ordered, cooked and delivered now by Boise's demo delivery partner, so Sawtooth's week so far and
+    the partner's earnings show real amounts. Once per stack."""
+    if marker.exists():
+        return
+    partner = login("partner.demo.boi@example.com")
+    rider = login("rider.demo.boi@example.com")
+
+    def fix(at: tuple, order_id: str | None = None) -> None:
+        body = {"lat": at[0], "lng": at[1], "speed": 0, "heading": 0, "accuracy": 8}
+        call(f"{RT}/delivery/driver/location", "POST", rider, body | ({"order_id": order_id} if order_id else {}), ok=False)
+
+    for who, dishes, tip in (("demo1.boi", [("Crispy Chicken Sandwich", 2)], 5),
+                             ("demo2.boi", [("Mushroom Swiss Burger", 1), ("Huckleberry Shake", 1)], 3),
+                             ("demo3.boi", [("Black Bean Burger", 2), ("Onion Rings", 1)], 4)):
+        order_id, customer, _ = order(who, dishes, tip, "Sawtooth Smash Burgers", "card")
+        placed = call(f"{CORE}/orders/{order_id}", token=customer)
+        start, home = (placed["pickup_lat"], placed["pickup_lng"]), (placed["delivery_lat"], placed["delivery_lng"])
+        call(f"{RT}/riders/me/online", "POST", rider, {"lat": start[0], "lng": start[1]})
+        advance(order_id, partner, "accepted", "preparing", "almost_ready")
+
+        def offered():
+            fix(start)
+            return (call(f"{RT}/riders/me", token=rider).get("offer") or {}).get("order_id")
+
+        call(f"{RT}/offers/{wait(offered, 'the delivery offer')}/accept", "POST", rider)
+        advance(order_id, partner, "ready")
+        fix(start, order_id)
+        call(f"{CORE}/orders/{order_id}/status", "PUT", rider, {"status": "picked_up"})
+        fix(home, order_id)
+        pin = wait(lambda: call(f"{CORE}/orders/{order_id}", token=customer).get("pin"), "the delivery PIN")
+        call(f"{CORE}/orders/{order_id}/status", "PUT", rider, {"status": "delivered", "proof": {"method": "pin", "pin": pin}})
+        print("delivered", who)
+    call(f"{RT}/riders/me/offline", "POST", rider)
+    marker.write_text("done")
 
 
 def payouts() -> None:
@@ -165,7 +203,7 @@ if __name__ == "__main__":
     ensure_safe_api(CORE.removesuffix("/api/v1"))
     ensure_safe_api(RT.removesuffix("/api/v1"))
     cmd = sys.argv[1]
-    if cmd in ("board", "clear"):
-        (board if cmd == "board" else clear)(Path(sys.argv[2]))
+    if cmd in ("board", "clear", "week"):
+        {"board": board, "clear": clear, "week": week}[cmd](Path(sys.argv[2]))
     else:
         {"payouts": payouts, "track": track}[cmd]()

@@ -1,4 +1,4 @@
-# Store screenshots: a Boise restaurant's menu, hours and weekly payouts (the demo partner).
+# Store screenshots: a Boise restaurant's menu and weekly payouts (the demo partner).
 appId: com.bhojango.partner
 ---
 - runFlow:
@@ -25,14 +25,6 @@ appId: com.bhojango.partner
 - waitForAnimationToEnd:
     timeout: 8000  # the photos
 - takeScreenshot: store-menu-us
-- scrollUntilVisible:
-    element: "Offers you fund"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
-- waitForAnimationToEnd:
-    timeout: 3000
-- takeScreenshot: store-hours-us
 - tapOn: "Payouts"
 - extendedWaitUntil:
     visible:

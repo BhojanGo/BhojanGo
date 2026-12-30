@@ -26,11 +26,11 @@ MAX_SIDE = 3840
 SHOTS: dict[str, dict[str, list[str]]] = {
     "customer": {
         "phone": ["home-us", "menu-in", "options-in", "bill-in", "bill-us", "tracking-in"],
-        "tablet-7in": ["home-us", "menu-in", "tracking-in"],
+        "tablet-7in": ["home-us", "bill-us", "tracking-in"],  # 600 dp: the menu pane is narrow
         "tablet-10in": ["home-us", "menu-in", "bill-us"],
     },
     "partner": {
-        "phone": ["new-order-in", "board-in", "menu-us", "payouts-us", "hours-us"],
+        "phone": ["new-order-in", "board-in", "ready-in", "menu-us", "payouts-us"],
         "tablet-7in": ["new-order-in", "board-in", "menu-us"],
         "tablet-10in": ["new-order-in", "board-in", "payouts-us"],
     },
