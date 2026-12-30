@@ -19,6 +19,15 @@ env:
 - setLocation:
     latitude: 17.4495
     longitude: 78.3925
+# Still online from an earlier try: start from offline.
+- runFlow:
+    when:
+      visible: "Go offline"
+    commands:
+      - tapOn: "Go offline"
+- extendedWaitUntil:
+    visible: "You're offline"
+    timeout: 30000
 - tapOn: "Go online"
 - extendedWaitUntil:
     visible: "Looking for deliveries"
@@ -33,9 +42,14 @@ env:
     env:
       STEP: order
       TIP: "40"
+- setLocation:  # a fresh fix, in case dispatch waits for one
+    latitude: 17.4496
+    longitude: 78.3926
 - extendedWaitUntil:
     visible: "NEW DELIVERY"
-    timeout: 45000
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 8000  # the route on the map
 - takeScreenshot: store-offer-in
 - tapOn: "Accept"
 - extendedWaitUntil:

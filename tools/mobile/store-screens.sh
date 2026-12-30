@@ -55,6 +55,11 @@ EXPO_PUBLIC_CORE_URL=http://localhost:8001
 EXPO_PUBLIC_REALTIME_URL=http://localhost:8004
 EXPO_PUBLIC_WEB_URL=http://localhost:3000
 ENV
+  # R67: the restaurant app's 7-inch tablet lies on the counter (1920 x 1200): upright, the board's tabs don't fit.
+  if [ "$KIND" = tablet-7in ]; then
+    if [ "$app" = partner ]; then adb -s "$DEVICE" shell wm size 1920x1208; else adb -s "$DEVICE" shell wm size "$SIZE"; fi
+    sleep 5
+  fi
   echo "== $app: data"
   TRACK=
   data() { python3 "$ROOT/tools/mobile/store_data.py" "$@" >> "$LOGS/data-$app.log" 2>&1; }

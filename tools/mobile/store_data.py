@@ -113,7 +113,7 @@ def clear(state: Path) -> None:
 
 def track() -> None:
     """Priya's order, picked up by rider2, who then moves from the restaurant towards her home and stays on the way."""
-    order_id, customer, rest = order("customer2.hyd", [("Chicken Dum Biryani", 1), ("Paneer Tikka", 1)])
+    order_id, customer, rest = order("customer2.hyd", [("Veg Dum Biryani", 2)])
     partner = login("partner.hyd@example.com")
     rider = login("rider2.hyd@example.com")
     placed = call(f"{CORE}/orders/{order_id}", token=customer)

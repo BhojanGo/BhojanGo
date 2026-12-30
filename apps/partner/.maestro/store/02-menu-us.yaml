@@ -9,10 +9,11 @@ appId: com.bhojango.partner
 - extendedWaitUntil:
     visible: "Which restaurant is this tablet for?"
     timeout: 60000
-- scrollUntilVisible:
+- scrollUntilVisible:  # sixteen restaurants: the list takes a while on a short screen
     element: "Sawtooth Smash Burgers"
     direction: DOWN
-    timeout: 30000
+    timeout: 90000
+    speed: 40
 - tapOn: "Sawtooth Smash Burgers"
 - extendedWaitUntil:
     visible: "Menu"
