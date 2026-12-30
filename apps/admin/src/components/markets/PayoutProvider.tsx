@@ -101,7 +101,7 @@ export function PayoutProvider({ country }: { country: CountrySummary }) {
         >
           <label className="w-full text-small text-muted sm:w-auto sm:min-w-65">
             Payout time zone
-            <input value={zone} required placeholder="America/Boise" onChange={(e) => { setZone(e.target.value); setDone(false); }}
+            <input value={zone} required placeholder="Area/City (IANA time zone)" onChange={(e) => { setZone(e.target.value); setDone(false); }}
               className="mt-1 block w-full rounded-lg border border-line px-3 py-2 text-small text-kohl" />
           </label>
           <button type="submit" disabled={busy || !zone.trim() || zone.trim() === payZone}

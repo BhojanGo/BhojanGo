@@ -2,7 +2,7 @@
 // `time_zone`, Markets data) with the zone named ("11:34 am MST"), never the viewer's browser zone.
 // Pure (no React): test/zone.test.ts.
 
-/** "MST" / "MDT" / "IST" for a zone at an instant; a zone with no common abbreviation: its city ("(Boise)"). */
+/** "MST" / "MDT" / "IST" for a zone at an instant; a zone with no common abbreviation: its city ("(<city>)"). */
 export function zoneLabel(zone: string, at: Date = new Date()): string {
   for (const locale of ["en-US", "en-IN"]) {
     try {

@@ -40,7 +40,7 @@ export function marketDocs(settings: Record<string, unknown> | null | undefined)
 const LICENCE = "fssai";
 const TAX = "gstin";
 const BANK = "bank";
-const PAN = "pan"; // R49: India's PAN (TDS under section 194-O), asked with the GSTIN
+const PAN = "pan"; // R49: the PAN (TDS under section 194-O), asked with the GSTIN
 
 function licence(a: ApplicationFields): string | null {
   if (!a.fssai_number) return null;

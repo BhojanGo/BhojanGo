@@ -32,7 +32,7 @@ export function parseScope(scope: string | null | undefined): { country: string;
 
 /**
  * The signed-in admin, once (R13): "Name · Role (scopes)", or just "Role (scopes)" when the name
- * already says the role (the seed's "USA Finance" with Finance (US) reads "Finance (US)";
+ * already says the role (a role named "<country> Finance" with Finance (<code>) reads "Finance (<code>)";
  * "BhojanGo Admin", a super admin, reads "Super admin"). R27: every role and scope, not
  * only the first ("Viewer (IN, US)"), so the line never hides a country the admin can see.
  */
@@ -40,7 +40,7 @@ export function whoLine(name: string | null | undefined, assignments: { role: st
   const label = roleScopes(assignments ?? [], ROLE_LABELS);
   if (!name) return label;
   if (!label) return name;
-  // A word of a role already in the name ("USA Finance" / Finance, "BhojanGo Admin" / Super admin): the roles alone.
+  // A word of a role already in the name ("<country> Finance" / Finance, "BhojanGo Admin" / Super admin): the roles alone.
   const nameWords = new Set(name.toLowerCase().split(/\s+/));
   const repeats = (assignments ?? []).some((a) => (ROLE_LABELS[a.role] ?? a.role).toLowerCase().split(/[\s_]+/)
     .some((w) => w.length > 2 && nameWords.has(w)));

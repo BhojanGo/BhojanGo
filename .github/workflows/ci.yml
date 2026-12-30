@@ -36,8 +36,8 @@ jobs:
       - name: Photo credits match docs/design/photos/LICENSES.md
         run: python3 tools/photos/credits.py --check
 
-      - name: Website names no seeded city, state or country (places come from data)
-        run: python3 tools/web/check_templates.py
+      - name: No place, language or payment name in user-facing copy (places come from data; R79)
+        run: python3 tools/web/check_templates.py && python3 -m unittest tools/web/check_templates_test.py
 
       - name: Store screenshot cropping (tools/mobile/store_crop.py)
         run: pip install --quiet Pillow==11.3.0 && python3 -m unittest tools/mobile/test_store_crop.py

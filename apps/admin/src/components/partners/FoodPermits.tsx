@@ -36,7 +36,7 @@ export function FoodPermits({ mayReview, openFile }: { mayReview: (p: Permit) =>
     <section className="space-y-3 rounded-2xl bg-white p-6" aria-label="Food permits to review" data-testid="food-permits">
       <div>
         <h2 className="m-0 text-h3">Food permits to review · {list.data.length}</h2>
-        <p className="m-0 mt-1 text-small text-muted">The health district&apos;s food establishment permit (Boise: Central District Health). Check the number and the expiry date against the photo. A restaurant goes live only with an approved permit; the owner is reminded 30 days before it expires, and an expired permit pauses the restaurant until a renewed one is approved here.</p>
+        <p className="m-0 mt-1 text-small text-muted">The health district&apos;s food establishment permit. Check the number and the expiry date against the photo. A restaurant goes live only with an approved permit; the owner is reminded 30 days before it expires, and an expired permit pauses the restaurant until a renewed one is approved here.</p>
       </div>
       {list.data.length === 0 ? <p className="m-0 text-small text-muted">Nothing waiting.</p> : (
         <div tabIndex={0} role="region" aria-label="Table" className="table-scroll"><table className="table-stack w-full text-left text-small tabular-nums [&_td]:pr-3 [&_th]:pr-3">

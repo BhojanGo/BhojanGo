@@ -3,7 +3,7 @@
 /**
  * "Legal entity" (R15): who operates BhojanGo in this country, saved as its `legal` setting and
  * shown on the Terms and Privacy pages, the website footer, receipts, emails and admin Finance.
- * Countries with GST (India) also need the CIN, GSTIN and a grievance officer. Empty fields stay
+ * Countries with GST also need the CIN, GSTIN and a grievance officer. Empty fields stay
  * empty (never invented) and are flagged as required before launch (the API's legal_missing).
  */
 import { useQueryClient } from "@tanstack/react-query";
