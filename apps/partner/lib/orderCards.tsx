@@ -5,7 +5,7 @@
 // and its buttons at least 56 dp tall.
 import { Text, KITCHEN_FLOOR, kitchenStyles, num, space, type Translate, useI18n, useWindowClass } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
-import { Alert, View } from "react-native";
+import { Alert, PixelRatio, StyleSheet, View } from "react-native";
 
 import { useBoard } from "./board";
 import { code, move, reject, useFormat, type Order } from "./data";
@@ -81,6 +81,7 @@ export function NewCard({ order: o, first, defaultPrep, act, big = false, wide =
   const skew = useBoard((s) => s.skew);
   const [prep, setPrep] = useState(() => PREP.reduce((a, b) => (Math.abs(b - defaultPrep) < Math.abs(a - defaultPrep) ? b : a)));
   const [busy, setBusy] = useState<string | null>(null);
+  const [decideW, setDecideW] = useState(0);
   const left = acceptLeft(o.accept_due_at, now, skew);
   const items = (o.items ?? []) as Item[];
   const run = (key: string, fn: () => Promise<unknown>) => async () => {
@@ -125,19 +126,25 @@ export function NewCard({ order: o, first, defaultPrep, act, big = false, wide =
         ) : null}
       </View>
   );
+  // R80 (a Samsung pop-up window, about 310 dp wide): where four "20 min" chips can't fit, the chips show the number only and the
+  // heading says the minutes ("Ready in · 20 min"); Accept shrinks and wraps its words instead of running past the card.
+  const chipNeed = (StyleSheet.flatten(k.label)?.fontSize ?? 18) * PixelRatio.getFontScale() * 4;
+  const narrow = decideW > 0 && decideW < PREP.length * chipNeed;
   const decide = (
     <>
-      <View>
-        <Text style={[k.label, { marginBottom: space[2] }]}>{tr("partner.orders.ready_in")}</Text>
+      <View onLayout={(e) => setDecideW(Math.round(e.nativeEvent.layout.width))}>
+        <Text style={[k.label, { marginBottom: space[2] }]}>
+          {narrow ? `${tr("partner.orders.ready_in")} · ${tr("partner.orders.minutes", { min: prep })}` : tr("partner.orders.ready_in")}
+        </Text>
         <Segmented label={tr("partner.orders.ready_in")} value={prep} onChange={setPrep} height={KITCHEN_BUTTON} textStyle={k.label}
-          options={PREP.map((m) => ({ value: m, label: m === prep ? tr("partner.orders.minutes", { min: m }) : String(m) }))} />
+          options={PREP.map((m) => ({ value: m, label: m === prep && !narrow ? tr("partner.orders.minutes", { min: m }) : String(m) }))} />
       </View>
       <View style={{ flexDirection: "row", gap: space[3] }}>
         <Btn testID={first ? "reject" : undefined} title={tr("partner.orders.reject")} kind="danger" height={button} textStyle={k.label} busy={busy === "reject"}
           onPress={() => Alert.alert(tr("partner.orders.reject_title"), tr("partner.orders.reject_body"), [
             { text: tr("partner.orders.keep"), style: "cancel" }, { text: tr("partner.orders.reject"), style: "destructive", onPress: run("reject", () => reject(o.id)) }])} />
         <Btn testID={first ? "accept" : undefined} title={tr("partner.orders.accept", { amount: cash(o.subtotal, o.currency) })} kind="primary" height={button} textStyle={k.label} grow
-          busy={busy === "accept"} onPress={run("accept", async () => { await move(o.id, "accepted", prep); await move(o.id, "preparing"); })} />
+          style={{ flexShrink: 1, minWidth: 0 }} busy={busy === "accept"} onPress={run("accept", async () => { await move(o.id, "accepted", prep); await move(o.id, "preparing"); })} />
       </View>
     </>
   );

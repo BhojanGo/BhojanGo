@@ -64,9 +64,13 @@ export default function Orders() {
       {/* R61: on a phone the header and its notes (an outage line, a push warning) could fill the screen at a big text size and
           push the order tabs under the tab bar: they scroll in at most 45% of the height, the board keeps the rest. */}
       <ScrollView testID="orders-head" style={tabs ? { flexGrow: 0, flexShrink: 0, maxHeight: Math.round(winHeight * 0.45) } : { flexGrow: 0 }}
-        scrollEnabled={tabs} contentContainerStyle={{ paddingBottom: gap || (failure && today) ? space[2] : 0 }}>
+        scrollEnabled={tabs}>
         <Header today={today} onBusy={busy} onPause={() => (today?.paused ? pause(null, false) : setPausing(true))} onPickup={pickupToggle} />
         <PushOffBar />
+      </ScrollView>
+      {/* R80: the alert lines sit under the header's scroll area, not inside it: at the foot of the 45% it cut them mid-line
+          ("Customers couldn't order for a" and the rest behind the board) on a short window. */}
+      <View style={gap || (failure && today) ? { paddingBottom: space[2] } : undefined}>
         {/* R27: customers couldn't order for a while because this tablet wasn't connected: say when (for an hour). */}
         {gap ? (
           <Text testID="offline-gap" accessibilityRole="alert" style={[k.text, { color: color.chili, paddingHorizontal: space[6], paddingTop: space[2] }]}>
@@ -79,7 +83,7 @@ export default function Orders() {
             {`${loadErrorText(failure, tr).title}. ${loadErrorText(failure, tr).reason}`}
           </Text>
         ) : null}
-      </ScrollView>
+      </View>
       {failure && !today ? (
         <View style={{ flex: 1, padding: space[6] }}><LoadError error={failure} onRetry={() => refresh(kitchen.id)} fill /></View>
       ) : tabs ? (
