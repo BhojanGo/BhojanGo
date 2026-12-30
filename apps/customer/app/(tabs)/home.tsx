@@ -9,6 +9,7 @@
 // city). Never a city we guessed, never a city we don't serve.
 import { CONTROL_FONT_SCALE, DENSE_FONT_SCALE, fontScale, Text,
   Button, color, cuisineName, LanguagePill, LoadError, radius, Screen, space, Txt, type, useBag, useCountry, useI18n, useSession, touch, size, Panes, railWidth, windowClassFor } from "@bhojango/mobile-core";
+import { homePanes, MENU_SHARE } from "../../lib/homePanes";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, PixelRatio, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
@@ -39,7 +40,8 @@ export default function Home() {
   const cls = windowClassFor(winWidth);
   // R67: two panes on medium and expanded windows; at large text (1.5x+) a medium window beside the rail is a phone's width and
   // the list pane was a few words wide (pills cut, the address gone, the search hint cut at 2.0): there the home is one pane
-  const panes = cls === "expanded" || (cls === "medium" && fontScale() < DENSE_FONT_SCALE);
+  // R80: and only where the menu pane gets a phone's width (lib/homePanes.ts): a 7" tablet upright opens the full page
+  const panes = homePanes(cls, winWidth, railWidth(), fontScale() >= DENSE_FONT_SCALE);
   const [picked, setPicked] = useState<string | null>(null);
   // R68: /home?at=kitchens opens the home scrolled to its restaurants (a link to them; the pipeline's capture of the grid)
   const { at } = useLocalSearchParams<{ at?: string }>();
@@ -204,7 +206,7 @@ export default function Home() {
     <Screen tab style={{ flex: 1, backgroundColor: color.porcelain }}>
       {chosen ? (
         // R67: on a medium window (beside the rail) the menu takes 55% so it is never narrower than a phone; expanded: the list pane's width
-        <Panes from="medium" listWidth={cls === "medium" ? Math.floor((winWidth - railWidth()) * 0.45) : size.railLg} divider={color.line} list={list}
+        <Panes from="medium" listWidth={cls === "medium" ? Math.floor((winWidth - railWidth()) * (1 - MENU_SHARE)) : size.railLg} divider={color.line} list={list}
           detail={<KitchenMenu key={chosen} id={chosen} embedded onClose={() => setPicked(null)} />} />
       ) : list}
       {bagCount > 0 && !chosen ? (

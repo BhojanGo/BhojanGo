@@ -31,12 +31,12 @@ BLANK_SHARE = 0.9  # a row is blank when this share of its pixels is one colour 
 SHOTS: dict[str, dict[str, list[str]]] = {
     "customer": {
         "phone": ["home-us", "menu-in", "options-in", "bill-in", "bill-us", "tracking-in"],
-        "tablet-7in": ["home-us", "bill-us", "tracking-in"],  # 600 dp: the menu pane is narrow
+        "tablet-7in": ["home-us", "menu-in", "bill-us", "tracking-in"],  # R80: 600 dp opens the menu full width
         "tablet-10in": ["home-us", "menu-in", "bill-us"],
     },
     "partner": {
         "phone": ["new-order-in", "board-in", "ready-in", "menu-us", "payouts-us"],
-        "tablet-7in": ["board-in", "menu-us", "payouts-us"],  # R78: the new-order card overflows 960x540 dp
+        "tablet-7in": ["new-order-in", "board-in", "menu-us", "payouts-us"],  # R80: the new-order card fits on its side
         "tablet-10in": ["new-order-in", "board-in", "payouts-us"],
     },
     "rider": {

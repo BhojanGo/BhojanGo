@@ -27,7 +27,7 @@ import { PixelRatio, useWindowDimensions } from "react-native";
 
 import { bootLog, bootReason, FONT_WAIT_MS } from "../boot";
 
-import { setTypeWidth, type Script } from "./type";
+import { setTypeHeight, setTypeWidth, type Script } from "./type";
 
 /**
  * Loads Inter and sets the size the type tokens scale to (the window's shorter
@@ -39,6 +39,7 @@ import { setTypeWidth, type Script } from "./type";
 export function useBrandFonts(): boolean {
   const { width, height } = useWindowDimensions();
   setTypeWidth(Math.min(width, height));
+  setTypeHeight(height);
   const [loaded, error] = useFonts({ Inter_400Regular, Inter_600SemiBold, Inter_700Bold });
   const [late, setLate] = useState(false);
   useEffect(() => {

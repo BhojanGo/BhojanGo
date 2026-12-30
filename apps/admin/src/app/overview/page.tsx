@@ -209,7 +209,7 @@ function Market({ country, scope }: { country: OCountry; scope: string }) {
           <div><dt className="font-bold">Money and tax</dt><dd className="text-muted">{country.currency} · {country.tax}</dd></div>
           <div><dt className="font-bold">Payments</dt><dd className="text-muted">{country.payments}</dd></div>
           <div><dt className="font-bold">Main time zone</dt><dd className="text-muted">{country.timezone} · each city keeps its own ({[...new Set(country.states.flatMap((s) => s.cities.map((x) => x.timezone)))].join(", ")})</dd></div>
-          <div><dt className="font-bold">Compliance</dt><dd className="text-muted">{country.code === "IN" ? "FSSAI licence required for every restaurant" : "Local food permits; sales tax by Stripe Tax"}</dd></div>
+          <div><dt className="font-bold">Compliance</dt><dd className="text-muted">{country.compliance}</dd></div>
         </dl>
       </section>
     </>

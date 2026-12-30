@@ -16,7 +16,7 @@ export type { SizeName, WindowClass } from "./ui/responsive";
 export { Content, Grid, measure, Panes, useScreenLayout, useWindowClass } from "./ui/layout";
 export { lockFor, PHONE_MAX_DP, useOrientationLock } from "./ui/orientation";
 // Round 8: the fluid type scale (the only font sizes), language-aware faces, tabular figures, the dev font audit.
-export { BODY_FONT_SCALE, capForSize, CONTROL_FONT_SCALE, DENSE_FONT_SCALE, HEADING_FONT_SCALE, face, field, FLUID, fontAuditEnabled, MIN_READABLE, num, scriptFor, setAuditRoute, setTypeWidth, sizeAt,
+export { BODY_FONT_SCALE, capForSize, CONTROL_FONT_SCALE, DENSE_FONT_SCALE, HEADING_FONT_SCALE, face, field, FLUID, fontAuditEnabled, MIN_READABLE, num, scriptFor, setAuditRoute, setTypeHeight, setTypeWidth, kitchenRoom, KITCHEN_ROOM, sizeAt,
   KITCHEN_FLOOR, kitchenStyleFor, kitchenStyles, textStyles, type, TYPE_RANGES, TYPE_ROLES, TYPE_SCALE, typeScript, typeStyleFor, typeWidth, isTablet, fluid, fluidT } from "./ui/type";
 export type { Script, TypeRole } from "./ui/type";
 export { Text } from "./ui/text";

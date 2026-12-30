@@ -36,6 +36,8 @@ if os.environ.get("R64_PLATFORM") == "ios":  # R64: the same walk on an iOS simu
 else:
     import r58_matrix as m  # noqa: E402
 IOS = os.environ.get("R64_PLATFORM") == "ios"
+# R80: a real phone (not an emulator): no airplane mode, no emulator geo, no time zone change, no other app touched
+REAL = os.environ.get("R80_REAL") == "1"
 
 ROOT = Path(r"C:\Users\srini\OneDrive\Documents\BhojanGo\Claude outputs\review\r59\screens")
 INVENTORY = json.loads((Path(__file__).parent / "screens.json").read_text(encoding="utf-8"))["apps"]
@@ -287,6 +289,8 @@ class Run:
         return m.find(self.dump(), rid=rid) is not None
 
     def net(self, on: bool) -> None:
+        if REAL:  # R80: airplane mode would cut a wireless adb link and is a phone setting: offline states are not walked on phones
+            raise RuntimeError("offline states are not walked on a real phone")
         m.sh(self.S, f"cmd connectivity airplane-mode {'disable' if on else 'enable'}")
         self.offline = not on
         if not on:
@@ -371,7 +375,8 @@ class Run:
             self.show("^way-phone$")
             m.tap(S, rid="^way-phone$", wait=4)
             time.sleep(1.5)
-        m.sh(S, "am force-stop com.android.chrome")  # a stray tap on Terms opens Chrome's first-run screen over the app
+        if not REAL:  # R80: never another app on a real phone
+            m.sh(S, "am force-stop com.android.chrome")  # a stray tap on Terms opens Chrome's first-run screen over the app
         self.show("^phone$", tries=9, look_up=3)
         for _ in range(6):
             if m.find(self.dump(), rid=f"phone-country-{CC[a.market]}$") is not None:
@@ -434,6 +439,11 @@ class Run:
 
     def set_geo(self) -> None:
         lat, lng = GEO[self.dev_market()]
+        if REAL:  # R80: test location providers only (needs the shell's mock-location app-op, set and restored by the operator)
+            for prov in ("gps", "network", "fused"):
+                for c in (f"add-test-provider {prov}", f"set-test-provider-enabled {prov} true", f"set-test-provider-location {prov} --location {lat},{lng} --accuracy 20"):
+                    m.sh(self.S, f"cmd location providers {c}")
+            return
         m.adb(self.S, "emu", "geo", "fix", str(lng), str(lat))  # the emulator takes longitude first
         # the phone's time zone follows the market (the app no longer reads it, R59G; the clock and dates do)
         m.sh(self.S, "cmd alarm set-timezone " + ("Asia/Kolkata" if self.dev_market() == "in" else "America/Boise"))
@@ -1031,7 +1041,8 @@ class Run:
         a = self.a
         m.sh(self.S, f"settings put system font_scale {a.font}")
         lat, lng = GEO[self.dev_market()]
-        m.adb(self.S, "emu", "geo", "fix", str(lng), str(lat))
+        if not REAL:
+            m.adb(self.S, "emu", "geo", "fix", str(lng), str(lat))
         time.sleep(2)
         screens = [s for s in self.cfg["screens"] if s["id"] in self._wanted_ids()]
         default = "main" if "main" in self.cfg["personas"] else next(iter(self.cfg["personas"]))

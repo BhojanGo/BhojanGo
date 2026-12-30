@@ -36,7 +36,7 @@ export interface OCity { code: string; name: string; status: string; timezone: s
 export interface OState { code: string; name: string; totals: Totals; cities: OCity[] }
 export interface Action { kind: string; label: string; detail: string; count: number; scope: string; urgent: boolean }
 export interface OCountry {
-  code: string; name: string; currency: string; timezone: string; tax: string; payments: string;
+  code: string; name: string; currency: string; timezone: string; tax: string; payments: string; compliance: string;
   totals: Totals; states: OState[]; needs_action: Action[];
 }
 
@@ -178,9 +178,12 @@ export function docLabel(kind: string, country: string | null | undefined): stri
   return DOC_LABELS[kind] ?? kind;
 }
 
-/** The kitchen's food licence column, named by market (a food licence or a health permit). */
-export function foodLicenceLabel(country: string | null | undefined): string {
-  return country === "US" ? "Food permit" : country === "IN" ? "Food licence" : "Food licence or permit";
+/** The kitchen's food licence column, named by the market's own settings (R80: never by its code): a food permit where
+ *  Markets asks for permits, a food licence where it asks for a licence. */
+export function foodLicenceLabel(settings: Record<string, unknown> | null | undefined): string {
+  if (settings?.food_permit_required && !settings?.fssai_required) return "Food permit";
+  if (settings?.fssai_required && !settings?.food_permit_required) return "Food licence";
+  return "Food licence or permit";
 }
 
 // ── rules ────────────────────────────────────────────────────────────────────

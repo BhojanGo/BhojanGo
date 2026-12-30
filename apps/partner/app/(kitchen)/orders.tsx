@@ -4,7 +4,7 @@
 // On a phone (portrait, lib/layout.ts) the three columns become tabs over one list,
 // and tapping an order opens its detail (the same card); Back returns to the list.
 // R27: a tablet held upright gets the same tabs, with the full cards in the list.
-import { Text, api, ApiError, LanguagePill, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n, size, Grid } from "@bhojango/mobile-core";
+import { Text, api, ApiError, KITCHEN_ROOM, LanguagePill, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n, size, Grid } from "@bhojango/mobile-core";
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 
@@ -85,7 +85,7 @@ export default function Orders() {
       ) : tabs ? (
         <TabBoard fresh={fresh} cooking={cooking} ready={ready} defaultPrep={today?.prep_minutes ?? 20} act={act} cards={!narrow} />
       ) : (
-      <View style={s.board}>
+      <View style={[s.board, winHeight < KITCHEN_ROOM.full && { paddingVertical: space[3] }]}>
         <Column testID="column-new" title={tr("partner.orders.new")} count={fresh.length} badge={[color.peacock, color.white]}>
           {fresh.length === 0 ? <Text style={k.muted}>{tr("partner.orders.new_empty")}</Text> : null}
           {fresh.map((o, i) => <NewCard key={o.id} order={o} first={i === 0} defaultPrep={today?.prep_minutes ?? 20} act={act} />)}
@@ -118,7 +118,8 @@ export default function Orders() {
 function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onBusy: () => void; onPause: () => void; onPickup: () => void }) {
   const { cash, clock } = useFormat();
   const { t: tr, opens, wall } = useI18n();
-  const { narrow: phone, expanded, roomy } = useLayout();
+  const { narrow: phone, expanded, roomy, height: winH } = useLayout();
+  const short = winH < KITCHEN_ROOM.full; // R80
   const compact = !roomy; // short button labels unless the window has room for the long ones
   // A phone, or a tablet that is not expanded (R27): the name on one line, the status and the buttons below.
   const narrow = !expanded;
@@ -163,7 +164,7 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
   const chip = <RatingChip kitchenId={kitchen.id} />;
   const pill = <LanguagePill />; // the kitchen's country's languages (the account's country, Markets locales)
   const statusChip = (
-    <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1, alignSelf: "stretch" }, { minWidth: phone ? undefined : size.rail, minHeight: phone ? touch.min : KITCHEN_BUTTON }]}
+    <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1, alignSelf: "stretch" }, short && expanded && { alignSelf: "center" }, { minWidth: phone ? undefined : size.rail, minHeight: phone ? touch.min : KITCHEN_BUTTON }]}
       accessibilityLabel={status}>
       <View style={[s.dot, { backgroundColor: open ? color.peacock : tone.kesarInk }]} />
       <Text style={[phone ? type.label : k.label, { color: open ? color.peacockDeep : tone.kesarInk, flexShrink: 1 }]}>{status}</Text>
@@ -200,9 +201,16 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
         ) : (
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[3] }}>{title}{chip}{pill}</View>
         )}
-        {/* the status line has its own row (never squeezed beside the buttons), the buttons wrap beneath it */}
-        {statusChip}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }}>{buttons}</View>
+        {/* the status line has its own row (never squeezed beside the buttons), the buttons wrap beneath it. R80: a tablet on its
+            side with little height (7": 600 dp) puts them on one row, so the board keeps the height */}
+        {short && expanded ? (
+          <View testID="header-controls" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }}>{statusChip}{buttons}</View>
+        ) : (
+          <>
+            {statusChip}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }}>{buttons}</View>
+          </>
+        )}
       </View>
     );
   }
