@@ -8,7 +8,7 @@ import { Text, api, ApiError, KITCHEN_ROOM, LanguagePill, LoadError, loadErrorTe
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 
-import { COOKING, NEW, READY, useBoard } from "../../lib/board";
+import { COOKING, NEW, READY, useBoard, waitingOrders } from "../../lib/board";
 import { code, collectPickup, move, useFormat, riderEta, setPickup, useKitchen, type Order, type Today } from "../../lib/data";
 import { useLayout } from "../../lib/layout";
 import { acceptLeft, offlineGapNote } from "../../lib/liveness";
@@ -26,7 +26,8 @@ export default function Orders() {
   const { narrow, expanded } = useLayout();
   const tabs = !expanded; // compact and medium: the tabbed board; expanded: the three columns
   const { height: winHeight } = useWindowDimensions();
-  const fresh = orders.filter((o) => NEW.includes(o.status)).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const skew = useBoard((s) => s.skew);
+  const fresh = waitingOrders(orders, useNow(), skew);
   const cooking = orders.filter((o) => COOKING.includes(o.status));
   const ready = orders.filter((o) => READY.includes(o.status));
 
@@ -340,7 +341,7 @@ function OrderRow({ order: o, index, onOpen }: { order: Order; index: number; on
     when = acceptText(acceptLeft(o.accept_due_at, now, skew), tr);
     tint = color.chili;
   } else if (COOKING.includes(o.status)) {
-    when = cookingLabel(o, now, tr);
+    when = cookingLabel(o, now + skew, tr); // R80: server clock
     tint = tone.kesarInk;
   } else {
     when = tr("partner.orders.ready_at", { time: clock(o.actual_ready_at) });
@@ -369,7 +370,8 @@ function cookingLabel(o: Order, now: number, tr: Translate) {
 
 function CookingCard({ order: o, act }: { order: Order; act: Act }) {
   const { t: tr } = useI18n();
-  const now = useNow(15000);
+  const skew = useBoard((s) => s.skew);
+  const now = useNow(15000) + skew; // R80: on the server's clock, like the accept timer
   const start = o.restaurant_accepted_at ? Date.parse(o.restaurant_accepted_at) : now;
   const total = (o.estimated_prep_minutes ?? 20) * 60000;
   const left = Math.round((start + total - now) / 60000);

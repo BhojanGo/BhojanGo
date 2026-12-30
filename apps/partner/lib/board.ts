@@ -21,9 +21,15 @@ import { create } from "zustand";
 import AlarmStream from "../modules/alarm-stream";
 import { playOnAlarmStream, stopAlarmStream } from "./alarmSound";
 import { getBoardTimed, getToday, type Order, type Today } from "./data";
-import { isOffline, mayStart, pollDue, pollEvery, SOCKET_HEARTBEAT_MS, type Link } from "./liveness";
+import { isOffline, mayStart, waitingOrders as waiting, pollDue, pollEvery, SOCKET_HEARTBEAT_MS, type Link } from "./liveness";
 
 export const NEW = ["placed"];
+
+
+/** R80: the orders still waiting to be accepted, oldest first (lib/liveness.ts waitingOrders, with this board's NEW). */
+export function waitingOrders<T extends { status: string; created_at: string; accept_due_at?: string | null }>(orders: T[], now: number, skew: number): T[] {
+  return waiting(orders, now, skew, NEW);
+}
 export const COOKING = ["accepted", "preparing", "almost_ready"];
 export const READY = ["ready"];
 
@@ -177,7 +183,7 @@ function alarm(on: boolean): (() => void) | undefined {
  */
 export function useBoardLoop(kitchenId: string | undefined) {
   const refresh = useBoard((s) => s.refresh);
-  const waiting = useBoard((s) => s.orders.some((o) => NEW.includes(o.status)));
+  const waiting = useBoard((s) => waitingOrders(s.orders, Date.now(), s.skew).length > 0);
   const offline = useBoard((s) => s.offline && !!kitchenId);
   useEffect(() => {
     if (!kitchenId) {

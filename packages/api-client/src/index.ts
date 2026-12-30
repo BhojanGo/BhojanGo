@@ -19,6 +19,60 @@ export type OrderStatus =
 
 export const ACTIVE_STATUSES: OrderStatus[] = ["placed", "accepted", "preparing", "almost_ready", "ready", "picked_up"];
 
+/**
+ * R80: the server's clock, from the Date header of the API's answers. A countdown to a server deadline (accept by,
+ * offer expires, price held until) counts on server time, so a phone whose clock is off, in any time zone, still shows
+ * the real time left. 0 skew until an answer with a usable header arrives (a browser can't read Date cross-origin).
+ */
+let clockSkew = 0;
+let known = false;
+
+/** The server's time minus this device's, from a Date header (whole seconds) and when the request went out and came back. */
+export function skewFrom(dateHeader: string | null | undefined, sentAt: number, receivedAt: number): number | null {
+  const server = dateHeader ? Date.parse(dateHeader) : NaN;
+  if (!Number.isFinite(server)) return null;
+  if (receivedAt - sentAt > 10_000) return null; // a slow answer says little about the clock
+  // The header is truncated to the second: its middle is half a second later.
+  return Math.round(server + 500 - (sentAt + receivedAt) / 2);
+}
+
+/** Note an answer's Date header. */
+export function noteServerDate(dateHeader: string | null | undefined, sentAt: number, receivedAt: number): void {
+  const s = skewFrom(dateHeader, sentAt, receivedAt);
+  if (s === null) return;
+  clockSkew = s;
+  known = true;
+}
+
+/** The server's time minus this device's (ms), 0 until known. */
+export function serverSkew(): number {
+  return clockSkew;
+}
+
+/** Whether an answer has told us the server's time yet. */
+export function serverClockKnown(): boolean {
+  return known;
+}
+
+/** Now, on the server's clock (ms since the epoch). */
+export function serverNow(now: number = Date.now()): number {
+  return now + clockSkew;
+}
+
+/** Whole seconds from now (server time) until `deadline` (an ISO time in any zone), never below 0; null without one. */
+export function secondsUntil(deadline: string | null | undefined, now: number = Date.now()): number | null {
+  if (!deadline) return null;
+  const due = Date.parse(deadline);
+  if (!Number.isFinite(due)) return null;
+  return Math.max(0, Math.ceil((due - serverNow(now)) / 1000));
+}
+
+/** For tests only. */
+export function resetServerClock(): void {
+  clockSkew = 0;
+  known = false;
+}
+
 /** A service address, or a function that says it now. */
 export type BaseUrl = string | (() => string);
 
@@ -367,7 +421,20 @@ export function createApi(config: ApiConfig): Api {
   core.use(where(config.coreUrl, PLACEHOLDER.core));
   realtime.use(where(config.realtimeUrl, PLACEHOLDER.realtime));
   worker.use(where(config.workerUrl, PLACEHOLDER.worker));
+  // R80: every answer's Date header keeps the server's clock (clock.ts), for countdowns to server deadlines.
+  const sentAt = new WeakMap<Request, number>();
+  const clock: Middleware = {
+    onRequest({ request }) {
+      sentAt.set(request, Date.now());
+      return undefined;
+    },
+    onResponse({ request, response }) {
+      const received = Date.now();
+      noteServerDate(response.headers.get("date"), sentAt.get(request) ?? received, received);
+      return undefined;
+    },
+  };
   // trace first: it sees the final answer, after auth's retry (middleware answers run in reverse).
-  for (const c of [core, realtime, worker] as Client<never>[]) c.use(trace, auth);
+  for (const c of [core, realtime, worker] as Client<never>[]) c.use(trace, auth, clock);
   return { core, realtime, worker };
 }

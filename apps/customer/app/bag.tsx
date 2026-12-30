@@ -1,6 +1,6 @@
 // CustomerCheckout.html: your bag, the tip, the fair bill (from a quote), pay.
 import { Text,
-  addressLine, api, ApiError, apiErrorText, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, Screen, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch, useStickyBar, size, Content, windowClassFor } from "@bhojango/mobile-core";
+  addressLine, api, ApiError, apiErrorText, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, Screen, Segmented, serverNow, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch, useStickyBar, size, Content, windowClassFor } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
@@ -185,7 +185,8 @@ export default function Bag() {
   // again, silently; Pay waits for the new quote. It said nothing and Pay stayed off.
   useEffect(() => {
     if (!quote) return;
-    const timer = setTimeout(() => setAttempt((a) => a + 1), Math.max(0, new Date(quote.expires_at).getTime() - Date.now()) + 500);
+    // R80: on the server's clock (the API's Date header): a phone whose clock is off re-prices on time
+    const timer = setTimeout(() => setAttempt((a) => a + 1), Math.max(0, new Date(quote.expires_at).getTime() - serverNow()) + 500);
     return () => clearTimeout(timer);
   }, [quote]);
 
@@ -241,7 +242,7 @@ export default function Bag() {
     refusal?.code === "MIN_ORDER" && refusal.zone && refusal.amount
       ? t("checkout.min_order", { zone: refusal.zone, amount: money(refusal.amount, refusal.currency) })
       : blocked ? null : error; // a closed or paused kitchen: the button says why
-  const held = quote ? Math.max(0, Math.floor((new Date(quote.expires_at).getTime() - now) / 1000)) : 0;
+  const held = quote ? Math.max(0, Math.floor((new Date(quote.expires_at).getTime() - serverNow(now)) / 1000)) : 0; // R80: server clock
   // R36: the restaurant's own minimum (the bill still shows); how far along the food subtotal is
   const short = quote ? Number(quote.short_by ?? 0) : 0;
   const minimum = quote?.restaurant_minimum ? Number(quote.restaurant_minimum) : 0;

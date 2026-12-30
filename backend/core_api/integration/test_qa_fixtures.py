@@ -163,10 +163,22 @@ async def test_fixture_orders_are_never_dispatched_or_swept(client: AsyncClient)
             "SELECT id FROM orders WHERE id = ANY(CAST(:ids AS uuid[])) AND ("
             " (status IN ('almost_ready', 'ready') AND driver_id IS NULL AND pickup_lat IS NOT NULL)"
             " OR (status IN ('accepted', 'preparing', 'almost_ready', 'ready') AND driver_id IS NULL AND market_city IS NOT NULL"
-            " AND pickup_lat IS NOT NULL)"
-            " OR (status = 'placed' AND accept_due_at < now() + interval '2 hours')"
-            " OR (status = 'pending_payment' AND payment_due_at < now() + interval '2 hours'))"), {"ids": ids})).all()
-    assert rows == []
+            " AND pickup_lat IS NOT NULL))"), {"ids": ids})).all()
+        assert rows == []
+        # R80: the real deadlines (a tablet on the same demo kitchen showed "149:45 to accept" with the old 2.5 h one) ...
+        left = (await db.execute(text(
+            "SELECT status, EXTRACT(EPOCH FROM (COALESCE(accept_due_at, payment_due_at) - now())) FROM orders"
+            " WHERE id = ANY(CAST(:ids AS uuid[])) AND status IN ('placed', 'pending_payment')"), {"ids": ids})).all()
+        assert left and all((170 if st == "placed" else 590) <= secs <= (181 if st == "placed" else 601) for st, secs in left)
+    # ... and the timeout sweeper leaves them alone even once those deadlines are past.
+    from core_api.modules.orders.service.order import OrderService
+
+    q = text("SELECT CAST(id AS text), status FROM orders WHERE id = ANY(CAST(:ids AS uuid[]))")
+    async with AsyncSessionLocal() as db:
+        before = dict((await db.execute(q, {"ids": ids})).all())
+        await OrderService(db).sweep(now=datetime.now(UTC) + timedelta(minutes=11))
+        await db.commit()
+        assert dict((await db.execute(q, {"ids": ids})).all()) == before
     for m in made:
         assert (await client.delete(f"/qa/fixtures/{m['fixture_id']}", headers=H)).status_code == 200
 

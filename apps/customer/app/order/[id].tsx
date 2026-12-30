@@ -3,7 +3,7 @@
 // Live from realtime's /ws/track/{order}: a snapshot, then rider assigned,
 // location + ETA and status changes (a slow poll as a safety net). The map is
 // MapLibre over OpenFreeMap's free tiles (components/LiveMap.tsx).
-import { Text, api, cancelReasonKey, DENSE_FONT_SCALE, fontScale, color, inZone, laterOrder, liveSocket, LoadError, loadFailure, nextLiveStatus, QuickChat, radius, shownStatus, space, StatusPill, textFont, trackingSteps, Txt, type, unwrap, useI18n, touch, size, useScreenLayout, measure } from "@bhojango/mobile-core";
+import { Text, api, cancelReasonKey, DENSE_FONT_SCALE, fontScale, color, inZone, laterOrder, liveSocket, LoadError, loadFailure, nextLiveStatus, QuickChat, radius, shownStatus, space, StatusPill, textFont, trackingSteps, Txt, type, unwrap, useI18n, touch, size, useScreenLayout, measure, serverNow } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Linking, PanResponder, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -157,9 +157,9 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
   const riderAt = finished ? null : live.rider;
   const next = finished ? null : nextStop(status, pickup, dropoff);
   const estimate = live.eta?.arrives_at ?? order?.estimated_delivery_time ?? null;
-  const minutes = live.eta ? live.eta.to_customer_minutes : estimate ? Math.max(1, Math.round((Date.parse(estimate) - now) / 60000)) : null;
+  const minutes = live.eta ? live.eta.to_customer_minutes : estimate ? Math.max(1, Math.round((Date.parse(estimate) - serverNow(now)) / 60000)) : null; // R80: server clock
   // "Around …" is never in the past: a stale estimate moves to now + the minutes left.
-  const arrivesAt = estimate && minutes != null ? new Date(Math.max(Date.parse(estimate), now + minutes * 60000)).toISOString() : estimate;
+  const arrivesAt = estimate && minutes != null ? new Date(Math.max(Date.parse(estimate), serverNow(now) + minutes * 60000)).toISOString() : estimate;
   const left = finished ? null : distanceLeft(live.eta, riderAt, next);
   const arriving = isArrivingNow(left);
   const leftText = left ? (arriving ? t("track.arriving_now") : left.km ? distance(left.value) : t(`app.units.${left.unit}`, { value: number(left.value, 1) })) : null;

@@ -39,6 +39,7 @@ from core_api.modules.identity.service.redis_keys import refresh_families_key, r
 from core_api.modules.identity.service.security import decode_token
 from core_api.modules.identity.service.sessions import issue_tokens, revoke_all_sessions
 from core_api.modules.orders.models.order import Order
+from core_api.modules.orders.service.order import DEFAULT_ACCEPT_SECONDS, DEFAULT_UNPAID_MINUTES, FIXTURE_EMAIL_LIKE
 from core_api.modules.orders.service.pin import delivery_pin
 from shared.config import get_settings
 from shared.redis import get_redis
@@ -46,10 +47,9 @@ from shared.redis import get_redis
 logger = structlog.get_logger(__name__)
 
 EXPIRY = timedelta(hours=2)
-# Deadlines beyond the expiry: the order timeout sweeper never reaches a fixture order.
-FAR_DEADLINE = timedelta(hours=2, minutes=30)
 EMAIL_PREFIX = "qa-fixture-"
 EMAIL_DOMAIN = "example.com"  # settings.OTP_FIXED_CODE_EMAIL_DOMAINS: a test domain
+assert FIXTURE_EMAIL_LIKE == f"{EMAIL_PREFIX}%@{EMAIL_DOMAIN}"  # the timeout sweeper knows fixture customers by it
 POOL = "qa_fixture"
 RECORD_TTL = int(timedelta(hours=3).total_seconds())
 INDEX = "qa_fixtures:index"  # zset fixture_id -> created (unix seconds)
@@ -279,8 +279,10 @@ class Builder:
         order = Order(
             customer_id=customer.id, restaurant_id=kitchen.id, restaurant_name=kitchen.name,
             driver_id=rider.id if assigned else None, items=lines, status=st, market_city=await self.city(kitchen),
-            payment_due_at=now + FAR_DEADLINE if st == "pending_payment" else start + timedelta(minutes=10),
-            accept_due_at=now + FAR_DEADLINE if st == "placed" else None,
+            # R80: the real deadlines (a tablet signed in to this demo kitchen counts down from about 3:00); the timeout
+            # sweeper skips fixture customers' orders (orders/service/order.py FIXTURE_EMAIL_LIKE), so they still last the run.
+            payment_due_at=now + timedelta(minutes=DEFAULT_UNPAID_MINUTES) if st == "pending_payment" else start + timedelta(minutes=10),
+            accept_due_at=now + timedelta(seconds=DEFAULT_ACCEPT_SECONDS) if st == "placed" else None,
             placed_at=None if st == "pending_payment" else start + timedelta(minutes=4),
             rider_assigned_at=now - timedelta(minutes=2) if assigned else None,
             picked_up_at=now - timedelta(minutes=1) if st in ("picked_up", "delivered") else None,

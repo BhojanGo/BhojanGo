@@ -65,7 +65,7 @@ export { DeleteAccount, LegalLinks, legalUrl, SignInLegal } from "./account";
 export { deleteAccountProblem, legalPageUrl } from "./account-text";
 export type { AccountTone } from "./account";
 export type { BagLine, BagRestaurant, OptionGroup, Pick, PriceChange } from "./bag";
-export { ACTIVE_STATUSES, ApiError, errorMessage, quoteRefusal, unwrap, type QuoteRefusal } from "@bhojango/api-client";
+export { ACTIVE_STATUSES, ApiError, errorMessage, quoteRefusal, secondsUntil, serverNow, serverSkew, unwrap, type QuoteRefusal } from "@bhojango/api-client";
 export type { CoreSchemas, OrderStatus } from "@bhojango/api-client";
 
 // Round 4: languages, the current country (Markets), formatting by the country's

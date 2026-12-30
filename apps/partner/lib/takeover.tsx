@@ -6,15 +6,16 @@
 import { Text, ApiError, KITCHEN_ROOM, loadErrorText, Screen, space, useI18n, size, useWindowClass } from "@bhojango/mobile-core";
 import { Alert, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
-import { NEW, useBoard } from "./board";
+import { useBoard, waitingOrders } from "./board";
 import { useKitchen } from "./data";
-import { k, NewCard } from "./orderCards";
+import { k, NewCard, useNow } from "./orderCards";
 import { color } from "./ui";
 
 /** The oldest order waiting to be accepted, and how many wait in all. */
 export function useWaiting() {
   const orders = useBoard((s) => s.orders);
-  const fresh = orders.filter((o) => NEW.includes(o.status)).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const skew = useBoard((s) => s.skew);
+  const fresh = waitingOrders(orders, useNow(), skew);
   return { first: fresh[0] ?? null, count: fresh.length };
 }
 
