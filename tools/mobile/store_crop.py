@@ -2,7 +2,9 @@
 
 Cuts the top band (status bar + the yellow "Test site" banner, which paints the status-bar area too) and fits each
 capture to a size Play accepts:
-  phone      1080 wide, long side at most twice the short one (a taller capture is scaled down and padded, never cut)
+  phone      exactly 1080 x 1920 (9:16): the phone renders at 1080 x PHONE_RENDER_HEIGHT, so what is left under the
+             cut band is the app at that viewport; the few spare rows at the bottom (system bar ground, or the empty
+             space under a full-screen takeover) go only if each is blank, never content; nothing is scaled
   tablet-*   an exact 9:16 or 16:9 canvas, padded with the screen's own edge colour; nothing is cut or scaled
 Captures without the banner (full-screen modals, such as the new-order takeover) lose the status bar only.
 
@@ -21,6 +23,9 @@ BANNERS = ((0xE8, 0xA9, 0x3C), (0x1B, 0x2C, 0x2F))  # packages/ui/tokens.js: col
 TOLERANCE = 6
 BAND_LIMIT = 0.15  # the band is never taller than this share of the screen
 MAX_SIDE = 3840
+PHONE = (1080, 1920)
+PHONE_RENDER_HEIGHT = 2120  # tools/mobile/store-screens.sh: 1920 + status bar and banner (197 px at 420 dpi) + spare
+BLANK_SHARE = 0.9  # a row is blank when this share of its pixels is one colour (the system bar's handle is ~10 %)
 
 # app -> device -> the captures that make its set, in listing order
 SHOTS: dict[str, dict[str, list[str]]] = {
@@ -31,7 +36,7 @@ SHOTS: dict[str, dict[str, list[str]]] = {
     },
     "partner": {
         "phone": ["new-order-in", "board-in", "ready-in", "menu-us", "payouts-us"],
-        "tablet-7in": ["new-order-in", "board-in", "menu-us"],
+        "tablet-7in": ["board-in", "menu-us", "payouts-us"],  # R78: the new-order card overflows 960x540 dp
         "tablet-10in": ["new-order-in", "board-in", "payouts-us"],
     },
     "rider": {
@@ -78,18 +83,30 @@ def _pad(img: Image.Image, width: int, height: int) -> Image.Image:
     return canvas
 
 
+def _ground(img: Image.Image, y: int) -> tuple:
+    """The colour most of row y has."""
+    return max(img.crop((0, y, img.width, y + 1)).getcolors(img.width) or [(0, (0, 0, 0))])[1]
+
+
+def _blank(img: Image.Image, y: int, ground: tuple) -> bool:
+    """Row y is the ground colour (the last kept row's), bar a small mark such as the system bar's handle."""
+    row = img.crop((0, y, img.width, y + 1)).getcolors(img.width) or []
+    return sum(n for n, c in row if _near(c, ground)) >= BLANK_SHARE * img.width
+
+
 def fit(img: Image.Image, device: str) -> Image.Image:
     img = img.convert("RGB")
     w, h = img.size
     if device == "phone":
-        if w != 1080:
-            img = img.resize((1080, round(h * 1080 / w)), Image.LANCZOS)
-            w, h = img.size
-        if h > 2 * w:
-            img = img.resize((round(w * 2 * w / h), 2 * w), Image.LANCZOS)
-        elif w > 2 * h:
-            raise ValueError(f"phone capture {w}x{h} is wider than 2:1")
-        return _pad(img, 1080, img.size[1])
+        if (w, h) == PHONE:
+            return img
+        if w != PHONE[0] or h < PHONE[1]:
+            raise ValueError(f"phone capture {w}x{h} after the cut: render at {PHONE[0]} x {PHONE_RENDER_HEIGHT}")
+        ground = _ground(img, PHONE[1] - 1)
+        bad = [y for y in range(PHONE[1], h) if not _blank(img, y, ground)]
+        if bad:
+            raise ValueError(f"phone capture {w}x{h}: rows {bad[0]}..{bad[-1]} under 1920 hold content (would be cut)")
+        return img.crop((0, 0, *PHONE))
     a, b = (9, 16) if h >= w else (16, 9)
     k = max(-(-w // a), -(-h // b))
     out = _pad(img, a * k, b * k)
@@ -99,6 +116,17 @@ def fit(img: Image.Image, device: str) -> Image.Image:
     if device == "tablet-10in" and min(out.size) < 1080:
         raise ValueError(f"10-inch screenshot {out.size} has a side under 1080 px")
     return out
+
+
+def size_problem(w: int, h: int, device: str = "") -> str | None:
+    """None when Play takes a w x h screenshot: exactly 9:16 or 16:9, each side 320..3840 px (10-inch: at least 1080)."""
+    if w * 16 != h * 9 and w * 9 != h * 16:
+        return f"{w}x{h} is not exactly 9:16 or 16:9"
+    if min(w, h) < 320 or max(w, h) > MAX_SIDE:
+        return f"{w}x{h} has a side outside 320..{MAX_SIDE} px"
+    if device == "tablet-10in" and min(w, h) < 1080:
+        return f"{w}x{h}: a 10-inch screenshot needs both sides at least 1080 px"
+    return None
 
 
 def process(raw: Image.Image, device: str, status_bar: int) -> Image.Image:
@@ -114,14 +142,22 @@ def main(out: str, app: str, device: str, status_bar: str) -> int:
         if not source.exists():
             missing.append(key)
             continue
-        with Image.open(source) as raw:
-            band = band_height(raw)
-            shot = process(raw, device, int(status_bar))
+        try:
+            with Image.open(source) as raw:
+                band = band_height(raw)
+                shot = process(raw, device, int(status_bar))
+            problem = size_problem(*shot.size, device)
+            if problem:
+                raise ValueError(problem)
+        except ValueError as e:
+            print(f"FAIL {app}/{device}/{key}: {e}")
+            missing.append(key)
+            continue
         shot.save(base / f"{n:02d}-{key}.png", optimize=True)
         print(f"{app}/{device}/{n:02d}-{key}.png {shot.width}x{shot.height} (top cut {max(band, int(status_bar))} px, "
               f"{'banner' if band else 'no banner'})")
     if missing:
-        print(f"MISSING {app}/{device}: {', '.join(missing)}")
+        print(f"MISSING OR REFUSED {app}/{device}: {', '.join(missing)}")
     return 1 if missing else 0
 
 
