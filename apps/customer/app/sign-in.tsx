@@ -11,6 +11,7 @@ import { Text,
   LoadError,
   LogoMark,
   PhoneCountryButton,
+  usePhoneRowStyle,
   phoneExample,
   phonePlaceholder,
   radius,
@@ -43,6 +44,7 @@ export default function SignIn() {
   // R80: a short phone (a 360 x 800 dp phone with 3-button navigation leaves ~750 dp): the tagline at heading size and less
   // padding, so the whole form and its Terms line fit without scrolling at the default text size
   const winHeight = useWindowDimensions().height;
+  const phoneRow = usePhoneRowStyle();
   const short = !wide && winHeight < SHORT_WINDOW;
   const sendCode = useSession((s) => s.sendCode);
   // Spec 03: the countries are markets.json's; the phone country picks the server.
@@ -111,7 +113,7 @@ export default function SignIn() {
                 <>
                   <Txt variant="small" style={{ color: color.muted }}>{t("signin.help")}</Txt>
                   <Text style={[type.label, styles.label]}>{t("signin.mobile")}</Text>
-                  <View style={styles.phone}>
+                  <View style={phoneRow.row}>
                     <PhoneCountryButton value={country} onChange={(c) => { pick(c); setNumber((n) => reformatPhone(n, c?.code)); }} />
                     <TextInput
                       testID="phone"
@@ -122,7 +124,7 @@ export default function SignIn() {
                       placeholder={phonePlaceholder(country?.code)}
                       placeholderTextColor={color.muted}
                       maxLength={20}
-                      style={[field.bodyLg, styles.number]}
+                      style={[field.bodyLg, styles.number, phoneRow.field]}
                     />
                   </View>
                   {country ? <Text testID="phone-example" style={[type.small, { color: color.muted }]}>{t("common.phone_example", { example: phoneExample(country.code) })}</Text> : null}
@@ -156,7 +158,6 @@ const styles = StyleSheet.create({
   },
   sheetShort: { padding: space[5], paddingBottom: space[5] },
   label: { color: color.kohl, marginTop: space[2] },
-  phone: { flexDirection: "row", gap: space[2] },
   number: {
     flex: 1, minHeight: touch.primary, borderRadius: radius.card, borderWidth: 1.5, borderColor: color.lineStrong, paddingHorizontal: space[4],
     letterSpacing: 0.5, color: color.kohl,

@@ -81,7 +81,7 @@ export type { AppEnv } from "./env";
 export { apiErrorText, billLineLabel, chooseLanguage, countryName, cuisineName, detectCountry, formatPhone, formatPhoneUnbroken, languageList } from "@bhojango/i18n";
 // R38: phone numbers by country (libphonenumber-js): validate, E.164, placeholders and examples
 export { isValidPhone, phoneExample, phonePlaceholder, reformatPhone, toE164, typePhone } from "@bhojango/i18n";
-export { LanguagePicker, LanguagePill, PhoneCountryButton, TestBanner, WithTestBanner } from "./ui/locale";
+export { LanguagePicker, LanguagePill, PhoneCountryButton, TestBanner, usePhoneRowStyle, WithTestBanner } from "./ui/locale";
 export { useOffline, WithOfflineBar } from "./ui/offline-bar"; // R55: "You're offline — showing saved info"
 export { useQaLink, qaLinkPath, type QaLinkOptions } from "./qa-link"; // R60: QA test links (qa and local builds only)
 export { reachFetch, unreachable, useReach, watchReach } from "./reach";

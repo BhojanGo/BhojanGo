@@ -8,6 +8,7 @@ import { Text,
   LanguagePill,
   LoadError,
   PhoneCountryButton,
+  usePhoneRowStyle,
   phoneExample,
   phonePlaceholder,
   reformatPhone,
@@ -36,6 +37,7 @@ export default function SignIn() {
   // R64: the phone field and Send code (the input block) always sit above the keyboard; the hero scrolls away when short of room
   const { ref: scroll, onScrollLayout, anchorRef, relayout } = useScrollToAnchorOnKeyboard();
   const short = useWindowDimensions().height < 760;
+  const phoneRow = usePhoneRowStyle();
   const sendCode = useSession((s) => s.sendCode);
   const signOut = useSession((s) => s.signOut);
   // Spec 03: the countries are markets.json's; the phone country picks the server.
@@ -114,7 +116,7 @@ export default function SignIn() {
           ) : (
           <>
           <Text style={ui.bold}>{t("rider.sign_in.mobile")}</Text>
-          <View style={styles.phone}>
+          <View style={[styles.phone, phoneRow.row]}>
             <PhoneCountryButton tone="dark" value={country} onChange={(c) => { pick(c); setNumber((n) => reformatPhone(n, c?.code)); }} style={styles.cc} />
             <TextInput
               testID="phone"
@@ -125,7 +127,7 @@ export default function SignIn() {
               placeholder={phonePlaceholder(country?.code)}
               placeholderTextColor={night.muted}
               maxLength={20}
-              style={[field.bodyLg, styles.number]}
+              style={[field.bodyLg, styles.number, phoneRow.field]}
             />
           </View>
           {error ? <Text style={[type.small, { color: night.sosText }]}>{error}</Text> : null}

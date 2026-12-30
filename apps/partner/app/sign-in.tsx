@@ -1,6 +1,6 @@
 // Kitchen partners sign in with their email (first: the kitchen's account is an email
 // and a password) or the kitchen's phone and a code by SMS (round 8, D5).
-import { Text, codeSendErrorText, EmailSignIn, errorMessage, field, LoadError, PhoneCountryButton, phoneExample, phonePlaceholder, reformatPhone, SignInLegal, type SignInWay, SignInWays, space, toE164, type, typePhone, useCountry, useI18n, useSession, useSignInCountry, touch } from "@bhojango/mobile-core";
+import { Text, codeSendErrorText, EmailSignIn, errorMessage, field, LoadError, PhoneCountryButton, usePhoneRowStyle, phoneExample, phonePlaceholder, reformatPhone, SignInLegal, type SignInWay, SignInWays, space, toE164, type, typePhone, useCountry, useI18n, useSession, useSignInCountry, touch } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
@@ -22,6 +22,7 @@ export default function SignIn() {
   // R9: no countries (the API can't be reached): the error state and Retry, never a form that can't send.
   const unreachable = marketsDown && !countries.length;
   const [way, setWay] = useState<SignInWay>("email");
+  const phoneRow = usePhoneRowStyle();
   const [number, setNumber] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -79,11 +80,11 @@ export default function SignIn() {
           <>
             <Text style={t.muted}>{tr("partner.sign_in.sub")}</Text>
             <Text style={[t.label, { marginTop: space[2] }]}>{tr("partner.sign_in.mobile")}</Text>
-            <View style={{ flexDirection: "row", gap: space[2] }}>
+            <View style={phoneRow.row}>
               <PhoneCountryButton value={country} onChange={(c) => { pick(c); setNumber((n) => reformatPhone(n, c?.code)); }} />
               <TextInput disableFullscreenUI testID="phone" accessibilityLabel={tr("partner.sign_in.mobile")} value={number} onChangeText={(v) => setNumber((n) => typePhone(n, v, country?.code))} keyboardType="phone-pad"
                 placeholder={phonePlaceholder(country?.code)} placeholderTextColor={color.muted} maxLength={20}
-                style={[field.bodyLg, s.number]} />
+                style={[field.bodyLg, s.number, phoneRow.field]} />
             </View>
             {error ? <Text style={[type.small, { color: color.chili }]}>{error}</Text> : null}
             <Btn testID="send-code" title={tr("partner.sign_in.send")} kind="primary" height={touch.primary} busy={busy} disabled={!country || digits.length < 6 || digits.length > 15} onPress={send} />
