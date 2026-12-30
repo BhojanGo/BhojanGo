@@ -660,11 +660,10 @@ class OrderService:
         counts = {"payment_timeout": 0, "restaurant_no_response": 0}
         for state, due, reason in (("pending_payment", Order.payment_due_at, "payment_timeout"),
                                    ("placed", Order.accept_due_at, "restaurant_no_response")):
-            rows = (await self.db.execute(
-                select(Order).where(Order.status == state, due.is_not(None), due < now,
-                                    Order.customer_id.not_in(select(User.id).where(User.email.like(FIXTURE_EMAIL_LIKE))))
-                .order_by(due).limit(limit).with_for_update(skip_locked=True)
-            )).scalars().all()
+            q = select(Order).where(Order.status == state, due.is_not(None), due < now)
+            if not settings.is_production:  # QA fixtures exist only off production
+                q = q.where(Order.customer_id.not_in(select(User.id).where(User.email.like(FIXTURE_EMAIL_LIKE))))
+            rows = (await self.db.execute(q.order_by(due).limit(limit).with_for_update(skip_locked=True))).scalars().all()
             for order in rows:
                 try:
                     async with self.db.begin_nested():  # one bad order must not stop the rest

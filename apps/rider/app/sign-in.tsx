@@ -135,10 +135,12 @@ export default function SignIn() {
             style={[ui.cta, { opacity: ok ? 1 : 0.5 }]}>
             <Text style={ui.ctaText}>{busy ? t("rider.sign_in.sending") : t("rider.sign_in.send")}</Text>
           </Pressable>
-          <Text style={[ui.muted, { textAlign: "center" }]}>{t("rider.sign_in.hint")}</Text>
           </>
           )}
         </View>
+        {/* R80 (small phone, text 2.0): the hint sits outside the input block; in it the block was taller than the room above the
+            keyboard, the view scrolled to the field alone and the country code (+1) went under the brand bar */}
+        {unreachable || way === "email" ? null : <Text style={[ui.muted, { textAlign: "center", marginTop: space[3] }]}>{t("rider.sign_in.hint")}</Text>}
         {/* R20: the Terms and Privacy policy of the phone number's country, on the website. */}
         {unreachable ? null : <SignInLegal tone="dark" country={country?.code} />}
       </ScrollView>

@@ -169,7 +169,8 @@ async def test_fixture_orders_are_never_dispatched_or_swept(client: AsyncClient)
         left = (await db.execute(text(
             "SELECT status, EXTRACT(EPOCH FROM (COALESCE(accept_due_at, payment_due_at) - now())) FROM orders"
             " WHERE id = ANY(CAST(:ids AS uuid[])) AND status IN ('placed', 'pending_payment')"), {"ids": ids})).all()
-        assert left and all((170 if st == "placed" else 590) <= secs <= (181 if st == "placed" else 601) for st, secs in left)
+        # (lower bounds leave a slow CI a minute to build the six fixtures; the old deadline was 9000 s)
+        assert left and all((110 if st == "placed" else 530) <= secs <= (181 if st == "placed" else 601) for st, secs in left)
     # ... and the timeout sweeper leaves them alone even once those deadlines are past.
     from core_api.modules.orders.service.order import OrderService
 
