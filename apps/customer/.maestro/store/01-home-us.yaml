@@ -20,6 +20,10 @@ appId: com.bhojango.app
     visible:
       id: "open-favourites"
     timeout: 120000
+# The restaurants have loaded (no skeletons); then their photos.
+- extendedWaitUntil:
+    visible: "What are you craving.*"
+    timeout: 90000
 - extendedWaitUntil:
     visible: "__never__"  # the photos
     timeout: 10000

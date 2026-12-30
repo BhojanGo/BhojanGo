@@ -86,7 +86,7 @@ ENV
     ok=0
     for try in 1 2; do  # an emulator hiccup gets one more go; a broken flow fails both
       adb -s "$DEVICE" logcat -c >/dev/null 2>&1
-      if (cd "$OUT/run/$name" && timeout 600 maestro --device "$DEVICE" test "$flow") > "$LOGS/$name.log" 2>&1; then
+      if (cd "$OUT/run/$name" && timeout 600 maestro --device "$DEVICE" test -e STORE_DEVICE="$KIND" "$flow") > "$LOGS/$name.log" 2>&1; then
         echo "PASS $name (try $try)"; ok=1; break
       fi
       echo "FAIL $name (try $try)"; tail -30 "$LOGS/$name.log"
