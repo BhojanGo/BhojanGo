@@ -55,7 +55,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
             {user.phone && <span className="text-small text-muted">{formatPhone(user.phone)}</span>}
           </span>
         </div>
-        <nav aria-label={t("account.nav.label")} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:px-0 md:pb-0">
+        <nav aria-label={t("account.nav.label")} className="bleed-page flex gap-2 overflow-x-auto pb-1 md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:px-0 md:pb-0">
           {NAV.map((n) => {
             const active = "match" in n && path.startsWith(n.match);
             return (

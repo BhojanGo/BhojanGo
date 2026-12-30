@@ -81,6 +81,7 @@ const typeScalePlugin = typeScale_();
  *                    (phone / from 768 px / from 1024 px)
  *   .section-page    vertical rhythm between page sections: 24 px on a phone, fluid to 48 px (layout.section)
  *   .section-page-tight  half of that (sections that sit close, e.g. under a hero)
+ *   .bleed-page      a phone's sideways-scrolling row out to the screen edges (gutter in px; none from 768 px)
  * The React versions are Container and Section in @bhojango/ui.
  */
 function layoutPlugin({ addComponents }) {
@@ -104,6 +105,15 @@ function layoutPlugin({ addComponents }) {
     ".section-page-tight": {
       paddingTop: fluidSize(phone / 2, desktop / 2),
       paddingBottom: fluidSize(phone / 2, desktop / 2),
+    },
+    // R80: a phone's sideways-scrolling row (chips, tabs) runs to the screen's edges: out by exactly the page gutter, and
+    // padded back in. In px like the gutter: "-mx-4 px-4" is in rem and at text 200% bled 16 px past the window.
+    ".bleed-page": {
+      marginLeft: `-${gutter.phone}px`,
+      marginRight: `-${gutter.phone}px`,
+      paddingLeft: `${gutter.phone}px`,
+      paddingRight: `${gutter.phone}px`,
+      "@media (min-width: 768px)": { marginLeft: "0", marginRight: "0", paddingLeft: "0", paddingRight: "0" },
     },
   });
 }

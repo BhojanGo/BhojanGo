@@ -162,7 +162,7 @@ function OrderAgain({ orders, covers, cityName }: { orders: Order[]; covers: Rec
         <h2 id="order-again" className="m-0 text-h2">{t("home.order_again")}</h2>
         <Link href="/account/orders" className="font-bold">{t("home.all_orders")}</Link>
       </div>
-      <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 md:mx-0 md:mt-4 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0 xl:grid-cols-3">
+      <div className="bleed-page mt-3 flex gap-3 overflow-x-auto md:mx-0 md:mt-4 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0 xl:grid-cols-3">
         {past.map((o) => {
           const items = (o.items as { name?: string; quantity?: number }[]).map((i) => ((i.quantity ?? 1) > 1 ? `${i.quantity} ${i.name}` : i.name)).join(", ");
           return (
@@ -258,7 +258,7 @@ export function HomeFeed({
             ))}
           </p>
         </div>
-        <div role="group" aria-label={t("home.filters")} className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+        <div role="group" aria-label={t("home.filters")} className="bleed-page flex gap-2 overflow-x-auto md:mx-0 md:px-0">
           {FILTERS.filter((f) => f !== "free" || freeDeliveryChip).map((f) => {
             const pressed = on.has(f);
             return (
