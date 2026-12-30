@@ -1,0 +1,38 @@
+# Store screenshots: a Boise restaurant's menu and weekly payouts (the demo partner).
+appId: com.bhojango.partner
+---
+- runFlow:
+    file: ../sign-in.yaml
+    env:
+      PHONE: "2085550910"
+      COUNTRY: "US"
+- extendedWaitUntil:
+    visible: "Which restaurant is this tablet for?"
+    timeout: 60000
+# Sixteen restaurants: search, not scroll (tablets on their side never reached the row).
+- tapOn: "Search restaurants"
+- inputText: "Sawtooth"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Sawtooth Smash Burgers"
+    timeout: 30000
+- tapOn: "Sawtooth Smash Burgers"
+- extendedWaitUntil:
+    visible: "Menu"
+    timeout: 30000
+- tapOn: "Menu"
+- extendedWaitUntil:
+    visible:
+      id: "add-dish"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 8000  # the photos
+- takeScreenshot: store-menu-us
+- tapOn: "Payouts"
+- extendedWaitUntil:
+    visible:
+      id: "week-so-far"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: store-payouts-us

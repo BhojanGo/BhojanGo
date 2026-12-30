@@ -29,20 +29,24 @@ function login(email, password) {
   return r.body.access_token;
 }
 
-function waitFor(check, tries) {
-  for (var i = 0; i < (tries || 600); i++) {
+// By the clock, not a number of calls: a loaded CI runner answers 600 calls before the payment has landed.
+function waitFor(check) {
+  var until = Date.now() + 90000;
+  while (Date.now() < until) {
     var v = check();
     if (v) return v;
+    var next = Date.now() + 500; while (Date.now() < next) { /* Maestro's JS has no sleep */ }
   }
   throw new Error("timed out waiting");
 }
 
 // A customer (Priya) orders from Spice Route Kitchen and pays; the tablet should ring.
+// REST and DISH: another restaurant and dish (one with no required choices), for the store screenshots.
 var customer = login("customer2.hyd@example.com");
-var rest = call("GET", API + "/restaurants?limit=50").body.items.filter(function (r) { return r.name === "Spice Route Kitchen"; })[0];
+var rest = call("GET", API + "/restaurants?limit=50").body.items.filter(function (r) { return r.name === ((typeof REST !== "undefined" && REST) || "Spice Route Kitchen"); })[0];
 var menu = call("GET", API + "/restaurants/" + rest.id + "/menu").body;
 var item = null;
-menu.categories.forEach(function (c) { c.items.forEach(function (i) { if (i.name === "Veg Dum Biryani") item = i; }); });
+menu.categories.forEach(function (c) { c.items.forEach(function (i) { if (i.name === ((typeof DISH !== "undefined" && DISH) || "Veg Dum Biryani")) item = i; }); });
 var cart = [{ menu_item_id: item.id, quantity: 2 }];
 var drop = { lat: 17.4307, lng: 78.4072 };
 var q = call("POST", API + "/pricing/quote", customer, { restaurant_id: rest.id, items: cart, deliver_to: drop });

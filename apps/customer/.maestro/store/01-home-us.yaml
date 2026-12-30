@@ -1,0 +1,31 @@
+# Store screenshots (tools/mobile/store-screens.sh): home in Boise, the demo customer Hannah.
+appId: com.bhojango.app
+---
+- setLocation:
+    latitude: 43.6230
+    longitude: -116.1900
+- runFlow:
+    file: ../stack/common/sign-in.yaml
+    env:
+      PHONE: "2085550301"
+      COUNTRY: "US"
+- extendedWaitUntil:
+    visible:
+      id: "home"
+    timeout: 60000
+# The home can come up a little way down after sign-in (the keyboard): start the app again, at the top.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "open-favourites"
+    timeout: 120000
+# The restaurants have loaded (no skeletons); then their photos.
+- extendedWaitUntil:
+    visible: "What are you craving.*"
+    timeout: 90000
+- extendedWaitUntil:
+    visible: "__never__"  # the photos
+    timeout: 10000
+    optional: true
+- takeScreenshot: store-home-us

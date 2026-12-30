@@ -1,0 +1,68 @@
+# Store screenshots: the bill in dollars with Idaho sales tax and a tip (Hannah, Boise).
+appId: com.bhojango.app
+---
+- setLocation:
+    latitude: 43.6230
+    longitude: -116.1900
+- runFlow:
+    file: ../stack/common/sign-in.yaml
+    env:
+      PHONE: "2085550301"
+      COUNTRY: "US"
+- extendedWaitUntil:
+    visible:
+      id: "home"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: "kitchen-card-sawtooth-smash-burgers-downtown"
+    direction: DOWN
+    timeout: 60000
+    visibilityPercentage: 60
+- tapOn:
+    id: "kitchen-card-sawtooth-smash-burgers-downtown"
+- extendedWaitUntil:
+    visible: "Bacon Cheeseburger"
+    timeout: 30000
+- tapOn:
+    text: "Bacon Cheeseburger"
+    index: 0
+- extendedWaitUntil:
+    visible: "Patties"
+    timeout: 30000
+- tapOn: "Double.*"
+- tapOn:
+    id: "add-to-bag"
+- extendedWaitUntil:
+    visible:
+      id: "view-bag|bag-pill"
+    timeout: 20000
+- tapOn:
+    id: "view-bag|bag-pill"
+- extendedWaitUntil:
+    visible: "The fair bill"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "tip-3"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "tip-3"
+- scrollUntilVisible:
+    element:
+      text: "Government"
+    direction: DOWN
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+# A 10-inch tablet: the bill's pane up, its payment note clear of the Pay button.
+- runFlow:
+    when:
+      true: ${STORE_DEVICE == "tablet-10in"}
+    commands:
+      - swipe:
+          start: "82%, 62%"
+          end: "82%, 48%"
+          duration: 1500
+- takeScreenshot: store-bill-us

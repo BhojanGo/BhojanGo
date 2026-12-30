@@ -1,0 +1,79 @@
+# Store screenshots: a Hyderabad menu, a dish's choices and the whole bill in rupees (Rahul, Jubilee Hills).
+appId: com.bhojango.app
+---
+- setLocation:
+    latitude: 17.4150
+    longitude: 78.4250
+- runFlow:
+    file: ../stack/common/sign-in.yaml
+    env:
+      PHONE: "9000000302"
+- extendedWaitUntil:
+    visible:
+      id: "home"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: "kitchen-card-nawabi-dum-biryani-house-tolichowki"
+    direction: DOWN
+    timeout: 60000
+    visibilityPercentage: 60
+- tapOn:
+    id: "kitchen-card-nawabi-dum-biryani-house-tolichowki"
+- extendedWaitUntil:
+    visible: "Veg Dum Biryani"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: store-menu-in
+- scrollUntilVisible:
+    element:
+      text: "Mutton Dum Biryani"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Mutton Dum Biryani"
+- extendedWaitUntil:
+    visible: "Size"
+    timeout: 30000
+- tapOn: "Regular.*"
+- tapOn: "Medium"
+- scrollUntilVisible:
+    element:
+      text: "Extra raita.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Extra raita.*"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: store-options-in
+- tapOn:
+    id: "add-to-bag"
+- extendedWaitUntil:
+    visible:
+      id: "view-bag|bag-pill"
+    timeout: 20000
+- tapOn:
+    id: "view-bag|bag-pill"
+- extendedWaitUntil:
+    visible: "The fair bill"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "tip-30"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "tip-30"
+- scrollUntilVisible:
+    element:
+      text: "Government"
+    direction: DOWN
+    timeout: 30000
+# The total clear of the pay bar.
+- swipe:
+    start: "50%, 62%"
+    end: "50%, 50%"
+    duration: 1500
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: store-bill-in

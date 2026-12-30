@@ -17,9 +17,9 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: "screens: the stack/ screenshot flows. functional: every app function of the R42 report (apps.py), per app, then the report"
+        description: "screens: the stack/ screenshot flows. functional: every app function of the R42 report (apps.py), per app, then the report. store: the Play listing screenshots (store/ flows)"
         type: choice
-        options: [screens, functional]
+        options: [screens, functional, store]
         default: screens
       apps:
         description: "Only these apps, phone only (e.g. rider). Empty: every app on both devices"
@@ -88,7 +88,7 @@ jobs:
   screens:
     name: Screens (${{ matrix.device }})
     needs: apk
-    if: inputs.suite != 'functional'
+    if: inputs.suite != 'functional' && inputs.suite != 'store'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
@@ -198,6 +198,127 @@ jobs:
       - name: Stop
         if: always()
         run: $COMPOSE down -v
+
+  # Play listing screenshots (suite=store): the store/ flows of each app on a phone, a 7-inch and a 10-inch screen
+  # (tools/mobile/store-screens.sh), banner and status bar cut off and sized by tools/mobile/store_crop.py.
+  store:
+    name: Store screenshots (${{ matrix.device }})
+    needs: apk
+    if: inputs.suite == 'store'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { device: phone, profile: pixel_6 }
+          - { device: tablet-7in, profile: pixel_tablet }
+          - { device: tablet-10in, profile: pixel_tablet }
+    env:
+      COMPOSE_PROJECT_NAME: bhojango
+      POSTGRES_DB: bhojango_store_test  # R42: test runs write only to a test database (tools/target_guard.py)
+      COMPOSE: docker compose -f infra/docker/compose.yaml
+      DEMO_RIDER_SIM: "0"  # nothing moves orders on its own while the flows run
+      OUT: ${{ github.workspace }}/store-screens-out
+    steps:
+      - uses: actions/checkout@v4
+
+      # R24: the runner has less free room than it did (the emulator's 6 GB userdata didn't fit
+      # next to the stack on 2026-11-21), so more of what these jobs never use goes too.
+      - name: Free disk space (keeps the Android SDK, Java, Node and Python)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost             /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell /opt/az /usr/share/miniconda             /opt/microsoft /usr/local/share/chromium /opt/hostedtoolcache/go /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/Ruby
+          df -h /
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: apk-*
+          path: .apk
+          merge-multiple: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Host tools (opening hours helper)
+        run: pip install httpx==0.28.1 Pillow==11.3.0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: JavaScript dependencies (Metro)
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm turbo build --filter='./packages/*'
+
+      - name: Start the stack (backend profile)
+        run: $COMPOSE --profile backend up -d --build --wait --wait-timeout 600
+
+      - name: Seed and demo seed
+        run: |
+          $COMPOSE exec -T core-api python /srv/tools/seed/seed.py
+          $COMPOSE exec -T core-api python /srv/tools/seed/demo.py
+          python tools/mobile/hours.py open
+
+      - name: Maestro
+        env:
+          MAESTRO_VERSION: "2.12.1"  # pinned (R21): every run on the same Maestro, so a failure can be compared
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Flows on the emulator (tools/mobile/store-screens.sh)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          ram-size: 4096M
+          disk-size: 6000M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          disable-animations: true
+          script: bash tools/mobile/store-screens.sh ${{ matrix.device }} ${{ inputs.apps || 'customer partner rider' }}
+
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-store-screens-${{ matrix.device }}
+          path: store-screens-out
+          retention-days: 7
+
+      - name: Service logs
+        if: failure()
+        run: $COMPOSE logs --no-color --tail 200 core-api realtime worker
+
+      - name: Stop
+        if: always()
+        run: $COMPOSE down -v
+
+  store-artifact:
+    name: Store screenshots (one artifact)
+    needs: store
+    if: always() && inputs.suite == 'store'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/upload-artifact/merge@v4
+        with:
+          name: app-store-screens
+          pattern: app-store-screens-*
+          retention-days: 7
 
   # R42 functional report, app rows: every function's Maestro flow (tools/mobile/functional.sh), one job per app (each its
   # own stack and test database), both countries as the flows do. Dispatch with suite=functional.

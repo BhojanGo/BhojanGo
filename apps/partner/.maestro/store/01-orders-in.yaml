@@ -1,0 +1,52 @@
+# Store screenshots (tools/mobile/store-screens.sh): Nawabi Dum Biryani House's board (orders cooking and ready, from
+# tools/mobile/store_data.py board), then a new order ringing (../scripts/customer.js).
+appId: com.bhojango.partner
+---
+- runFlow:
+    file: ../sign-in.yaml
+    env:
+      PHONE: "9000000910"
+- extendedWaitUntil:
+    visible: "Which restaurant is this tablet for?"
+    timeout: 60000
+# Sixteen restaurants: search, not scroll (tablets on their side never reached the row).
+- tapOn: "Search restaurants"
+- inputText: "Nawabi"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Nawabi Dum Biryani House"
+    timeout: 30000
+- tapOn: "Nawabi Dum Biryani House"
+- extendedWaitUntil:
+    visible:
+      id: "column-preparing"
+    timeout: 30000
+# A tablet on its side shows the three columns; upright screens show them as tabs.
+- tapOn:
+    text: "Preparing.*"
+- extendedWaitUntil:
+    visible: "(?i).*min left.*"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: store-board-in
+- tapOn:
+    text: "Ready.*"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: store-ready-in
+- runScript:
+    file: ../scripts/customer.js
+    env:
+      REST: "Nawabi Dum Biryani House"
+      DISH: "Egg Biryani"
+- extendedWaitUntil:
+    visible: "(?i)to accept"
+    timeout: 30000
+- tapOn: "Ready in 25"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: store-new-order-in
+- tapOn:
+    id: "accept"

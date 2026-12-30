@@ -1,0 +1,33 @@
+# Store screenshots: live tracking of Priya's order on its way (tools/mobile/store_data.py track moves the rider).
+appId: com.bhojango.app
+---
+- setLocation:
+    latitude: 17.4307
+    longitude: 78.4072
+- runFlow:
+    file: ../stack/common/sign-in.yaml
+    env:
+      PHONE: "9000000102"
+- extendedWaitUntil:
+    visible: "Orders"
+    timeout: 60000
+- tapOn: "Orders"
+- extendedWaitUntil:
+    visible:
+      id: "active-order-0"
+    timeout: 30000
+- tapOn:
+    id: "active-order-0"
+- extendedWaitUntil:
+    visible:
+      id: "track-map"
+    timeout: 30000
+# The map's tiles come from the internet: give them time.
+- swipe:
+    start: 50%, 30%
+    end: 50%, 31%
+- extendedWaitUntil:
+    visible: "__never__"
+    timeout: 15000
+    optional: true
+- takeScreenshot: store-tracking-in
