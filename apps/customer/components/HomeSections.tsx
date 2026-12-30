@@ -1,6 +1,6 @@
 // The personal home's parts (the website's HomeFeed / PersonalHome): the
 // active-order bar, Order again, the cuisine row and the offers near you.
-import { Text, color, CONTROL_FONT_SCALE, cuisineName, dark, errorMessage, num, radius, space, touch, Txt, type, useI18n, size } from "@bhojango/mobile-core";
+import { Text, color, CONTROL_FONT_SCALE, cuisineName, DENSE_FONT_SCALE, fontScale, dark, errorMessage, num, radius, space, touch, Txt, type, useI18n, size } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
@@ -32,6 +32,8 @@ export function ActiveOrderBar({ order, cover }: { order: Order; cover: string |
     pin ? t("home.order_pin", { pin }) : null,
   ].filter(Boolean).join(" · ");
   const title = t(onWay ? "home.order_on_way" : "home.order_preparing", { kitchen: order.restaurant_name });
+  // R80 (Galaxy S21, largest text): beside the photo and "Track" the title stood one word a line: Track goes under it
+  const big = fontScale() >= DENSE_FONT_SCALE;
   return (
     <Pressable
       testID="active-order"
@@ -44,8 +46,9 @@ export function ActiveOrderBar({ order, cover }: { order: Order; cover: string |
       <View style={{ flex: 1 }}>
         <Text style={[type.label, { color: dark.text }]}>{title}</Text>
         {sub ? <Text testID="active-order-sub" style={[type.small, { color: dark.muted, marginTop: space[1] }]}>{sub}</Text> : null}
+        {big ? <Text style={[type.label, { color: color.kesarBright, marginTop: space[2] }]}>{t("home.track")}</Text> : null}
       </View>
-      <Text style={[type.label, { color: color.kesarBright }]}>{t("home.track")}</Text>
+      {big ? null : <Text style={[type.label, { color: color.kesarBright }]}>{t("home.track")}</Text>}
     </Pressable>
   );
 }

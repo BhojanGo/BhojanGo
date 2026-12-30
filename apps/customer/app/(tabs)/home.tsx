@@ -260,7 +260,8 @@ function initials(name?: string | null): string {
 
 const styles = StyleSheet.create({
   top: { paddingHorizontal: space[5], paddingTop: space[2], flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] },
-  where: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: touch.min, paddingHorizontal: space[5] },
+  // R80: wraps, so at the largest text "Change" goes under a city name instead of cutting it ("Hydera…")
+  where: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2], minHeight: touch.min, paddingHorizontal: space[5] },
   // Rounded, so the Android focus highlight (after a tap) follows the link instead of a grey box.
   change: { minHeight: touch.min, minWidth: touch.min, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, paddingHorizontal: space[1] },
   avatar: {

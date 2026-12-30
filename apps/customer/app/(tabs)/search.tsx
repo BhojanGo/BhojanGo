@@ -2,7 +2,7 @@
 // (the same /discover answer as home). R36: once something is typed the cuisine row goes, and
 // /discover/search answers with "Restaurants" (name, cuisine, tag) and "Dishes" (dish names: "curry" finds
 // every kitchen's curries), each dish with its kitchen, price and an add button.
-import { Text, api, color, Input, LoadError, radius, Screen, space, Txt, type, unwrap, useBag, useI18n, type CoreSchemas, touch, size, measure } from "@bhojango/mobile-core";
+import { Text, api, color, CONTROL_FONT_SCALE, Input, LoadError, radius, Screen, space, Txt, type, unwrap, useBag, useI18n, type CoreSchemas, touch, size, measure } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, SectionList, View } from "react-native";
@@ -69,7 +69,7 @@ export default function Search() {
     <Screen tab style={{ flex: 1, backgroundColor: color.porcelain }}>
       <View style={[{ padding: space[5], gap: space[4] }, measure(size.content)]}>
         <Txt variant="h2" accessibilityRole="header">{t("tabs.search")}</Txt>
-        <Input testID="search-input" shape="pill" placeholder={t("app.home.search_hint")} value={q} onChangeText={setQ} autoFocus
+        <Input testID="search-input" shape="pill" maxFontSizeMultiplier={CONTROL_FONT_SCALE} placeholder={t("app.home.search_hint")} value={q} onChangeText={setQ} autoFocus
           accessibilityLabel={t("common.search_label")} />
       </View>
       <SectionList
