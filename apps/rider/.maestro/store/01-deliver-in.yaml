@@ -45,13 +45,10 @@ env:
 - setLocation:  # a fresh fix, in case dispatch waits for one
     latitude: 17.4496
     longitude: 78.3926
+# By id: a phone's offer card has no "New delivery" title (R68), only tablets show it.
 - extendedWaitUntil:
-    visible: "__never__"  # the offer is up within seconds (30 s to take it): a capture that doesn't wait on the tree
-    timeout: 9000
-    optional: true
-- takeScreenshot: store-offer-probe
-- extendedWaitUntil:
-    visible: "NEW DELIVERY"
+    visible:
+      id: "offer-pay"
     timeout: 90000
 - waitForAnimationToEnd:
     timeout: 8000  # the route on the map
