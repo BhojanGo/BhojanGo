@@ -29,10 +29,13 @@ function login(email, password) {
   return r.body.access_token;
 }
 
-function waitFor(check, tries) {
-  for (var i = 0; i < (tries || 600); i++) {
+// By the clock, not a number of calls: a loaded CI runner answers 600 calls before the payment has landed.
+function waitFor(check) {
+  var until = Date.now() + 90000;
+  while (Date.now() < until) {
     var v = check();
     if (v) return v;
+    var next = Date.now() + 500; while (Date.now() < next) { /* Maestro's JS has no sleep */ }
   }
   throw new Error("timed out waiting");
 }
