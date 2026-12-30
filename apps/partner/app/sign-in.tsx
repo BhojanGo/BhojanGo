@@ -70,15 +70,17 @@ export default function SignIn() {
       <Text testID="sign-in-title" accessibilityRole="header" style={t.big}>{tr("partner.sign_in.title")}</Text>
       {unreachable ? <LoadError error={failure} onRetry={reload} /> : null}
       {unreachable ? null : <SignInWays value={way} onChange={(w) => { setWay(w); setError(null); }} order={["email", "phone"]} />}
-      <SplitInput>
-        {unreachable ? null : way === "email" ? (
-          <>
-            <EmailSignIn country={country?.code ?? null} onSignedIn={() => void signedIn()} />
-            {error ? <Text accessibilityRole="alert" style={[type.small, { color: color.chili }]}>{error}</Text> : null}
-          </>
-        ) : (
-          <>
-            <Text style={t.muted}>{tr("partner.sign_in.sub")}</Text>
+      {/* R80 (Moto g31, text 1.3): the input block is just the field(s) and Send: with the intro and the "new here" line in it the
+          block was taller than the room above the keyboard and Send code stayed under it */}
+      {unreachable ? null : way === "email" ? (
+        <SplitInput>
+          <EmailSignIn country={country?.code ?? null} onSignedIn={() => void signedIn()} />
+          {error ? <Text accessibilityRole="alert" style={[type.small, { color: color.chili }]}>{error}</Text> : null}
+        </SplitInput>
+      ) : (
+        <>
+          <Text style={t.muted}>{tr("partner.sign_in.sub")}</Text>
+          <SplitInput>
             <Text style={[t.label, { marginTop: space[2] }]}>{tr("partner.sign_in.mobile")}</Text>
             <View style={phoneRow.row}>
               <PhoneCountryButton value={country} onChange={(c) => { pick(c); setNumber((n) => reformatPhone(n, c?.code)); }} />
@@ -88,10 +90,10 @@ export default function SignIn() {
             </View>
             {error ? <Text style={[type.small, { color: color.chili }]}>{error}</Text> : null}
             <Btn testID="send-code" title={tr("partner.sign_in.send")} kind="primary" height={touch.primary} busy={busy} disabled={!country || digits.length < 6 || digits.length > 15} onPress={send} />
-            <Text style={t.muted}>{tr("partner.sign_in.new")}</Text>
-          </>
-        )}
-      </SplitInput>
+          </SplitInput>
+          <Text style={t.muted}>{tr("partner.sign_in.new")}</Text>
+        </>
+      )}
       {/* R20: the Terms and Privacy policy of the phone number's country, on the website. */}
       {unreachable ? null : <SignInLegal country={country?.code} style={{ marginTop: space[2] }} />}
     </Split>

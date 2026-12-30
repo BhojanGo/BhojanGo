@@ -2,7 +2,7 @@
 // support console), this tablet (kitchen, the alert sound, the language: the
 // country's languages from Markets), sign out, and Account and legal (R19:
 // Privacy policy, Terms, delete the account: app/account.tsx).
-import { Text, api, ApiError, type CoreSchemas, field, LanguagePicker, LoadError, Screen, space, type, unwrap, useFirstLoad, useI18n, useSession, size, touch } from "@bhojango/mobile-core";
+import { Text, api, ApiError, type CoreSchemas, field, LanguagePicker, LoadError, Screen, space, type, unwrap, useFirstLoad, useI18n, useScrollToAnchorOnKeyboard, useSession, size, touch, type KeyboardAnchor } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -18,11 +18,14 @@ export default function Help() {
   const { t: tr } = useI18n();
   const { expanded } = useLayout();
   const stacked = !expanded; // a phone, or a tablet upright: one column
+  // R80 (Moto g31, text 1.3): the call-back note and its button stay above the keyboard
+  const keyboard = useScrollToAnchorOnKeyboard();
+  const { ref: scroller, onScrollLayout } = keyboard;
   return (
     <Screen testID="help-screen" edges={["top", "right", "bottom"]} style={{ flex: 1 }}>
       <View style={s.header}><Text accessibilityRole="header" style={t.h1}>{tr("partner.help.title")}</Text></View>
-      <ScrollView contentContainerStyle={{ padding: stacked ? space[4] : space[6], gap: space[4], flexDirection: stacked ? "column" : "row", alignItems: stacked ? "stretch" : "flex-start" }}>
-        {kitchen ? <CallBack restaurantId={kitchen.id} /> : null}
+      <ScrollView ref={scroller} onLayout={onScrollLayout} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: stacked ? space[4] : space[6], gap: space[4], flexDirection: stacked ? "column" : "row", alignItems: stacked ? "stretch" : "flex-start" }}>
+        {kitchen ? <CallBack restaurantId={kitchen.id} keyboard={keyboard} /> : null}
         <View style={{ flex: 1, gap: space[4] }}>
           <View style={s.panel}>
             <Text style={type.h3}>{tr("partner.help.tablet")}</Text>
@@ -51,7 +54,8 @@ type Ticket = CoreSchemas["TicketOut"];
 const TOPICS = ["order", "payout", "menu", "account", "other"] as const;
 
 /** Ask BhojanGo to call the kitchen back: it lands in the admin support console. */
-function CallBack({ restaurantId }: { restaurantId: string }) {
+function CallBack({ restaurantId, keyboard }: { restaurantId: string; keyboard: KeyboardAnchor }) {
+  const { anchorRef, relayout } = keyboard;
   const { t: tr } = useI18n();
   // The open request, if any (R10: a failed load says so, with Retry, instead of
   // looking like "no request"); a request sent from here replaces it.
@@ -108,10 +112,12 @@ function CallBack({ restaurantId }: { restaurantId: string }) {
           </Pressable>
         ))}
       </View>
-      <TextInput disableFullscreenUI testID="callback-note" accessibilityLabel={tr("partner.help.note")} value={note} onChangeText={setNote} maxLength={300}
-        placeholder={tr("partner.help.note")} placeholderTextColor={color.muted} style={[field.body, s.input]} />
-      {error ? <Text style={[type.small, { color: color.chili }]}>{error}</Text> : null}
-      <Btn testID="callback-ask" title={open ? tr("partner.help.update_request") : tr("partner.help.request")} kind="primary" busy={busy} onPress={ask} />
+      <View collapsable={false} ref={anchorRef} onLayout={relayout} style={{ gap: space[4] }}>
+        <TextInput disableFullscreenUI testID="callback-note" accessibilityLabel={tr("partner.help.note")} value={note} onChangeText={setNote} maxLength={300}
+          placeholder={tr("partner.help.note")} placeholderTextColor={color.muted} style={[field.body, s.input]} onFocus={() => setTimeout(relayout, 300)} />
+        {error ? <Text style={[type.small, { color: color.chili }]}>{error}</Text> : null}
+        <Btn testID="callback-ask" title={open ? tr("partner.help.update_request") : tr("partner.help.request")} kind="primary" busy={busy} onPress={ask} />
+      </View>
       <Text style={t.muted}>{tr("partner.help.refund_note")}</Text>
     </View>
   );
