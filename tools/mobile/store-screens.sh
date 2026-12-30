@@ -19,7 +19,9 @@ COMPOSE="docker compose -f $ROOT/infra/docker/compose.yaml"
 python3 "$ROOT/tools/target_guard.py" api http://localhost:8001 http://localhost:8004 || exit 3
 
 case "$KIND" in
-  phone) SIZE=1080x2280; DENSITY=420 ;;
+  # R78b: the phone renders at 1080 x 2117, so under the cut status bar and banner (197 px at 420 dpi) the app is
+  # exactly 1080 x 1920, Play's 9:16 (store_crop.py PHONE_RENDER_HEIGHT; it refuses anything else rather than scale).
+  phone) SIZE=1080x2117; DENSITY=420 ;;
   # Tall enough that what is left under the cut band is about 9:16 or 16:9, so little padding is added.
   tablet-7in) SIZE=1200x2260; DENSITY=320 ;;
   tablet-10in) SIZE=2560x1580; DENSITY=320 ;;
@@ -44,6 +46,11 @@ for p in 8081 8001 8004 8006 3000; do adb -s "$DEVICE" reverse tcp:$p tcp:$p >/d
 # The dish and restaurant photos ("/food/...") come from the website's address.
 python3 -m http.server 3000 --bind 127.0.0.1 -d "$ROOT/apps/web/public" > "$LOGS/photos.log" 2>&1 &
 
+# R78b: the maps' road routes from QA's own OSRM through its API (backend/core_api/road_route.py), as the QA builds
+# do (tools/mobile/env-profile.sh): the stack has no OSRM, and without one the apps draw straight lines. Read-only
+# GETs of a two-point route between demo addresses; nothing is written to QA. ROUTING_URL= (empty) turns it off.
+ROUTING="${ROUTING_URL-https://api.qa.bhojango.com}"
+
 fail=0
 for app in "$@"; do
   case "$app" in customer) pkg=com.bhojango.app ;; *) pkg="com.bhojango.$app" ;; esac
@@ -54,6 +61,7 @@ EXPO_PUBLIC_ENV=local
 EXPO_PUBLIC_CORE_URL=http://localhost:8001
 EXPO_PUBLIC_REALTIME_URL=http://localhost:8004
 EXPO_PUBLIC_WEB_URL=http://localhost:3000
+EXPO_PUBLIC_ROUTING_URL=$ROUTING
 ENV
   # R67: the restaurant app's 7-inch tablet lies on the counter (1920 x 1200): upright, the board's tabs don't fit.
   if [ "$KIND" = tablet-7in ]; then
@@ -108,4 +116,6 @@ ENV
     while read -r f; do b="$(basename "$f")"; cp -f "$f" "$raw/${b#store-}"; done
   python3 "$ROOT/tools/mobile/store_crop.py" "$OUT" "$app" "$KIND" "$STATUS_BAR" || fail=1
 done
+# R78b: every store screenshot exactly 9:16 or 16:9, sides 320..3840 px (tools/mobile/store_size_check.py).
+python3 "$ROOT/tools/mobile/store_size_check.py" "$OUT/store" || fail=1
 exit $fail
