@@ -178,7 +178,7 @@ export function docLabel(kind: string, country: string | null | undefined): stri
   return DOC_LABELS[kind] ?? kind;
 }
 
-/** The kitchen's food licence column, named by market: India's FSSAI licence, a US health permit. */
+/** The kitchen's food licence column, named by market (a food licence or a health permit). */
 export function foodLicenceLabel(country: string | null | undefined): string {
   return country === "US" ? "Food permit" : country === "IN" ? "Food licence" : "Food licence or permit";
 }

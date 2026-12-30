@@ -1,5 +1,5 @@
 # R50: the restaurant app's round 50 screens (MARKET, from the market's flow):
-#  1. Payouts, "Week so far": Food sales, − Card fees, − Refunds, − Held for disputes, ± Carried from last week,
+#  1. Payouts, "Week so far": Food sales, − Payment fees, − Refunds, − Held for disputes, ± Carried from last week,
 #     = Week so far; each line is the API's (GET /restaurants/{id}/week-so-far breakdown), and they add up
 #  2. the dish editor's hours: "Outside these hours customers don't see it." (hidden since R47); nothing is saved
 appId: com.bhojango.partner
@@ -34,7 +34,7 @@ appId: com.bhojango.partner
       - assertVisible: { id: "breakdown-week-disputes_released-amount", text: "${output.disputes_released}" }
 - assertVisible: { id: "breakdown-week-total-amount", text: "${output.total}" }
 - assertVisible: "Food sales"
-- assertVisible: "Card fees"
+- assertVisible: "Payment fees"
 - assertVisible: "Carried from last week"
 - takeScreenshot: docs/screenshots/partner/r50-week-breakdown-${MARKET}
 - tapOn:

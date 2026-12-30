@@ -204,7 +204,7 @@ function RegionRows({ countryCode, region }: { countryCode: string; region: Coun
   );
 }
 
-/** Code part from a name: "Nampa" -> "NMP", "Twin Falls" -> "TFA" (editable). */
+/** Code part from a name: "Lakeside" -> "LKS", "Twin Oaks" -> "TOA" (editable). */
 function shortCode(name: string, len: number): string {
   const words = name.toUpperCase().replace(/[^A-Z ]/g, "").split(" ").filter(Boolean);
   if (!words.length) return "";

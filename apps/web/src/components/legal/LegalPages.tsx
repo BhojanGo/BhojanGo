@@ -5,7 +5,7 @@
 // history and a print stylesheet. Every environment but production, and any draft,
 // carries "Draft: pending legal review". Documents are English for now; the page
 // chrome follows the visitor's language and says so.
-import { formatPhone } from "@bhojango/i18n";
+import { formatPhone, LANGUAGES } from "@bhojango/i18n";
 import { parse, toc as contents, type Block } from "@bhojango/ui/legal-markdown";
 import { isProduction } from "@bhojango/ui/environment";
 import type { Metadata } from "next";
@@ -176,7 +176,7 @@ function DocumentView({ ctx, kind, doc, blocks }: { ctx: Context; kind: LegalKin
             <span className="hidden print:inline">· {countryName(ctx, doc.country)}</span>
           </p>
           <Operator ctx={ctx} country={doc.country} />
-          {doc.language !== ctx.language ? <p className="mt-2 text-small text-muted" data-testid="legal-english-only" lang={ctx.language}>{ctx.t("legal.english_only")}</p> : null}
+          {doc.language !== ctx.language ? <p className="mt-2 text-small text-muted" data-testid="legal-english-only" lang={ctx.language}>{ctx.t("legal.english_only", { language: LANGUAGES[doc.language as keyof typeof LANGUAGES]?.name ?? doc.language })}</p> : null}
           <div className="mt-5"><PrintButton label={ctx.t("legal.print")} /></div>
           <div lang={doc.language}>
             <KeyPoints points={doc.key_points} title={ctx.t("legal.key_points")} />

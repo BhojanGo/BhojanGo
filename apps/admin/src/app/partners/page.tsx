@@ -210,7 +210,7 @@ function Applications({ scope }: { scope: string }) {
   const permit = app.data?.food_permit ?? null;
   return (
     <div className="space-y-4">
-    {/* R48 rehearsal: India's city ops saw this US box (with Boise's health district); only markets that ask for the permit */}
+    {/* R48 rehearsal: another country's city ops saw this permit box; only markets that ask for the permit */}
     {(markets ?? []).some((c) => c.settings?.food_permit_required && (parseScope(scope).country === "ALL" || c.code === parseScope(scope).country)) ? (
     <FoodPermits openFile={openFile} mayReview={(p) => can(me, "partners.edit", cities.find((c) => c.name === p.city)?.code ?? "")} />) : null}
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-[360px_1fr]">

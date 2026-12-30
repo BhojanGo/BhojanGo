@@ -32,7 +32,15 @@ Legal entities (R15): who operates BhojanGo in a country is Markets data (countr
 company: "DeepTrics", any seeded legal name, or a company form ("LLC", "Pvt Ltd", "Private
 Limited", "Inc.", "Ltd."). Checked in the website, admin, the apps, mobile-core and ui, the
 messages, and the backend's receipt and email templates.
+
+Copy (R79): BhojanGo is multi-country and multi-city, so user-facing copy never names a city, state or country,
+never lists the languages, and names no payment method or provider outside the checkout screens. Checked in every
+language's messages (packages/i18n/messages), the backend's email, SMS and receipt templates (string literals), the
+admin console (place names, like the website) and, with --listing <dir>, the Play listing texts (listing*.txt). The words are the
+seed's places plus config/copy_terms.json (other spellings, language names, payment names); the message keys that
+may hold them (the user's own country's name, cuisines, the checkout) are listed there too.
 """
+import ast
 import json
 import os
 import re
@@ -129,6 +137,94 @@ def legal_problems() -> list[str]:
     return found
 
 
+TERMS = json.loads((ROOT / "config" / "copy_terms.json").read_text(encoding="utf-8"))
+TEMPLATES = [ROOT / "backend" / "shared" / "texts.py", ROOT / "backend" / "worker" / "app" / "services" / "messages.py",
+             ROOT / "backend" / "core_api" / "modules" / "orders" / "service" / "receipt.py",
+             ROOT / "backend" / "core_api" / "modules" / "finance" / "service" / "statements.py",
+             ROOT / "backend" / "core_api" / "modules" / "finance" / "service" / "commission_invoice.py",
+             ROOT / "backend" / "shared" / "providers" / "sms.py"]
+TEMPLATE_DATA = {"COUNTRY_NAMES"}  # texts.py: the user's own country's name per language (data, keyed by code)
+FONT = re.compile(r"Noto Sans \w+")  # a font's name ("Noto Sans Telugu") is not copy
+
+
+def words(names) -> re.Pattern[str]:
+    return re.compile(r"(?<![\w-])(" + "|".join(re.escape(n) for n in sorted(set(names), key=len, reverse=True)) + r")(?![\w])")
+
+
+def copy_rules() -> list[tuple[str, re.Pattern[str]]]:
+    return [("a place", words(place_names() | set(TERMS["place_aliases"]))),
+            ("a language name", words(TERMS["languages"])),
+            ("a payment method or provider", words(TERMS["payments"]))]
+
+
+def _allowed(key: str) -> bool:
+    return any(key == k or key.startswith(k + ".") for k in TERMS["allowed_message_keys"])
+
+
+def _leaves(o, key=""):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            yield from _leaves(v, f"{key}.{k}" if key else k)
+    elif isinstance(o, str):
+        yield key, o
+
+
+def _template_strings(path: Path):
+    """(line, text) of a backend template file's string literals, without docstrings and the TEMPLATE_DATA tables."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    skip: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.body:
+            first = node.body[0]
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
+                skip.add(id(first.value))
+        if isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if any(isinstance(t, ast.Name) and t.id in TEMPLATE_DATA for t in targets):
+                skip.update(id(n) for n in ast.walk(node))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in skip:
+            yield node.lineno, node.value
+
+
+def copy_problems(listing: Path | None = None) -> tuple[list[str], int]:
+    rules = copy_rules()
+    found: list[str] = []
+    checked = 0
+
+    def scan(where: str, text: str):
+        text = FONT.sub("", text)
+        for what, rule in rules:
+            for m in rule.finditer(text):
+                found.append(f"{where}: \"{m.group(1)}\" ({what}; user-facing copy names none: places and languages come from Markets data)")
+
+    for path in sorted((ROOT / "packages" / "i18n" / "messages").glob("*.json")):
+        checked += 1
+        for key, value in _leaves(json.loads(path.read_text(encoding="utf-8"))):
+            if not _allowed(key):
+                scan(f"{path.relative_to(ROOT)}: {key}", value)
+    for path in TEMPLATES:
+        checked += 1
+        for n, value in _template_strings(path):
+            scan(f"{path.relative_to(ROOT)}:{n}", value)
+    places = rules[0][1]
+    for dirpath, dirnames, filenames in os.walk(ROOT / "apps" / "admin" / "src"):
+        dirnames[:] = [d for d in dirnames if d not in ("node_modules", ".next", "test", "__tests__")]
+        for f in filenames:
+            if f.endswith((".ts", ".tsx")) and ".test." not in f:
+                checked += 1
+                path = Path(dirpath, f)
+                for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                    for m in places.finditer(line):
+                        found.append(f"{path.relative_to(ROOT)}:{n}: \"{m.group(1)}\" (a place; read it from Markets data)")
+    if listing:
+        for path in sorted(listing.rglob("listing*.txt")):  # the store texts (not the console notes beside them)
+            checked += 1
+            for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                scan(f"{path}:{n}", line)
+    return found, checked
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")  # "₹" on a Windows console
@@ -164,6 +260,12 @@ def main() -> int:
                         continue  # "$1" is a regex backreference there, not money
                     app_problems.append(f"{path.relative_to(ROOT)}:{n}: \"{m.group(0)}\" ({what}; use useI18n()/useCountry() "
                                         "from @bhojango/mobile-core, or mark a legitimate use with // data-ok: <reason>)")
+    listing = Path(sys.argv[sys.argv.index("--listing") + 1]) if "--listing" in sys.argv else None
+    copy, copy_checked = copy_problems(listing)
+    if copy:
+        print("\n".join(copy))
+        print(f"\n{len(copy)} place, language or payment name(s) in user-facing copy ({copy_checked} files checked).")
+        return 1
     legal = legal_problems()
     if legal:
         print("\n".join(legal))
@@ -177,7 +279,8 @@ def main() -> int:
             print(f"\n{len(app_problems)} hard-coded place or country value(s) in the apps. They come from Markets data.")
         return 1
     print(f"website templates name no seeded place ({len(names)} names checked); "
-          f"apps hard-code no place or country value ({checked} files)")
+          f"apps hard-code no place or country value ({checked} files); "
+          f"copy names no place, language or payment method ({copy_checked} files{', listing included' if listing else ''})")
     return 0
 
 
