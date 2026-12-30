@@ -99,8 +99,9 @@ export default function SignIn() {
           <View style={[styles.hero, wide && { flex: 1 }, short && styles.heroShort]}>
             <Txt variant={short ? "h2" : "display"}>{t("common.tagline")}</Txt>
             <Txt style={{ color: color.muted, marginTop: space[3] }}>{t("signin.promise_fees")}</Txt>
-            {/* Food photos filling the room down to the sheet (R8: no empty middle on tall phones). */}
-            {unreachable ? <View style={{ flex: 1 }} /> : <SignInCollage />}
+            {/* Food photos filling the room down to the sheet (R8: no empty middle on tall phones). R80: none on a short window:
+                with no room for a row their margins still took ~44 dp from the form */}
+            {unreachable || short ? <View style={{ flex: 1 }} /> : <SignInCollage />}
           </View>
           <View style={[styles.sheet, short && styles.sheetShort, wide && { width: size.form, borderRadius: radius.sheet, alignSelf: "center", marginRight: space[5] }]} accessibilityLabel={t("signin.title")}>
             <View collapsable={false} ref={keepRef("heading")}><Txt variant="h2" accessibilityRole="header">{t("signin.heading")}</Txt></View>

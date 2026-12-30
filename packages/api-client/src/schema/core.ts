@@ -8714,6 +8714,11 @@ export interface components {
         OpsCountry: {
             /** Code */
             code: string;
+            /**
+             * Compliance
+             * @default
+             */
+            compliance?: string;
             /** Currency */
             currency: string;
             /** Name */
