@@ -107,12 +107,14 @@ export default function SignIn() {
             <View collapsable={false} ref={keepRef("heading")}><Txt variant="h2" accessibilityRole="header">{t("signin.heading")}</Txt></View>
             {unreachable ? <LoadError error={failure} onRetry={reload} style={{ paddingHorizontal: 0 }} /> : null}
             {unreachable ? null : <SignInWays value={way} onChange={setWay} />}
+            {/* R80 (foldable at text 2.0): the intro sits outside the input block; in it the block outgrew the room above the
+                keyboard and Send code stayed under it (as in the restaurant and delivery apps) */}
+            {unreachable || way === "email" ? null : <Txt variant="small" style={{ color: color.muted }}>{t("signin.help")}</Txt>}
             <View collapsable={false} ref={anchorRef} onLayout={relayout} style={{ gap: space[3] }}>
               {unreachable ? null : way === "email" ? (
                 <EmailSignIn country={country?.code ?? current?.code ?? null} onSignedIn={() => router.replace("/home")} />
               ) : (
                 <>
-                  <Txt variant="small" style={{ color: color.muted }}>{t("signin.help")}</Txt>
                   <Text style={[type.label, styles.label]}>{t("signin.mobile")}</Text>
                   <View style={phoneRow.row}>
                     <PhoneCountryButton value={country} onChange={(c) => { pick(c); setNumber((n) => reformatPhone(n, c?.code)); }} />
