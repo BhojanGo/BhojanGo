@@ -19,9 +19,9 @@ COMPOSE="docker compose -f $ROOT/infra/docker/compose.yaml"
 python3 "$ROOT/tools/target_guard.py" api http://localhost:8001 http://localhost:8004 || exit 3
 
 case "$KIND" in
-  # R78b: the phone renders at 1080 x 2120, so under the cut status bar and banner (197 px at 420 dpi) the app is
+  # R78b: the phone renders at 1080 x 2117, so under the cut status bar and banner (197 px at 420 dpi) the app is
   # exactly 1080 x 1920, Play's 9:16 (store_crop.py PHONE_RENDER_HEIGHT; it refuses anything else rather than scale).
-  phone) SIZE=1080x2120; DENSITY=420 ;;
+  phone) SIZE=1080x2117; DENSITY=420 ;;
   # Tall enough that what is left under the cut band is about 9:16 or 16:9, so little padding is added.
   tablet-7in) SIZE=1200x2260; DENSITY=320 ;;
   tablet-10in) SIZE=2560x1580; DENSITY=320 ;;

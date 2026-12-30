@@ -42,7 +42,7 @@ class Band(unittest.TestCase):
 
 class Sizes(unittest.TestCase):
     def test_phone_is_exactly_9_16_at_its_viewport(self):
-        out = sc.process(capture(h=sc.PHONE_RENDER_HEIGHT, band=197), "phone", 63)
+        out = sc.process(capture(h=sc.PHONE_RENDER_HEIGHT, band=195), "phone", 63)  # 195 painted + 2 antialiased = the 197 px cut
         self.assertEqual(out.size, sc.PHONE)
         self.assertNotIn(sc.BANNERS[0], [c for _, c in out.getcolors(1 << 16)])
 

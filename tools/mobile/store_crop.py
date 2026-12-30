@@ -24,7 +24,7 @@ TOLERANCE = 6
 BAND_LIMIT = 0.15  # the band is never taller than this share of the screen
 MAX_SIDE = 3840
 PHONE = (1080, 1920)
-PHONE_RENDER_HEIGHT = 2120  # tools/mobile/store-screens.sh: 1920 + status bar and banner (197 px at 420 dpi) + spare
+PHONE_RENDER_HEIGHT = 2117  # tools/mobile/store-screens.sh: 1920 + status bar and banner (197 px at 420 dpi), no spare row
 BLANK_SHARE = 0.9  # a row is blank when this share of its pixels is one colour (the system bar's handle is ~10 %)
 
 # app -> device -> the captures that make its set, in listing order
