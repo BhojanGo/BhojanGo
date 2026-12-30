@@ -410,7 +410,8 @@ class Run:
         # R66: by id only: the text "6-digit" is on the sign-in form too ("We'll text you a 6-digit code"), so a Send that did not
         # take was taken for the code screen and the sign-in form snapped as "code"
         if m.wait_for(S, rid="^(code|code-boxes|code-screen)$", seconds=95) is None:
-            say("code screen never showed")
+            say("code screen never showed; on screen:", " | ".join(t for t in (n.get("text") for n in self.dump().iter("node")) if t)[:400])
+            m.screencap(S, self.out_dir() / f"{a.app}_signin-failed_{a.device}_f{a.font}_{a.market}_{a.lang}.png")
             return False
         time.sleep(1.5)
         self.snap("code", scroll=False)  # no swiping here: the field must keep its focus for the digits
