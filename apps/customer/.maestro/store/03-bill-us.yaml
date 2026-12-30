@@ -56,4 +56,13 @@ appId: com.bhojango.app
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 5000
+# A 10-inch tablet: the bill's pane up, its payment note clear of the Pay button.
+- runFlow:
+    when:
+      true: ${STORE_DEVICE == "tablet-10in"}
+    commands:
+      - swipe:
+          start: "82%, 62%"
+          end: "82%, 48%"
+          duration: 1500
 - takeScreenshot: store-bill-us

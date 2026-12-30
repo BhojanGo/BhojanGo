@@ -18,13 +18,13 @@ env:
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 5000
-# A phone: today's deliveries clear of the pinned payout card.
+# A phone: the "Today" heading clear of the pinned payout card, the week's total still on screen.
 - runFlow:
     when:
       true: ${STORE_DEVICE == "phone"}
     commands:
       - swipe:
           start: "50%, 62%"
-          end: "50%, 44%"
+          end: "50%, 57%"
           duration: 1500
 - takeScreenshot: store-earnings-us
