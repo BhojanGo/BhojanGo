@@ -36,7 +36,7 @@ messages, and the backend's receipt and email templates.
 Copy (R79): BhojanGo is multi-country and multi-city, so user-facing copy never names a city, state or country,
 never lists the languages, and names no payment method or provider outside the checkout screens. Checked in every
 language's messages (packages/i18n/messages), the backend's email, SMS and receipt templates (string literals), the
-admin console (place names, like the website) and, with --listing <dir>, the Play listing texts. The words are the
+admin console (place names, like the website) and, with --listing <dir>, the Play listing texts (listing*.txt). The words are the
 seed's places plus config/copy_terms.json (other spellings, language names, payment names); the message keys that
 may hold them (the user's own country's name, cuisines, the checkout) are listed there too.
 """
@@ -218,7 +218,7 @@ def copy_problems(listing: Path | None = None) -> tuple[list[str], int]:
                     for m in places.finditer(line):
                         found.append(f"{path.relative_to(ROOT)}:{n}: \"{m.group(1)}\" (a place; read it from Markets data)")
     if listing:
-        for path in sorted(listing.rglob("*.txt")):
+        for path in sorted(listing.rglob("listing*.txt")):  # the store texts (not the console notes beside them)
             checked += 1
             for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 scan(f"{path}:{n}", line)
