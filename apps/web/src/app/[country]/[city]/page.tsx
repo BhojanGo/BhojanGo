@@ -160,7 +160,7 @@ async function LiveCity({ c, search }: { c: CityPage; search: Awaited<Query> }) 
             </form>
           </div>
           {cuisines.length > 0 && !q && (
-            <nav aria-label={t("city.cuisines")} className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
+            <nav aria-label={t("city.cuisines")} className="bleed-page mt-4 flex gap-2 overflow-x-auto md:mx-0 md:flex-wrap md:px-0">
               <Link href={`${base}${q ? `?q=${encodeURIComponent(q)}` : ""}#kitchens`} aria-current={!cuisine ? "page" : undefined} className={`flex py-1 min-h-10 shrink-0 items-center rounded-full px-4 text-label ${!cuisine ? "bg-[#111418] text-white hover:text-white" : "border border-[#C9D3D4] text-[#111418] hover:text-[#111418]"}`}>
                 {t("city.all_cuisines")}
               </Link>

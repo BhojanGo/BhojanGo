@@ -191,7 +191,7 @@ export function KitchenMenu({ restaurant, categories, deliverTo, closed, closedL
     <section className="container-page grid grid-cols-1 gap-12 pb-28 pt-2 lg:grid-cols-[minmax(0,1fr)_380px] lg:pb-18">
       <div className="min-w-0">
         {/* chips + search */}
-        <div className={`sticky ${deliverTo ? "top-31 md:top-19" : "top-0"} z-20 -mx-4 flex items-center gap-2 border-b border-[#E2E7E8] bg-white px-4 py-3 md:mx-0 md:px-0 md:py-4`}>
+        <div className={`sticky ${deliverTo ? "top-31 md:top-19" : "top-0"} z-20 bleed-page flex items-center gap-2 border-b border-[#E2E7E8] bg-white py-3 md:mx-0 md:px-0 md:py-4`}>
           <nav aria-label={t("kitchen.categories")} className="flex min-w-0 flex-grow gap-2 overflow-x-auto [scrollbar-width:none]">
             {categories.map((c) => {
               const on = c.key === active;

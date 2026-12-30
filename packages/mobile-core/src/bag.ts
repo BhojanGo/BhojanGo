@@ -29,17 +29,30 @@ export interface BagLine {
 interface BagState {
   restaurantId: string | null;
   restaurantName: string | null;
+  /** R80: the restaurant's currency and country (Markets): the bag's money and payment follow the kitchen, not where the
+   *  phone is (a rupee bag priced in dollars, with "Couldn't check payments", once the delivery point was cleared). */
+  currency: string | null;
+  country: string | null;
   lines: BagLine[];
   tip: number;
   /** R36: delivery or pickup, chosen on the menu (the switch) or in the cart; a new cart starts at delivery. */
   fulfillment: "delivery" | "pickup";
   setFulfillment: (how: "delivery" | "pickup") => void;
-  add: (restaurant: { id: string; name: string }, line: Omit<BagLine, "key">) => void;
+  add: (restaurant: BagRestaurant, line: Omit<BagLine, "key">) => void;
   setQuantity: (key: string, quantity: number) => void;
   setTip: (tip: number) => void;
   clear: () => void;
   /** R43: the quote's prices replace the ones the cart kept (a price the restaurant changed since) */
   reprice: (prices: Record<string, number>) => void;
+}
+
+/** The restaurant a line comes from, with its currency and country where the screen has them (the menu and dish screens; search
+ *  only the currency). A reorder adds none: the cart screen reads them from the restaurant before using a fallback. */
+export interface BagRestaurant {
+  id: string;
+  name: string;
+  currency?: string | null;
+  country?: string | null;
 }
 
 export type PriceChange = { key: string; name: string; was: number; now: number };
@@ -60,6 +73,8 @@ const keyOf = (id: string, picks: Pick[]) => `${id}|${picks.map((p) => `${p.grou
 export const useBag = create<BagState>()((set) => ({
   restaurantId: null,
   restaurantName: null,
+  currency: null,
+  country: null,
   lines: [],
   tip: 0,
   fulfillment: "delivery",
@@ -74,6 +89,8 @@ export const useBag = create<BagState>()((set) => ({
       return {
         restaurantId: restaurant.id,
         restaurantName: restaurant.name,
+        currency: restaurant.currency || (same ? s.currency : null),
+        country: restaurant.country || (same ? s.country : null),
         // R73: a tip is an amount in the old bag's currency (a tip of 20 rupees became 20 dollars): a new bag starts at 0
         ...(same ? {} : { tip: 0 }),
         lines: existing
@@ -84,10 +101,10 @@ export const useBag = create<BagState>()((set) => ({
   setQuantity: (key, quantity) =>
     set((s) => {
       const lines = quantity <= 0 ? s.lines.filter((l) => l.key !== key) : s.lines.map((l) => (l.key === key ? { ...l, quantity } : l));
-      return lines.length ? { lines } : { lines, restaurantId: null, restaurantName: null };
+      return lines.length ? { lines } : { lines, restaurantId: null, restaurantName: null, currency: null, country: null };
     }),
   setTip: (tip) => set({ tip }),
-  clear: () => set({ restaurantId: null, restaurantName: null, lines: [], tip: 0, fulfillment: "delivery" }),
+  clear: () => set({ restaurantId: null, restaurantName: null, currency: null, country: null, lines: [], tip: 0, fulfillment: "delivery" }),
   reprice: (prices) => set((s) => ({ lines: s.lines.map((l) => (l.key in prices ? { ...l, unitPrice: prices[l.key]! } : l)) })),
 }));
 

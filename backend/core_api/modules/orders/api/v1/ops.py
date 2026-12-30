@@ -77,9 +77,25 @@ class OpsCountry(BaseModel):
     timezone: str
     tax: str
     payments: str
+    compliance: str = ""
     totals: OpsTotals
     states: list[OpsState]
     needs_action: list[OpsAction]
+
+
+TAX_REGIMES = {"gst": "GST", "us_sales_tax": "Sales tax (Stripe Tax)"}
+
+
+def country_facts(k) -> dict[str, str]:
+    """R80: what the overview says about a country's tax, payments and compliance, from its Markets record (tax_regime,
+    payment_providers, settings), never from its code: a new country shows its own setup."""
+    st = k.settings or {}
+    rules = [label for key, label in (("fssai_required", "FSSAI licence required for every restaurant"),
+                                      ("food_permit_required", "Food permit required for every restaurant"),
+                                      ("sms_dlt_required", "DLT-registered SMS")) if st.get(key)]
+    return {"tax": TAX_REGIMES.get(k.tax_regime, k.tax_regime or "Not set"),
+            "payments": ", ".join(p[:1].upper() + p[1:] for p in (k.payment_providers or [])) or "Not set",
+            "compliance": " · ".join(rules) or "No extra rules"}
 
 
 class OpsOverview(BaseModel):
@@ -221,8 +237,7 @@ async def overview(admin: Viewer, db: DB, scope: str = Query("*", pattern=r"^(\*
             actions.append(OpsAction(kind="late_orders", count=totals.late, scope=code, urgent=True,
                                   label=f"{totals.late} order{'s' if totals.late > 1 else ''} running late",
                                   detail="Past the time the customer was given"))
-        out.append(OpsCountry(code=code, name=k.name, currency=k.currency, timezone=k.timezone,
-                              tax="GST" if code == "IN" else "Sales tax", payments="Razorpay" if code == "IN" else "Stripe",
+        out.append(OpsCountry(code=code, name=k.name, currency=k.currency, timezone=k.timezone, **country_facts(k),
                               totals=totals, states=states, needs_action=actions))
     return OpsOverview(scope=scope, generated_at=now, countries=out)
 

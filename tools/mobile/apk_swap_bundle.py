@@ -22,8 +22,9 @@ BUNDLE = "assets/index.android.bundle"
 def tool(name: str) -> str:
     bt = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or "/usr/local/lib/android/sdk") / "build-tools"
     for d in sorted(bt.iterdir(), key=lambda p: [int(x) if x.isdigit() else 0 for x in p.name.replace("-", ".").split(".")], reverse=True):
-        if (d / name).exists():
-            return str(d / name)
+        for n in (name, name + ".exe", name + ".bat"):  # R80: Windows build-tools are zipalign.exe and apksigner.bat
+            if (d / n).exists():
+                return str(d / n)
     raise SystemExit(f"{name} not found under {bt}")
 
 

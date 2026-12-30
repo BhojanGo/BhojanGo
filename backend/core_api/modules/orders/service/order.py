@@ -18,6 +18,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from core_api.modules.identity.models.user import User
 from core_api.modules.orders.models.order import Order
 from core_api.modules.orders.repository.order import OrderRepository
 from core_api.modules.orders.schemas.order import OrderCancelRequest, OrderCreateRequest, OrderStatusUpdateRequest
@@ -34,6 +35,10 @@ SOURCE = "order-svc"
 _CENTS = Decimal("0.01")
 DEFAULT_UNPAID_MINUTES = 10
 DEFAULT_ACCEPT_SECONDS = 180
+# R80: the QA screen fixtures' customers (core_api/modules/qa_fixtures: new accounts on a test domain). The timeout
+# sweeper leaves their orders alone, so a fixture order can carry the real accept and payment deadlines (a tablet
+# signed in to the same demo kitchen shows "2:59 to accept", not a far-off fake deadline) and still last the run.
+FIXTURE_EMAIL_LIKE = "qa-fixture-%@example.com"
 DEFAULT_CANCEL_WINDOW_MINUTES = 2
 PAYMENT_RETRY_MINUTES = 5  # after a failed payment the price stays held at least this long
 
@@ -655,10 +660,10 @@ class OrderService:
         counts = {"payment_timeout": 0, "restaurant_no_response": 0}
         for state, due, reason in (("pending_payment", Order.payment_due_at, "payment_timeout"),
                                    ("placed", Order.accept_due_at, "restaurant_no_response")):
-            rows = (await self.db.execute(
-                select(Order).where(Order.status == state, due.is_not(None), due < now)
-                .order_by(due).limit(limit).with_for_update(skip_locked=True)
-            )).scalars().all()
+            q = select(Order).where(Order.status == state, due.is_not(None), due < now)
+            if not settings.is_production:  # QA fixtures exist only off production
+                q = q.where(Order.customer_id.not_in(select(User.id).where(User.email.like(FIXTURE_EMAIL_LIKE))))
+            rows = (await self.db.execute(q.order_by(due).limit(limit).with_for_update(skip_locked=True))).scalars().all()
             for order in rows:
                 try:
                     async with self.db.begin_nested():  # one bad order must not stop the rest

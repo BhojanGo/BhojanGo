@@ -1,6 +1,6 @@
 // Language, country and test-site building blocks for the three apps (round 4).
 import { useRef, useState, type ReactNode } from "react";
-import { Dimensions, type HostInstance, Modal, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Dimensions, type HostInstance, Modal, Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 
@@ -11,6 +11,16 @@ import type { SignInCountry } from "../signin-country";
 import { color, dark, elevation, radius, space, touch, size } from "./theme";
 import { type } from "./type";
 import { Text } from "./text";
+
+/** R80 (Galaxy S21 at its largest text): beside the country button the number field was a few letters wide and its example
+ *  read "(208)…". From text 1.5x the field goes under the button, full width. `row` on the View holding PhoneCountryButton
+ *  and the number field, `field` added to the field's style. */
+export function usePhoneRowStyle(): { row: ViewStyle; field: ViewStyle } {
+  const stack = useWindowDimensions().fontScale >= 1.5;
+  return stack
+    ? { row: { flexDirection: "column", alignItems: "flex-start", gap: space[2] }, field: { alignSelf: "stretch", flex: 0 } }
+    : { row: { flexDirection: "row", gap: space[2] }, field: {} };
+}
 
 /** "light" on the customer and partner apps' porcelain screens, "dark" on the rider app. */
 export type Tone = "light" | "dark";

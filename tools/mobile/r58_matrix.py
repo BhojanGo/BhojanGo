@@ -42,7 +42,7 @@ from pathlib import Path
 
 ADB = os.environ.get("ADB", "adb")
 PLACEHOLDER = re.compile(r"lorem|(?-i:\bTODO\b)|\bundefined\b|\bnull\b|\[object|\{\{|%s\b|\bNaN\b|\bFIXME\b|xxx", re.I)
-RAW_ERROR = re.compile(r"Traceback|ECONN|Network request failed|TypeError|Unexpected token|AxiosError|\b50[0-4]\b|"
+RAW_ERROR = re.compile(r"Traceback|ECONN|Network request failed|TypeError|Unexpected token|AxiosError|(?<![\d.,$\u20b9\u20ac\u00a3])\b50[0-4]\b(?![.,]\d)|"
                        r"Internal Server|JSON Parse|Cannot read|is not a function|ReferenceError|\bERR_", re.I)
 
 

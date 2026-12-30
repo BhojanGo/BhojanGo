@@ -5,7 +5,7 @@
 // "Pickup · 5% fee"); every dish has a visible "+" (on its photo's corner, or round), which becomes
 // "− 1 +" once added. Too far: "Too far to deliver · Pickup available" (locked to Pickup), or no adds at
 // all; closed: "Closed · opens 11:00 am", browse only.
-import { Text, color, LoadError, radius, Screen, Segmented, space, Txt, type, useBag, useI18n, type BagLine, touch, size, Content, Grid } from "@bhojango/mobile-core";
+import { Text, color, LoadError, radius, Screen, Segmented, space, Txt, type, useBag, useI18n, type BagLine, type BagRestaurant, touch, size, Content, Grid } from "@bhojango/mobile-core";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
@@ -90,7 +90,7 @@ export function KitchenMenu({ id, embedded = false, withCart = false, onClose }:
   const mine = bag.restaurantId === r.id ? bag.lines : [];
   const sections = menu.categories.map((c) => ({ title: c.name || t("kitchen.more"), data: c.items }));
   const dish = (item: MenuItem, inGrid = false) => (
-    <DishRow item={item} restaurant={{ id: r.id, name: r.name }} currency={r.currency} blocked={blocked} inGrid={inGrid}
+    <DishRow item={item} restaurant={{ id: r.id, name: r.name, currency: r.currency, country: r.country }} currency={r.currency} blocked={blocked} inGrid={inGrid}
       lines={mine.filter((l) => l.menuItemId === item.id)} otherCart={bag.restaurantId != null && bag.restaurantId !== r.id} />
   );
   const facts = (
@@ -227,7 +227,7 @@ export function KitchenMenu({ id, embedded = false, withCart = false, onClose }:
 }
 
 function DishRow({ item, restaurant, currency, blocked, lines, otherCart, inGrid = false }: {
-  item: MenuItem; restaurant: { id: string; name: string }; currency: string; blocked: string | null; lines: BagLine[]; otherCart: boolean;
+  item: MenuItem; restaurant: BagRestaurant; currency: string; blocked: string | null; lines: BagLine[]; otherCart: boolean;
   /** R67: a cell of the wide page's grid: no side margins, as tall as its row */
   inGrid?: boolean;
 }) {

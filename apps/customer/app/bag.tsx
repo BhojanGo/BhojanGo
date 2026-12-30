@@ -1,6 +1,6 @@
 // CustomerCheckout.html: your bag, the tip, the fair bill (from a quote), pay.
 import { Text,
-  addressLine, api, ApiError, apiErrorText, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, Screen, Segmented, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch, useStickyBar, size, Content, windowClassFor } from "@bhojango/mobile-core";
+  addressLine, api, ApiError, apiErrorText, appEnv, Button, cartItems, color, type CoreSchemas, errorMessage, FairBill, priceChanges, type PriceChange, FIRST_LOAD_TIMEOUT_MS, Input, LoadError, num, quoteRefusal, type QuoteRefusal, radius, reachFetch, Screen, Segmented, serverNow, Sheet, space, textFont, timeoutFetch, Txt, type, unwrap, useBag, useCountry, useI18n, useOffline, touch, useStickyBar, size, Content, windowClassFor } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
@@ -64,8 +64,14 @@ export default function Bag() {
         ? { reason_code: refusal.reason_code } : null), refusal?.code === "KITCHEN_OFFLINE"));
   // R19: the admin's note on the pause, as written (e.g. when ordering comes back).
   const notes = pauses.length ? [...new Set(pauses.map((p) => p.note?.trim()).filter((n): n is string => !!n))] : [];
-  const { country } = useCountry(); // the delivery address's country (Markets): currency, payment methods
-  const currency = market?.currency ?? country?.currency ?? "";
+  const [rest, setRest] = useState<{ id: string; pickup: boolean; name: string; street?: string; city?: string; lat?: number | null; lng?: number | null;
+    min?: number; max?: number; tz?: string | null; currency?: string; country?: string } | null>(null);
+  const { country: here, countries } = useCountry(); // the account's / address's country (Markets)
+  // R80: the bag's money and payment are the restaurant's country's (Markets), whatever the phone's location says: with the
+  // delivery point cleared, a rupee bag read in dollars, offered Card and "Couldn't check payments" (asked the other country).
+  const kitchenCountry = (rest?.id === bag.restaurantId ? rest?.country : null) || bag.country;
+  const country = (kitchenCountry && countries.find((c) => c.code === kitchenCountry)) || here;
+  const currency = (rest?.id === bag.restaurantId ? rest?.currency : null) || bag.currency || market?.currency || country?.currency || "";
   const method: "upi" | "card" = country?.payment_methods.includes("upi") ? "upi" : "card";
   // Stripe PaymentSheet or the test sheet: the server decides (its keys for this country).
   // R19: fails closed: Pay is off without a live provider; the test sheet only ever opens in a test build.
@@ -74,7 +80,8 @@ export default function Bag() {
   const [provider, setProvider] = useState<ProviderAnswer>(null);
   const [providerAsk, setProviderAsk] = useState(0);
   const mode = payMode(provider, appEnv() === "production", hasRazorpay());
-  const payCountry = point?.country || country?.code || "";
+  // R80 (review): the restaurant's country takes the payment, also for a pickup while the chosen point is in another country
+  const payCountry = kitchenCountry || point?.country || here?.code || "";
   useEffect(() => {
     if (!payCountry) return;
     let live = true;
@@ -93,8 +100,6 @@ export default function Bag() {
   }, [payCountry, providerAsk, attempt]);
 
   // R32: Delivery or Pickup, when the restaurant takes pickup orders (no delivery fee, no tip, no address).
-  const [rest, setRest] = useState<{ id: string; pickup: boolean; name: string; street?: string; city?: string; lat?: number | null; lng?: number | null;
-    min?: number; max?: number; tz?: string | null } | null>(null);
   // R36: the choice made on the menu's switch (or here) lives in the bag
   const how = bag.fulfillment;
   const setHow = bag.setFulfillment;
@@ -105,7 +110,7 @@ export default function Bag() {
       .then((r) => {
         const d = r.data;
         if (live && d) setRest({ id: d.id, pickup: !!d.pickup_enabled, name: d.name, street: (d.address as { street?: string }).street, city: d.city, lat: d.lat, lng: d.lng,
-          min: d.delivery_time_min, max: d.delivery_time_max, tz: (d as { time_zone?: string | null }).time_zone });
+          min: d.delivery_time_min, max: d.delivery_time_max, tz: (d as { time_zone?: string | null }).time_zone, currency: d.currency, country: d.country });
       })
       .catch(() => undefined);
     return () => {
@@ -180,7 +185,8 @@ export default function Bag() {
   // again, silently; Pay waits for the new quote. It said nothing and Pay stayed off.
   useEffect(() => {
     if (!quote) return;
-    const timer = setTimeout(() => setAttempt((a) => a + 1), Math.max(0, new Date(quote.expires_at).getTime() - Date.now()) + 500);
+    // R80: on the server's clock (the API's Date header): a phone whose clock is off re-prices on time
+    const timer = setTimeout(() => setAttempt((a) => a + 1), Math.max(0, new Date(quote.expires_at).getTime() - serverNow()) + 500);
     return () => clearTimeout(timer);
   }, [quote]);
 
@@ -236,7 +242,7 @@ export default function Bag() {
     refusal?.code === "MIN_ORDER" && refusal.zone && refusal.amount
       ? t("checkout.min_order", { zone: refusal.zone, amount: money(refusal.amount, refusal.currency) })
       : blocked ? null : error; // a closed or paused kitchen: the button says why
-  const held = quote ? Math.max(0, Math.floor((new Date(quote.expires_at).getTime() - now) / 1000)) : 0;
+  const held = quote ? Math.max(0, Math.floor((new Date(quote.expires_at).getTime() - serverNow(now)) / 1000)) : 0; // R80: server clock
   // R36: the restaurant's own minimum (the bill still shows); how far along the food subtotal is
   const short = quote ? Number(quote.short_by ?? 0) : 0;
   const minimum = quote?.restaurant_minimum ? Number(quote.restaurant_minimum) : 0;

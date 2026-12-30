@@ -12,7 +12,8 @@ export function CartPane({ restaurantId }: { restaurantId: string }) {
   const count = mine.reduce((n, l) => n + l.quantity, 0);
   const total = mine.reduce((n, l) => n + l.unitPrice * l.quantity, 0);
   const { country } = useCountry();
-  const currency = country?.currency;
+  // R80: the restaurant's currency (the bag keeps it), not the phone's or account's country
+  const currency = bag.currency || country?.currency;
   return (
     <View testID="cart-pane" style={{ flex: 1, backgroundColor: color.white, paddingTop: top }}>
       <Txt variant="h2" accessibilityRole="header" style={{ padding: space[5] }}>{t("kitchen.your_bag")}</Txt>

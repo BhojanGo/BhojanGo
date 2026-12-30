@@ -16,7 +16,7 @@ export async function qaFillBag(restaurantId: string, itemIds: string[]): Promis
       const option = item.option_groups.find((g) => g.name === p.group)?.options.find((o) => o.name === p.option);
       return sum + Number(option?.price ?? 0);
     }, 0);
-    bag.add({ id: menu.restaurant.id, name: menu.restaurant.name }, {
+    bag.add({ id: menu.restaurant.id, name: menu.restaurant.name, currency: menu.restaurant.currency, country: menu.restaurant.country }, {
       menuItemId: item.id, name: item.name, unitPrice: Number(item.price) + extra, quantity: 1, picks, summary: picks.map((p) => p.option).join(", "),
     });
   }

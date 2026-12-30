@@ -1,7 +1,7 @@
 // Apply with a kitchen (B1): your name, the kitchen, where it is. The kitchen is
 // created pending approval and the partner application (FSSAI, GST and bank,
 // menu) follows. BhojanGo checks it and switches the kitchen on.
-import { Text, api, ApiError, field as input, LoadError, Screen, space, type, unwrap, useFirstLoad, useI18n, useSession, size, touch } from "@bhojango/mobile-core";
+import { Text, api, ApiError, field as input, LoadError, Screen, space, type, unwrap, useFirstLoad, useI18n, useScrollToAnchorOnKeyboard, useSession, size, touch } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
@@ -18,6 +18,8 @@ export default function Join() {
   const load = useKitchen((s) => s.load);
   const { t: tr } = useI18n();
   const { narrow } = useLayout();
+  // R80: the focused field always ends above the keyboard (a Moto g31: Street address and Area stopped under its top bar)
+  const { ref: scrollRef, onScrollLayout, relayout } = useScrollToAnchorOnKeyboard();
   // Markets' cities (R9: a spinner while they load, the error and Retry if they can't).
   const cityList = useFirstLoad(async () => unwrap(await api.core.GET("/api/v1/markets/cities")) as City[], []);
   const cities = cityList.data ?? [];
@@ -58,12 +60,13 @@ export default function Join() {
     <View style={{ flex: 1, minWidth: size.rail, gap: space[2] }}>
       <Text style={t.label}>{label}</Text>
       <TextInput disableFullscreenUI testID={k} accessibilityLabel={label} value={f[k]} onChangeText={set(k)} placeholder={hint} placeholderTextColor={color.muted}
-        style={[input.bodyLg, s.input]} {...props} />
+        style={[input.bodyLg, s.input]} onFocus={() => setTimeout(relayout, 300)} {...props} />
     </View>
   );
   return (
     <Screen style={{ flex: 1, backgroundColor: color.porcelain }}>
-      <ScrollView contentContainerStyle={{ padding: narrow ? space[5] : space[8], gap: space[4], maxWidth: size.page, alignSelf: "center", width: "100%" }}>
+      <ScrollView ref={scrollRef} onLayout={onScrollLayout} keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: narrow ? space[5] : space[8], gap: space[4], maxWidth: size.page, alignSelf: "center", width: "100%" }}>
         <Text accessibilityRole="header" style={t.big}>{tr("partner.join.title")}</Text>
         <Text style={t.muted}>{tr("partner.join.sub")}</Text>
         <View style={s.row}>{field("full_name", tr("partner.join.name"), tr("partner.join.name_hint"))}{field("kitchen_name", tr("partner.join.kitchen"), tr("partner.join.kitchen_hint"))}</View>

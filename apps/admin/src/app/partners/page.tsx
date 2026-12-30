@@ -124,7 +124,8 @@ async function openFile(key: string) {
 
 function Kitchens({ scope }: { scope: string }) {
   const cities = useCityNames(scope);
-  const licenceLabel = foodLicenceLabel(parseScope(scope).country);
+  const { data: markets } = useMarkets();
+  const licenceLabel = foodLicenceLabel(markets?.find((m) => m.code === parseScope(scope).country)?.settings);
   const [q, setQ] = useState("");
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["kitchens", cities.map((c) => c.name).join(",")],
@@ -170,7 +171,7 @@ function Kitchens({ scope }: { scope: string }) {
       )}
       {opened ? <KitchenCommission key={opened.id} kitchen={opened} /> : null}
       {opened ? <PayoutSetupPanel key={`payouts-${opened.id}`} kind="restaurant" id={opened.id} name={opened.name} /> : null}
-      {opened ? <MenuHistory key={`menu-${opened.id}`} restaurantId={opened.id} currency={opened.country === "IN" ? "INR" : "USD"}
+      {opened ? <MenuHistory key={`menu-${opened.id}`} restaurantId={opened.id} currency={opened.currency || markets?.find((m) => m.code === opened.country)?.currency || ""}
         timeZone={cities.find((c) => c.name === opened.city)?.timezone ?? undefined} /> : null}
     </section>
   );

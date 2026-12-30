@@ -3,13 +3,14 @@ import { color, dark, radius } from "@bhojango/ui/tokens";
 import { Dimensions, type TextStyle } from "react-native";
 
 import { size, space, touch } from "./responsive";
-import { face, setTypeWidth } from "./type";
+import { face, setTypeHeight, setTypeWidth } from "./type";
 
 // R66: spacing, sizes and tap targets grow with the screen (./responsive). Styles made at import (StyleSheet.create) read
 // them then, so the screen's size is known before any screen module runs: the window's shorter side, now.
 {
   const w = Dimensions.get("window");
   setTypeWidth(Math.min(w.width, w.height));
+  setTypeHeight(w.height);
 }
 
 export { color, dark, radius, size, space, touch };

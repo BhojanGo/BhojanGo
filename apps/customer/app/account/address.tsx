@@ -3,7 +3,7 @@
 // where the phone is ("Use my location", asked only when tapped); the country
 // is the pin's (Markets). Then the street, city, state, postal code, a name
 // (Home, Work) and delivery notes for the rider.
-import { Text, Button, color, Input, LoadError, radius, Screen, space, type, useI18n, touch, useStickyBar, useKeyboardOpen, size, measure } from "@bhojango/mobile-core";
+import { Text, Button, color, Input, LoadError, radius, Screen, space, type, useI18n, touch, useStickyBar, useKeyboardOpen, size, measure, useScrollToAnchorOnKeyboard } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Switch, View } from "react-native";
@@ -105,6 +105,11 @@ function AddressForm({ address }: { address: Address | null }) {
     if (p.street && !street.trim()) setStreet(p.street);
   }
 
+  // R80 (Moto g31, v7): the label, street and city fields ended under the keyboard when tapped: the focused field scrolls
+  // above it (the keyboard may already be up when focus moves to the next field, so on focus too)
+  const { ref: scroller, onScrollLayout, relayout } = useScrollToAnchorOnKeyboard();
+  const focused = () => { setTimeout(relayout, 300); };
+
   async function save() {
     if (!pin) return setProblem(t("account.addresses.location_needed"));
     if (!street.trim() || !city.trim()) return setProblem(t("app.addresses.required"));
@@ -127,15 +132,15 @@ function AddressForm({ address }: { address: Address | null }) {
 
   return (
     <>
-      <ScrollView contentContainerStyle={[ui.scroll, { paddingBottom: typing ? space[5] : bar.clearance }]} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroller} onLayout={onScrollLayout} contentContainerStyle={[ui.scroll, { paddingBottom: typing ? space[5] : bar.clearance }]} keyboardShouldPersistTaps="handled">
         <PinPicker pin={pin} onPin={onPin} />
         <Section>
-          <Input testID="address-label" label={t("account.addresses.label")} value={label} onChangeText={setLabel} maxLength={50} />
-          <Input testID="address-street" label={t("account.addresses.street")} value={street} onChangeText={setStreet} maxLength={500} autoComplete="street-address" />
-          <Input testID="address-city" label={t("account.addresses.city")} value={city} onChangeText={setCity} maxLength={100} />
-          <Input testID="address-state" label={t("account.addresses.state")} value={state} onChangeText={setState} maxLength={100} />
-          <Input testID="address-postal" label={t("account.addresses.postal_code")} value={postal} onChangeText={setPostal} maxLength={20} autoComplete="postal-code" />
-          <Input testID="address-notes" label={t("account.addresses.notes")} value={notes} onChangeText={setNotes} maxLength={500} multiline />
+          <Input testID="address-label" onFocus={focused} label={t("account.addresses.label")} value={label} onChangeText={setLabel} maxLength={50} />
+          <Input testID="address-street" onFocus={focused} label={t("account.addresses.street")} value={street} onChangeText={setStreet} maxLength={500} autoComplete="street-address" />
+          <Input testID="address-city" onFocus={focused} label={t("account.addresses.city")} value={city} onChangeText={setCity} maxLength={100} />
+          <Input testID="address-state" onFocus={focused} label={t("account.addresses.state")} value={state} onChangeText={setState} maxLength={100} />
+          <Input testID="address-postal" onFocus={focused} label={t("account.addresses.postal_code")} value={postal} onChangeText={setPostal} maxLength={20} autoComplete="postal-code" />
+          <Input testID="address-notes" onFocus={focused} label={t("account.addresses.notes")} value={notes} onChangeText={setNotes} maxLength={500} multiline />
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: touch.min }}>
             <Text style={[type.label, { color: color.kohl, flex: 1 }]}>{t("account.addresses.make_default")}</Text>
             <Switch testID="address-default-switch" accessibilityLabel={t("account.addresses.make_default")} value={isDefault} onValueChange={setIsDefault}

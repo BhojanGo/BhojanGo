@@ -5,7 +5,7 @@
 // simulator on QA, the same rider on another phone), so this tab follows
 // /riders/me (WebSocket + a poll) and shares this phone's GPS only when the
 // rider went online here (lib/location.ts trackingHere).
-import { Text, api, ApiError, LanguagePill, LoadError, num, Screen, touch, type, unwrap, useI18n, useScreenLayout } from "@bhojango/mobile-core";
+import { Text, api, ApiError, LanguagePill, LoadError, num, Screen, serverNow, touch, type, unwrap, useI18n, useScreenLayout } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Vibration, View, type StyleProp, type ViewStyle } from "react-native";
@@ -489,7 +489,8 @@ function OfferSheet({ offer, rider, onDone, onAccepted, maxHeight, onHeight, pan
 }
 
 function useSecondsLeft(expiresAt: string, total: number) {
-  const calc = useCallback(() => Math.max(0, Math.min(total, Math.round((Date.parse(expiresAt) - Date.now()) / 1000))), [expiresAt, total]);
+  // R80: on the server's clock (the API's Date header), so a phone whose clock is off still shows the real seconds left
+  const calc = useCallback(() => Math.max(0, Math.min(total, Math.round((Date.parse(expiresAt) - serverNow()) / 1000))), [expiresAt, total]);
   const [left, setLeft] = useState(calc);
   useEffect(() => {
     const t = setInterval(() => setLeft(calc()), 250);

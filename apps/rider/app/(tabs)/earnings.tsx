@@ -104,7 +104,7 @@ export default function Earnings() {
                 <View key={d.date} style={styles.barCol}>
                   {/* R55: whole units on one line (a full amount wrapped as "52.5 0"); the chart's label reads the full amounts */}
                   <Text testID={future ? `bar-future-${d.date}` : `bar-${d.date}`} numberOfLines={1} maxFontSizeMultiplier={DENSE_FONT_SCALE}
-                    style={[type.caption, num, { color: today ? night.text : night.muted }]}>{future ? "–" : cashShort(v, cur)}</Text>
+                    style={[type.caption, num, styles.barAmount, { color: today ? night.text : night.muted }]}>{future ? "–" : cashShort(v, cur)}</Text>
                   <View style={{ width: "100%", borderRadius: space[2], height: future || v === 0 ? size.tick : Math.max(size.dot, (v / max) * size.thumbLg),
                     backgroundColor: today ? night.kesar : future ? night.raised : night.line }} />
                 </View>
@@ -194,6 +194,9 @@ const styles = StyleSheet.create({
   chart: { padding: space[5], borderRadius: radius.card, backgroundColor: night.surface },
   bars: { height: size.artLg, flexDirection: "row", gap: space[2], alignItems: "flex-end" }, // fixed-ok: a chart bar, no text
   barCol: { flex: 1, alignItems: "center", gap: space[2] },
+  // R80 (Moto g31, text 1.3 + Large display): a seventh of the width cut a three-digit amount to its first digit: the amount also takes the half gaps
+  // beside its bar (the bars stay apart)
+  barAmount: { alignSelf: "stretch", marginHorizontal: -space[1], textAlign: "center" },
   dayLabel: { flex: 1, textAlign: "center", color: night.muted },
   floor: { padding: space[4], borderRadius: radius.card, backgroundColor: night.info, borderWidth: 1, borderColor: night.doneBg, flexDirection: "row", gap: space[3], alignItems: "center" },
   line: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: space[3], gap: space[3] },

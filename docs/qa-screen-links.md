@@ -40,8 +40,9 @@ Every call needs the header `X-QA-Fixture-Key`. The rules:
     nobody is notified, and no payment row, so nothing is charged or refunded.
   - From `accepted` onwards a fixture delivery partner is assigned, so dispatch never pages a rider.
   - The offer order has no pickup point, so realtime never dispatches it.
-  - Payment and accept deadlines fall after the expiry, so the timeout sweeper never cancels a fixture order (which
-    would notify someone).
+  - Payment and accept deadlines are the real ones (10 minutes, 3 minutes), so a tablet signed in to the same demo
+    kitchen counts down from about 3:00. The timeout sweeper skips fixture customers' orders (their test e-mail), so it
+    never cancels a fixture order (which would notify someone). (R80; before, a 2.5-hour deadline showed "149:45".)
 - **`restaurant-closed`.** Pauses the last demo kitchen. Every other fixture uses the first one. The pause has
   `paused_until` set to 2 hours, so the kitchen reopens by itself. DELETE reopens it as soon as no other live
   fixture still needs it closed.

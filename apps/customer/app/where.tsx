@@ -6,7 +6,7 @@
 // "Coming soon · N people waiting". The choice decides the home's location line and
 // so the country: its currency, its kitchens and the languages on the pill.
 import { Text,
-  Button, cityRegionCode, color, filterCities, formatNumber, Input, LoadError, radius, Screen, space, type, useCountry, useI18n, type MarketCountry, countryName, size, touch } from "@bhojango/mobile-core";
+  Button, cityRegionCode, color, filterCities, formatNumber, Input, LoadError, radius, Screen, space, type, useCountry, useI18n, type MarketCountry, countryName, size, touch, useScrollToEndOnKeyboard } from "@bhojango/mobile-core";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -66,10 +66,14 @@ export default function Where() {
       </View>
     ));
 
+  // R80 (Moto g31, v7): the city search sat at the keyboard's edge and its matches came up under the keyboard: with the
+  // keyboard up the search field scrolls to the top, its matches below it
+  const { ref: searchScroll, toEnd: searchToTop } = useScrollToEndOnKeyboard("field");
+
   return (
     <Screen testID="where-screen" style={ui.screen}>
       <ScreenBar title={t("cities.choose_title")} fallback="/home" testID="where-title" />
-      <ScrollView contentContainerStyle={ui.scroll} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={searchScroll} onLayout={searchToTop} contentContainerStyle={ui.scroll} keyboardShouldPersistTaps="handled">
         <Text style={ui.muted}>{t("cities.choose_note")}</Text>
         <Section title={t("account.addresses.title")} testID="where-saved">
           {list === null ? <ActivityIndicator color={color.peacock} /> : null}

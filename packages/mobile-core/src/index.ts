@@ -16,7 +16,7 @@ export type { SizeName, WindowClass } from "./ui/responsive";
 export { Content, Grid, measure, Panes, useScreenLayout, useWindowClass } from "./ui/layout";
 export { lockFor, PHONE_MAX_DP, useOrientationLock } from "./ui/orientation";
 // Round 8: the fluid type scale (the only font sizes), language-aware faces, tabular figures, the dev font audit.
-export { BODY_FONT_SCALE, capForSize, CONTROL_FONT_SCALE, DENSE_FONT_SCALE, HEADING_FONT_SCALE, face, field, FLUID, fontAuditEnabled, MIN_READABLE, num, scriptFor, setAuditRoute, setTypeWidth, sizeAt,
+export { BODY_FONT_SCALE, capForSize, CONTROL_FONT_SCALE, DENSE_FONT_SCALE, HEADING_FONT_SCALE, face, field, FLUID, fontAuditEnabled, MIN_READABLE, num, scriptFor, setAuditRoute, setTypeHeight, setTypeWidth, kitchenRoom, KITCHEN_ROOM, sizeAt,
   KITCHEN_FLOOR, kitchenStyleFor, kitchenStyles, textStyles, type, TYPE_RANGES, TYPE_ROLES, TYPE_SCALE, typeScript, typeStyleFor, typeWidth, isTablet, fluid, fluidT } from "./ui/type";
 export type { Script, TypeRole } from "./ui/type";
 export { Text } from "./ui/text";
@@ -54,6 +54,7 @@ export { LoadError, loadErrorText, UnreachableScreen, useFirstLoad } from "./ui/
 export { useKeyboardOpen, WithKeyboardInset } from "./ui/keyboard-inset";
 export { keyboardOverlap } from "./ui/keyboard-overlap";
 export { useScrollToAnchorOnKeyboard, useScrollToEndOnKeyboard } from "./ui/scroll-to-end-on-keyboard";
+export type { KeyboardAnchor } from "./ui/scroll-to-end-on-keyboard";
 export type { LoadErrorProps } from "./ui/load-error";
 export { cartItems, defaultPicks, priceChanges, useBag } from "./bag";
 export { priceRule, type PriceRuleProblem } from "./price-rule";
@@ -63,8 +64,8 @@ export { QuickChat, useQuickMessages } from "./chat";
 export { DeleteAccount, LegalLinks, legalUrl, SignInLegal } from "./account";
 export { deleteAccountProblem, legalPageUrl } from "./account-text";
 export type { AccountTone } from "./account";
-export type { BagLine, OptionGroup, Pick, PriceChange } from "./bag";
-export { ACTIVE_STATUSES, ApiError, errorMessage, quoteRefusal, unwrap, type QuoteRefusal } from "@bhojango/api-client";
+export type { BagLine, BagRestaurant, OptionGroup, Pick, PriceChange } from "./bag";
+export { ACTIVE_STATUSES, ApiError, errorMessage, quoteRefusal, secondsUntil, serverNow, serverSkew, unwrap, type QuoteRefusal } from "@bhojango/api-client";
 export type { CoreSchemas, OrderStatus } from "@bhojango/api-client";
 
 // Round 4: languages, the current country (Markets), formatting by the country's
@@ -81,7 +82,7 @@ export type { AppEnv } from "./env";
 export { apiErrorText, billLineLabel, chooseLanguage, countryName, cuisineName, detectCountry, formatPhone, formatPhoneUnbroken, languageList } from "@bhojango/i18n";
 // R38: phone numbers by country (libphonenumber-js): validate, E.164, placeholders and examples
 export { isValidPhone, phoneExample, phonePlaceholder, reformatPhone, toE164, typePhone } from "@bhojango/i18n";
-export { LanguagePicker, LanguagePill, PhoneCountryButton, TestBanner, WithTestBanner } from "./ui/locale";
+export { LanguagePicker, LanguagePill, PhoneCountryButton, TestBanner, usePhoneRowStyle, WithTestBanner } from "./ui/locale";
 export { useOffline, WithOfflineBar } from "./ui/offline-bar"; // R55: "You're offline — showing saved info"
 export { useQaLink, qaLinkPath, type QaLinkOptions } from "./qa-link"; // R60: QA test links (qa and local builds only)
 export { reachFetch, unreachable, useReach, watchReach } from "./reach";

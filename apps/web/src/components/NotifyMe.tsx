@@ -84,7 +84,7 @@ export function NotifyMe({
               <input required aria-label={t("notify.city")} placeholder={t("notify.city")} value={city} onChange={(e) => setCity(e.target.value)} className={`${field} sm:w-45`} />
             )}
             <input required type="email" aria-label={t("notify.email")} placeholder={t("notify.email")} value={email} onChange={(e) => setEmail(e.target.value)} className={`${field} sm:w-60`} />
-            <button type="submit" disabled={state === "busy"} className="min-h-12 shrink-0 rounded-full bg-[#E8A93C] px-6 font-bold text-[#111418] disabled:opacity-60 py-1.5">
+            <button type="submit" disabled={state === "busy"} className="min-h-12 shrink-0 rounded-full bg-[#E8A93C] px-4 sm:px-6 font-bold text-[#111418] disabled:opacity-60 py-1.5">
               {t("notify.button")}
             </button>
           </div>

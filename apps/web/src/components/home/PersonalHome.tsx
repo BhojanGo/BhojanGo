@@ -26,7 +26,7 @@ export async function PersonalHome({ place, d }: { place: Place; d: Discover }) 
   const cravings = cuisines.length > 0 && (
     <section aria-labelledby="craving">
       <h2 id="craving" className="sr-only m-0 text-h2 md:not-sr-only">{t("home.craving")}</h2>
-      <div className="-mx-4 flex gap-3.5 overflow-x-auto px-4 py-1 md:mx-0 md:mt-5 md:gap-5 md:px-0">
+      <div className="bleed-page flex gap-3.5 overflow-x-auto py-1 md:mx-0 md:mt-5 md:gap-5 md:px-0">
         {cuisines.map(({ name, photo }) => (
           <CuisineTile key={name} name={cuisineName(t, name)} image={photo} href={`${cityPath}?cuisine=${encodeURIComponent(name)}`} />
         ))}

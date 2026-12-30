@@ -4,11 +4,11 @@
 // On a phone (portrait, lib/layout.ts) the three columns become tabs over one list,
 // and tapping an order opens its detail (the same card); Back returns to the list.
 // R27: a tablet held upright gets the same tabs, with the full cards in the list.
-import { Text, api, ApiError, LanguagePill, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n, size, Grid } from "@bhojango/mobile-core";
+import { Text, api, ApiError, KITCHEN_ROOM, LanguagePill, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n, size, Grid } from "@bhojango/mobile-core";
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 
-import { COOKING, NEW, READY, useBoard } from "../../lib/board";
+import { COOKING, NEW, READY, useBoard, waitingOrders } from "../../lib/board";
 import { code, collectPickup, move, useFormat, riderEta, setPickup, useKitchen, type Order, type Today } from "../../lib/data";
 import { useLayout } from "../../lib/layout";
 import { acceptLeft, offlineGapNote } from "../../lib/liveness";
@@ -26,7 +26,8 @@ export default function Orders() {
   const { narrow, expanded } = useLayout();
   const tabs = !expanded; // compact and medium: the tabbed board; expanded: the three columns
   const { height: winHeight } = useWindowDimensions();
-  const fresh = orders.filter((o) => NEW.includes(o.status)).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const skew = useBoard((s) => s.skew);
+  const fresh = waitingOrders(orders, useNow(), skew);
   const cooking = orders.filter((o) => COOKING.includes(o.status));
   const ready = orders.filter((o) => READY.includes(o.status));
 
@@ -64,9 +65,13 @@ export default function Orders() {
       {/* R61: on a phone the header and its notes (an outage line, a push warning) could fill the screen at a big text size and
           push the order tabs under the tab bar: they scroll in at most 45% of the height, the board keeps the rest. */}
       <ScrollView testID="orders-head" style={tabs ? { flexGrow: 0, flexShrink: 0, maxHeight: Math.round(winHeight * 0.45) } : { flexGrow: 0 }}
-        scrollEnabled={tabs} contentContainerStyle={{ paddingBottom: gap || (failure && today) ? space[2] : 0 }}>
+        scrollEnabled={tabs}>
         <Header today={today} onBusy={busy} onPause={() => (today?.paused ? pause(null, false) : setPausing(true))} onPickup={pickupToggle} />
         <PushOffBar />
+      </ScrollView>
+      {/* R80: the alert lines sit under the header's scroll area, not inside it: at the foot of the 45% it cut them mid-line
+          ("Customers couldn't order for a" and the rest behind the board) on a short window. */}
+      <View style={gap || (failure && today) ? { paddingBottom: space[2] } : undefined}>
         {/* R27: customers couldn't order for a while because this tablet wasn't connected: say when (for an hour). */}
         {gap ? (
           <Text testID="offline-gap" accessibilityRole="alert" style={[k.text, { color: color.chili, paddingHorizontal: space[6], paddingTop: space[2] }]}>
@@ -79,13 +84,13 @@ export default function Orders() {
             {`${loadErrorText(failure, tr).title}. ${loadErrorText(failure, tr).reason}`}
           </Text>
         ) : null}
-      </ScrollView>
+      </View>
       {failure && !today ? (
         <View style={{ flex: 1, padding: space[6] }}><LoadError error={failure} onRetry={() => refresh(kitchen.id)} fill /></View>
       ) : tabs ? (
         <TabBoard fresh={fresh} cooking={cooking} ready={ready} defaultPrep={today?.prep_minutes ?? 20} act={act} cards={!narrow} />
       ) : (
-      <View style={s.board}>
+      <View style={[s.board, winHeight < KITCHEN_ROOM.full && { paddingVertical: space[3] }]}>
         <Column testID="column-new" title={tr("partner.orders.new")} count={fresh.length} badge={[color.peacock, color.white]}>
           {fresh.length === 0 ? <Text style={k.muted}>{tr("partner.orders.new_empty")}</Text> : null}
           {fresh.map((o, i) => <NewCard key={o.id} order={o} first={i === 0} defaultPrep={today?.prep_minutes ?? 20} act={act} />)}
@@ -118,7 +123,8 @@ export default function Orders() {
 function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onBusy: () => void; onPause: () => void; onPickup: () => void }) {
   const { cash, clock } = useFormat();
   const { t: tr, opens, wall } = useI18n();
-  const { narrow: phone, expanded, roomy } = useLayout();
+  const { narrow: phone, expanded, roomy, height: winH } = useLayout();
+  const short = winH < KITCHEN_ROOM.full; // R80
   const compact = !roomy; // short button labels unless the window has room for the long ones
   // A phone, or a tablet that is not expanded (R27): the name on one line, the status and the buttons below.
   const narrow = !expanded;
@@ -163,7 +169,7 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
   const chip = <RatingChip kitchenId={kitchen.id} />;
   const pill = <LanguagePill />; // the kitchen's country's languages (the account's country, Markets locales)
   const statusChip = (
-    <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1, alignSelf: "stretch" }, { minWidth: phone ? undefined : size.rail, minHeight: phone ? touch.min : KITCHEN_BUTTON }]}
+    <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1, alignSelf: "stretch" }, short && expanded && { alignSelf: "center" }, { minWidth: phone ? undefined : size.rail, minHeight: phone ? touch.min : KITCHEN_BUTTON }]}
       accessibilityLabel={status}>
       <View style={[s.dot, { backgroundColor: open ? color.peacock : tone.kesarInk }]} />
       <Text style={[phone ? type.label : k.label, { color: open ? color.peacockDeep : tone.kesarInk, flexShrink: 1 }]}>{status}</Text>
@@ -200,9 +206,16 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
         ) : (
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[3] }}>{title}{chip}{pill}</View>
         )}
-        {/* the status line has its own row (never squeezed beside the buttons), the buttons wrap beneath it */}
-        {statusChip}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }}>{buttons}</View>
+        {/* the status line has its own row (never squeezed beside the buttons), the buttons wrap beneath it. R80: a tablet on its
+            side with little height (7": 600 dp) puts them on one row, so the board keeps the height */}
+        {short && expanded ? (
+          <View testID="header-controls" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }}>{statusChip}{buttons}</View>
+        ) : (
+          <>
+            {statusChip}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }}>{buttons}</View>
+          </>
+        )}
       </View>
     );
   }
@@ -328,7 +341,7 @@ function OrderRow({ order: o, index, onOpen }: { order: Order; index: number; on
     when = acceptText(acceptLeft(o.accept_due_at, now, skew), tr);
     tint = color.chili;
   } else if (COOKING.includes(o.status)) {
-    when = cookingLabel(o, now, tr);
+    when = cookingLabel(o, now + skew, tr); // R80: server clock
     tint = tone.kesarInk;
   } else {
     when = tr("partner.orders.ready_at", { time: clock(o.actual_ready_at) });
@@ -357,7 +370,8 @@ function cookingLabel(o: Order, now: number, tr: Translate) {
 
 function CookingCard({ order: o, act }: { order: Order; act: Act }) {
   const { t: tr } = useI18n();
-  const now = useNow(15000);
+  const skew = useBoard((s) => s.skew);
+  const now = useNow(15000) + skew; // R80: on the server's clock, like the accept timer
   const start = o.restaurant_accepted_at ? Date.parse(o.restaurant_accepted_at) : now;
   const total = (o.estimated_prep_minutes ?? 20) * 60000;
   const left = Math.round((start + total - now) / 60000);

@@ -171,8 +171,9 @@ function CityCard({ c, region, cover, country, choosing }: { c: DirCity; region:
         <span className="block break-words text-small text-muted">{region}</span>
         <span data-testid="city-status" className={`mt-1 block text-label ${live ? "text-[#0B5D66]" : "text-[#7A4F0E]"}`}>{status}</span>
         {notify && (
-          // under the text at every size, so a long city name keeps the card's width (4 columns at 1280)
-          <span className="mt-2 inline-flex min-h-10 items-center rounded-full border-[1.5px] border-[#C9D3D4] bg-white px-4 text-label text-[#111418] py-1.5">
+          // under the text at every size, so a long city name keeps the card's width (4 columns at 1280); R80: may wrap
+          // (text 200% on a 360 px phone: the photo beside it leaves ~100 px)
+          <span className="mt-2 inline-flex min-h-10 max-w-full items-center rounded-full border-[1.5px] border-[#C9D3D4] bg-white px-3 text-label [overflow-wrap:anywhere] text-[#111418] py-1.5">
             {t("notify.button")}
           </span>
         )}

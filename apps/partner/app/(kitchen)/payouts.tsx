@@ -238,7 +238,7 @@ export default function Payouts() {
 }
 
 /** The account panel and the statements: one scrolling column when stacked; side by side, the account panel keeps
- *  its own height on the right and only the statements scroll (R76). */
+ *  its own height on the right; each side scrolls on its own (R76, R80). */
 function Side({ stack, pad, gap, account, statements }: { stack: boolean; pad: number; gap: number; account: ReactNode; statements: ReactNode }) {
   if (stack) {
     return <ScrollView contentContainerStyle={{ padding: pad, gap }}>{account}{statements}</ScrollView>;
@@ -249,7 +249,9 @@ function Side({ stack, pad, gap, account, statements }: { stack: boolean; pad: n
     <View style={{ flex: 1, flexDirection: "row", gap, padding: pad, paddingBottom: 0 }}>
       {/* flexGrow, not flex: ScrollView's own flexGrow 1 wins over the flex shorthand (the columns came out equal) */}
       <ScrollView style={{ flexGrow: 2, flexBasis: 0 }} contentContainerStyle={{ paddingBottom: pad }}>{statements}</ScrollView>
-      <View style={{ flexGrow: 1, flexBasis: 0, alignSelf: "flex-start" }}>{account}</View>
+      {/* R80 (7-8in tablet on its side, text 2.0): the panel scrolls too when it is taller than the screen; it ran under the
+          navigation bar ("Add your bank details on our payments partner's secure pages" cut off) */}
+      <ScrollView style={{ flexGrow: 1, flexBasis: 0 }} contentContainerStyle={{ paddingBottom: pad }}>{account}</ScrollView>
     </View>
   );
 }

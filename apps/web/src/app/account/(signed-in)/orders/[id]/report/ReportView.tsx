@@ -126,7 +126,7 @@ export function ReportView({ id }: { id: string }) {
         <legend className="px-1 text-h3">{t("account.report.which_items")}</legend>
         {items.map((i) => (
           <label key={i.menu_item_id} className="flex items-center gap-3">
-            <span className="flex-1 font-semibold">
+            <span className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">
               {i.name} <span className="font-normal text-muted">· {t("account.report.ordered", { count: i.quantity })}</span>
             </span>
             <input
@@ -136,7 +136,7 @@ export function ReportView({ id }: { id: string }) {
               value={pick[i.menu_item_id] ?? 0}
               aria-label={t("account.report.how_many", { item: i.name })}
               onChange={(e) => setPick((p) => ({ ...p, [i.menu_item_id]: Math.max(0, Math.min(i.quantity, Number(e.target.value))) }))}
-              className="h-11 w-20 rounded-xl border-[1.5px] border-[#C9D3D4] px-3 text-center tabular-nums focus:border-[#0B5D66] focus:outline-none"
+              className="h-11 w-20 shrink-0 rounded-xl border-[1.5px] border-[#C9D3D4] px-3 text-center tabular-nums focus:border-[#0B5D66] focus:outline-none"
             />
           </label>
         ))}

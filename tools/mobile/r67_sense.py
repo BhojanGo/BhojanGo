@@ -151,9 +151,12 @@ def broken_label(root: ET.Element) -> list[dict]:
     for n in root.iter("node"):
         if not NAV_LABEL.match(_rid(n)):
             continue
+        item = _box(n)
         for c in n.iter("node"):
             t, b = (c.get("text") or "").strip(), _box(c)
-            if t and b and not t.isdigit():
+            # R80: a label that ends at its item's own edge is cut off (the keyboard over the side rail's last item, 8in tablet on
+            # its side): half a line is no measure of a line, and made the whole labels above it read as two lines
+            if t and b and not t.isdigit() and not (item and b[3] >= item[3]):
                 heights[t] = b[3] - b[1]
     if len(heights) < 2:
         return []

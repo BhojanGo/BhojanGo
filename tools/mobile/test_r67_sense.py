@@ -84,6 +84,11 @@ def test_broken_label_flags_a_one_word_tab_on_two_lines():
     two = node("column-ready", bounds="[0,0][200,200]") + node(text="Ready for pickup", bounds="[0,0][200,120]") + "</node></node>" \
         + node("column-new", bounds="[200,0][400,200]") + node(text="New", bounds="[200,0][400,60]") + "</node></node>"
     assert s.broken_label(tree(two)) == []
+    # R80: the keyboard cuts the rail's last item: its half-height label (ending at the item's edge) is no measure of a line
+    cut = (node("tab-home", bounds="[9,162][196,299]") + node(text="Home", bounds="[52,228][153,279]") + "</node></node>"
+           + node("tab-search", bounds="[9,318][196,455]") + node(text="Search", bounds="[42,384][162,435]") + "</node></node>"
+           + node("tab-orders", bounds="[9,474][196,565]") + node(text="Orders", bounds="[44,540][161,565]") + "</node></node>")
+    assert s.broken_label(tree(cut)) == []
 
 
 def test_wide_home_uses_a_grid():

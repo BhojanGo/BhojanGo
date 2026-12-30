@@ -333,8 +333,9 @@ export function Tracking({ id }: { id: string }) {
                 return (
                   <li key={x.key} className="flex items-center gap-3.5" data-testid={`step-${x.key}`} data-state={x.state} aria-current={current ? "step" : undefined}>
                     <span aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 rounded-full ${isDone ? "bg-[#0B5D66]" : current ? "bg-[#E8A93C] shadow-[0_0_0_5px_#F6E7CC]" : "bg-[#C9D3D4]"}`} />
-                    <b className={`flex-grow text-body ${isDone || current ? "" : "text-muted"}`}>{stepLabel(x)}</b>
-                    <span className="text-small text-muted">
+                    <b className={`min-w-0 flex-1 break-words text-body ${isDone || current ? "" : "text-muted"}`}>{stepLabel(x)}</b>
+                    {/* R80: at text 200% on a 360 px phone a long step name pushed the time off the right edge */}
+                    <span className="shrink-0 whitespace-nowrap text-small text-muted">
                       {x.at ? z.time(x.at) : current && x.key === "on_the_way" ? t("track.now") : eta ? `~${z.time(eta)}` : ""}
                     </span>
                   </li>

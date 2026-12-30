@@ -3,7 +3,7 @@
 // second line), and a status that doesn't load (or no order: opened by a link) shows
 // no load error, only the way back to the bag (and "Try again" when there is an order).
 import { Text,
-  appEnv, Button, color, errorMessage, num, radius, Screen, Sheet, space, textFont, Txt, type, useI18n, size, measure } from "@bhojango/mobile-core";
+  appEnv, Button, color, errorMessage, num, radius, Screen, Sheet, space, textFont, Txt, type, useI18n, size, measure, serverNow } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -36,7 +36,7 @@ export default function PaymentFailed() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderId]);
 
-  const left = status?.price_held_until ? Math.max(0, Math.floor((new Date(status.price_held_until).getTime() - now) / 1000)) : 0;
+  const left = status?.price_held_until ? Math.max(0, Math.floor((new Date(status.price_held_until).getTime() - serverNow(now)) / 1000)) : 0; // R80: server clock
   const total = status ? bill(status.amount / 100, status.currency) : "";
 
   /** What a retry settled to; R71: still pending is "Still confirming", never a second "declined". */

@@ -92,6 +92,28 @@ export function acceptLeft(dueAt: string | null | undefined, now: number, skew: 
   return Math.max(0, Math.ceil((due - (now + skew)) / 1000));
 }
 
+/**
+ * R80: how long past its deadline an order waiting to be accepted stays on the tablet. The server's sweep
+ * cancels it within about 10 s of the deadline; past this the tablet drops it from "New" (and stops ringing)
+ * itself, so a late sweep or a missed poll never leaves a dead order on screen.
+ */
+export const ACCEPT_GRACE_MS = 30_000;
+
+/** Has this order's accept deadline (server time, any time zone in the string) passed by more than the grace? */
+export function acceptExpired(dueAt: string | null | undefined, now: number, skew: number, grace = ACCEPT_GRACE_MS): boolean {
+  if (!dueAt) return false;
+  const due = Date.parse(dueAt);
+  return Number.isFinite(due) && now + skew > due + grace;
+}
+
+/** The orders still waiting to be accepted, oldest first: in `statuses` ("placed") and not past their deadline. */
+export function waitingOrders<T extends { status: string; created_at: string; accept_due_at?: string | null }>(
+  orders: T[], now: number, skew: number, statuses: readonly string[] = ["placed"],
+): T[] {
+  return orders.filter((o) => statuses.includes(o.status) && !acceptExpired(o.accept_due_at, now, skew))
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+}
+
 /** "2:05": minutes and seconds left (only for more than 0 seconds). */
 export function mmss(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;

@@ -35,7 +35,7 @@
       {
         "term": "Aadhaar / GST / FSSAI / PAN",
         "use": "(India only)",
-        "pattern": "\\baadhaar\\b|\\bGSTIN?\\b|\\bFSSAI\\b|\\bPAN\\b"
+        "pattern": "\\baadhaar\\b|\\bGSTIN?\\b|\\bFSSAI\\b|(?-i:\\bPAN\\b)"
       },
       {
         "term": "Indian cities",

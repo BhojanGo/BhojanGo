@@ -179,6 +179,20 @@ let currentWidth: number = FLUID.minWidth;
 export function setTypeWidth(width: number): void {
   if (Number.isFinite(width) && width > 0) currentWidth = Math.round(width);
 }
+/** R80: the window's height (dp). A window on its side with little height (a 7" tablet on its side: 1130 x 600 dp) scales the
+ *  kitchen's text down a little (kitchenRoom), so an order card's text fits its column and Accept stays on screen. */
+let currentHeight = 0;
+export function setTypeHeight(height: number): void {
+  if (Number.isFinite(height) && height > 0) currentHeight = Math.round(height);
+}
+/** R80: the kitchen text's share for a window this tall: 1 from KITCHEN_ROOM.full dp up, down to KITCHEN_ROOM.least at
+ *  KITCHEN_ROOM.short dp or less (straight in between). 0 or unknown: 1. */
+export const KITCHEN_ROOM = Object.freeze({ full: 720, short: 540, least: 0.8 });
+export function kitchenRoom(height: number = currentHeight): number {
+  if (!(height > 0) || height >= KITCHEN_ROOM.full) return 1;
+  if (height <= KITCHEN_ROOM.short) return KITCHEN_ROOM.least;
+  return KITCHEN_ROOM.least + (1 - KITCHEN_ROOM.least) * (height - KITCHEN_ROOM.short) / (KITCHEN_ROOM.full - KITCHEN_ROOM.short);
+}
 export function typeWidth(): number {
   return currentWidth;
 }
@@ -292,10 +306,11 @@ export function textStyles(a: object, b?: Record<string, readonly [TypeRole, Tex
 export const KITCHEN_FLOOR = Object.freeze({ text: 18, big: 24, huge: 40 });
 
 /** A role at least `floor` dp on a 360 dp phone, 1.2x the floor from 840 dp (its line height follows the size). */
-export function kitchenStyleFor(role: TypeRole, floor: number, script: Script = "latin", width: number = FLUID.minWidth): TextStyle {
+export function kitchenStyleFor(role: TypeRole, floor: number, script: Script = "latin", width: number = FLUID.minWidth, room = 1): TextStyle {
   const s = typeStyleFor(role, script, width);
-  // R66: the floor itself follows the fluid curve (1.2x from 840 dp): a tablet's kitchen text was the small phone's size
-  const size = Math.max(fluid(floor, floor * 1.2, width, 0.5), s.fontSize as number);
+  // R66: the floor itself follows the fluid curve (1.2x from 840 dp): a tablet's kitchen text was the small phone's size.
+  // R80: a short window (room < 1, kitchenRoom) takes a share of it, never under the readable minimum.
+  const size = Math.max(MIN_READABLE, Math.round(Math.max(fluid(floor, floor * 1.2, width, 0.5), s.fontSize as number) * room * 2) / 2);
   const lh = lineRatioFor(role, script);
   return { ...s, fontSize: size, lineHeight: Math.round(size * lh) };
 }
@@ -307,11 +322,12 @@ export function kitchenStyleFor(role: TypeRole, floor: number, script: Script = 
 export function kitchenStyles<K extends string>(defs: Record<K, readonly [TypeRole, number, TextStyle?]>): Readonly<Record<K, TextStyle>> {
   const built = new Map<string, Record<string, TextStyle>>();
   const resolve = (): Record<string, TextStyle> => {
-    const key = `${current}|${currentWidth}`;
+    const room = kitchenRoom();
+    const key = `${current}|${currentWidth}|${room}`;
     let styles = built.get(key);
     if (!styles) {
       styles = Object.fromEntries(Object.entries(defs as Record<string, readonly [TypeRole, number, TextStyle?]>).map(([k, [role, floor, extra]]) =>
-        [k, Object.freeze({ ...kitchenStyleFor(role, floor, current, currentWidth), ...(extra ?? {}) })]));
+        [k, Object.freeze({ ...kitchenStyleFor(role, floor, current, currentWidth, room), ...(extra ?? {}) })]));
       built.set(key, styles);
     }
     return styles;

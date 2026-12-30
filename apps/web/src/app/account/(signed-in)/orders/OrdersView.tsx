@@ -56,7 +56,8 @@ export function StatusPill({ status, fulfillment }: { status: string; fulfillmen
     : status === "cancelled"
       ? "bg-[#FCE8E6] text-[#8C1D18]"
       : "bg-[#DDEBEC] text-[#083F46]";
-  return <span className={`inline-flex py-1 min-h-7 shrink-0 items-center rounded-full px-2.5 text-caption ${cls}`}>{t(customerStatusKey(status, fulfillment))}</span>;
+  // R80: may wrap: at text 200% on a 360 px phone the 64 px photo and padding double and "DELIVERED" ran past the edge
+  return <span className={`inline-flex max-w-full py-1 min-h-7 items-center rounded-full px-2.5 text-caption [overflow-wrap:anywhere] ${cls}`}>{t(customerStatusKey(status, fulfillment))}</span>;
 }
 
 function OrderRow({ o, selected, onPick }: { o: Order; selected: boolean; onPick: () => void }) {

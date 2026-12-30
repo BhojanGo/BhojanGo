@@ -20,7 +20,9 @@ export function Split({ children }: { children: ReactNode }) {
   const kb = useKeyboardHeight();
   const { fontScale } = useWindowDimensions();
   // The hero line is a band over a form that scrolls under it: on a short screen or a big text size it would eat the form.
-  const showHero = kb === 0 && height >= 700 && fontScale <= 1.3;
+  // R80: 800 (was 700): a 360 x 800 dp phone with 3-button navigation (Galaxy S21: a 752 dp window) had "By continuing you
+  // agree to the Terms" just under the fold at the default text size; without the line the whole sign-in fits
+  const showHero = kb === 0 && height >= 800 && fontScale <= 1.3;
   const pad = 0; // R64: the app root pads itself for the keyboard on iOS too (WithKeyboardInset): no padding here
   // R64: the input block (SplitInput: the field and its button) always sits above the keyboard; the title scrolls away first
   const keyboard = useScrollToAnchorOnKeyboard();

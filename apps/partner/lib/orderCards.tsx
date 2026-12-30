@@ -5,7 +5,7 @@
 // and its buttons at least 56 dp tall.
 import { Text, KITCHEN_FLOOR, kitchenStyles, num, space, type Translate, useI18n, useWindowClass } from "@bhojango/mobile-core";
 import { useEffect, useState } from "react";
-import { Alert, View } from "react-native";
+import { Alert, PixelRatio, StyleSheet, View } from "react-native";
 
 import { useBoard } from "./board";
 import { code, move, reject, useFormat, type Order } from "./data";
@@ -74,13 +74,14 @@ export function PickupBadge({ order: o }: { order: Order }) {
  * A new order: who, when it was paid, the accept countdown, the items, "ready in", Reject and Accept.
  * `big` (the takeover): the countdown at display size and the buttons taller still.
  */
-export function NewCard({ order: o, first, defaultPrep, act, big = false }: { order: Order; first: boolean; defaultPrep: number; act: Act; big?: boolean }) {
+export function NewCard({ order: o, first, defaultPrep, act, big = false, wide = false }: { order: Order; first: boolean; defaultPrep: number; act: Act; big?: boolean; wide?: boolean }) {
   const { cash, clock } = useFormat();
   const { t: tr } = useI18n();
   const now = useNow();
   const skew = useBoard((s) => s.skew);
   const [prep, setPrep] = useState(() => PREP.reduce((a, b) => (Math.abs(b - defaultPrep) < Math.abs(a - defaultPrep) ? b : a)));
   const [busy, setBusy] = useState<string | null>(null);
+  const [decideW, setDecideW] = useState(0);
   const left = acceptLeft(o.accept_due_at, now, skew);
   const items = (o.items ?? []) as Item[];
   const run = (key: string, fn: () => Promise<unknown>) => async () => {
@@ -92,9 +93,10 @@ export function NewCard({ order: o, first, defaultPrep, act, big = false }: { or
   // R66: a phone (compact window): the countdown goes under the order's name, not beside it; side by side the two squeezed each
   // other onto three lines and Accept fell below the fold on a small phone
   const stack = useWindowClass() === "compact";
-  return (
-    <Card highlight={first} style={big ? { padding: stack ? space[4] : space[6], gap: stack ? space[4] : space[5] } : undefined}>
-      <View style={stack ? { gap: space[2] } : { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space[3] }}>
+  // R80: `wide` (the takeover on a tablet on its side): the order on the left, the countdown, "ready in", Reject and Accept on the
+  // right, so Accept is on screen without scrolling (stacked, a 7" tablet on its side, 600 dp tall, put Accept under the fold)
+  const head = (
+      <View style={stack || wide ? { gap: space[2] } : { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space[3] }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text testID="new-order-code" style={k.code}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
           <Text style={[k.muted, { marginTop: space[1] }]}>{tr(o.fulfillment === "pickup" ? "partner.orders.pickup_paid" : "partner.orders.delivery_paid", { time: clock(o.placed_at ?? o.created_at, o.time_zone) })}</Text>
@@ -108,6 +110,8 @@ export function NewCard({ order: o, first, defaultPrep, act, big = false }: { or
           </View>
         ) : null}
       </View>
+  );
+  const order = (
       <View style={{ gap: space[3] }}>
         {items.map((it, i) => (
           <View key={i}>
@@ -121,18 +125,43 @@ export function NewCard({ order: o, first, defaultPrep, act, big = false }: { or
           </View>
         ) : null}
       </View>
-      <View>
-        <Text style={[k.label, { marginBottom: space[2] }]}>{tr("partner.orders.ready_in")}</Text>
+  );
+  // R80 (a Samsung pop-up window, about 310 dp wide): where four "20 min" chips can't fit, the chips show the number only and the
+  // heading says the minutes ("Ready in · 20 min"); Accept shrinks and wraps its words instead of running past the card.
+  const chipNeed = (StyleSheet.flatten(k.label)?.fontSize ?? 18) * PixelRatio.getFontScale() * 4;
+  const narrow = decideW > 0 && decideW < PREP.length * chipNeed;
+  const decide = (
+    <>
+      <View onLayout={(e) => setDecideW(Math.round(e.nativeEvent.layout.width))}>
+        <Text style={[k.label, { marginBottom: space[2] }]}>
+          {narrow ? `${tr("partner.orders.ready_in")} · ${tr("partner.orders.minutes", { min: prep })}` : tr("partner.orders.ready_in")}
+        </Text>
         <Segmented label={tr("partner.orders.ready_in")} value={prep} onChange={setPrep} height={KITCHEN_BUTTON} textStyle={k.label}
-          options={PREP.map((m) => ({ value: m, label: m === prep ? tr("partner.orders.minutes", { min: m }) : String(m) }))} />
+          options={PREP.map((m) => ({ value: m, label: m === prep && !narrow ? tr("partner.orders.minutes", { min: m }) : String(m) }))} />
       </View>
       <View style={{ flexDirection: "row", gap: space[3] }}>
         <Btn testID={first ? "reject" : undefined} title={tr("partner.orders.reject")} kind="danger" height={button} textStyle={k.label} busy={busy === "reject"}
           onPress={() => Alert.alert(tr("partner.orders.reject_title"), tr("partner.orders.reject_body"), [
             { text: tr("partner.orders.keep"), style: "cancel" }, { text: tr("partner.orders.reject"), style: "destructive", onPress: run("reject", () => reject(o.id)) }])} />
         <Btn testID={first ? "accept" : undefined} title={tr("partner.orders.accept", { amount: cash(o.subtotal, o.currency) })} kind="primary" height={button} textStyle={k.label} grow
-          busy={busy === "accept"} onPress={run("accept", async () => { await move(o.id, "accepted", prep); await move(o.id, "preparing"); })} />
+          style={{ flexShrink: 1, minWidth: 0 }} busy={busy === "accept"} onPress={run("accept", async () => { await move(o.id, "accepted", prep); await move(o.id, "preparing"); })} />
       </View>
+    </>
+  );
+  const pad = big ? { padding: stack ? space[4] : space[6], gap: stack ? space[4] : space[5] } : undefined;
+  if (wide) {
+    return (
+      <Card highlight={first} style={[pad, { flexDirection: "row", alignItems: "flex-start" }]}>
+        <View testID="new-order-left" style={{ flex: 3, minWidth: 0, gap: space[4] }}>{head}{order}</View>
+        <View testID="new-order-right" style={{ flex: 2, minWidth: 0, gap: space[4] }}>{decide}</View>
+      </Card>
+    );
+  }
+  return (
+    <Card highlight={first} style={pad}>
+      {head}
+      {order}
+      {decide}
     </Card>
   );
 }
