@@ -52,3 +52,11 @@ test("R83: the board's columns each scroll on their own and its cards use the ca
   assert.match(cards, /export const kc = kitchenStyles\(KITCHEN_TEXT, \{ cap: true \}\)/);
   assert.match(cards, /const tx = big \? k : kc;/);
 });
+
+test("R83: a short window at a large text size gets the tabbed board; the rail's width holds its left inset; a column's count stays", () => {
+  const board = readFileSync(new URL("../../../apps/partner/app/(kitchen)/orders.tsx", import.meta.url), "utf8");
+  assert.match(board, /const tabs = !expanded \|\| \(winHeight < KITCHEN_ROOM\.full && fontScale > 1\.3\);/);
+  assert.match(board, /<Text style=\{\[k\.label, \{ flexShrink: 1 \}\]\}>\{title\}<\/Text>\s*<View style=\{\{ flexShrink: 0 \}\}><Count/);
+  const shell = readFileSync(new URL("../../../apps/partner/app/(kitchen)/_layout.tsx", import.meta.url), "utf8");
+  assert.match(shell, /style=\{\[s\.rail, \{ width: size\.column \+ space\[2\] \+ insets\.left \}, hide\]\}/);
+});

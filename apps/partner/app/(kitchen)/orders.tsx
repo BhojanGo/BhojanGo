@@ -24,8 +24,10 @@ export default function Orders() {
   const { t: tr } = useI18n();
   const { clock } = useFormat();
   const { narrow, expanded } = useLayout();
-  const tabs = !expanded; // compact and medium: the tabbed board; expanded: the three columns
-  const { height: winHeight } = useWindowDimensions();
+  const { height: winHeight, fontScale } = useWindowDimensions();
+  // compact and medium: the tabbed board; expanded: the three columns. R83: a short window (a 7" tablet on its side, 600 dp tall) at
+  // a large text size gets the tabbed board too: the header took the height and left the three columns a strip of 60 dp.
+  const tabs = !expanded || (winHeight < KITCHEN_ROOM.full && fontScale > 1.3);
   const skew = useBoard((s) => s.skew);
   const fresh = waitingOrders(orders, useNow(), skew);
   const cooking = orders.filter((o) => COOKING.includes(o.status));
@@ -235,8 +237,9 @@ function Column({ title, count, badge, children, testID }: { title: string; coun
   return (
     <View testID={testID} style={s.col} accessibilityLabel={title}>
       <View style={s.colHead}>
-        <Text style={k.label}>{title}</Text>
-        <Count n={count} bg={badge[0]} fg={badge[1]} />
+        {/* R83: a long title wraps beside its count; the count never leaves the column */}
+        <Text style={[k.label, { flexShrink: 1 }]}>{title}</Text>
+        <View style={{ flexShrink: 0 }}><Count n={count} bg={badge[0]} fg={badge[1]} /></View>
       </View>
       {/* R83: each column scrolls on its own (flex 1 inside a column the board's height), its bar showing there is more below */}
       <ScrollView testID={testID ? `${testID}-scroll` : undefined} style={{ flex: 1, minHeight: 0 }} nestedScrollEnabled

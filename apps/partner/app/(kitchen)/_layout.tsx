@@ -3,6 +3,7 @@
 import { Text, DENSE_FONT_SCALE, radius, Screen, space, touch, type, useI18n, useKeyboardOpen, useSession, size } from "@bhojango/mobile-core";
 import { Redirect, router, Slot, usePathname, type Href } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useKitchen } from "../../lib/data";
 import { useLayout } from "../../lib/layout";
@@ -26,6 +27,7 @@ export default function KitchenLayout() {
   // The board's loop runs in the root layout (R27: on every screen).
   const waiting = useWaiting().count;
   const typing = useKeyboardOpen(); // the phone layout's bottom bar hides while the keyboard is open
+  const insets = useSafeAreaInsets(); // R83: the rail's width adds the left inset (a camera cutout on its side) it pads itself by
 
   if (status !== "signed-in") return <Redirect href="/sign-in" />;
   if (!kitchen) return <Redirect href="/" />;
@@ -87,7 +89,7 @@ export default function KitchenLayout() {
 
   return (
     <View style={s.screen}>
-      <Screen edges={["left", "top", "bottom"]} style={[s.rail, hide]}>
+      <Screen edges={["left", "top", "bottom"]} style={[s.rail, { width: size.column + space[2] + insets.left }, hide]}>
         <View style={{ marginBottom: space[3] }}><Mark size={size.avatar} /></View>
         {RAIL.map((r) => item(r))}
         <View style={{ flex: 1 }} />
