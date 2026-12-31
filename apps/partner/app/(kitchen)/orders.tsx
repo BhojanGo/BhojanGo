@@ -265,6 +265,10 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
   fresh: Order[]; cooking: Order[]; ready: Order[]; defaultPrep: number; act: Act; cards?: boolean;
 }) {
   const { t: tr } = useI18n();
+  // R83: on a short window (a 7" tablet on its side) the tabs use the scale's label: the kitchen label's short-window size is off the
+  // scale, and at text 2.0 its line box cut the descenders ("Preparing", "Ready for pickup")
+  const winH = useWindowDimensions().height;
+  const tabText = cards && winH >= KITCHEN_ROOM.full ? k.label : type.label;
   const [tab, setTab] = useState<Tab>("new");
   const [openId, setOpenId] = useState<string | null>(null);
   // Picked up (or cancelled) while open: it leaves the board, and the list shows again.
@@ -318,7 +322,7 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
           return (
             <Pressable key={x.key} testID={`column-${x.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={x.title}
               onPress={() => setTab(x.key)} style={[s.tab, cards && { minHeight: KITCHEN_BUTTON }, { flexGrow: 1, flexShrink: 0, flexBasis: "auto", paddingHorizontal: space[4] }, on && s.tabOn]}>
-              <Text style={[cards ? k.label : type.label, { color: on ? color.kohl : color.muted, flexShrink: 0 }]}>{x.short}</Text>
+              <Text style={[tabText, { color: on ? color.kohl : color.muted, flexShrink: 0 }]}>{x.short}</Text>
               <Count n={x.list.length} bg={badge[0]} fg={badge[1]} />
             </Pressable>
           );
