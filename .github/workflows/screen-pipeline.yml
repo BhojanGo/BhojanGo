@@ -261,6 +261,10 @@ jobs:
           echo "::add-mask::$KEY"
           { echo "QA_FIXTURE_KEY=$KEY"; echo "R60_LINKS=1"; echo "R60_FIXTURE_LOG=$RUNNER_TEMP/fixtures.log"; } >> "$GITHUB_ENV"
 
+      # R83: the console without a token (an empty token file turns its auth off), so r61_job can turn the emulator (adb emu rotate)
+      - name: Emulator console open to adb
+        run: ": > ~/.emulator_console_auth_token"
+
       - name: Emulator, wait for the APK, walk the legs (tools/mobile/r61_job.py)
         uses: reactivecircus/android-emulator-runner@v2
         env:
