@@ -473,8 +473,9 @@ async def create(db: AsyncSession, name: str, market: str) -> dict:
             b.ids["order_id"] = str(o.id)
             b.params["id"] = str(o.id)
         elif f.kind == "partner_board":
-            customer = await b.person("customer", "Customer")
-            made = [await b.order(customer, k, st) for st in ("preparing", "preparing", "ready")]
+            # one customer each (a customer's address is made with the order, and only one may be the default)
+            made = [await b.order(await b.person("customer", who), k, st)
+                    for who, st in (("Customer", "preparing"), ("Diner", "preparing"), ("Guest", "ready"))]
             b.ids["order_id"] = str(made[0].id)
     else:  # pragma: no cover - FIXTURES and this switch are one list
         raise FixtureError(f"no builder for {name}")
