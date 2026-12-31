@@ -882,9 +882,10 @@ class Run:
         self._moved = False
         ids = fx.get("ids") or {}
         self._last_ids = ids
-        q = {"screen": screen, "token": fx.get("access_token", ""), "refresh": fx.get("refresh_token", ""),
-             "net": "offline" if offline else "online", "country": self.a.market.upper()}
         sc = next((x for x in self.cfg["screens"] if x["id"] == screen), {})
+        # R83: "link_as": the screen the link names (a state of a screen an older build knows, e.g. the board with orders: "orders")
+        q = {"screen": sc.get("link_as", screen), "token": fx.get("access_token", ""), "refresh": fx.get("refresh_token", ""),
+             "net": "offline" if offline else "online", "country": self.a.market.upper()}
         if "{id}" in (sc.get("link_screen") or ""):
             # R61: "/delivery/{id}" got the kitchen's id (only paths with "order" in them got the order): the rider saw "not yours"
             q["id"] = ids.get("restaurant_id") if "restaurant" in sc["link_screen"] else ids.get("order_id") or ids.get("restaurant_id")

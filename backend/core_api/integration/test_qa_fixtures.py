@@ -71,7 +71,7 @@ ALL = ["customer-signed-in", "cart-with-items", "checkout", "empty-orders", "res
        "order-placed", "order-accepted", "order-preparing", "order-ready", "order-picked-up", "order-delivered",
        "order-cancelled", *(f"rider-onboarding-step-{n}" for n in range(1, 6)), "rider-signed-in",
        "rider-online-with-offer", "rider-on-delivery", "partner-apply", "partner-applying", "partner-signed-in",
-       "partner-new-order", "partner-menu"]
+       "partner-new-order", "partner-board", "partner-menu"]
 
 
 @pytest.mark.parametrize("market", ["in", "us"])
@@ -108,15 +108,15 @@ async def test_every_fixture_then_delete_removes_every_row(client: AsyncClient, 
             assert r.status_code == 200, r.text
             mine = await api.get("/api/v1/restaurants/mine", headers={"Authorization": f"Bearer {out['access_token']}"})
             assert [k["id"] for k in mine.json()] == [out["ids"]["restaurant_id"]], mine.text
-        if name in ("partner-signed-in", "partner-menu", "partner-new-order"):  # R61: the link names the kitchen the app runs
+        if name in ("partner-signed-in", "partner-menu", "partner-new-order", "partner-board"):  # R61: the link names the kitchen the app runs
             assert q["restaurant"] == out["ids"]["restaurant_id"]
             kitchens[name] = q["restaurant"]
-        assert (await counts()) != before or name.startswith("partner-") and name != "partner-new-order"
+        assert (await counts()) != before or name.startswith("partner-") and name not in ("partner-new-order", "partner-board")
 
         d = await client.delete(f"/qa/fixtures/{out['fixture_id']}", headers=H)
         assert d.status_code == 200, (name, d.text)
         assert await counts() == before, name
-        if name in ("partner-signed-in", "partner-menu", "partner-new-order"):
+        if name in ("partner-signed-in", "partner-menu", "partner-new-order", "partner-board"):
             assert await exists("users", out["ids"]["user_id"])  # the seed partner stays
         else:
             assert not await exists("users", out["ids"]["user_id"])
@@ -156,7 +156,8 @@ async def test_fixture_orders_are_never_dispatched_or_swept(client: AsyncClient)
     from shared.db import AsyncSessionLocal
 
     made = [await make(client, n, "in") for n in ("order-placed", "order-preparing", "order-ready",
-                                                  "rider-online-with-offer", "payment-failed", "partner-new-order")]
+                                                  "rider-online-with-offer", "payment-failed", "partner-new-order",
+                                                  "partner-board")]
     ids = [m["ids"]["order_id"] for m in made]
     async with AsyncSessionLocal() as db:
         rows = (await db.execute(text(

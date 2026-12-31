@@ -89,10 +89,19 @@ def main() -> None:
     t2 = time.time()
     rc = 0
     timings = []
+    turned = False
     for i, leg in enumerate(job["legs"]):
         ts = time.time()
         adb("shell", f"wm size {leg['w']}x{leg['h']}")
         adb("shell", f"wm density {leg['dpi']}")
+        # R83: a leg matched to a real phone also takes its navigation (gestures or three buttons) and how it is turned (the S21
+        # set to a 7" tablet on its side: user rotation 1); the next leg without a turn goes back upright
+        if leg.get("nav"):
+            adb("shell", f"cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.{leg['nav']}")
+        if "rot" in leg or turned:
+            adb("shell", f"cmd window user-rotation lock {int(leg.get('rot', 0))}")
+        turned = bool(leg.get("rot"))
+        time.sleep(2 if leg.get("nav") or turned else 0)
         env = dict(os.environ, R60_PHONE_INDEX=str(int(os.environ.get("R60_PHONE_INDEX", "0")) * 20 + i))
         env.pop("R60_OPPOSITE", None)
         if leg.get("opposite") == "1":
