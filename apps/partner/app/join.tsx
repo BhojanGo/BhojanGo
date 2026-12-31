@@ -19,7 +19,7 @@ export default function Join() {
   const { t: tr } = useI18n();
   const { narrow } = useLayout();
   // R80: the focused field always ends above the keyboard (a Moto g31: Street address and Area stopped under its top bar)
-  const { ref: scrollRef, onScrollLayout, relayout } = useScrollToAnchorOnKeyboard();
+  const { ref: scrollRef, onScrollLayout, relayout, keepRef } = useScrollToAnchorOnKeyboard();
   // Markets' cities (R9: a spinner while they load, the error and Retry if they can't).
   const cityList = useFirstLoad(async () => unwrap(await api.core.GET("/api/v1/markets/cities")) as City[], []);
   const cities = cityList.data ?? [];
@@ -57,7 +57,7 @@ export default function Join() {
   const ok = f.full_name.trim().length > 2 && f.kitchen_name.trim().length > 1 && f.street.trim().length > 2 && f.area.trim().length > 1
     && f.zip.trim().length > 2 && f.cuisines.trim().length > 1 && !!city && !busy;
   const field = (k: keyof typeof f, label: string, hint: string, props: object = {}) => (
-    <View style={{ flex: 1, minWidth: size.rail, gap: space[2] }}>
+    <View collapsable={false} ref={keepRef(k)} style={{ flex: 1, minWidth: size.rail, gap: space[2] }}>
       <Text style={t.label}>{label}</Text>
       <TextInput disableFullscreenUI testID={k} accessibilityLabel={label} value={f[k]} onChangeText={set(k)} placeholder={hint} placeholderTextColor={color.muted}
         style={[input.bodyLg, s.input]} onFocus={() => setTimeout(relayout, 300)} {...props} />
@@ -67,8 +67,10 @@ export default function Join() {
     <Screen style={{ flex: 1, backgroundColor: color.porcelain }}>
       <ScrollView ref={scrollRef} onLayout={onScrollLayout} keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: narrow ? space[5] : space[8], gap: space[4], maxWidth: size.page, alignSelf: "center", width: "100%" }}>
-        <Text accessibilityRole="header" style={t.big}>{tr("partner.join.title")}</Text>
-        <Text style={t.muted}>{tr("partner.join.sub")}</Text>
+        {/* R81: the heading, the intro and each field with its label are whole blocks: with the keyboard up the scroll stops at
+            a block's edge (it left "Apply with your restaurant" half under the top on a Moto at text 1.3) */}
+        <View collapsable={false} ref={keepRef("title")}><Text accessibilityRole="header" style={t.big}>{tr("partner.join.title")}</Text></View>
+        <View collapsable={false} ref={keepRef("sub")}><Text style={t.muted}>{tr("partner.join.sub")}</Text></View>
         <View style={s.row}>{field("full_name", tr("partner.join.name"), tr("partner.join.name_hint"))}{field("kitchen_name", tr("partner.join.kitchen"), tr("partner.join.kitchen_hint"))}</View>
         <Text style={t.label}>{tr("partner.join.city")}</Text>
         {cityList.status === "error" && !cities.length ? <LoadError error={cityList.error} onRetry={cityList.retry} title={tr("partner.join.cities_failed")} /> : null}
