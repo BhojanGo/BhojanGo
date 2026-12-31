@@ -245,8 +245,8 @@ function Column({ title, count, badge, children, testID }: { title: string; coun
 
 type Tab = "new" | "preparing" | "ready";
 
-/** R81: the three columns on a short window (a 7" tablet on its side, 600 dp tall): smaller card titles and padding, no rider
- * avatar, so a name stays on one line and "Finding a delivery partner" isn't cut at the column's foot. */
+/** R81: the three columns on a short window (a 7" tablet on its side, 600 dp tall): a one-line title at label size, item lines
+ * at body size, less padding, no rider avatar or progress bar, Mark ready first: a card fits the column whole. */
 const Tight = createContext(false);
 
 /**
@@ -388,14 +388,15 @@ function CookingCard({ order: o, act }: { order: Order; act: Act }) {
   return (
     <Card style={tight ? s.cardTight : undefined}>
       <View style={s.head}>
-        <Text style={[tight ? k.item : k.code, s.headTitle]}>{cardTitle(o, tr("partner.orders.customer"))}</Text>
+        <Text style={[tight ? k.label : k.code, s.headTitle]}>{cardTitle(o, tr("partner.orders.customer"))}</Text>
         <Text style={[k.item, num, { color: left < 0 ? color.chili : tone.kesarInk }]}>{cookingLabel(o, now, tr)}</Text>
       </View>
       <PickupBadge order={o} />
       <Text style={tight ? k.text : k.item}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
-      <View style={s.track}><View style={[s.fill, { width: `${Math.round(done * 100)}%` }]} /></View>
+      {/* R81: no bar on a short window: "18 min left" above says it, and the card's buttons need the room */}
+      {tight ? null : <View style={s.track}><View style={[s.fill, { width: `${Math.round(done * 100)}%` }]} /></View>}
       {/* R81: on a short window Mark ready comes first (the one every order needs): "Almost ready" under it is optional */}
-      <View style={{ flexDirection: tight ? "column-reverse" : "row", flexWrap: tight ? "nowrap" : "wrap", gap: space[2], marginTop: space[1] }}>
+      <View style={{ flexDirection: tight ? "column-reverse" : "row", flexWrap: tight ? "nowrap" : "wrap", gap: space[2], marginTop: tight ? 0 : space[1] }}>
         {!almost ? (
           <Btn title={tr("partner.orders.almost_ready")} height={KITCHEN_BUTTON} textStyle={k.label} onPress={() => act(async () => {
             if (o.status === "accepted") await move(o.id, "preparing");
@@ -443,7 +444,7 @@ function PickupReadyCard({ order: o, act }: { order: Order; act: Act }) {
   return (
     <Card style={tight ? s.cardTight : undefined}>
       <View style={s.head}>
-        <Text style={[tight ? k.item : k.code, s.headTitle]}>{cardTitle(o, tr("partner.orders.customer"))}</Text>
+        <Text style={[tight ? k.label : k.code, s.headTitle]}>{cardTitle(o, tr("partner.orders.customer"))}</Text>
         <Text style={[k.item, num, { color: color.peacockDeep }]}>{tr("partner.orders.ready_at", { time: clock(o.actual_ready_at, o.time_zone) })}</Text>
       </View>
       <PickupBadge order={o} />
@@ -489,7 +490,7 @@ function ReadyCard({ order: o }: { order: Order }) {
   return (
     <Card style={tight ? s.cardTight : undefined}>
       <View style={s.head}>
-        <Text style={[tight ? k.item : k.code, s.headTitle]}>{cardTitle(o, tr("partner.orders.customer"))}</Text>
+        <Text style={[tight ? k.label : k.code, s.headTitle]}>{cardTitle(o, tr("partner.orders.customer"))}</Text>
         <Text style={[k.item, num, { color: color.peacockDeep }]}>{tr("partner.orders.ready_at", { time: clock(o.actual_ready_at, o.time_zone) })}</Text>
       </View>
       <Text style={tight ? k.text : k.item}>{[...items.map((i) => `${i.quantity ?? 1}× ${i.name}`), tr("partner.orders.bags", { count: bags })].join(" · ")}</Text>
