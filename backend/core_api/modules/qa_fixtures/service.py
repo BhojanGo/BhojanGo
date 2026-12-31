@@ -476,7 +476,7 @@ async def create(db: AsyncSession, name: str, market: str) -> dict:
             # one customer each (a customer's address is made with the order, and only one may be the default)
             made = [await b.order(await b.person("customer", who), k, st)
                     for who, st in (("Customer", "preparing"), ("Diner", "preparing"), ("Guest", "ready"))]
-            b.ids["order_id"] = str(made[0].id)
+            b.ids["order_id"] = b.params["id"] = str(made[0].id)
     else:  # pragma: no cover - FIXTURES and this switch are one list
         raise FixtureError(f"no builder for {name}")
     b.ids["user_id"] = str(signed_in.id)
