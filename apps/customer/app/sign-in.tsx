@@ -98,7 +98,9 @@ export default function SignIn() {
         <ScrollView ref={scroll} onLayout={onScrollLayout} contentContainerStyle={[{ flexGrow: 1 }, wide && { flexDirection: "row" }]} keyboardShouldPersistTaps="handled">
           <View style={[styles.hero, wide && { flex: 1 }, short && styles.heroShort]}>
             <Txt variant={short ? "h2" : "display"}>{t("common.tagline")}</Txt>
-            <Txt style={{ color: color.muted, marginTop: space[3] }}>{t("signin.promise_fees")}</Txt>
+            {/* R81: not on a short window: on the Galaxy S21 (752 dp, the test banner above) the Terms line still sat under the
+                navigation bar with it */}
+            {short ? null : <Txt style={{ color: color.muted, marginTop: space[3] }}>{t("signin.promise_fees")}</Txt>}
             {/* Food photos filling the room down to the sheet (R8: no empty middle on tall phones). R80: none on a short window:
                 with no room for a row their margins still took ~44 dp from the form */}
             {unreachable || short ? <View style={{ flex: 1 }} /> : <SignInCollage />}
@@ -154,7 +156,7 @@ const styles = StyleSheet.create({
   brand: { flexDirection: "row", alignItems: "center", gap: space[3], paddingHorizontal: space[5], paddingTop: space[4] },
   word: { color: color.kohl },
   hero: { paddingHorizontal: space[5], paddingTop: space[8], paddingBottom: space[6], flex: 1 },
-  heroShort: { paddingTop: space[4], paddingBottom: space[4] },
+  heroShort: { paddingTop: space[3], paddingBottom: space[3] },
   sheet: {
     backgroundColor: color.white, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
     padding: space[6], paddingBottom: space[8], gap: space[3],
