@@ -62,17 +62,19 @@ export function useScrollToAnchorOnKeyboard(): KeyboardAnchor {
   const [up, setUp] = useState(() => Keyboard.isVisible()); // the keyboard may already be up (autoFocus) before the listener exists
   const [keyboardHeight, setKeyboardHeight] = useState(() => Keyboard.metrics()?.height ?? 0);
   const { height, fontScale } = useWindowDimensions();
-  const toAnchor = async () => {
+  // R81: `closed`: the keyboard just went down: the same rule over the whole window, so the form doesn't stay where the keyboard
+  // left it (with the heading half under the top bar)
+  const toAnchor = async (closed = false) => {
     const scroller = ref.current;
     const inner = scroller?.getInnerViewRef();
-    if (!Keyboard.isVisible() || !scroller || !inner || viewport.current <= 0) return;
+    if ((!closed && !Keyboard.isVisible()) || !scroller || !inner || viewport.current <= 0) return;
     const measure = (node: unknown) => new Promise<Box | null>((done) => {
       if (!node) return done(null);
       (node as Measurable).measureLayout(inner as never, (_x, y, _w, h) => done({ y, h }), () => done(null));
     });
     const seen = await new Promise<number>((done) => {
       const kb = Keyboard.metrics();
-      if (Platform.OS !== "ios" || !kb) return done(viewport.current);
+      if (closed || Platform.OS !== "ios" || !kb) return done(viewport.current);
       (scroller as unknown as { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void })
         .measureInWindow((_x, y, _w, h) => done(Math.max(0, Math.min(h, kb.screenY - y))));
     });
@@ -81,8 +83,8 @@ export function useScrollToAnchorOnKeyboard(): KeyboardAnchor {
     if (submit && block) block = { y: block.y, h: Math.max(block.y + block.h, submit.y + submit.h) - block.y };
     if (!block || block.h > seen - 24) block = (await measure(TextInput.State.currentlyFocusedInput())) ?? block;
     if (!block) return;
-    const tops = (await Promise.all(Object.values(keeps.current).map(measure))).filter((b): b is Box => !!b).map((b) => b.y);
-    scroller.scrollTo({ y: scrollForAnchor(block.y, block.y + block.h, seen, tops), animated: false });
+    const kept = (await Promise.all(Object.values(keeps.current).map(measure))).filter((b): b is Box => !!b);
+    scroller.scrollTo({ y: scrollForAnchor(block.y, block.y + block.h, seen, kept), animated: false });
   };
   const relayout = () => { void toAnchor(); };
   useEffect(() => {
@@ -90,7 +92,11 @@ export function useScrollToAnchorOnKeyboard(): KeyboardAnchor {
     const timers: ReturnType<typeof setTimeout>[] = [];
     const again = () => { for (const ms of [300, 800, 1600]) timers.push(setTimeout(relayout, ms)); };
     const show = Keyboard.addListener("keyboardDidShow", (e) => { setUp(true); setKeyboardHeight(e.endCoordinates.height); again(); });
-    const hide = Keyboard.addListener("keyboardDidHide", () => { setUp(false); });
+    const hide = Keyboard.addListener("keyboardDidHide", () => {
+      setUp(false);
+      timers.forEach(clearTimeout);
+      for (const ms of [300, 800]) timers.push(setTimeout(() => { if (!Keyboard.isVisible()) void toAnchor(true); }, ms)); // after the window grows back
+    });
     if (Keyboard.isVisible()) again();
     return () => { show.remove(); hide.remove(); timers.forEach(clearTimeout); };
   }, []);

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 
 import { useKitchen } from "../lib/data";
-import { Split, SplitInput } from "../lib/split";
+import { Split, SplitInput, SplitTitle } from "../lib/split";
 import { Btn, color, radius, t } from "../lib/ui";
 
 export default function SignIn() {
@@ -67,7 +67,7 @@ export default function SignIn() {
 
   return (
     <Split>
-      <Text testID="sign-in-title" accessibilityRole="header" style={t.big}>{tr("partner.sign_in.title")}</Text>
+      <SplitTitle><Text testID="sign-in-title" accessibilityRole="header" style={t.big}>{tr("partner.sign_in.title")}</Text></SplitTitle>
       {unreachable ? <LoadError error={failure} onRetry={reload} /> : null}
       {unreachable ? null : <SignInWays value={way} onChange={(w) => { setWay(w); setError(null); }} order={["email", "phone"]} />}
       {/* R80 (Moto g31, text 1.3): the input block is just the field(s) and Send: with the intro and the "new here" line in it the

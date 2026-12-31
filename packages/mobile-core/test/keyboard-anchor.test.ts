@@ -21,3 +21,15 @@ test("never past the top of the input block", () => {
   assert.equal(scrollForAnchor(100, 900, 400, [0, 50]), 516, "a block taller than the window: its end shows");
   assert.ok(scrollForAnchor(500, 560, 400, [0, 600]) <= 500 - 8 + 1);
 });
+
+test("R81: the scroll never stops inside a heading: it goes away whole when the input still shows", () => {
+  // viewport 500; heading 20-120 (two lines at the largest text); input block 300-600: need 116 cuts the heading
+  assert.equal(scrollForAnchor(300, 600, 500, [{ y: 20, h: 100 }]), 120);
+  // a heading that can't go away whole (the input would go past the top): the least scroll that shows the input
+  assert.equal(scrollForAnchor(100, 600, 500, [{ y: 20, h: 100 }]), 116);
+});
+
+test("R81: nothing to scroll for: the top, not a block's top below it", () => {
+  assert.equal(scrollForAnchor(300, 380, 400, [{ y: 20, h: 60 }]), 0);
+  assert.equal(scrollForAnchor(300, 380, 400, [20]), 0);
+});

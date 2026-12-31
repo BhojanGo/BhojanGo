@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { useKitchen } from "../lib/data";
 import { useLayout } from "../lib/layout";
-import { Split, SplitInput } from "../lib/split";
+import { Split, SplitInput, SplitTitle } from "../lib/split";
 import { Btn, color, radius, t, textFont } from "../lib/ui";
 
 export default function Code() {
@@ -50,7 +50,7 @@ export default function Code() {
 
   return (
     <Split>
-      <Text testID="code-screen" accessibilityRole="header" style={t.big}>{tr("partner.code.title")}</Text>
+      <SplitTitle><Text testID="code-screen" accessibilityRole="header" style={t.big}>{tr("partner.code.title")}</Text></SplitTitle>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space[2] }}>
         <Text style={t.muted}>{tr("partner.code.sent_to")} <Text style={textFont("700")}>{formatPhoneUnbroken(phone)}</Text> ·</Text>
         <TextLink title={tr("partner.code.edit")} tone={color.peacock} onPress={() => router.back()} />

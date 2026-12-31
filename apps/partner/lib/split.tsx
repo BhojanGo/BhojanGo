@@ -83,6 +83,12 @@ export function Split({ children }: { children: ReactNode }) {
 
 const InputBlock = createContext<ReturnType<typeof useScrollToAnchorOnKeyboard> | null>(null);
 
+/** R81: the form's heading: a whole block the keyboard scroll never cuts in half (it was left half under the top band). */
+export function SplitTitle({ children }: { children: ReactNode }) {
+  const keyboard = useContext(InputBlock);
+  return <View collapsable={false} ref={keyboard?.keepRef("title")}>{children}</View>;
+}
+
 /** R64: the field(s) and the submit button of a Split form: kept whole above the keyboard (the rest may scroll away). */
 export function SplitInput({ children }: { children: ReactNode }) {
   const keyboard = useContext(InputBlock);
