@@ -79,7 +79,7 @@ export default function SignIn() {
         </SplitInput>
       ) : (
         <>
-          <Text style={t.muted}>{tr("partner.sign_in.sub")}</Text>
+          <SplitTitle name="sub"><Text style={t.muted}>{tr("partner.sign_in.sub")}</Text></SplitTitle>
           <SplitInput>
             <Text style={[t.label, { marginTop: space[2] }]}>{tr("partner.sign_in.mobile")}</Text>
             <View style={phoneRow.row}>

@@ -114,7 +114,7 @@ export default function SignIn() {
             {unreachable ? null : <View collapsable={false} ref={keepRef("ways")}><SignInWays value={way} onChange={setWay} /></View>}
             {/* R80 (foldable at text 2.0): the intro sits outside the input block; in it the block outgrew the room above the
                 keyboard and Send code stayed under it (as in the restaurant and delivery apps) */}
-            {unreachable || way === "email" ? null : <Txt variant="small" style={{ color: color.muted }}>{t("signin.help")}</Txt>}
+            {unreachable || way === "email" ? null : <View collapsable={false} ref={keepRef("help")}><Txt variant="small" style={{ color: color.muted }}>{t("signin.help")}</Txt></View>}
             <View collapsable={false} ref={anchorRef} onLayout={relayout} style={{ gap: space[3] }}>
               {unreachable ? null : way === "email" ? (
                 <EmailSignIn country={country?.code ?? current?.code ?? null} onSignedIn={() => router.replace("/home")} />

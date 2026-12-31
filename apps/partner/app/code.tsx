@@ -51,10 +51,12 @@ export default function Code() {
   return (
     <Split>
       <SplitTitle><Text testID="code-screen" accessibilityRole="header" style={t.big}>{tr("partner.code.title")}</Text></SplitTitle>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space[2] }}>
-        <Text style={t.muted}>{tr("partner.code.sent_to")} <Text style={textFont("700")}>{formatPhoneUnbroken(phone)}</Text> ·</Text>
-        <TextLink title={tr("partner.code.edit")} tone={color.peacock} onPress={() => router.back()} />
-      </View>
+      <SplitTitle name="sent">
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space[2] }}>
+          <Text style={t.muted}>{tr("partner.code.sent_to")} <Text style={textFont("700")}>{formatPhoneUnbroken(phone)}</Text> ·</Text>
+          <TextLink title={tr("partner.code.edit")} tone={color.peacock} onPress={() => router.back()} />
+        </View>
+      </SplitTitle>
       <SplitInput>
         <Pressable testID="code-boxes" accessibilityLabel={tr("partner.code.label")} onPress={() => input.current?.focus()} style={{ flexDirection: "row", gap: narrow ? space[2] : space[3] }}>
           {Array.from({ length: 6 }, (_, i) => (

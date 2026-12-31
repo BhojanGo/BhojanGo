@@ -106,7 +106,7 @@ export default function SignIn() {
         {/* R66: on a short window (a small phone, a tablet on its side) the hero sits close under the brand so Send code is in view */}
         {/* R81: the hero and the switch are whole blocks: the keyboard scroll never leaves one half under the brand bar */}
         <View collapsable={false} ref={keepRef("hero")}><Text accessibilityRole="header" style={[ui.display, { marginTop: short ? space[2] : space[12] }]}>{t("rider.sign_in.hero")}</Text></View>
-        <Text style={[ui.body, { color: night.muted, marginTop: space[3] }]}>{t("rider.sign_in.sub")}</Text>
+        <View collapsable={false} ref={keepRef("sub")}><Text style={[ui.body, { color: night.muted, marginTop: space[3] }]}>{t("rider.sign_in.sub")}</Text></View>
         <View style={{ flex: 1, minHeight: space[6] }} />
         {unreachable ? <LoadError error={failure} onRetry={reload} tone="dark" /> : null}
         {unreachable ? null : <View collapsable={false} ref={keepRef("ways")}><SignInWays value={way} onChange={(w) => { setWay(w); setError(null); }} tone="dark" /></View>}
