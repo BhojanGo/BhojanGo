@@ -69,7 +69,7 @@ export default function SignIn() {
     <Split>
       <SplitTitle><Text testID="sign-in-title" accessibilityRole="header" style={t.big}>{tr("partner.sign_in.title")}</Text></SplitTitle>
       {unreachable ? <LoadError error={failure} onRetry={reload} /> : null}
-      {unreachable ? null : <SignInWays value={way} onChange={(w) => { setWay(w); setError(null); }} order={["email", "phone"]} />}
+      {unreachable ? null : <SplitTitle name="ways"><SignInWays value={way} onChange={(w) => { setWay(w); setError(null); }} order={["email", "phone"]} /></SplitTitle>}
       {/* R80 (Moto g31, text 1.3): the input block is just the field(s) and Send: with the intro and the "new here" line in it the
           block was taller than the room above the keyboard and Send code stayed under it */}
       {unreachable ? null : way === "email" ? (

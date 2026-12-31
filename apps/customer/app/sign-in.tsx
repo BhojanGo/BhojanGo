@@ -29,11 +29,12 @@ import { Text,
   useI18n,
   useSignInCountry,
   useSession,
-  useScrollToAnchorOnKeyboard, size, touch, useWindowClass } from "@bhojango/mobile-core";
+  useScrollToAnchorOnKeyboard, size, touch, useWindowClass, useUsableHeight,
+} from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import "../lib/signin-position";
 import { useState } from "react";
-import { ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { SignInCollage } from "../components/SignInCollage";
 
@@ -43,9 +44,10 @@ export default function SignIn() {
   const wide = useWindowClass() === "expanded";
   // R80: a short phone (a 360 x 800 dp phone with 3-button navigation leaves ~750 dp): the tagline at heading size and less
   // padding, so the whole form and its Terms line fit without scrolling at the default text size
-  const winHeight = useWindowDimensions().height;
+  // R81: the usable height (no system bars): on Android 15 the window height counts them and the rule never held
+  const usable = useUsableHeight();
   const phoneRow = usePhoneRowStyle();
-  const short = !wide && winHeight < SHORT_WINDOW;
+  const short = !wide && usable < SHORT_WINDOW;
   const sendCode = useSession((s) => s.sendCode);
   // Spec 03: the countries are markets.json's; the phone country picks the server.
   const { country, pick } = useSignInCountry();
@@ -108,7 +110,8 @@ export default function SignIn() {
           <View style={[styles.sheet, short && styles.sheetShort, wide && { width: size.form, borderRadius: radius.sheet, alignSelf: "center", marginRight: space[5] }]} accessibilityLabel={t("signin.title")}>
             <View collapsable={false} ref={keepRef("heading")}><Txt variant="h2" accessibilityRole="header">{t("signin.heading")}</Txt></View>
             {unreachable ? <LoadError error={failure} onRetry={reload} style={{ paddingHorizontal: 0 }} /> : null}
-            {unreachable ? null : <SignInWays value={way} onChange={setWay} />}
+            {/* R81: a whole block too: at text 2.0 the keyboard scroll left the switch's top under the brand row */}
+            {unreachable ? null : <View collapsable={false} ref={keepRef("ways")}><SignInWays value={way} onChange={setWay} /></View>}
             {/* R80 (foldable at text 2.0): the intro sits outside the input block; in it the block outgrew the room above the
                 keyboard and Send code stayed under it (as in the restaurant and delivery apps) */}
             {unreachable || way === "email" ? null : <Txt variant="small" style={{ color: color.muted }}>{t("signin.help")}</Txt>}
@@ -148,8 +151,9 @@ export default function SignIn() {
   );
 }
 
-/** R80: under this window height (dp) the sign-in uses its compact hero. */
-const SHORT_WINDOW = 800;
+/** R80: under this usable height (dp, without the status and navigation bars) the sign-in uses its compact hero.
+ * R81: 776 of usable height = R80's 800 dp window less the status bar. */
+const SHORT_WINDOW = 776;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.peacockMist },

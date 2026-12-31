@@ -24,19 +24,21 @@ import { Text,
   useSignInCountry,
   useScrollToAnchorOnKeyboard,
   useSession,
+  useUsableHeight,
 } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import "../lib/signin-position";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { RiderMark } from "../lib/icons";
 import { night, radius, space, formColumn, ui, touch } from "../lib/theme";
 
 export default function SignIn() {
   // R64: the phone field and Send code (the input block) always sit above the keyboard; the hero scrolls away when short of room
-  const { ref: scroll, onScrollLayout, anchorRef, relayout } = useScrollToAnchorOnKeyboard();
-  const short = useWindowDimensions().height < 760;
+  const { ref: scroll, onScrollLayout, anchorRef, keepRef, relayout } = useScrollToAnchorOnKeyboard();
+  // R81: the usable height (no system bars; Android 15's window height counts them): 736 = the 760 dp window less the status bar
+  const short = useUsableHeight() < 736;
   const phoneRow = usePhoneRowStyle();
   const sendCode = useSession((s) => s.sendCode);
   const signOut = useSession((s) => s.signOut);
@@ -102,11 +104,12 @@ export default function SignIn() {
       </View>
       <ScrollView ref={scroll} onLayout={onScrollLayout} contentContainerStyle={[formColumn, styles.body]} keyboardShouldPersistTaps="handled">
         {/* R66: on a short window (a small phone, a tablet on its side) the hero sits close under the brand so Send code is in view */}
-        <Text accessibilityRole="header" style={[ui.display, { marginTop: short ? space[2] : space[12] }]}>{t("rider.sign_in.hero")}</Text>
+        {/* R81: the hero and the switch are whole blocks: the keyboard scroll never leaves one half under the brand bar */}
+        <View collapsable={false} ref={keepRef("hero")}><Text accessibilityRole="header" style={[ui.display, { marginTop: short ? space[2] : space[12] }]}>{t("rider.sign_in.hero")}</Text></View>
         <Text style={[ui.body, { color: night.muted, marginTop: space[3] }]}>{t("rider.sign_in.sub")}</Text>
         <View style={{ flex: 1, minHeight: space[6] }} />
         {unreachable ? <LoadError error={failure} onRetry={reload} tone="dark" /> : null}
-        {unreachable ? null : <SignInWays value={way} onChange={(w) => { setWay(w); setError(null); }} tone="dark" />}
+        {unreachable ? null : <View collapsable={false} ref={keepRef("ways")}><SignInWays value={way} onChange={(w) => { setWay(w); setError(null); }} tone="dark" /></View>}
         <View collapsable={false} ref={anchorRef} onLayout={relayout} style={{ gap: space[3] }}>
           {unreachable ? null : way === "email" ? (
             <>
