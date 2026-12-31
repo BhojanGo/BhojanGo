@@ -7,11 +7,13 @@ import { Keyboard, Platform, TextInput, useWindowDimensions, type ScrollView, ty
 
 import { scrollForAnchor } from "./keyboard-anchor";
 
-export function useScrollToEndOnKeyboard(to: "end" | "field" = "end") {
+export function useScrollToEndOnKeyboard(to: "end" | "field" = "end"): {
+  ref: RefObject<ComponentRef<typeof ScrollView> | null>; toEnd: () => void; blockRef: RefObject<ViewRef | null>;
+} {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   /** R81: with `to: "field"`, a block holding the field and its heading: the scroll stops at its top (to the field itself it
    * left the heading above it half under the screen's header: "India" over the city search on a Moto at text 1.3). */
-  const blockRef = useRef<ComponentRef<typeof View>>(null);
+  const blockRef = useRef<ViewRef>(null);
   const keyboardUp = useRef(false);
   const toEnd = () => {
     if (!keyboardUp.current) return;
