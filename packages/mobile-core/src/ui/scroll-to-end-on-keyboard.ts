@@ -9,6 +9,9 @@ import { scrollForAnchor } from "./keyboard-anchor";
 
 export function useScrollToEndOnKeyboard(to: "end" | "field" = "end") {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
+  /** R81: with `to: "field"`, a block holding the field and its heading: the scroll stops at its top (to the field itself it
+   * left the heading above it half under the screen's header: "India" over the city search on a Moto at text 1.3). */
+  const blockRef = useRef<ComponentRef<typeof View>>(null);
   const keyboardUp = useRef(false);
   const toEnd = () => {
     if (!keyboardUp.current) return;
@@ -17,6 +20,8 @@ export function useScrollToEndOnKeyboard(to: "end" | "field" = "end") {
     const field = TextInput.State.currentlyFocusedInput();
     const inner = scroller.getInnerViewRef();
     if (!field || !inner) { scroller.scrollToEnd({ animated: false }); return; }
+    const block = blockRef.current as unknown as Measurable | null;
+    if (block) { block.measureLayout(inner as never, (_x, y) => scroller.scrollTo({ y: Math.max(0, y - 8), animated: false }), () => undefined); return; }
     field.measureLayout(inner as never, (_x, y) => scroller.scrollTo({ y: Math.max(0, y - 24), animated: false }), () => undefined);
   };
   useEffect(() => {
@@ -25,7 +30,7 @@ export function useScrollToEndOnKeyboard(to: "end" | "field" = "end") {
     const hide = Keyboard.addListener("keyboardDidHide", () => { keyboardUp.current = false; });
     return () => { show.remove(); hide.remove(); if (timer) clearTimeout(timer); };
   }, []);
-  return { ref, toEnd };
+  return { ref, toEnd, blockRef };
 }
 
 // R59G: a code or sign-in screen on a short phone or a big text size: with the keyboard up the input must stay in view.
