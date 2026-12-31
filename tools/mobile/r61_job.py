@@ -113,6 +113,9 @@ def main() -> None:
             say(f"leg {leg['name']}: wanted rotation {rot}, {shown or 'rotation unknown'}")
         env = dict(os.environ, R60_PHONE_INDEX=str(int(os.environ.get("R60_PHONE_INDEX", "0")) * 20 + i))
         env.pop("R60_OPPOSITE", None)
+        env.pop("R83_ROT", None)
+        if "rot" in leg:
+            env["R83_ROT"] = str(rot)  # R83: the walker keeps the screen turned for each text-size pass (keep_turned)
         if leg.get("opposite") == "1":
             env["R60_OPPOSITE"] = "1"
         cmd = [sys.executable, "-X", "utf8", "tools/mobile/r59e_run.py", "-s", serial, "--app", app, "--device", leg["device"],
