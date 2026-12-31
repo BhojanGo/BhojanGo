@@ -117,7 +117,7 @@ function CallBack({ restaurantId, keyboard }: { restaurantId: string; keyboard: 
         <TextInput disableFullscreenUI testID="callback-note" accessibilityLabel={tr("partner.help.note")} value={note} onChangeText={setNote} maxLength={300}
           placeholder={tr("partner.help.note")} placeholderTextColor={color.muted} style={[field.body, s.input]} onFocus={() => setTimeout(relayout, 300)} />
         {error ? <Text style={[type.small, { color: color.chili }]}>{error}</Text> : null}
-        <Btn testID="callback-ask" title={open ? tr("partner.help.update_request") : tr("partner.help.request")} kind="primary" busy={busy} onPress={ask} />
+        <Btn testID="callback-ask" title={open ? tr("partner.help.update_request") : tr("partner.help.request")} kind="primary" height={touch.primary} busy={busy} onPress={ask} />
       </View>
       <Text style={t.muted}>{tr("partner.help.refund_note")}</Text>
     </View>
