@@ -90,9 +90,6 @@ def main() -> None:
     rc = 0
     timings = []
     turns = 0
-    launcher_on = True
-    home = adb("shell", "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME").strip().splitlines()
-    launcher = home[-1].split("/")[0] if home and "/" in home[-1] else ""
     for i, leg in enumerate(job["legs"]):
         ts = time.time()
         adb("shell", f"wm size {leg['w']}x{leg['h']}")
@@ -101,23 +98,19 @@ def main() -> None:
         # set to a 7" tablet on its side: user rotation 1); the next leg without a turn goes back upright
         if leg.get("nav"):
             adb("shell", f"cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.{leg['nav']}")
-        # R83: the bars of a phone set to a 7" size (the S21 shows a plain navigation bar, no taskbar): the launcher that draws the
-        # taskbar is turned off for that leg (a matched leg), back on for the next one
-        want_bar = "rot" not in leg
-        if launcher and want_bar != launcher_on:
-            adb("shell", f"pm {'enable' if want_bar else 'disable-user --user 0'} {launcher}")
-            launcher_on = want_bar
         # R83: a tablet-sized screen turns by the sensor (the app's lock is "either way"), so the emulator is turned (the console's
-        # rotate: 90 degrees a time) as a person turns the tablet; the rotation lock follows for apps that read it
+        # rotate) as a person turns the tablet; the rotation lock follows for apps that read it
+        # (one rotate turns the screen a quarter counter-clockwise: rotation 3, then 2, 1, 0). The bars stay the emulator's: a
+        # tablet-sized screen shows the taskbar, a little taller than the S21's navigation bar (the board gets a little less room).
         rot = int(leg.get("rot", 0))
-        for _ in range((rot - turns) % 4):
+        for _ in range((turns - rot) % 4):
             adb("emu", "rotate")
         turns = rot
         adb("shell", f"cmd window user-rotation lock {rot}")
         time.sleep(3 if leg.get("nav") or rot else 0)
         if "rot" in leg:
             shown = adb("shell", "dumpsys window displays | grep -m1 -o 'mCurrentRotation=[A-Z_0-9]*'").strip()
-            say(f"leg {leg['name']}: wanted rotation {rot}, {shown or 'rotation unknown'}; launcher {'on' if launcher_on else 'off'} ({launcher or 'none'})")
+            say(f"leg {leg['name']}: wanted rotation {rot}, {shown or 'rotation unknown'}")
         env = dict(os.environ, R60_PHONE_INDEX=str(int(os.environ.get("R60_PHONE_INDEX", "0")) * 20 + i))
         env.pop("R60_OPPOSITE", None)
         if leg.get("opposite") == "1":
