@@ -67,6 +67,7 @@ Every call needs the header `X-QA-Fixture-Key`. The rules:
 | partner-apply | partner | apply | a fresh signed-in account that may open Apply |
 | partner-signed-in | partner | orders | the demo kitchens' seed owner |
 | partner-new-order | partner | orders-new | seed owner, with a new `placed` order at the kitchen |
+| partner-board | partner | orders-board | seed owner, two `preparing` orders and one `ready` (no rider yet) at the kitchen |
 | partner-menu | partner | menu | seed owner |
 
 `ids` always has `user_id`. Depending on the fixture it may also have `order_id`, `restaurant_id`, `rider_id` and

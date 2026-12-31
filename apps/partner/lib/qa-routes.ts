@@ -14,4 +14,5 @@ export const QA_ROUTES: Record<string, string> = {
   "join": "/join",
   "orders-error-offline": "/menu",
   "orders-new": "/orders",
+  "orders-board": "/orders",
 };

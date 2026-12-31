@@ -883,6 +883,18 @@
      "fixture": "partner-new-order",
      "link_screen": "/orders",
      "via_test_link": true
+    },
+    {
+     "id": "orders-board",
+     "kind": "state",
+     "reach": [],
+     "expect": [
+      "^orders-screen$"
+     ],
+     "fixture": "partner-board",
+     "link_screen": "/orders",
+     "link_as": "orders",
+     "via_test_link": true
     }
    ]
   },

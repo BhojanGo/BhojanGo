@@ -24,7 +24,7 @@ on:
         description: "Apps (full preset)"
         default: "customer,rider,partner"
       devices:
-        description: "Devices (full preset): small, pixel7, pro (phones, upright); fold/foldl (open foldable upright/on its side); tab8/tab8l (8 inch tablet); tabp/tab (11 inch tablet upright/on its side)"
+        description: "Devices (full preset): small, pixel7, pro (phones, upright); fold/foldl (open foldable upright/on its side); tab8/tab8l (8 inch tablet); tabp/tab (11 inch tablet upright/on its side). R83 real phones: g31, s21, s21big, tab7l/tab7p; dev@1.0;2.0 sets one device's text sizes"
         default: "small,pixel7,pro,fold,foldl,tab8,tab8l,tab,tabp"
       fonts:
         description: "Text sizes (full preset)"
@@ -52,6 +52,9 @@ on:
       max_parallel:
         description: "Most emulator jobs at once"
         default: "17"
+      screens:
+        description: "R83 (full preset): only these screens, comma list of screens.json ids (app:id for one app's), e.g. partner:orders-board,customer:where. Empty: every screen"
+        default: ""
       web:
         description: "R65 website + admin legs (tools/sweep/web_screens.py): all, none, or shard names (web-us-en-a,admin-roles-b,down,...). Run with full and web; smoke runs none unless named"
         default: "all"
@@ -89,13 +92,14 @@ jobs:
           OPPOSITE: ${{ inputs.opposite }}
           THIN: ${{ inputs.thin }}
           JOBS: ${{ inputs.jobs }}
+          SCREENS: ${{ inputs.screens }}
         run: |
           if [ "${PRESET:-smoke}" = smoke ]; then APPS=customer DEVICES=pixel7 FONTS=1.0 MARKETS=us,in LANGS=en; fi
           # R62: one emulator per app, N clean starts in a row (tools/mobile/cold_start.py via r61_job.py), counting stuck splashes
           if [ "$PRESET" = coldstart ]; then
             jobs=$(python3 -c "import json,sys;print(json.dumps([{'app':a,'profile':'pixel_6','name':f'coldstart-{a}','minutes':30,'mode':'coldstart','legs':[]} for a in sys.argv[1].replace(' ','').split(',') if a]))" "$APPS")
           else
-          jobs=$(python3 tools/mobile/r60_matrix.py --apps "$APPS" --devices "$DEVICES" --fonts "$FONTS" --markets "$MARKETS" --langs "$LANGS" --jobs "${JOBS:-17}" $([ "${OPPOSITE:-1}" = 1 ] && echo --opposite) $([ "${THIN:-0}" = 1 ] && echo --thin))
+          jobs=$(python3 tools/mobile/r60_matrix.py --apps "$APPS" --devices "$DEVICES" --fonts "$FONTS" --markets "$MARKETS" --langs "$LANGS" --jobs "${JOBS:-17}" --screens "$SCREENS" $([ "${OPPOSITE:-1}" = 1 ] && echo --opposite) $([ "${THIN:-0}" = 1 ] && echo --thin))
           fi
           n=$(python3 -c "import json,sys;print(sum(len(j['legs']) for j in json.loads(sys.argv[1])))" "$jobs")
           { echo "jobs=$jobs"; echo "count=$n"; } >> "$GITHUB_OUTPUT"

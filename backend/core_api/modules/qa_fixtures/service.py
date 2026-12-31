@@ -101,6 +101,8 @@ FIXTURES: dict[str, Fixture] = {
     "partner-applying": Fixture("partner", "apply", "applying_partner"),
     "partner-signed-in": Fixture("partner", "orders", "partner"),
     "partner-new-order": Fixture("partner", "orders-new", "partner_order"),
+    # R83: the board with work on it (two orders cooking, one ready waiting for a delivery partner): the 7" tablet's columns
+    "partner-board": Fixture("partner", "orders-board", "partner_board"),
     "partner-menu": Fixture("partner", "menu", "partner"),
 }
 
@@ -457,10 +459,10 @@ async def create(db: AsyncSession, name: str, market: str) -> dict:
         signed_in = await b.person("restaurant_owner", "Applicant")
         k = await b.applying_kitchen(signed_in)
         b.ids["restaurant_id"] = str(k.id)
-    elif f.kind in ("partner", "partner_order"):
+    elif f.kind in ("partner", "partner_order", "partner_board"):
         # R61: a new order is shown in a kitchen of its own (R62: order_kitchen, never the customers'); every other partner screen runs a quiet kitchen, and the
         # link names it (the seed owner runs all demo kitchens: the app opened whichever it had last)
-        k = await b.order_kitchen() if f.kind == "partner_order" else await b.quiet_kitchen()
+        k = await b.order_kitchen() if f.kind in ("partner_order", "partner_board") else await b.quiet_kitchen()
         signed_in = await _seed_owner(b, k)
         keep = True
         b.ids["restaurant_id"] = str(k.id)
@@ -470,6 +472,11 @@ async def create(db: AsyncSession, name: str, market: str) -> dict:
             o = await b.order(customer, k, "placed")
             b.ids["order_id"] = str(o.id)
             b.params["id"] = str(o.id)
+        elif f.kind == "partner_board":
+            # one customer each (a customer's address is made with the order, and only one may be the default)
+            made = [await b.order(await b.person("customer", who), k, st, None, pickup_point=False)  # no pickup point: never dispatched
+                    for who, st in (("Customer", "preparing"), ("Diner", "preparing"), ("Guest", "ready"))]
+            b.ids["order_id"] = b.params["id"] = str(made[0].id)
     else:  # pragma: no cover - FIXTURES and this switch are one list
         raise FixtureError(f"no builder for {name}")
     b.ids["user_id"] = str(signed_in.id)

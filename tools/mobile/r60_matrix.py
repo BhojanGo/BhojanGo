@@ -30,7 +30,17 @@ DEVICES = {
     "tab8l": {"w": 1920, "h": 1200, "dpi": 280, "profile": "pixel_tablet"},
     "tab": {"w": 2560, "h": 1600, "dpi": 320, "profile": "pixel_tablet"},
     "tabp": {"w": 1600, "h": 2560, "dpi": 320, "profile": "pixel_tablet"},
+    # R83: the real phones of the re-checks, matched exactly (read with adb: wm size, wm density, font_scale, navigation_mode).
+    # g31 a Moto g31 (gesture navigation); s21 a Galaxy S21 (three-button navigation) and s21big at its largest display size
+    # (density 510, walked at text 2.0); tab7l the S21 set to a 7" tablet (1200x2048 @320 = 600x1024 dp) turned on its side,
+    # tab7p the same upright: a phone emulator like the S21, so the bars are a phone's (not the tablet image's taskbar).
+    "g31": {"w": 1080, "h": 2400, "dpi": 420, "profile": "pixel_6", "nav": "gestural"},
+    "s21": {"w": 1080, "h": 2400, "dpi": 480, "profile": "pixel_6", "nav": "threebutton"},
+    "s21big": {"w": 1080, "h": 2400, "dpi": 510, "profile": "pixel_6", "nav": "threebutton"},
+    "tab7l": {"w": 1200, "h": 2048, "dpi": 320, "profile": "pixel_6", "nav": "threebutton", "rot": 1},
+    "tab7p": {"w": 1200, "h": 2048, "dpi": 320, "profile": "pixel_6", "nav": "threebutton", "rot": 0},
 }
+SHAPE = ("w", "h", "dpi", "profile", "nav", "rot")  # what a leg carries of its device (nav, rot: only the matched phones)
 ALL_DEVICES = ",".join(DEVICES)
 PHONE_ONLY: set[str] = set()  # R66: every app adapts to tablets and foldables
 
@@ -38,7 +48,7 @@ PHONE_ONLY: set[str] = set()  # R66: every app adapts to tablets and foldables
 def window_class(dev: str) -> str:
     """The Material window class of a device's window width in dp (compact < 600, medium < 840, expanded)."""
     d = DEVICES[dev.removesuffix("opp")]
-    w = d["w"] * 160 / d["dpi"]
+    w = (d["h"] if d.get("rot") in (1, 3) else d["w"]) * 160 / d["dpi"]  # R83: on its side the long edge is the width
     return "expanded" if w >= 840 else "medium" if w >= 600 else "compact"
 LANGS = {"te": "in", "hi": "in", "ta": "in", "es": "us"}
 
@@ -52,32 +62,45 @@ OPPOSITE_SCREENS = {
 }
 
 
-def legs(apps, devices, fonts, markets, langs, per_job=1, opposite=False, thin=False):
+def screen_list(screens: str, app: str) -> str:
+    """R83: the --screens entries for this app: "partner:orders-board" is the partner app's, a bare id every app's ("" = all)."""
+    ids = [x.split(":", 1)[1] if ":" in x else x for x in screens.split(",") if x and (":" not in x or x.split(":", 1)[0] == app)]
+    return ",".join(ids)
+
+
+def shape(dev: str) -> dict:
+    return {k: DEVICES[dev][k] for k in SHAPE if k in DEVICES[dev]}
+
+
+def legs(apps, devices, fonts, markets, langs, per_job=1, opposite=False, thin=False, screens=""):
     """thin (R61, to fit the full set in an hour): Pixel 7 runs every text size in every market; the other devices run the smallest and
     largest text size in ONE market each (alternating, so every market meets every device class somewhere). Layout does not depend on
     the market; wording and data are fully covered on Pixel 7."""
     out = []
     for app in apps:
-        for di, dev in enumerate(devices):
+        mine = screen_list(screens, app)
+        for di, spec in enumerate(devices):
+            dev, _, own = spec.partition("@")  # R83: "s21big@2.0": this device at its own text sizes ("tab7l@1.0;2.0")
             if DEVICES[dev]["profile"] == "pixel_tablet" and app in PHONE_ONLY:
                 continue
             thin_dev = thin and dev != "pixel7"
-            dfonts = sorted({fonts[0], fonts[-1]}, key=fonts.index) if thin_dev else fonts
+            fonts_ = own.split(";") if own else fonts
+            dfonts = sorted({fonts_[0], fonts_[-1]}, key=fonts_.index) if thin_dev else fonts_
             dmarkets = [markets[di % len(markets)]] if thin_dev else markets
             groups = [dfonts[i:i + per_job] for i in range(0, len(dfonts), per_job)]
             for market in dmarkets:
                 for g in groups:
-                    out.append(dict(app=app, device=dev, market=market, lang="en", fonts=",".join(g), **{k: DEVICES[dev][k] for k in ("w", "h", "dpi", "profile")}))
+                    out.append(dict(app=app, device=dev, market=market, lang="en", fonts=",".join(g), **({"screens": mine} if mine else {}), **shape(dev)))
     if opposite:  # R60: the market follows the account, not the phone: an emulator set to the OTHER market's locale, time zone and GPS
         for app in (a for a in apps if a in OPPOSITE_SCREENS):
             for market in markets:
                 out.append(dict(app=app, device="pixel7opp", market=market, lang="en", fonts="1.0", opposite="1", screens=OPPOSITE_SCREENS[app],
-                                **{k: DEVICES["pixel7"][k] for k in ("w", "h", "dpi", "profile")}))
+                                **shape("pixel7")))
     if langs == "all":
         for app in apps:
             for lang, market in LANGS.items():
                 if market in markets:
-                    out.append(dict(app=app, device="pixel7", market=market, lang=lang, fonts="1.0", **{k: DEVICES["pixel7"][k] for k in ("w", "h", "dpi", "profile")}))
+                    out.append(dict(app=app, device="pixel7", market=market, lang=lang, fonts="1.0", **shape("pixel7")))
     for leg in out:
         leg.setdefault("opposite", "0")
         leg.setdefault("screens", "-")
@@ -131,7 +154,7 @@ def pack(all_legs: list[dict], jobs: int) -> list[dict]:
                 if k in legs_:
                     legs_[k]["fonts"] += "," + u["fonts"]
                 else:
-                    legs_[k] = {x: u[x] for x in ("device", "market", "lang", "fonts", "opposite", "screens", "w", "h", "dpi", "name")}
+                    legs_[k] = {x: u[x] for x in ("device", "market", "lang", "fonts", "opposite", "screens", "w", "h", "dpi", "nav", "rot", "name") if x in u}
             for lg in legs_.values():
                 lg["fonts"] = ",".join(sorted(lg["fonts"].split(","), key=float))
             out.append({"app": app, "profile": profile, "name": f"{app}-{kind}-{i}", "minutes": math.ceil(load / 60),
@@ -149,10 +172,11 @@ def main() -> None:
     p.add_argument("--per-job", type=int, default=1)
     p.add_argument("--thin", action="store_true", help="Pixel 7 in full; other devices: smallest and largest text size, one market each")
     p.add_argument("--opposite", action="store_true", help="add the phone-set-to-the-other-market legs (each app, Pixel 7-sized)")
+    p.add_argument("--screens", default="", help="R83: only these screens on every leg but the opposite ones: screens.json ids, app:id for one app's")
     p.add_argument("--jobs", type=int, default=0, help="R61: pack the legs into about this many emulator jobs (0: one job per leg, the R60 way)")
     a = p.parse_args()
     split = lambda s: [x.strip() for x in s.split(",") if x.strip()]  # noqa: E731
-    ls = legs(split(a.apps), split(a.devices), split(a.fonts), split(a.markets), a.langs, a.per_job, a.opposite, a.thin)
+    ls = legs(split(a.apps), split(a.devices), split(a.fonts), split(a.markets), a.langs, a.per_job, a.opposite, a.thin, a.screens.replace(" ", ""))
     print(json.dumps(pack(ls, a.jobs) if a.jobs else ls))
 
 
