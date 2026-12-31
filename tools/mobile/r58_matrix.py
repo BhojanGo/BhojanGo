@@ -273,8 +273,12 @@ def type_into(serial: str, rid: str, text: str, tries: int = 3) -> bool:
 
 
 def screen_size(serial: str):
+    """The screen as it is now, in px. R83: `wm size` is the upright size: a screen turned on its side (a 7" tablet-sized phone
+    turned to rotation 1 or 3) swaps it, or every node past the upright width read as "runs past the screen edge"."""
     m = re.search(r"(\d+)x(\d+)", sh(serial, "wm size").split("Override")[-1])
-    return int(m.group(1)), int(m.group(2))
+    w, h = int(m.group(1)), int(m.group(2))
+    rot = re.search(r"mCurrentRotation=ROTATION_(\d+)", sh(serial, "dumpsys window displays | grep -m1 mCurrentRotation"))
+    return (h, w) if rot and rot.group(1) in ("90", "270") else (w, h)
 
 
 def swipe_up(serial: str, frac: float = 0.55) -> None:
