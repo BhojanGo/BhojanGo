@@ -49,3 +49,12 @@ test("R64: every sign-in and code screen keeps its input block (field + submit) 
   assert.match(read("apps/partner/lib/split.tsx"), /useScrollToAnchorOnKeyboard\(\)/);
   for (const screen of ["sign-in", "code"]) assert.match(read(`apps/partner/app/${screen}.tsx`), /<SplitInput>/, `partner ${screen}`);
 });
+
+test("R83: city search with the keyboard up: room after a short list, so the scroll stops at the search block's top (Moto g31, v9)", () => {
+  const hook = read("packages/mobile-core/src/ui/scroll-to-end-on-keyboard.ts");
+  assert.match(hook, /if \(to === "field"\) setTail\(Math\.max\(viewport\.current, 1\)\)/); // a whole scroll view of room while it is up
+  assert.match(hook, /keyboardDidHide", \(\) => \{ keyboardUp\.current = false; setTail\(0\); \}/); // and none once it is down
+  const where = read("apps/customer/app/where.tsx");
+  assert.match(where, /blockRef: searchBlock, tail \} = useScrollToEndOnKeyboard\("field"\)/);
+  assert.match(where, /\{tail \? <View testID="where-keyboard-room" style=\{\{ height: tail \}\} \/> : null\}\s*<\/ScrollView>/);
+});

@@ -68,7 +68,8 @@ export default function Where() {
 
   // R80 (Moto g31, v7): the city search sat at the keyboard's edge and its matches came up under the keyboard: with the
   // keyboard up the search field scrolls to the top, its matches below it
-  const { ref: searchScroll, toEnd: searchToTop, blockRef: searchBlock } = useScrollToEndOnKeyboard("field");
+  // R83: `tail`: room after the list while the keyboard is up, so the scroll reaches the search block's top on a short list too
+  const { ref: searchScroll, toEnd: searchToTop, blockRef: searchBlock, tail } = useScrollToEndOnKeyboard("field");
 
   return (
     <Screen testID="where-screen" style={ui.screen}>
@@ -123,6 +124,7 @@ export default function Where() {
             )) : null}
           </View>
         ) : null}
+        {tail ? <View testID="where-keyboard-room" style={{ height: tail }} /> : null}
       </ScrollView>
     </Screen>
   );

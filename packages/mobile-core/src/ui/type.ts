@@ -305,12 +305,15 @@ export function textStyles(a: object, b?: Record<string, readonly [TypeRole, Tex
  */
 export const KITCHEN_FLOOR = Object.freeze({ text: 18, big: 24, huge: 40 });
 
-/** A role at least `floor` dp on a 360 dp phone, 1.2x the floor from 840 dp (its line height follows the size). */
-export function kitchenStyleFor(role: TypeRole, floor: number, script: Script = "latin", width: number = FLUID.minWidth, room = 1): TextStyle {
+/** A role at least `floor` dp on a 360 dp phone, 1.2x the floor from 840 dp (its line height follows the size). `cap` (R83, the
+ *  board's order cards): never over the role's tablet size on the fluid scale (TYPE_SCALE max): over it, a 7" tablet on its side
+ *  cut a card's status line and its second button at the column's foot. */
+export function kitchenStyleFor(role: TypeRole, floor: number, script: Script = "latin", width: number = FLUID.minWidth, room = 1, cap = false): TextStyle {
   const s = typeStyleFor(role, script, width);
   // R66: the floor itself follows the fluid curve (1.2x from 840 dp): a tablet's kitchen text was the small phone's size.
   // R80: a short window (room < 1, kitchenRoom) takes a share of it, never under the readable minimum.
-  const size = Math.max(MIN_READABLE, Math.round(Math.max(fluid(floor, floor * 1.2, width, 0.5), s.fontSize as number) * room * 2) / 2);
+  const base = Math.max(fluid(floor, floor * 1.2, width, 0.5), s.fontSize as number);
+  const size = Math.max(MIN_READABLE, Math.round((cap ? Math.min(base, TYPE_SCALE[role].max) : base) * room * 2) / 2);
   const lh = lineRatioFor(role, script);
   return { ...s, fontSize: size, lineHeight: Math.round(size * lh) };
 }
@@ -319,7 +322,7 @@ export function kitchenStyleFor(role: TypeRole, floor: number, script: Script = 
  * textStyles() for the kitchen tablet: each entry is a role, its floor (KITCHEN_FLOOR) and extra style:
  *   const k = kitchenStyles({ body: ["bodyLg", KITCHEN_FLOOR.text], code: ["h2", KITCHEN_FLOOR.big] });
  */
-export function kitchenStyles<K extends string>(defs: Record<K, readonly [TypeRole, number, TextStyle?]>): Readonly<Record<K, TextStyle>> {
+export function kitchenStyles<K extends string>(defs: Record<K, readonly [TypeRole, number, TextStyle?]>, opts: { cap?: boolean } = {}): Readonly<Record<K, TextStyle>> {
   const built = new Map<string, Record<string, TextStyle>>();
   const resolve = (): Record<string, TextStyle> => {
     const room = kitchenRoom();
@@ -327,7 +330,7 @@ export function kitchenStyles<K extends string>(defs: Record<K, readonly [TypeRo
     let styles = built.get(key);
     if (!styles) {
       styles = Object.fromEntries(Object.entries(defs as Record<string, readonly [TypeRole, number, TextStyle?]>).map(([k, [role, floor, extra]]) =>
-        [k, Object.freeze({ ...kitchenStyleFor(role, floor, current, currentWidth, room), ...(extra ?? {}) })]));
+        [k, Object.freeze({ ...kitchenStyleFor(role, floor, current, currentWidth, room, opts.cap), ...(extra ?? {}) })]));
       built.set(key, styles);
     }
     return styles;

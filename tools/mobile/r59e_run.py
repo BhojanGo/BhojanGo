@@ -1041,6 +1041,22 @@ class Run:
                 say("test link failed, using the reach steps:", type(e).__name__, str(e)[:80])
         return self.steps(s["reach"])
 
+    def keep_turned(self) -> None:
+        """R83: a matched leg turned on its side (R83_ROT from r61_job) stays turned for every text-size pass: the second pass of a
+        leg came up upright. The emulator is turned (the console's rotate, a quarter counter-clockwise a time) until the screen's
+        rotation is the leg's, and the screen size is read again."""
+        want = os.environ.get("R83_ROT")
+        if REAL or want is None:
+            return
+        for _ in range(4):
+            now = re.search(r"ROTATION_(\d+)", m.sh(self.S, "dumpsys window displays | grep -m1 mCurrentRotation") or "")
+            if now and int(now.group(1)) // 90 == int(want):
+                break
+            m.adb(self.S, "emu", "rotate")
+            time.sleep(1.5)
+        self.W, self.H = m.screen_size(self.S)
+        say(f"turned: rotation {want}, screen {self.W}x{self.H}")
+
     def font_pass(self) -> None:
         a = self.a
         m.sh(self.S, f"settings put system font_scale {a.font}")
@@ -1048,6 +1064,7 @@ class Run:
         if not REAL:
             m.adb(self.S, "emu", "geo", "fix", str(lng), str(lat))
         time.sleep(2)
+        self.keep_turned()
         screens = [s for s in self.cfg["screens"] if s["id"] in self._wanted_ids()]
         default = "main" if "main" in self.cfg["personas"] else next(iter(self.cfg["personas"]))
         persona_of = lambda s: "links" if self.LINKS() else s.get("persona", default)  # noqa: E731  (links: every session comes from a fixture, one pass)
