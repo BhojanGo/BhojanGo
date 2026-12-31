@@ -392,16 +392,17 @@ function CookingCard({ order: o, act }: { order: Order; act: Act }) {
         <Text style={[k.item, num, { color: left < 0 ? color.chili : tone.kesarInk }]}>{cookingLabel(o, now, tr)}</Text>
       </View>
       <PickupBadge order={o} />
-      <Text style={k.item}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
+      <Text style={tight ? k.text : k.item}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
       <View style={s.track}><View style={[s.fill, { width: `${Math.round(done * 100)}%` }]} /></View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2], marginTop: space[1] }}>
+      {/* R81: on a short window Mark ready comes first (the one every order needs): "Almost ready" under it is optional */}
+      <View style={{ flexDirection: tight ? "column-reverse" : "row", flexWrap: tight ? "nowrap" : "wrap", gap: space[2], marginTop: space[1] }}>
         {!almost ? (
           <Btn title={tr("partner.orders.almost_ready")} height={KITCHEN_BUTTON} textStyle={k.label} onPress={() => act(async () => {
             if (o.status === "accepted") await move(o.id, "preparing");
             await move(o.id, "almost_ready");
           })} />
         ) : null}
-        <Btn title={tr("partner.orders.mark_ready")} kind="dark" grow height={KITCHEN_BUTTON} textStyle={k.label} onPress={() => act(async () => {
+        <Btn title={tr("partner.orders.mark_ready")} kind="dark" grow={!tight} height={KITCHEN_BUTTON} textStyle={k.label} onPress={() => act(async () => {
           if (o.status === "accepted") await move(o.id, "preparing");
           await move(o.id, "ready");
         })} />
@@ -446,7 +447,7 @@ function PickupReadyCard({ order: o, act }: { order: Order; act: Act }) {
         <Text style={[k.item, num, { color: color.peacockDeep }]}>{tr("partner.orders.ready_at", { time: clock(o.actual_ready_at, o.time_zone) })}</Text>
       </View>
       <PickupBadge order={o} />
-      <Text style={k.item}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
+      <Text style={tight ? k.text : k.item}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
       <View style={[s.rider, { flexDirection: "column", alignItems: "stretch", gap: space[2] }]}>
         <Text style={k.label}>{locked ? tr("partner.orders.waiting_customer") : tr("partner.orders.enter_code")}</Text>
         {!locked ? (
@@ -491,7 +492,7 @@ function ReadyCard({ order: o }: { order: Order }) {
         <Text style={[tight ? k.item : k.code, s.headTitle]}>{cardTitle(o, tr("partner.orders.customer"))}</Text>
         <Text style={[k.item, num, { color: color.peacockDeep }]}>{tr("partner.orders.ready_at", { time: clock(o.actual_ready_at, o.time_zone) })}</Text>
       </View>
-      <Text style={k.item}>{[...items.map((i) => `${i.quantity ?? 1}× ${i.name}`), tr("partner.orders.bags", { count: bags })].join(" · ")}</Text>
+      <Text style={tight ? k.text : k.item}>{[...items.map((i) => `${i.quantity ?? 1}× ${i.name}`), tr("partner.orders.bags", { count: bags })].join(" · ")}</Text>
       <View style={[s.rider, tight && { padding: space[2] }]}>
         {tight ? null : <View style={s.avatar}><Text style={[type.label, { color: color.peacockDeep }]}>{rname ? rname.split(/\s+/).filter(Boolean).map((p) => [...p][0]).join("").slice(0, 2).toUpperCase() : "…"}</Text></View>}
         <View style={{ flex: 1 }}>
