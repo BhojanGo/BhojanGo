@@ -107,7 +107,10 @@ function AddressForm({ address }: { address: Address | null }) {
 
   // R80 (Moto g31, v7): the label, street and city fields ended under the keyboard when tapped: the focused field scrolls
   // above it (the keyboard may already be up when focus moves to the next field, so on focus too)
-  const { ref: scroller, onScrollLayout, relayout } = useScrollToAnchorOnKeyboard();
+  const { ref: scroller, onScrollLayout, relayout, keepRef } = useScrollToAnchorOnKeyboard();
+  // R81: each field with its label is a whole block, as is the map card: the scroll stops at a block's edge, never half way
+  // through a line ("location so delivery partners find" sat cut under the header on the Moto at text 1.3)
+  const keep = (k: string) => ({ collapsable: false as const, ref: keepRef(k) });
   const focused = () => { setTimeout(relayout, 300); };
 
   async function save() {
@@ -133,14 +136,14 @@ function AddressForm({ address }: { address: Address | null }) {
   return (
     <>
       <ScrollView ref={scroller} onLayout={onScrollLayout} contentContainerStyle={[ui.scroll, { paddingBottom: typing ? space[5] : bar.clearance }]} keyboardShouldPersistTaps="handled">
-        <PinPicker pin={pin} onPin={onPin} />
+        <View {...keep("map")}><PinPicker pin={pin} onPin={onPin} /></View>
         <Section>
-          <Input testID="address-label" onFocus={focused} label={t("account.addresses.label")} value={label} onChangeText={setLabel} maxLength={50} />
-          <Input testID="address-street" onFocus={focused} label={t("account.addresses.street")} value={street} onChangeText={setStreet} maxLength={500} autoComplete="street-address" />
-          <Input testID="address-city" onFocus={focused} label={t("account.addresses.city")} value={city} onChangeText={setCity} maxLength={100} />
-          <Input testID="address-state" onFocus={focused} label={t("account.addresses.state")} value={state} onChangeText={setState} maxLength={100} />
-          <Input testID="address-postal" onFocus={focused} label={t("account.addresses.postal_code")} value={postal} onChangeText={setPostal} maxLength={20} autoComplete="postal-code" />
-          <Input testID="address-notes" onFocus={focused} label={t("account.addresses.notes")} value={notes} onChangeText={setNotes} maxLength={500} multiline />
+          <View {...keep("address-label")}><Input testID="address-label" onFocus={focused} label={t("account.addresses.label")} value={label} onChangeText={setLabel} maxLength={50} /></View>
+          <View {...keep("address-street")}><Input testID="address-street" onFocus={focused} label={t("account.addresses.street")} value={street} onChangeText={setStreet} maxLength={500} autoComplete="street-address" /></View>
+          <View {...keep("address-city")}><Input testID="address-city" onFocus={focused} label={t("account.addresses.city")} value={city} onChangeText={setCity} maxLength={100} /></View>
+          <View {...keep("address-state")}><Input testID="address-state" onFocus={focused} label={t("account.addresses.state")} value={state} onChangeText={setState} maxLength={100} /></View>
+          <View {...keep("address-postal")}><Input testID="address-postal" onFocus={focused} label={t("account.addresses.postal_code")} value={postal} onChangeText={setPostal} maxLength={20} autoComplete="postal-code" /></View>
+          <View {...keep("address-notes")}><Input testID="address-notes" onFocus={focused} label={t("account.addresses.notes")} value={notes} onChangeText={setNotes} maxLength={500} multiline /></View>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: touch.min }}>
             <Text style={[type.label, { color: color.kohl, flex: 1 }]}>{t("account.addresses.make_default")}</Text>
             <Switch testID="address-default-switch" accessibilityLabel={t("account.addresses.make_default")} value={isDefault} onValueChange={setIsDefault}

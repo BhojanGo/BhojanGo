@@ -68,7 +68,7 @@ export default function Where() {
 
   // R80 (Moto g31, v7): the city search sat at the keyboard's edge and its matches came up under the keyboard: with the
   // keyboard up the search field scrolls to the top, its matches below it
-  const { ref: searchScroll, toEnd: searchToTop } = useScrollToEndOnKeyboard("field");
+  const { ref: searchScroll, toEnd: searchToTop, blockRef: searchBlock } = useScrollToEndOnKeyboard("field");
 
   return (
     <Screen testID="where-screen" style={ui.screen}>
@@ -101,6 +101,8 @@ export default function Where() {
           <Button testID="where-add" title={t("account.addresses.add")} variant="secondary" block onPress={() => router.push("/account/address")} />
         </View>
 
+        {/* R81: the heading and the search scroll up together with the keyboard (the heading was cut under the header) */}
+        <View collapsable={false} ref={searchBlock}>
         <Section title={home ? countryName(t, home) : country ? countryName(t, country) : t("cities.title")} testID="where-cities">
           <Input testID="where-city-search" shape="pill" value={q} onChangeText={setQ} placeholder={t("cities.search")}
             accessibilityLabel={t("cities.search")} autoCorrect={false} />
@@ -108,6 +110,7 @@ export default function Where() {
             <Text style={ui.muted}>{q.trim() && country ? t("cities.no_match_in", { country: countryName(t, country) }) : t("cities.no_match")}</Text>
           )}
         </Section>
+        </View>
         {others.length > 0 ? (
           <View style={{ gap: space[3] }}>
             <Pressable testID="where-other-countries" accessibilityRole="button" accessibilityState={{ expanded: othersShown }}

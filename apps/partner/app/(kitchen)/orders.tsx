@@ -5,14 +5,14 @@
 // and tapping an order opens its detail (the same card); Back returns to the list.
 // R27: a tablet held upright gets the same tabs, with the full cards in the list.
 import { Text, api, ApiError, KITCHEN_ROOM, LanguagePill, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n, size, Grid } from "@bhojango/mobile-core";
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 
 import { COOKING, NEW, READY, useBoard, waitingOrders } from "../../lib/board";
 import { code, collectPickup, move, useFormat, riderEta, setPickup, useKitchen, type Order, type Today } from "../../lib/data";
 import { useLayout } from "../../lib/layout";
 import { acceptLeft, offlineGapNote } from "../../lib/liveness";
-import { acceptText, k, KITCHEN_BUTTON, name, NewCard, PickupBadge, useNow, type Act, type Item } from "../../lib/orderCards";
+import { acceptText, cardTitle, k, KITCHEN_BUTTON, name, NewCard, PickupBadge, useNow, type Act, type Item } from "../../lib/orderCards";
 import { PushOffBar } from "../../lib/pushOff";
 import { RatingChip } from "../../lib/ratings";
 import { Btn, Card, color, Count, Icon, radius, t, tone } from "../../lib/ui";
@@ -90,6 +90,7 @@ export default function Orders() {
       ) : tabs ? (
         <TabBoard fresh={fresh} cooking={cooking} ready={ready} defaultPrep={today?.prep_minutes ?? 20} act={act} cards={!narrow} />
       ) : (
+      <Tight.Provider value={winHeight < KITCHEN_ROOM.full}>
       <View style={[s.board, winHeight < KITCHEN_ROOM.full && { paddingVertical: space[3] }]}>
         <Column testID="column-new" title={tr("partner.orders.new")} count={fresh.length} badge={[color.peacock, color.white]}>
           {fresh.length === 0 ? <Text style={k.muted}>{tr("partner.orders.new_empty")}</Text> : null}
@@ -103,6 +104,7 @@ export default function Orders() {
           <Text style={[k.muted, { textAlign: "center", marginTop: space[1] }]}>{tr("partner.orders.ready_note")}</Text>
         </Column>
       </View>
+      </Tight.Provider>
       )}
       <Modal visible={pausing} transparent animationType="fade" supportedOrientations={["landscape", "portrait"]} onRequestClose={() => setPausing(false)}>
         <Pressable style={s.scrim} onPress={() => setPausing(false)}>
@@ -243,6 +245,10 @@ function Column({ title, count, badge, children, testID }: { title: string; coun
 
 type Tab = "new" | "preparing" | "ready";
 
+/** R81: the three columns on a short window (a 7" tablet on its side, 600 dp tall): a one-line title at label size, item lines
+ * at body size, less padding, no rider avatar or progress bar, Mark ready first: a card fits the column whole. */
+const Tight = createContext(false);
+
 /**
  * The board on a phone: New / Preparing / Ready as tabs (the same testIDs as the
  * tablet's columns), one list of orders, and an order's detail (its full card:
@@ -370,6 +376,7 @@ function cookingLabel(o: Order, now: number, tr: Translate) {
 
 function CookingCard({ order: o, act }: { order: Order; act: Act }) {
   const { t: tr } = useI18n();
+  const tight = useContext(Tight);
   const skew = useBoard((s) => s.skew);
   const now = useNow(15000) + skew; // R80: on the server's clock, like the accept timer
   const start = o.restaurant_accepted_at ? Date.parse(o.restaurant_accepted_at) : now;
@@ -379,22 +386,24 @@ function CookingCard({ order: o, act }: { order: Order; act: Act }) {
   const items = (o.items ?? []) as Item[];
   const almost = o.status === "almost_ready";
   return (
-    <Card>
+    <Card style={tight ? s.cardTight : undefined}>
       <View style={s.head}>
-        <Text style={[k.code, s.headTitle]}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
+        <Text style={[tight ? k.label : k.code, s.headTitle]}>{cardTitle(o, tr("partner.orders.customer"))}</Text>
         <Text style={[k.item, num, { color: left < 0 ? color.chili : tone.kesarInk }]}>{cookingLabel(o, now, tr)}</Text>
       </View>
       <PickupBadge order={o} />
-      <Text style={k.item}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
-      <View style={s.track}><View style={[s.fill, { width: `${Math.round(done * 100)}%` }]} /></View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2], marginTop: space[1] }}>
+      <Text style={tight ? k.text : k.item}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
+      {/* R81: no bar on a short window: "18 min left" above says it, and the card's buttons need the room */}
+      {tight ? null : <View style={s.track}><View style={[s.fill, { width: `${Math.round(done * 100)}%` }]} /></View>}
+      {/* R81: on a short window Mark ready comes first (the one every order needs): "Almost ready" under it is optional */}
+      <View style={{ flexDirection: tight ? "column-reverse" : "row", flexWrap: tight ? "nowrap" : "wrap", gap: space[2], marginTop: tight ? 0 : space[1] }}>
         {!almost ? (
           <Btn title={tr("partner.orders.almost_ready")} height={KITCHEN_BUTTON} textStyle={k.label} onPress={() => act(async () => {
             if (o.status === "accepted") await move(o.id, "preparing");
             await move(o.id, "almost_ready");
           })} />
         ) : null}
-        <Btn title={tr("partner.orders.mark_ready")} kind="dark" grow height={KITCHEN_BUTTON} textStyle={k.label} onPress={() => act(async () => {
+        <Btn title={tr("partner.orders.mark_ready")} kind="dark" grow={!tight} height={KITCHEN_BUTTON} textStyle={k.label} onPress={() => act(async () => {
           if (o.status === "accepted") await move(o.id, "preparing");
           await move(o.id, "ready");
         })} />
@@ -406,6 +415,7 @@ function CookingCard({ order: o, act }: { order: Order; act: Act }) {
 function PickupReadyCard({ order: o, act }: { order: Order; act: Act }) {
   const { clock } = useFormat();
   const { t: tr } = useI18n();
+  const tight = useContext(Tight);
   const [pin, setPin] = useState("");
   const [why, setWhy] = useState<string | null>(o.pickup_locked ? tr("partner.orders.code_locked") : null);
   const [busy, setBusy] = useState(false);
@@ -432,13 +442,13 @@ function PickupReadyCard({ order: o, act }: { order: Order; act: Act }) {
     }
   }
   return (
-    <Card>
+    <Card style={tight ? s.cardTight : undefined}>
       <View style={s.head}>
-        <Text style={[k.code, s.headTitle]}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
+        <Text style={[tight ? k.label : k.code, s.headTitle]}>{cardTitle(o, tr("partner.orders.customer"))}</Text>
         <Text style={[k.item, num, { color: color.peacockDeep }]}>{tr("partner.orders.ready_at", { time: clock(o.actual_ready_at, o.time_zone) })}</Text>
       </View>
       <PickupBadge order={o} />
-      <Text style={k.item}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
+      <Text style={tight ? k.text : k.item}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
       <View style={[s.rider, { flexDirection: "column", alignItems: "stretch", gap: space[2] }]}>
         <Text style={k.label}>{locked ? tr("partner.orders.waiting_customer") : tr("partner.orders.enter_code")}</Text>
         {!locked ? (
@@ -459,6 +469,7 @@ function PickupReadyCard({ order: o, act }: { order: Order; act: Act }) {
 function ReadyCard({ order: o }: { order: Order }) {
   const { clock } = useFormat();
   const { t: tr } = useI18n();
+  const tight = useContext(Tight);
   const [eta, setEta] = useState<number | null>(null);
   useEffect(() => {
     if (!o.driver_id) return;
@@ -477,14 +488,14 @@ function ReadyCard({ order: o }: { order: Order }) {
   const rider = o.rider as { name?: string; first_name?: string } | null;
   const rname = rider?.name ?? rider?.first_name;
   return (
-    <Card>
+    <Card style={tight ? s.cardTight : undefined}>
       <View style={s.head}>
-        <Text style={[k.code, s.headTitle]}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
+        <Text style={[tight ? k.label : k.code, s.headTitle]}>{cardTitle(o, tr("partner.orders.customer"))}</Text>
         <Text style={[k.item, num, { color: color.peacockDeep }]}>{tr("partner.orders.ready_at", { time: clock(o.actual_ready_at, o.time_zone) })}</Text>
       </View>
-      <Text style={k.item}>{[...items.map((i) => `${i.quantity ?? 1}× ${i.name}`), tr("partner.orders.bags", { count: bags })].join(" · ")}</Text>
-      <View style={s.rider}>
-        <View style={s.avatar}><Text style={[type.label, { color: color.peacockDeep }]}>{rname ? rname.split(/\s+/).filter(Boolean).map((p) => [...p][0]).join("").slice(0, 2).toUpperCase() : "…"}</Text></View>
+      <Text style={tight ? k.text : k.item}>{[...items.map((i) => `${i.quantity ?? 1}× ${i.name}`), tr("partner.orders.bags", { count: bags })].join(" · ")}</Text>
+      <View style={[s.rider, tight && { padding: space[2] }]}>
+        {tight ? null : <View style={s.avatar}><Text style={[type.label, { color: color.peacockDeep }]}>{rname ? rname.split(/\s+/).filter(Boolean).map((p) => [...p][0]).join("").slice(0, 2).toUpperCase() : "…"}</Text></View>}
         <View style={{ flex: 1 }}>
           <Text style={k.label}>
             {rname ? `${rname} · ${eta == null ? tr("partner.orders.on_the_way") : eta <= 1 ? tr("partner.orders.arriving") : tr("partner.orders.min_away", { min: eta })}`
@@ -519,6 +530,7 @@ const s = StyleSheet.create({
   // R58: the card's title, then its status/time on the next line. Side by side, Tamil "ready at 5:28 pm" squeezed the title
   // ("#5AD4F8 · Srini R.") to a letter or two per line; stacked, the title has the whole card width in every language.
   head: { gap: space[1] },
+  cardTight: { padding: space[4], gap: space[2] },
   headTitle: { alignSelf: "stretch" },
   note: { padding: space[3], borderRadius: radius.chip, backgroundColor: tone.kesarSoft },
   track: { height: size.dotSm, borderRadius: space[1], backgroundColor: color.divider },

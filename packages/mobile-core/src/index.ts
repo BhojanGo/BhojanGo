@@ -13,7 +13,7 @@ export { MAP_CREDIT, MAP_CREDIT_URL, MapCredit } from "./ui/map-credit";
 export { color, dark, displayFont, elevation, radius, size, space, textFont, touch } from "./ui/theme";
 export { columnsFor, SIZE_RANGE, SPACE_RANGE, TOUCH_RANGE, WINDOW_CLASS, windowClassFor } from "./ui/responsive";
 export type { SizeName, WindowClass } from "./ui/responsive";
-export { Content, Grid, measure, Panes, useScreenLayout, useWindowClass } from "./ui/layout";
+export { Content, Grid, measure, Panes, useScreenLayout, useUsableHeight, useWindowClass } from "./ui/layout";
 export { lockFor, PHONE_MAX_DP, useOrientationLock } from "./ui/orientation";
 // Round 8: the fluid type scale (the only font sizes), language-aware faces, tabular figures, the dev font audit.
 export { BODY_FONT_SCALE, capForSize, CONTROL_FONT_SCALE, DENSE_FONT_SCALE, HEADING_FONT_SCALE, face, field, FLUID, fontAuditEnabled, MIN_READABLE, num, scriptFor, setAuditRoute, setTypeHeight, setTypeWidth, kitchenRoom, KITCHEN_ROOM, sizeAt,

@@ -55,7 +55,7 @@ const TOPICS = ["order", "payout", "menu", "account", "other"] as const;
 
 /** Ask BhojanGo to call the kitchen back: it lands in the admin support console. */
 function CallBack({ restaurantId, keyboard }: { restaurantId: string; keyboard: KeyboardAnchor }) {
-  const { anchorRef, relayout } = keyboard;
+  const { anchorRef, relayout, keepRef } = keyboard;
   const { t: tr } = useI18n();
   // The open request, if any (R10: a failed load says so, with Retry, instead of
   // looking like "no request"); a request sent from here replaces it.
@@ -99,12 +99,13 @@ function CallBack({ restaurantId, keyboard }: { restaurantId: string; keyboard: 
               {tr("partner.help.about", { topic: topicLabel(open.topic) })}{open.note ? ` · “${open.note}”` : ""}
             </Text>
           </View>
-          <Text style={t.muted}>{tr("partner.help.ask_again")}</Text>
+          <View collapsable={false} ref={keepRef("again")}><Text style={t.muted}>{tr("partner.help.ask_again")}</Text></View>
         </>
       ) : (
-        <Text style={t.body}>{tr("partner.help.ask_intro")}</Text>
+        <View collapsable={false} ref={keepRef("intro")}><Text style={t.body}>{tr("partner.help.ask_intro")}</Text></View>
       )}
-      <View accessibilityRole="radiogroup" accessibilityLabel={tr("partner.help.what_about")} style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+      {/* R81: the intro and the topics are whole blocks: with the keyboard up the scroll stops at an edge, not mid-paragraph */}
+      <View collapsable={false} ref={keepRef("topics")} accessibilityRole="radiogroup" accessibilityLabel={tr("partner.help.what_about")} style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
         {TOPICS.map((k) => (
           <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: topic === k }} onPress={() => setTopic(k)}
             style={[s.chip, topic === k && { borderColor: color.peacock, backgroundColor: color.peacockMist }]}>
@@ -116,7 +117,7 @@ function CallBack({ restaurantId, keyboard }: { restaurantId: string; keyboard: 
         <TextInput disableFullscreenUI testID="callback-note" accessibilityLabel={tr("partner.help.note")} value={note} onChangeText={setNote} maxLength={300}
           placeholder={tr("partner.help.note")} placeholderTextColor={color.muted} style={[field.body, s.input]} onFocus={() => setTimeout(relayout, 300)} />
         {error ? <Text style={[type.small, { color: color.chili }]}>{error}</Text> : null}
-        <Btn testID="callback-ask" title={open ? tr("partner.help.update_request") : tr("partner.help.request")} kind="primary" busy={busy} onPress={ask} />
+        <Btn testID="callback-ask" title={open ? tr("partner.help.update_request") : tr("partner.help.request")} kind="primary" height={touch.primary} busy={busy} onPress={ask} />
       </View>
       <Text style={t.muted}>{tr("partner.help.refund_note")}</Text>
     </View>

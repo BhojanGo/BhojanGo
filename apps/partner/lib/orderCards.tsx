@@ -59,6 +59,12 @@ export function name(o: Order, customer: string) {
   return c?.name || (c?.phone_last4 ? `${customer} ···${c.phone_last4}` : customer);
 }
 
+/** R81: a card's title, "#5C23C5 · Sana F.": the line may break after the code, never inside the name (a 7" tablet on its
+ * side split it "Sana / F."). The name's spaces are no-break spaces. */
+export function cardTitle(o: Order, customer: string) {
+  return `${code(o.id)} · ${name(o, customer).replace(/ /g, "\u00A0")}`;
+}
+
 /** R32: "Customer pickup" on a pickup order's card (no delivery partner comes for it). */
 export function PickupBadge({ order: o }: { order: Order }) {
   const { t: tr } = useI18n();
@@ -98,7 +104,7 @@ export function NewCard({ order: o, first, defaultPrep, act, big = false, wide =
   const head = (
       <View style={stack || wide ? { gap: space[2] } : { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space[3] }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text testID="new-order-code" style={k.code}>{code(o.id)} · {name(o, tr("partner.orders.customer"))}</Text>
+          <Text testID="new-order-code" style={k.code}>{cardTitle(o, tr("partner.orders.customer"))}</Text>
           <Text style={[k.muted, { marginTop: space[1] }]}>{tr(o.fulfillment === "pickup" ? "partner.orders.pickup_paid" : "partner.orders.delivery_paid", { time: clock(o.placed_at ?? o.created_at, o.time_zone) })}</Text>
           <PickupBadge order={o} />
         </View>

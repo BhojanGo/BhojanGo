@@ -6,6 +6,7 @@
 //   <Panes list={<Orders/>} detail={<Order/>} />       expanded: list beside detail; narrower: the list, or the detail when chosen
 import React, { Children, type ReactNode } from "react";
 import { useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { measure, size, space, windowClassFor, type WindowClass } from "./responsive";
 
@@ -21,6 +22,15 @@ export function useScreenLayout(): { width: number; height: number; cls: WindowC
   const { width, height } = useWindowDimensions();
   const cls = windowClassFor(width);
   return { width, height, cls, compact: cls === "compact", expanded: cls === "expanded", portrait: height > width };
+}
+
+/** R81: the height a screen can draw in, without the status and navigation bars. Android 15 draws edge to edge, so its
+ * window height counts both bars (a Galaxy S21 with 3-button navigation reports 800 dp and has 728); older Android leaves
+ * the navigation bar out. A "short window" rule must use this, not the window height. */
+export function useUsableHeight(): number {
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  return Math.round(height - insets.top - insets.bottom);
 }
 
 /** Content kept to a readable measure and centred: a form (size.form) or a text page (size.content, the default). */

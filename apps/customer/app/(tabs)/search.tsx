@@ -5,7 +5,7 @@
 import { Text, api, color, CONTROL_FONT_SCALE, Input, LoadError, radius, Screen, space, Txt, type, unwrap, useBag, useI18n, type CoreSchemas, touch, size, measure } from "@bhojango/mobile-core";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, SectionList, View } from "react-native";
+import { ActivityIndicator, Pressable, SectionList, StyleSheet, View } from "react-native";
 
 import { CuisineRow } from "../../components/HomeSections";
 import { KitchenCard } from "../../components/KitchenCard";
@@ -14,6 +14,9 @@ import { photo, Photo } from "../../lib/plate";
 import { useDiscover } from "../../lib/restaurants";
 import { TabEnd, useTabBarSpace } from "../../lib/tabbar";
 import { useWhere } from "../../lib/where";
+
+/** R81: the search hint's cap, as on the home bar (14 sp at most 1.15x: whole on a 340 dp phone at text 2.0). */
+const HINT_FONT_SCALE = 1.15;
 
 type Hits = CoreSchemas["SearchOut"];
 type Dish = CoreSchemas["DishHit"];
@@ -69,8 +72,17 @@ export default function Search() {
     <Screen tab style={{ flex: 1, backgroundColor: color.porcelain }}>
       <View style={[{ padding: space[5], gap: space[4] }, measure(size.content)]}>
         <Txt variant="h2" accessibilityRole="header">{t("tabs.search")}</Txt>
-        <Input testID="search-input" shape="pill" maxFontSizeMultiplier={CONTROL_FONT_SCALE} placeholder={t("app.home.search_hint")} value={q} onChangeText={setQ} autoFocus
-          accessibilityLabel={t("common.search_label")} />
+        {/* R81: the hint as the home bar has it (14 sp, capped at 1.15x, two lines if a language needs them): as the field's
+            placeholder at text 2.0 it was cut to "Search food or restaur…" on a 340 dp phone. What's typed keeps the field's size. */}
+        <View>
+          <Input testID="search-input" shape="pill" maxFontSizeMultiplier={CONTROL_FONT_SCALE} value={q} onChangeText={setQ} autoFocus
+            accessibilityLabel={t("common.search_label")} accessibilityHint={t("app.home.search_hint")} />
+          {q ? null : (
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { justifyContent: "center", paddingHorizontal: space[4] }]}>
+              <Text testID="search-hint" numberOfLines={2} maxFontSizeMultiplier={HINT_FONT_SCALE} style={[type.small, { color: color.muted }]}>{t("app.home.search_hint")}</Text>
+            </View>
+          )}
+        </View>
       </View>
       <SectionList
         sections={sections}
