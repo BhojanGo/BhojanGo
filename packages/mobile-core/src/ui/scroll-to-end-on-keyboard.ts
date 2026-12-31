@@ -8,14 +8,21 @@ import { Keyboard, Platform, TextInput, useWindowDimensions, type ScrollView, ty
 import { scrollForAnchor } from "./keyboard-anchor";
 
 export function useScrollToEndOnKeyboard(to: "end" | "field" = "end"): {
-  ref: RefObject<ComponentRef<typeof ScrollView> | null>; toEnd: () => void; blockRef: RefObject<ViewRef | null>;
+  ref: RefObject<ComponentRef<typeof ScrollView> | null>; toEnd: (e?: { nativeEvent: { layout: { height: number } } }) => void;
+  blockRef: RefObject<ViewRef | null>; tail: number;
 } {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   /** R81: with `to: "field"`, a block holding the field and its heading: the scroll stops at its top (to the field itself it
    * left the heading above it half under the screen's header: the country heading over the city search on a Moto at text 1.3). */
   const blockRef = useRef<ViewRef>(null);
   const keyboardUp = useRef(false);
-  const toEnd = () => {
+  const viewport = useRef(0);
+  /** R83: with `to: "field"`, empty room the screen puts after its content while the keyboard is up (one scroll view's height),
+   * so the scroll can always reach the block's top. A short list (two cities) ended first: the scroll stopped at the content's
+   * end, with the button above the block half under the header (Moto g31, v9). */
+  const [tail, setTail] = useState(0);
+  const toEnd = (e?: { nativeEvent: { layout: { height: number } } }) => {
+    if (e) viewport.current = e.nativeEvent.layout.height;
     if (!keyboardUp.current) return;
     const scroller = ref.current;
     if (to === "end" || !scroller) { scroller?.scrollToEnd({ animated: false }); return; }
@@ -28,11 +35,15 @@ export function useScrollToEndOnKeyboard(to: "end" | "field" = "end"): {
   };
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const show = Keyboard.addListener("keyboardDidShow", () => { keyboardUp.current = true; timer = setTimeout(toEnd, 250); });
-    const hide = Keyboard.addListener("keyboardDidHide", () => { keyboardUp.current = false; });
+    const show = Keyboard.addListener("keyboardDidShow", () => {
+      keyboardUp.current = true;
+      if (to === "field") setTail(Math.max(viewport.current, 1));
+      timer = setTimeout(() => toEnd(), 250);
+    });
+    const hide = Keyboard.addListener("keyboardDidHide", () => { keyboardUp.current = false; setTail(0); });
     return () => { show.remove(); hide.remove(); if (timer) clearTimeout(timer); };
   }, []);
-  return { ref, toEnd, blockRef };
+  return { ref, toEnd, blockRef, tail };
 }
 
 // R59G: a code or sign-in screen on a short phone or a big text size: with the keyboard up the input must stay in view.

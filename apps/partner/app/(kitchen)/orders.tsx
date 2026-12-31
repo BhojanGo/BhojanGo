@@ -12,7 +12,7 @@ import { COOKING, NEW, READY, useBoard, waitingOrders } from "../../lib/board";
 import { code, collectPickup, move, useFormat, riderEta, setPickup, useKitchen, type Order, type Today } from "../../lib/data";
 import { useLayout } from "../../lib/layout";
 import { acceptLeft, offlineGapNote } from "../../lib/liveness";
-import { acceptText, cardTitle, k, KITCHEN_BUTTON, name, NewCard, PickupBadge, useNow, type Act, type Item } from "../../lib/orderCards";
+import { acceptText, cardTitle, k, kc, KITCHEN_BUTTON, name, NewCard, PickupBadge, useNow, type Act, type Item } from "../../lib/orderCards";
 import { PushOffBar } from "../../lib/pushOff";
 import { RatingChip } from "../../lib/ratings";
 import { Btn, Card, color, Count, Icon, radius, t, tone } from "../../lib/ui";
@@ -238,7 +238,9 @@ function Column({ title, count, badge, children, testID }: { title: string; coun
         <Text style={k.label}>{title}</Text>
         <Count n={count} bg={badge[0]} fg={badge[1]} />
       </View>
-      <ScrollView contentContainerStyle={{ gap: space[3], paddingBottom: space[6] }} showsVerticalScrollIndicator={false}>{children}</ScrollView>
+      {/* R83: each column scrolls on its own (flex 1 inside a column the board's height), its bar showing there is more below */}
+      <ScrollView testID={testID ? `${testID}-scroll` : undefined} style={{ flex: 1, minHeight: 0 }} nestedScrollEnabled
+        contentContainerStyle={{ gap: space[3], paddingBottom: space[6] }} showsVerticalScrollIndicator persistentScrollbar>{children}</ScrollView>
     </View>
   );
 }
@@ -388,22 +390,22 @@ function CookingCard({ order: o, act }: { order: Order; act: Act }) {
   return (
     <Card style={tight ? s.cardTight : undefined}>
       <View style={s.head}>
-        <Text style={[tight ? k.label : k.code, s.headTitle]}>{cardTitle(o, tr("partner.orders.customer"))}</Text>
-        <Text style={[k.item, num, { color: left < 0 ? color.chili : tone.kesarInk }]}>{cookingLabel(o, now, tr)}</Text>
+        <Text style={[tight ? kc.label : kc.code, s.headTitle]}>{cardTitle(o, tr("partner.orders.customer"))}</Text>
+        <Text style={[kc.item, num, { color: left < 0 ? color.chili : tone.kesarInk }]}>{cookingLabel(o, now, tr)}</Text>
       </View>
       <PickupBadge order={o} />
-      <Text style={tight ? k.text : k.item}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
+      <Text style={tight ? kc.text : kc.item}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
       {/* R81: no bar on a short window: "18 min left" above says it, and the card's buttons need the room */}
       {tight ? null : <View style={s.track}><View style={[s.fill, { width: `${Math.round(done * 100)}%` }]} /></View>}
       {/* R81: on a short window Mark ready comes first (the one every order needs): "Almost ready" under it is optional */}
       <View style={{ flexDirection: tight ? "column-reverse" : "row", flexWrap: tight ? "nowrap" : "wrap", gap: space[2], marginTop: tight ? 0 : space[1] }}>
         {!almost ? (
-          <Btn title={tr("partner.orders.almost_ready")} height={KITCHEN_BUTTON} textStyle={k.label} onPress={() => act(async () => {
+          <Btn title={tr("partner.orders.almost_ready")} height={KITCHEN_BUTTON} textStyle={kc.label} style={s.cardBtn} onPress={() => act(async () => {
             if (o.status === "accepted") await move(o.id, "preparing");
             await move(o.id, "almost_ready");
           })} />
         ) : null}
-        <Btn title={tr("partner.orders.mark_ready")} kind="dark" grow={!tight} height={KITCHEN_BUTTON} textStyle={k.label} onPress={() => act(async () => {
+        <Btn title={tr("partner.orders.mark_ready")} kind="dark" grow={!tight} height={KITCHEN_BUTTON} textStyle={kc.label} style={s.cardBtn} onPress={() => act(async () => {
           if (o.status === "accepted") await move(o.id, "preparing");
           await move(o.id, "ready");
         })} />
@@ -444,23 +446,23 @@ function PickupReadyCard({ order: o, act }: { order: Order; act: Act }) {
   return (
     <Card style={tight ? s.cardTight : undefined}>
       <View style={s.head}>
-        <Text style={[tight ? k.label : k.code, s.headTitle]}>{cardTitle(o, tr("partner.orders.customer"))}</Text>
-        <Text style={[k.item, num, { color: color.peacockDeep }]}>{tr("partner.orders.ready_at", { time: clock(o.actual_ready_at, o.time_zone) })}</Text>
+        <Text style={[tight ? kc.label : kc.code, s.headTitle]}>{cardTitle(o, tr("partner.orders.customer"))}</Text>
+        <Text style={[kc.item, num, { color: color.peacockDeep }]}>{tr("partner.orders.ready_at", { time: clock(o.actual_ready_at, o.time_zone) })}</Text>
       </View>
       <PickupBadge order={o} />
-      <Text style={tight ? k.text : k.item}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
+      <Text style={tight ? kc.text : kc.item}>{items.map((i) => `${i.quantity ?? 1}× ${i.name}`).join(" · ")}</Text>
       <View style={[s.rider, { flexDirection: "column", alignItems: "stretch", gap: space[2] }]}>
-        <Text style={k.label}>{locked ? tr("partner.orders.waiting_customer") : tr("partner.orders.enter_code")}</Text>
+        <Text style={kc.label}>{locked ? tr("partner.orders.waiting_customer") : tr("partner.orders.enter_code")}</Text>
         {!locked ? (
           <View style={{ flexDirection: "row", gap: space[2], alignItems: "center" }}>
             <TextInput testID="pickup-code-input" value={pin} onChangeText={(v) => { setPin(v.replace(/\D/g, "").slice(0, 4)); setWhy(null); }}
               keyboardType="number-pad" maxLength={4} accessibilityLabel={tr("partner.orders.enter_code")} placeholder="0000"
               style={[type.h2, { flex: 1, minHeight: touch.primary, letterSpacing: 8, textAlign: "center", borderRadius: space[3], borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white }]} />
-            <Btn testID="pickup-hand-over" title={tr("partner.orders.hand_over")} kind="primary" height={KITCHEN_BUTTON} textStyle={k.label} busy={busy}
+            <Btn testID="pickup-hand-over" title={tr("partner.orders.hand_over")} kind="primary" height={KITCHEN_BUTTON} textStyle={kc.label} style={s.cardBtn} busy={busy}
               onPress={() => { if (pin.length === 4) void handOver(); }} />
           </View>
         ) : null}
-        {why ? <Text testID="pickup-code-error" accessibilityRole="alert" style={[k.text, { color: color.chili }]}>{why}</Text> : null}
+        {why ? <Text testID="pickup-code-error" accessibilityRole="alert" style={[kc.text, { color: color.chili }]}>{why}</Text> : null}
       </View>
     </Card>
   );
@@ -490,18 +492,18 @@ function ReadyCard({ order: o }: { order: Order }) {
   return (
     <Card style={tight ? s.cardTight : undefined}>
       <View style={s.head}>
-        <Text style={[tight ? k.label : k.code, s.headTitle]}>{cardTitle(o, tr("partner.orders.customer"))}</Text>
-        <Text style={[k.item, num, { color: color.peacockDeep }]}>{tr("partner.orders.ready_at", { time: clock(o.actual_ready_at, o.time_zone) })}</Text>
+        <Text style={[tight ? kc.label : kc.code, s.headTitle]}>{cardTitle(o, tr("partner.orders.customer"))}</Text>
+        <Text style={[kc.item, num, { color: color.peacockDeep }]}>{tr("partner.orders.ready_at", { time: clock(o.actual_ready_at, o.time_zone) })}</Text>
       </View>
-      <Text style={tight ? k.text : k.item}>{[...items.map((i) => `${i.quantity ?? 1}× ${i.name}`), tr("partner.orders.bags", { count: bags })].join(" · ")}</Text>
+      <Text style={tight ? kc.text : kc.item}>{[...items.map((i) => `${i.quantity ?? 1}× ${i.name}`), tr("partner.orders.bags", { count: bags })].join(" · ")}</Text>
       <View style={[s.rider, tight && { padding: space[2] }]}>
         {tight ? null : <View style={s.avatar}><Text style={[type.label, { color: color.peacockDeep }]}>{rname ? rname.split(/\s+/).filter(Boolean).map((p) => [...p][0]).join("").slice(0, 2).toUpperCase() : "…"}</Text></View>}
-        <View style={{ flex: 1 }}>
-          <Text style={k.label}>
+        <View style={{ flex: 1, minWidth: 0 }}>{/* R83: the status line wraps inside the card */}
+          <Text style={kc.label}>
             {rname ? `${rname} · ${eta == null ? tr("partner.orders.on_the_way") : eta <= 1 ? tr("partner.orders.arriving") : tr("partner.orders.min_away", { min: eta })}`
               : tr("partner.orders.finding_rider")}
           </Text>
-          <Text style={k.muted}>{tr("partner.orders.order_code", { code: code(o.id) })}</Text>
+          <Text style={kc.muted}>{tr("partner.orders.order_code", { code: code(o.id) })}</Text>
         </View>
       </View>
     </Card>
@@ -524,13 +526,15 @@ const s = StyleSheet.create({
   status: { flexDirection: "row", alignItems: "center", gap: space[2], minHeight: touch.min, paddingVertical: space[1], paddingHorizontal: space[4], borderRadius: radius.pill, backgroundColor: color.peacockTint },
   dot: { width: size.dot, height: size.dot, borderRadius: space[1] },
   board: { flex: 1, flexDirection: "row", padding: space[6], gap: space[4] },
-  col: { flex: 1, minWidth: 0, gap: space[3] },
+  col: { flex: 1, minWidth: 0, minHeight: 0, gap: space[3] },
   colHead: { minHeight: size.iconLg, flexDirection: "row", alignItems: "center", gap: space[2] },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space[3] },
   // R58: the card's title, then its status/time on the next line. Side by side, Tamil "ready at 5:28 pm" squeezed the title
   // ("#5AD4F8 · Srini R.") to a letter or two per line; stacked, the title has the whole card width in every language.
   head: { gap: space[1] },
   cardTight: { padding: space[4], gap: space[2] },
+  // R83: a card's button never wider than the card: it shrinks and its words wrap (the label wraps inside Btn)
+  cardBtn: { flexShrink: 1, minWidth: 0, maxWidth: "100%" },
   headTitle: { alignSelf: "stretch" },
   note: { padding: space[3], borderRadius: radius.chip, backgroundColor: tone.kesarSoft },
   track: { height: size.dotSm, borderRadius: space[1], backgroundColor: color.divider },
