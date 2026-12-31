@@ -89,7 +89,7 @@ export function KitchenCard({ k, currency, unit, compact = false, columns = 1, o
           <Txt testID="card-name" variant="h3">{k.name}</Txt>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], flexWrap: "wrap" }}>
             <RatingBadge x={k} />
-            {/* R81: no leading "·": when the row wraps at a big text size the line started with it ("· Nepalese · 5.1 mi") */}
+            {/* R81: no leading "·": when the row wraps at a big text size the line started with it, before the cuisine */}
             {meta ? <Text style={[type.small, { color: color.muted, flexShrink: 1 }]}>{meta}</Text> : null}
           </View>
           <Text testID="card-status" style={[type.small, { color: color.kohl }]}>

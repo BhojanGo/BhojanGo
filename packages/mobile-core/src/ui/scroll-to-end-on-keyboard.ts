@@ -12,7 +12,7 @@ export function useScrollToEndOnKeyboard(to: "end" | "field" = "end"): {
 } {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   /** R81: with `to: "field"`, a block holding the field and its heading: the scroll stops at its top (to the field itself it
-   * left the heading above it half under the screen's header: "India" over the city search on a Moto at text 1.3). */
+   * left the heading above it half under the screen's header: the country heading over the city search on a Moto at text 1.3). */
   const blockRef = useRef<ViewRef>(null);
   const keyboardUp = useRef(false);
   const toEnd = () => {

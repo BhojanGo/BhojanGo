@@ -120,7 +120,7 @@ export default function Home() {
           {city ? (
             <>
               <Text testID="location-city" longText numberOfLines={1} ellipsizeMode="tail" style={[type.label, { color: color.kohl, flexShrink: 1 }]}>{city}</Text>
-              {/* R81: no "·" between: when Change wraps at text 2.0 the line ended in a stray dot ("Hyderabad ·"); the link's colour sets it apart */}
+              {/* R81: no "·" between: when Change wraps at text 2.0 the line ended in a stray dot after the city; the link's colour sets it apart */}
               <Pressable testID="change-city" accessibilityRole="link" accessibilityLabel={t("location.change_city")} onPress={changeCity} hitSlop={8} style={styles.change}>
                 <Text style={[type.label, { color: color.peacock }]}>{t("location.change")}</Text>
               </Pressable>
