@@ -54,11 +54,10 @@ appId: com.bhojango.partner
     env:
       TEXT: "When it's served Set hours"
 - tapOn: "When it's served Set hours"
-- scrollUntilVisible:
-    element: "Outside these hours customers don't see it."
-    direction: DOWN
-    timeout: 10000
-    centerElement: true
+- runFlow:
+    file: ../common/scroll-to-text.yaml
+    env:
+      TEXT: "Outside these hours customers don't see it."
 - assertNotVisible: ".*see it with its hours.*"
 - takeScreenshot: docs/screenshots/partner/r50-dish-hours-${MARKET}
 - tapOn:

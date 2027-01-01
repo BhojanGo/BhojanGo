@@ -3,10 +3,10 @@
 // or optional, at least / at most), categories (add, rename, hide, when they're served, drag to reorder) and the
 // menu's history (who, when, old -> new). Prices follow the API's rules before saving: more than 0, cents at most,
 // whole units where the currency has no cents in use; a change of more than 50% asks first (the API answers 409 PRICE_CONFIRM otherwise).
-import { ALLERGENS, Text, allergenName, api, ApiError, errorMessage, num, priceRule, radius, space, touch, type Translate, type, unwrap, useI18n, useScrollToEndOnKeyboard, size } from "@bhojango/mobile-core";
-import { useEffect, useMemo, useState } from "react";
+import { ALLERGENS, Text, allergenName, api, ApiError, errorMessage, num, priceRule, radius, space, touch, type Translate, type, unwrap, useI18n, size } from "@bhojango/mobile-core";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ActivityIndicator, Alert, Animated, Modal, PanResponder, Pressable, ScrollView, StatusBar, StyleSheet, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Animated, Keyboard, Modal, PanResponder, Pressable, ScrollView, StatusBar, StyleSheet, TextInput, View } from "react-native";
 
 import { useFormat } from "./data";
 import { useKeyboardHeight, useLayout } from "./layout";
@@ -71,6 +71,35 @@ function Toggle({ on, label, onPress, testID }: { on: boolean; label: string; on
   );
 }
 
+/** R86 (the R86 sweep): with the keyboard up a sheet is short; the focused field is scrolled into view, just far enough (a
+ * control above it that is still in view, like "Copy to every day", stays in view). */
+function useFocusedFieldInView() {
+  const formScroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const seen = useRef({ y: 0, h: 0 });
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const show = Keyboard.addListener("keyboardDidShow", () => {
+      timer = setTimeout(() => { // the sheet has shrunk to the room above the keyboard by then
+        const scroller = formScroll.current;
+        const field = TextInput.State.currentlyFocusedInput();
+        const inner = scroller?.getInnerViewRef();
+        if (!scroller || !field || !inner) return;
+        field.measureLayout(inner as never, (_x, y, _w, h) => {
+          const { y: top, h: height } = seen.current;
+          if (y < top) scroller.scrollTo({ y: Math.max(0, y - space[2]), animated: false });
+          else if (y + h > top + height) scroller.scrollTo({ y: Math.max(0, y + h - height + space[2]), animated: false });
+        }, () => undefined);
+      }, 250);
+    });
+    return () => { show.remove(); if (timer) clearTimeout(timer); };
+  }, []);
+  return {
+    formScroll,
+    onFormLayout: (e: { nativeEvent: { layout: { height: number } } }) => { seen.current.h = e.nativeEvent.layout.height; },
+    onFormScroll: (e: { nativeEvent: { contentOffset: { y: number } } }) => { seen.current.y = e.nativeEvent.contentOffset.y; },
+  };
+}
+
 /** R86: the height (dp) above the keyboard under which a sheet drops its title row. */
 const SHORT_SHEET = 420;
 
@@ -103,7 +132,7 @@ export function Sheet({ testID, title, onClose, children, footer, msg, dirty }: 
   // Save; the title goes and Cancel moves next to Save, so the focused field keeps the room
   const tight = kb > 0 && height - kb - top < SHORT_SHEET;
   // R86 (the R86 sweep): with the keyboard up the sheet is short; the focused field (a dish's description) is scrolled to the top of the form
-  const { ref: formScroll, toEnd: keepField, tail } = useScrollToEndOnKeyboard("field");
+  const { formScroll, onFormLayout, onFormScroll } = useFocusedFieldInView();
   return (
     <Modal visible transparent animationType="fade" supportedOrientations={["landscape", "portrait"]} onRequestClose={leave}>
       <View style={[s.scrim, { paddingBottom: bar, paddingTop: top }, expanded && { alignItems: "flex-end", justifyContent: "flex-start", padding: space[3], paddingBottom: space[3] + bar, paddingTop: space[3] + top }, kb > 0 && { justifyContent: "flex-start", paddingTop: space[2] + top }]}>
@@ -118,7 +147,7 @@ export function Sheet({ testID, title, onClose, children, footer, msg, dirty }: 
               <Btn testID={`${testID}-close`} title={tr("common.cancel")} onPress={leave} />
             </View>
           )}
-          <ScrollView testID="sheet-scroll" ref={formScroll} onLayout={keepField} contentContainerStyle={{ gap: space[4], paddingBottom: space[2] + tail }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          <ScrollView testID="sheet-scroll" ref={formScroll} onLayout={onFormLayout} onScroll={onFormScroll} scrollEventThrottle={32} contentContainerStyle={{ gap: space[4], paddingBottom: space[2] }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
           {/* the save's answer next to Save, so it's seen on any screen (a long form scrolls) */}
           {msg ? <Text testID={`${testID}-error`} accessibilityRole="alert" style={[type.label, { color: color.chili, marginTop: space[3] }]}>{msg}</Text> : null}
           {footer || tight ? (
