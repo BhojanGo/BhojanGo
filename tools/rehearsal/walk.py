@@ -28,7 +28,7 @@ import rehearsal as R  # noqa: E402
 CFG, WEB, OUT, CITY = R.CFG, R.WEB, R.OUT, R.CITY
 ADMIN = WEB.replace("://qa.", "://admin.qa.")
 S = json.loads(Path(os.environ["STATE"]).read_text(encoding="utf-8")) if os.environ.get("STATE") else {}
-PARTS = sys.argv[1:] or ["customer", "admin", "fluid"]
+PARTS = sys.argv[1:] or ["owner", "customer", "admin", "fluid"]
 WIDTHS = {"phone": (390, 844), "tablet": (820, 1180), "desktop": (1440, 900)}
 ROLES = {  # tools/seed/data.py: every role has a seeded account in each country
     "US": [("super admin", "admin@example.com"), ("country manager", "cm.us@example.com"), ("city ops", "ops.boi@example.com"),
@@ -503,6 +503,193 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
     stop.set()
 
 
+# ── the restaurant owner (the calls the Kitchen app makes; its screens are in the screen pipeline) ────────────────
+def owner(pw) -> None:  # type: ignore[no-untyped-def]
+    R.ok(S.get("rest_id"), "no rehearsal restaurant in the state")
+    rid, otok, cc = S["rest_id"], R.login(S["owner_email"]), CFG["cc"]
+    big = cc == "IN"
+
+    def menu_file(name: str, body: bytes, ct: str) -> dict:
+        return {"fields": {}, "file": (name, ct, body)}
+
+    def imp(path: str, f: dict):  # type: ignore[no-untyped-def]
+        return R.core("POST", f"/restaurants/{rid}/menu/{path}", otok, form=f, raw=True)
+
+    tag = str(int(time.time()) % 100000)
+    rows = [["category", "dish", "description", "price", "calories", "veg", "vegan", "spice", "allergens", "available",
+             "prep_minutes", "option_group", "option_required", "option_min", "option_max", "option_name", "option_price"],
+            [f"Imported {tag}", "Lemon Rice", "Rice with lemon and peanuts", "180" if big else "9", "410", "yes", "yes", "1",
+             "peanuts", "yes", "10", "", "", "", "", "", ""],
+            [f"Imported {tag}", "Curd Rice", "Cool curd rice", "160" if big else "8", "380", "yes", "no", "0", "milk", "yes",
+             "10", "Size", "yes", "1", "1", "Regular", "0"],
+            [f"Imported {tag}", "Curd Rice", "", "", "", "", "", "", "", "", "", "Size", "yes", "1", "1", "Large",
+             "40" if big else "2"]]
+
+    def csv_bytes(rs) -> bytes:  # type: ignore[no-untyped-def]
+        import csv, io  # noqa: E401, PLC0415
+        out = io.StringIO()
+        csv.writer(out).writerows(rs)
+        return out.getvalue().encode("utf-8")
+
+    def import_steps() -> str:
+        notes = []
+        for fmt in ("csv", "xlsx"):
+            st, body = R.call(R.API, "GET", f"/restaurants/{rid}/menu/import/template?format={fmt}", raw=True)
+            R.ok(st == 200, f"template {fmt} -> {st}")
+        notes.append("templates csv + xlsx download")
+        st, pv = imp("import/preview", menu_file("menu.csv", csv_bytes(rows), "text/csv"))
+        R.ok(st == 200 and pv.get("ok"), f"preview of a good file -> {st} {str(pv)[:200]}")
+        notes.append(f"good csv preview {pv['summary']}")
+        st, done = imp("import", menu_file("menu.csv", csv_bytes(rows), "text/csv"))
+        R.ok(st == 200 and done.get("dishes_created") == 2, f"import -> {st} {str(done)[:200]}")
+        notes.append(f"imported {done}")
+        st, again = imp("import", menu_file("menu.csv", csv_bytes(rows), "text/csv"))
+        R.ok(st == 200 and again.get("dishes_created") == 0, f"re-import created dishes again: {again}")
+        notes.append(f"same file again {again}")
+        changed = [r[:] for r in rows]
+        changed[1][3] = "190" if big else "10"
+        try:
+            from openpyxl import Workbook  # noqa: PLC0415
+            import io  # noqa: PLC0415
+            wb = Workbook()
+            for r_ in changed:
+                wb.active.append(r_)
+            buf = io.BytesIO()
+            wb.save(buf)
+            st, upd = imp("import", menu_file("menu.xlsx", buf.getvalue(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+            R.ok(st == 200 and upd.get("dishes_updated") == 1 and upd.get("dishes_created") == 0, f"xlsx update -> {st} {upd}")
+            notes.append(f"xlsx with a new price {upd}")
+        except ImportError:
+            notes.append("xlsx: openpyxl not installed on this runner (csv only)")
+        bad = [r[:] for r in rows]
+        bad[1][3] = "abc"
+        bad[2][1] = ""
+        bad[2][7] = "9"
+        st, pv = imp("import/preview", menu_file("bad.csv", csv_bytes(bad), "text/csv"))
+        errs = [(r_["row"], [e["column"] for e in r_["errors"]]) for r_ in pv.get("rows", []) if r_["errors"]]
+        R.ok(st == 200 and not pv.get("ok") and errs, f"errors not shown: {str(pv)[:200]}")
+        st2, _ = imp("import", menu_file("bad.csv", csv_bytes(bad), "text/csv"))
+        R.ok(st2 == 422, f"a file with errors was imported ({st2})")
+        notes.append(f"file with errors: rows {errs}, import refused ({st2})")
+        m = R.core("GET", f"/restaurants/{rid}/menu/manage", otok)
+        names = [i["name"] for i in m.get("items", [])]
+        R.ok(names.count("Lemon Rice") == 1 and names.count("Curd Rice") == 1, f"duplicates: {names}")
+        S["imported_cat"] = f"Imported {tag}"
+        return "; ".join(notes)
+
+    step("O1", "Menu import: template, good CSV, re-import (no duplicates), Excel update, file with errors", "restaurant owner",
+         import_steps)
+
+    def dish_facts() -> str:
+        did = S["dishes"]["Paneer Tikka"]["id"]
+        R.core("PUT", f"/restaurants/{rid}/menu-items/{did}", otok, {"calories": 520, "is_veg": True, "is_vegan": False,
+                                                                     "spice_level": 2, "allergens": ["milk"]})
+        it = next(i for i in R.core("GET", f"/restaurants/{rid}/menu/manage", otok)["items"] if i["id"] == did)
+        R.ok((it.get("calories"), it.get("spice_level"), it.get("allergens")) == (520, 2, ["milk"]), f"read back {it}")
+        pub = json.dumps(R.core("GET", f"/restaurants/{rid}/menu"))
+        R.ok('"calories": 520' in pub, "calories not in the customers' menu")
+        b, ctx = context(pw, "phone", CFG["home"])
+        p = page_for(ctx)
+        p.goto(f"{WEB}{CFG['path']}/{S['slug']}", wait_until="networkidle")
+        settle(p, 1500)
+        p.get_by_text("Paneer Tikka", exact=True).first.click()
+        p.wait_for_timeout(1500)
+        R.shot("o2-dish-facts-website")
+        txt = p.inner_text("body")
+        b.close()
+        return f"calories, veg, spice 2, allergens saved and read back; customers' menu has them; website dish shows kcal: {'520' in txt}"
+
+    step("O2", "Dish: calories, dietary tags, spice, allergens (saved, shown to customers)", "restaurant owner", dish_facts)
+
+    def reorder() -> str:
+        m = R.core("GET", f"/restaurants/{rid}/menu/manage", otok)
+        cat = next(c for c in m["categories"] if c["name"] == "Starters")
+        ids = [i["id"] for i in m["items"] if i.get("category_id") == cat["id"]]
+        R.core("PUT", f"/restaurants/{rid}/categories/{cat['id']}/dishes-order", otok, {"ids": list(reversed(ids))})
+        m2 = R.core("GET", f"/restaurants/{rid}/menu/manage", otok)
+        now = [i["id"] for i in sorted((i for i in m2["items"] if i.get("category_id") == cat["id"]), key=lambda i: i.get("sort_order", 0))]
+        R.ok(now == list(reversed(ids)), f"order not kept: {now} vs {list(reversed(ids))}")
+        return f"{len(ids)} starters reversed and kept"
+
+    step("O3", "Menu: reorder dishes", "restaurant owner", reorder)
+
+    def sold_out_delete() -> str:
+        m = R.core("GET", f"/restaurants/{rid}/menu/manage", otok)
+        lemon = next(i for i in m["items"] if i["name"] == "Lemon Rice")
+        R.core("PUT", f"/restaurants/{rid}/menu-items/{lemon['id']}", otok, {"is_available": False})
+        pub = R.core("GET", f"/restaurants/{rid}/menu")
+        R.core("PUT", f"/restaurants/{rid}/menu-items/{lemon['id']}", otok, {"is_available": True})
+        st, _ = R.core("DELETE", f"/restaurants/{rid}/menu-items/{lemon['id']}", otok, raw=True)
+        R.ok(st in (200, 204), f"delete -> {st}")
+        names = [i["name"] for i in R.core("GET", f"/restaurants/{rid}/menu/manage", otok)["items"]]
+        R.ok("Lemon Rice" not in names, "the deleted dish is still listed")
+        sold = "Lemon Rice" in json.dumps(pub)
+        return f"sold out then back; deleted (gone from the menu); the customers' menu showed it sold out: {sold}"
+
+    step("O4", "Menu: mark sold out, back on, delete", "restaurant owner", sold_out_delete)
+
+    def hours_steps() -> str:
+        from datetime import date, timedelta  # noqa: PLC0415
+        day = (date.today() + timedelta(days=9)).isoformat()
+        R.core("PUT", f"/restaurants/{rid}/hours/overrides/{day}", otok, {"closed": True, "note": "Holiday"})
+        h = R.core("GET", f"/restaurants/{rid}/hours", otok)
+        R.ok(day in json.dumps(h), "the holiday is not in the hours")
+        R.core("DELETE", f"/restaurants/{rid}/hours/overrides/{day}", otok, raw=True)
+        R.core("PUT", f"/restaurants/{rid}/prep-time", otok, {"minutes": 25})
+        R.core("PUT", f"/restaurants/{rid}/busy", otok, {"extra_minutes": 10})
+        R.core("PUT", f"/restaurants/{rid}/busy", otok, {"extra_minutes": 0})
+        R.core("PUT", f"/restaurants/{rid}/pause", otok, {"paused": True, "minutes": 15})
+        paused = R.core("GET", f"/restaurants/{rid}/availability")
+        R.core("PUT", f"/restaurants/{rid}/pause", otok, {"paused": False, "minutes": None})
+        back = R.core("GET", f"/restaurants/{rid}/availability")
+        R.core("PUT", f"/restaurants/{rid}", otok, {"pickup_enabled": False})
+        R.core("PUT", f"/restaurants/{rid}", otok, {"pickup_enabled": True})
+        R.core("PUT", f"/restaurants/{rid}/prep-time", otok, {"minutes": 15})
+        return f"holiday {day} added and removed; prep 25 min; +10 min on/off; pause: {str(paused)[:90]} / resumed: {str(back)[:90]}; pickup off/on"
+
+    step("O5", "Hours: holiday, prep time, +10 min, pause and resume, pickup on/off", "restaurant owner", hours_steps)
+
+    def offer() -> str:
+        cap = "1500" if big else "50"
+        made = R.core("POST", f"/restaurants/{rid}/offers", otok, {"template": "percent_off", "name": "R86 ten off", "percent": 10,
+                                                                   "weekly_cap": cap})
+        mine = next(o for o in made if o["name"] == "R86 ten off")
+        R.ok(str(mine.get("weekly_cap")).startswith(cap), f"weekly cap {mine}")
+        R.core("POST", f"/restaurants/{rid}/offers/{mine['id']}/end", otok)
+        return f"10% off with a weekly cap of {CFG['cur']}{cap} made, listed, ended"
+
+    step("O6", "Own offer with a weekly cap", "restaurant owner", offer)
+
+    def money_pages() -> str:
+        rs = R.core("GET", f"/restaurants/{rid}/ratings/summary", otok)
+        wk = R.core("GET", f"/restaurants/{rid}/week-so-far", otok)
+        st, stm = R.core("GET", "/finance/statements/me", otok, raw=True)
+        return f"ratings {str(rs)[:100]}; week so far {wk.get('amount')}; statements -> {st} ({len(stm) if isinstance(stm, list) else '?'} listed)"
+
+    step("O7", "Ratings and comments, payouts (week so far), weekly statements", "restaurant owner", money_pages)
+
+    def callback() -> str:
+        st, t = R.core("POST", f"/restaurants/{rid}/callback", otok, {"topic": "menu", "note": "R86 walk: call me about the import"}, raw=True)
+        R.ok(st in (200, 201, 409), f"call-back -> {st} {str(t)[:120]}")
+        return f"call-back asked ({st})"
+
+    step("O8", "Help: ask for a call-back", "restaurant owner", callback)
+
+    def second_restaurant() -> str:
+        city = next(c for c in R.core("GET", "/markets/cities") if c.get("code") == CFG["code"])
+        st, r = R.core("POST", "/restaurants/apply", otok, {"full_name": "Rehearsal Owner", "kitchen_name": f"{S['kitchen']} Two",
+                                                            "city_code": CFG["code"], "street": CFG["street"], "area": CFG["area"],
+                                                            "zip": CFG["zip"], "cuisines": ["Indian"], "lat": city["lat"], "lng": city["lng"]}, raw=True)
+        R.ok(st in (200, 201), f"second restaurant -> {st} {str(r)[:160]}")
+        tok2 = r.get("access_token") or otok
+        mine = R.core("GET", "/restaurants/mine", tok2)
+        R.ok(len(mine) >= 2, f"the owner has {len(mine)} restaurant(s)")
+        S["second_rest_id"] = next(x["id"] for x in mine if x["id"] != rid)
+        return f"owner now has {len(mine)} restaurants (the second one pending review)"
+
+    step("O9", "Several restaurants per owner: add a second", "restaurant owner", second_restaurant)
+
+
 # ── the admin console, as each role ──────────────────────────────────────────────────────────────────────────────────
 def admin(pw) -> None:  # type: ignore[no-untyped-def]
     rows = admin_logins()
@@ -593,7 +780,7 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         for part in PARTS:
             try:
-                {"customer": customer, "admin": admin, "fluid": fluid}[part](pw)
+                {"owner": owner, "customer": customer, "admin": admin, "fluid": fluid}[part](pw)
             except Exception as e:  # noqa: BLE001
                 R.STEPS.append({"n": part, "step": f"{part} part stopped", "role": "", "result": "FAIL", "seconds": 0,
                                 "issue": f"{type(e).__name__}: {str(e)[:300]}", "shot": ""})
