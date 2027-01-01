@@ -899,10 +899,12 @@ def _run(pw, cc: str, cur: str) -> None:  # type: ignore[no-untyped-def]
         ok(bd.get("food_sales") == food, f"food_sales {bd.get('food_sales')} is not the food total {food}")
         refunded_food = money(S["dishes"]["Butter Chicken"]["price"])  # the missing item, charged to the restaurant (food only, no tax)
         ok(abs(bd.get("refunds", Decimal(0))) == refunded_food, f"the refund line is {bd.get('refunds')}, the missing dish's price is {refunded_food}")
+        # card fee of the whole charge, per order (R48), the seeded card_fee_estimate for a card payment: Stripe 2.9% +
+        # 0.30; Razorpay 2% (R86: the website pays Razorpay by card, UPI on desktop being a QR code only)
+        pct, fixed = {"US": (Decimal("0.029"), Decimal("0.30")), "IN": (Decimal("0.02"), Decimal("0"))}[cc]
         card = Decimal("0")
-        if cc == "US":  # 2.9% + $0.30 of the whole charge, per order (R48)
-            for b in (b1, b2):
-                card += (money(b["total"]) * Decimal("0.029") + Decimal("0.30")).quantize(Decimal("0.01"), ROUND_HALF_UP)
+        for b in (b1, b2):
+            card += (money(b["total"]) * pct + fixed).quantize(Decimal("0.01"), ROUND_HALF_UP)
         note(f"Expected card fee {cur}{card}; the statement says {cur}{abs(bd.get('card_fees', Decimal(0)))}; refund line {cur}{bd.get('refunds')} (problem report amount {cur}{refunded_food})")
         ok(abs(bd.get("card_fees", Decimal(0))) == card, f"card fees {bd.get('card_fees')} vs expected {card}")
         net = food - refunded_food - card
