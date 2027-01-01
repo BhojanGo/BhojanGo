@@ -537,7 +537,7 @@ def _(t: T) -> str:
     res.get_by_text(re.compile("Operations page: sent")).wait_for(timeout=15000)
     t.shot("after")
     txt = res.inner_text()
-    ok(re.search(r"Paging webhook: (sent|off)", txt) and re.search(r"Sentry: (sent|off)", txt), txt)
+    ok(re.search(r"Paging webhook: (sent|off)", txt) and re.search(r"Error tracker: (sent|off)", txt), txt)
     return txt.replace("\n", " · ")[:200]
 
 

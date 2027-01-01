@@ -220,18 +220,22 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
             seen.append(f"{label}: {status} ({text})")
             return status
 
-        look("open")
+        wrong = []
+        if look("open") != "open":
+            wrong.append("open drawn as not open")
         R.core("PUT", f"/restaurants/{rid}/busy", otok, {"extra_minutes": 10})
         look("busy-plus-10")
         R.core("PUT", f"/restaurants/{rid}/busy", otok, {"extra_minutes": 0})
         R.core("PUT", f"/restaurants/{rid}/pause", otok, {"paused": True, "minutes": 30})
-        look("paused")
+        if look("paused") == "open":
+            wrong.append("paused drawn as open")
         R.core("PUT", f"/restaurants/{rid}/pause", otok, {"paused": False, "minutes": None})
         now = datetime.now(ZoneInfo(CFG["tz"]))
         later = (now + timedelta(hours=2)).strftime("%H:%M")
         end = (now + timedelta(hours=3)).strftime("%H:%M")
         R.core("PUT", f"/restaurants/{rid}/hours", otok, {"weekly": [{"weekday": d, "opens": later, "closes": end} for d in range(7)]})
-        look("closed-next-opening")
+        if look("closed-next-opening") == "open" or "opens" not in seen[-1]:
+            wrong.append("closed drawn without its next opening")
         R.core("PUT", f"/restaurants/{rid}/hours", otok, {"weekly": [{"weekday": d, "opens": "00:30", "closes": "23:30"} for d in range(7)]})
         look("open-again")
         # too far / pickup only: every address QA's zones serve is inside every kitchen's delivery distance (probed
@@ -240,10 +244,17 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
         b3, c3 = context(pw, "phone", (CFG["home"][0] + 4, CFG["home"][1] + 4))
         q = page_for(c3)
         q.goto(WEB, wait_until="networkidle")
-        settle(q, 2500)
+        here = q.get_by_role("button", name=re.compile("Use my location", re.I))
+        if here.count():
+            here.first.click()
+        settle(q, 3500)
         R.shot("c1b-state-out-of-area")
-        seen.append("out of area (website home from a place no city covers): " + q.inner_text("body")[:140].replace("\n", " · "))
+        head = q.locator("main h1").first.inner_text() if q.locator("main h1").count() else ""
+        seen.append("out of area (website home from a place no city covers): " + head)
+        if re.search(r"delivered fairly", head, re.I):
+            wrong.append("out of area still shows the first-visit landing page")
         b3.close()
+        R.ok(not wrong, "; ".join(wrong) + " | " + " | ".join(seen))
         return " | ".join(seen)
 
     step("W1b", "Home: each status drawn a minute later (open, busy, paused, closed with next opening, out of area)",
