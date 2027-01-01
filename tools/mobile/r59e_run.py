@@ -264,7 +264,22 @@ class Run:
         return sum(1 for k in common if abs(ta[k] - tb[k]) > 2) > len(common) * .3
 
 
-    def scroll_to(self, rid: str, tries=14) -> bool:
+    def scroll_to(self, rid: str, tries=14, center: bool = False) -> bool:
+        """Drag until a node with this id shows. R85 `center`: then, if it sits in the scroller's top third, drag it toward the middle,
+        so the block around it shows whole (the delivery sign-in at text 2.0: the drag's last step stopped at the form's end, the
+        country code above the phone field under the header, and the market check read the form as the other market's)."""
+        found = self._scroll_to(rid, tries)
+        if found and center:
+            root = self.dump()
+            node, box = m.find(root, rid=rid), self.scroller_box(root)
+            if node is not None and box and lc.bounds(node)[1] < box[1] + (box[3] - box[1]) // 3:
+                x, h = box[2] - max(12, (box[2] - box[0]) // 40), box[3] - box[1]
+                m.sh(self.S, f"input swipe {x} {box[1] + int(h * .3)} {x} {box[1] + int(h * .65)} 600")
+                time.sleep(.8)
+                found = m.find(self.dump(), rid=rid) is not None or self._scroll_to(rid, tries)
+        return found
+
+    def _scroll_to(self, rid: str, tries=14) -> bool:
         def drag(up: bool) -> None:
             # R66: inside the scroller's lower half: the screen's middle was the partner sign-in band on a foldable at text 2.0 (a
             # band over the form's top), and a drag that starts on it moves nothing (the Phone tab never came back into view)
@@ -627,6 +642,7 @@ class Run:
             return
         name = f"{a.app}_{screen}_{a.device}_f{a.font}_{a.market}_{a.lang}"
         d = self.out_dir()
+        self.keep_turned(quiet=True)  # R85: a leg on its side came up upright partway through its screens (customer, 7" at 2.0)
         t0 = time.time()
         marks: list[tuple[str, float]] = []
         mark = lambda k: marks.append((k, round(time.time() - t0, 1)))  # noqa: E731  (R61: where a screen's seconds go, printed with its result)
@@ -850,7 +866,7 @@ class Run:
             if "require_absent" in st and m.find(self.dump(), rid=st["require_absent"]) is not None:
                 self.why = st.get("why", f"{st['require_absent']} is on screen")
                 return False
-            if "scroll_to" in st and not self.scroll_to(st["scroll_to"]):
+            if "scroll_to" in st and not self.scroll_to(st["scroll_to"], center=bool(st.get("center"))):
                 self.why = f"{st['scroll_to']} never came into view"
                 return False
             if "type" in st:
@@ -1046,21 +1062,25 @@ class Run:
                 say("test link failed, using the reach steps:", type(e).__name__, str(e)[:80])
         return self.steps(s["reach"])
 
-    def keep_turned(self) -> None:
+    def keep_turned(self, quiet: bool = False) -> None:
         """R83: a matched leg turned on its side (R83_ROT from r61_job) stays turned for every text-size pass: the second pass of a
         leg came up upright. The emulator is turned (the console's rotate, a quarter counter-clockwise a time) until the screen's
         rotation is the leg's, and the screen size is read again."""
         want = os.environ.get("R83_ROT")
         if REAL or want is None:
             return
+        turned = 0
         for _ in range(4):
             now = re.search(r"ROTATION_(\d+)", m.sh(self.S, "dumpsys window displays | grep -m1 mCurrentRotation") or "")
             if now and int(now.group(1)) // 90 == int(want):
                 break
             m.adb(self.S, "emu", "rotate")
+            turned += 1
             time.sleep(1.5)
+        if quiet and not turned:
+            return
         self.W, self.H = m.screen_size(self.S)
-        say(f"turned: rotation {want}, screen {self.W}x{self.H}")
+        say(f"turned: rotation {want}, screen {self.W}x{self.H}" + (f" (again, {turned} quarter turn(s))" if quiet else ""))
 
     def font_pass(self) -> None:
         a = self.a

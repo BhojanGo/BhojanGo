@@ -4,7 +4,7 @@ import { Text,
   color, defaultPicks, num, type OptionGroup, type Pick, radius, Segmented, space, Txt, type, useBag, useI18n, touch, useStickyBar, size, useWindowClass } from "@bhojango/mobile-core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { FavouriteHeart } from "../components/Heart";
 import { useKitchenBlock } from "../components/PauseBanner";
@@ -15,6 +15,10 @@ import { useAvailability, useMenu } from "../lib/restaurants";
 
 export default function Item() {
   const wide = useWindowClass() !== "compact"; // R66: a tablet: the dish's picture beside the options
+  // R85: beside the panel, the strip left of it holds Back and the heart side by side only when there is room for both (a 7"
+  // upright leaves 80 dp: the heart sat on Back); else the heart sits under Back
+  const strip = useWindowDimensions().width - size.form;
+  const stacked = wide && strip < 2 * touch.min + 3 * space[4];
   const { t, money } = useI18n();
   const bar = useStickyBar();
   const { restaurantId, itemId } = useLocalSearchParams<{ restaurantId: string; itemId: string }>();
@@ -57,7 +61,8 @@ export default function Item() {
       <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={styles.back}>
         <Icon name="back" />
       </Pressable>
-      <View style={{ position: "absolute", right: wide ? size.form + space[4] : space[4], top: space[4] }}>
+      <View style={stacked ? { position: "absolute", left: space[4], top: space[4] + touch.min + space[2] }
+        : { position: "absolute", right: wide ? size.form + space[4] : space[4], top: space[4] }}>
         <FavouriteHeart kind="item" id={item.id} name={item.name} size={touch.min} testID="item-heart" />
       </View>
       <View testID="item" style={[styles.sheet, !pic && styles.sheetTop, wide && styles.sheetSide]} accessibilityLabel={t("app.item.customise", { name: item.name })}>
