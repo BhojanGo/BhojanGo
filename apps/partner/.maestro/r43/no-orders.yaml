@@ -9,7 +9,12 @@ appId: com.bhojango.partner
 - extendedWaitUntil:
     visible: 'Which restaurant is this tablet for\?'
     timeout: 60000
-- tapOn: ${REST}
+# R86: the owner's restaurants are listed A-Z and this one can be below the fold: search for it
+- tapOn:
+    id: "kitchens-search"
+- inputText: "${REST}"
+- hideKeyboard
+- tapOn: "${REST}"
 - extendedWaitUntil:
     visible: 'New orders ring here\.'
     timeout: 30000

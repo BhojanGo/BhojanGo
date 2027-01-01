@@ -24,6 +24,12 @@ appId: com.bhojango.partner
 - assertVisible:
     id: "bulk-count"
     text: "0 selected"
+# R86: the menu's button rows grew (Import from a file): the dishes can start below the fold
+- scrollUntilVisible:
+    element:
+      id: "pick-${output.b}"
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: "pick-${output.a}"
 - tapOn:

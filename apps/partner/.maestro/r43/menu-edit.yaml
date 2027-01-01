@@ -23,6 +23,11 @@ appId: com.bhojango.partner
 - inputText: "Made fresh for round 43"
 - hideKeyboard
 # the price rules, in the editor's words, before anything is saved
+- scrollUntilVisible:  # R86: the editor grew (calories, diet)
+    element:
+      id: "dish-price"
+    direction: DOWN
+    timeout: 10000
 - tapOn:
     id: "dish-price"
 - inputText: "0"
