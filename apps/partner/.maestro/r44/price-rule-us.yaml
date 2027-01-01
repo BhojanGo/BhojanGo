@@ -17,11 +17,10 @@ appId: com.bhojango.partner
 - pressKey: Enter
 # R86: the editor grew (description, calories, diet): the price can sit under the keyboard
 - hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: "dish-price"
-    direction: DOWN
-    timeout: 10000
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "dish-price"
 - tapOn:
     id: "dish-price"
 - eraseText: 12

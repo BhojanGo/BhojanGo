@@ -73,19 +73,18 @@ onFlowComplete:  # pass or fail, the restaurant account this flow made is delete
 - inputText: "R48 Smash Burger"
 # R86: the editor grew (description, calories, diet): the price sits under the keyboard
 - hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: "dish-price"
-    direction: DOWN
-    timeout: 10000
+- runFlow:
+    file: common/scroll-to-id.yaml
+    env:
+      ID: "dish-price"
 - tapOn:
     id: "dish-price"
 - inputText: "12.50"
 - hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: "dish-save"
-    direction: DOWN
+- runFlow:
+    file: common/scroll-to-id.yaml
+    env:
+      ID: "dish-save"
 - tapOn:
     id: "dish-save"
 - extendedWaitUntil:
