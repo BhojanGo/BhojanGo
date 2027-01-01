@@ -14,17 +14,16 @@ appId: com.bhojango.partner
     visible:
       id: "dish-editor"
     timeout: 15000
-- scrollUntilVisible:
-    element: "When it's served Set hours"
-    direction: DOWN
-    timeout: 15000
+- runFlow:
+    file: ../common/scroll-to-text.yaml
+    env:
+      TEXT: "When it's served Set hours"
 - takeScreenshot: docs/screenshots/partner/r49-served-${MARKET}-before
 - tapOn: "When it's served Set hours"
-- scrollUntilVisible:
-    element:
-      id: "dish-from"
-    direction: DOWN
-    timeout: 10000
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "dish-from"
 - tapOn:
     id: "dish-from"
 - eraseText: 6
@@ -36,11 +35,10 @@ appId: com.bhojango.partner
 - pressKey: Enter  # the keyboard closes; the sheet can scroll again
 - waitForAnimationToEnd:
     timeout: 3000
-- scrollUntilVisible:
-    element:
-      id: "dish-served-warning"
-    direction: DOWN
-    timeout: 10000
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "dish-served-warning"
 - assertVisible: "Served while you're closed: customers never see it.|Partly outside your opening hours: customers can order it only while you're open."
 - takeScreenshot: docs/screenshots/partner/r49-served-${MARKET}-after
 - tapOn:
@@ -54,11 +52,10 @@ appId: com.bhojango.partner
     notVisible:
       id: "dish-editor"
     timeout: 10000
-- scrollUntilVisible:
-    element:
-      id: "hours-edit"
-    direction: DOWN
-    timeout: 20000
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "hours-edit"
 - tapOn:
     id: "hours-edit"
 - extendedWaitUntil:

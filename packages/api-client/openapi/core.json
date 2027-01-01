@@ -902,6 +902,17 @@
             ],
             "title": "Street"
           },
+          "tax_regime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Regime"
+          },
           "total": {
             "title": "Total",
             "type": "integer"

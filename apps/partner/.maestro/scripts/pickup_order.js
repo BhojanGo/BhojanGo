@@ -32,6 +32,19 @@ function login(email) {
 var customer = login("customer2.hyd@example.com");
 if (STEP === "order") {
   var rest = call("GET", API + "/restaurants?limit=50").body.items.filter(function (r) { return r.name === "Spice Route Kitchen"; })[0];
+  // R86: the board's columns hold several cards now; pickup orders an earlier flow (or try) left in Preparing or Ready
+  // would take "Mark ready" and the code box. Finish them as the tablet does: ready, then handed over with their code.
+  var kitchen = login("partner.hyd@example.com");
+  var board = call("GET", API + "/orders/restaurant/" + rest.id + "?limit=100", kitchen).body;
+  ((board && board.items) || []).forEach(function (o) {
+    if (o.fulfillment !== "pickup" || ["accepted", "preparing", "ready"].indexOf(o.status) < 0) return;
+    if (o.status !== "ready") {
+      if (o.status === "accepted") call("PUT", API + "/orders/" + o.id + "/status", kitchen, { status: "preparing" });
+      call("PUT", API + "/orders/" + o.id + "/status", kitchen, { status: "ready" });
+    }
+    var mine = call("GET", API + "/orders/" + o.id, customer);
+    if (mine.status === 200 && mine.body.pickup_code) call("POST", API + "/orders/" + o.id + "/pickup", kitchen, { code: mine.body.pickup_code });
+  });
   var menu = call("GET", API + "/restaurants/" + rest.id + "/menu").body;
   var item = null;
   menu.categories.forEach(function (c) { c.items.forEach(function (i) { if (i.name === "Veg Dum Biryani") item = i; }); });

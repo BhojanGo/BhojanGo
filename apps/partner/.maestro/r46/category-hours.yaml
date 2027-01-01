@@ -23,11 +23,10 @@ appId: com.bhojango.partner
 - assertNotVisible: '07:00|11:00'
 - takeScreenshot: docs/screenshots/partner/r46-cathours-${MARKET}-all-day
 # the test category: set 07:00-11:00
-- scrollUntilVisible:
-    element:
-      id: "category-from-${output.ci}"
-    direction: DOWN
-    timeout: 20000
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "category-from-${output.ci}"
 - assertVisible:
     id: "category-when-${output.ci}"
     text: '(?i).*all day'
@@ -39,11 +38,10 @@ appId: com.bhojango.partner
     id: "category-until-${output.ci}"
 - inputText: "11:00"
 - pressKey: Enter
-- scrollUntilVisible:
-    element:
-      id: "category-hours-${output.ci}"
-    direction: DOWN
-    timeout: 10000
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "category-hours-${output.ci}"
 - tapOn:
     id: "category-hours-${output.ci}"
 - extendedWaitUntil:

@@ -49,6 +49,7 @@ async def test_permit_review_and_going_live(client: AsyncClient, boise: str) -> 
     a = (await client.get(f"/api/v1/restaurants/{boise}/application", headers=owner)).json()
     step = next(s for s in a["steps"] if s["key"] == "fssai")
     assert step["title"] == "Food permit" and not step["done"] and a["food_permit"]["required"] is True
+    assert a["tax_regime"] == "us_sales_tax"  # R86: the app names the steps by it, whatever server the account is on
     r = await client.post(f"/api/v1/restaurants/{boise}/approve", headers=ops)
     assert r.status_code == 409 and r.json()["detail"]["code"] == "FOOD_PERMIT", r.text
 

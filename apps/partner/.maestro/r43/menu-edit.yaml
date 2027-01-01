@@ -23,11 +23,10 @@ appId: com.bhojango.partner
 - inputText: "Made fresh for round 43"
 - hideKeyboard
 # the price rules, in the editor's words, before anything is saved
-- scrollUntilVisible:  # R86: the editor grew (calories, diet)
-    element:
-      id: "dish-price"
-    direction: DOWN
-    timeout: 10000
+- runFlow:  # R86: the editor grew (calories, diet)
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "dish-price"
 - tapOn:
     id: "dish-price"
 - inputText: "0"
@@ -55,21 +54,21 @@ appId: com.bhojango.partner
     when:
       true: ${MARKET == 'in'}
     commands:
-      - scrollUntilVisible:
-          element: "Veg or non-veg Veg"
-          direction: DOWN
-          timeout: 10000
+      - runFlow:
+          file: ../common/scroll-to-text.yaml
+          env:
+            TEXT: "Veg or non-veg Veg"
       - tapOn: "Veg or non-veg Veg"
-- scrollUntilVisible:  # R86: under calories and allergens now
-    element: "Spice level Medium"
-    direction: DOWN
-    timeout: 10000
+- runFlow:  # R86: under calories and allergens now
+    file: ../common/scroll-to-text.yaml
+    env:
+      TEXT: "Spice level Medium"
 - tapOn: "Spice level Medium"
 - takeScreenshot: docs/screenshots/partner/r43-menu-${MARKET}-new-dish
-- scrollUntilVisible:
-    element:
-      id: "dish-save"
-    direction: DOWN
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "dish-save"
 - tapOn:
     id: "dish-save"
 - extendedWaitUntil:
@@ -96,10 +95,10 @@ appId: com.bhojango.partner
 - eraseText: 10
 - inputText: ${output.big}
 - hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: "dish-save"
-    direction: DOWN
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "dish-save"
 - tapOn:
     id: "dish-save"
 - extendedWaitUntil:
@@ -142,10 +141,10 @@ appId: com.bhojango.partner
 - runScript:
     file: ../scripts/r43_menu.js
     env: { STEP: history, MARKET: "${MARKET}", NAME: "${output.name}", OLD: "${output.base}", NEW: "${output.big}" }
-- scrollUntilVisible:
-    element:
-      id: "dish-history"
-    direction: DOWN
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "dish-history"
 - tapOn:
     id: "dish-history"
 - extendedWaitUntil:
@@ -157,10 +156,10 @@ appId: com.bhojango.partner
 - tapOn:
     id: "menu-history-close"
 # delete it
-- scrollUntilVisible:
-    element:
-      id: "dish-delete"
-    direction: DOWN
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "dish-delete"
 - tapOn:
     id: "dish-delete"
 - extendedWaitUntil:

@@ -118,7 +118,7 @@ export function Sheet({ testID, title, onClose, children, footer, msg, dirty }: 
               <Btn testID={`${testID}-close`} title={tr("common.cancel")} onPress={leave} />
             </View>
           )}
-          <ScrollView ref={formScroll} onLayout={keepField} contentContainerStyle={{ gap: space[4], paddingBottom: space[2] + tail }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          <ScrollView testID="sheet-scroll" ref={formScroll} onLayout={keepField} contentContainerStyle={{ gap: space[4], paddingBottom: space[2] + tail }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
           {/* the save's answer next to Save, so it's seen on any screen (a long form scrolls) */}
           {msg ? <Text testID={`${testID}-error`} accessibilityRole="alert" style={[type.label, { color: color.chili, marginTop: space[3] }]}>{msg}</Text> : null}
           {footer || tight ? (

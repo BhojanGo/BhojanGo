@@ -49,10 +49,10 @@ appId: com.bhojango.partner
     visible:
       id: "dish-editor"
     timeout: 15000
-- scrollUntilVisible:
-    element: "When it's served Set hours"
-    direction: DOWN
-    timeout: 15000
+- runFlow:
+    file: ../common/scroll-to-text.yaml
+    env:
+      TEXT: "When it's served Set hours"
 - tapOn: "When it's served Set hours"
 - scrollUntilVisible:
     element: "Outside these hours customers don't see it."

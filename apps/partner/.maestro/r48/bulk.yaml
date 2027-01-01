@@ -25,11 +25,10 @@ appId: com.bhojango.partner
     id: "bulk-count"
     text: "0 selected"
 # R86: the menu's button rows grew (Import from a file): the dishes can start below the fold
-- scrollUntilVisible:
-    element:
-      id: "pick-${output.b}"
-    direction: DOWN
-    timeout: 15000
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "pick-${output.b}"
 - tapOn:
     id: "pick-${output.a}"
 - tapOn:

@@ -13,10 +13,10 @@ appId: com.bhojango.partner
       id: "categories-editor"
     timeout: 15000
 - takeScreenshot: docs/screenshots/partner/r43-categories-${MARKET}-before
-- scrollUntilVisible:
-    element:
-      id: "new-category"
-    direction: DOWN
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "new-category"
 - tapOn:
     id: "new-category"
 - inputText: ${output.cat}
@@ -29,10 +29,10 @@ appId: com.bhojango.partner
 - runScript:
     file: ../scripts/r43_menu.js
     env: { STEP: cats, MARKET: "${MARKET}" }
-- scrollUntilVisible:
-    element:
-      id: "category-name-${output.last}"
-    direction: DOWN
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "category-name-${output.last}"
 - tapOn:
     id: "category-name-${output.last}"
 - eraseText: 40
@@ -44,37 +44,33 @@ appId: com.bhojango.partner
     visible: ${output.cat2}
     timeout: 15000
 - pressKey: Enter  # not hideKeyboard: with no keyboard up it presses Back, which closes the dialog
-- scrollUntilVisible:
-    element:
-      id: "category-from-${output.last}"
-    direction: DOWN
-    timeout: 10000
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "category-from-${output.last}"
 - tapOn:
     id: "category-from-${output.last}"
 - inputText: "07:00"
 - pressKey: Enter  # not hideKeyboard: with no keyboard up it presses Back, which closes the dialog
-- scrollUntilVisible:
-    element:
-      id: "category-until-${output.last}"
-    direction: DOWN
-    timeout: 10000
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "category-until-${output.last}"
 - tapOn:
     id: "category-until-${output.last}"
 - inputText: "11:00"
 - pressKey: Enter  # not hideKeyboard: with no keyboard up it presses Back, which closes the dialog
-- scrollUntilVisible:
-    element:
-      id: "category-hours-${output.last}"
-    direction: DOWN
-    timeout: 10000
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "category-hours-${output.last}"
 - tapOn:
     id: "category-hours-${output.last}"
 - pressKey: Enter  # not hideKeyboard: with no keyboard up it presses Back, which closes the dialog
-- scrollUntilVisible:
-    element:
-      id: "category-shown-${output.last}"
-    direction: DOWN
-    timeout: 10000
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "category-shown-${output.last}"
 - tapOn:
     id: "category-shown-${output.last}"
 - extendedWaitUntil:
@@ -82,11 +78,10 @@ appId: com.bhojango.partner
     timeout: 15000
 - takeScreenshot: docs/screenshots/partner/r43-categories-${MARKET}-edited
 # drag the ☰ handle up past every row: it lands first
-- scrollUntilVisible:
-    element:
-      id: "category-drag-${output.last}"
-    direction: DOWN
-    timeout: 10000
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "category-drag-${output.last}"
 - swipe:
     from:
       id: "category-drag-${output.last}"
@@ -97,10 +92,10 @@ appId: com.bhojango.partner
 - runScript:
     file: ../scripts/r43_menu.js
     env: { STEP: cat, MARKET: "${MARKET}", NAME2: "${output.cat2}", FROM: "07:00", UNTIL: "11:00" }
-- scrollUntilVisible:  # R45: the name field, not the row (rows got taller: row 0 "visible" left its name above the screen)
-    element:
-      id: "category-name-0"
-    direction: UP
+- runFlow:  # R45: the name field, not the row (rows got taller: row 0 "visible" left its name above the screen)
+    file: ../common/scroll-up-to-id.yaml
+    env:
+      ID: "category-name-0"
 - assertVisible:
     id: "category-name-0"
     text: ${output.cat2}

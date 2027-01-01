@@ -20,10 +20,10 @@ appId: com.bhojango.partner
     visible:
       id: "dish-editor"
     timeout: 15000
-- scrollUntilVisible:
-    element:
-      id: "new-group"
-    direction: DOWN
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "new-group"
 - tapOn:
     id: "new-group"
 - extendedWaitUntil:
@@ -45,11 +45,10 @@ appId: com.bhojango.partner
     id: "option-name-1"
 - inputText: "Full"
 - pressKey: Enter
-- scrollUntilVisible:
-    element:
-      id: "option-price-1"
-    direction: DOWN
-    timeout: 10000
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "option-price-1"
 - tapOn:
     id: "option-price-1"
 - eraseText: 5
@@ -62,30 +61,30 @@ appId: com.bhojango.partner
     notVisible:
       id: "group-editor"
     timeout: 15000
-- scrollUntilVisible:
-    element: "When it's served Set hours"
-    direction: UP
+- runFlow:
+    file: ../common/scroll-up-to-text.yaml
+    env:
+      TEXT: "When it's served Set hours"
 - tapOn: "When it's served Set hours"
 - tapOn:
     id: "dish-from"
 - eraseText: 5
 - inputText: ${output.from}
 - pressKey: Enter
-- scrollUntilVisible:
-    element:
-      id: "dish-until"
-    direction: DOWN
-    timeout: 10000
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "dish-until"
 - tapOn:
     id: "dish-until"
 - eraseText: 5
 - inputText: ${output.until}
 - pressKey: Enter
 - takeScreenshot: docs/screenshots/partner/r43-options-${MARKET}-hours
-- scrollUntilVisible:
-    element:
-      id: "dish-save"
-    direction: DOWN
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "dish-save"
 - tapOn:
     id: "dish-save"
 - extendedWaitUntil:

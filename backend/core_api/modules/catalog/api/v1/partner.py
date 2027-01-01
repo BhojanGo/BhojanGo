@@ -323,6 +323,9 @@ class ApplicationOut(BaseModel):
     total: int
     current: str | None
     commission_percent: Decimal | None
+    # R86: the restaurant's own country's tax regime (Markets: gst | us_sales_tax): the app names the licence and tax steps
+    # by it, not by the account's server (a restaurant in another country than the account's was asked for a GSTIN)
+    tax_regime: str | None = None
     steps: list[StepOut]
     # The business details as saved (the website pre-fills the step with them)
     street: str | None = None
@@ -358,6 +361,9 @@ async def _application(db: AsyncSession, r: Restaurant) -> ApplicationOut:
     bank = (await db.execute(select(PayoutAccount).where(
         PayoutAccount.payee_type == "restaurant", PayoutAccount.payee_id == r.id))).scalars().first()
     india = r.country == "IN"
+    from core_api.modules.markets.models import Country
+
+    tax_regime = (await db.execute(select(Country.tax_regime).where(Country.code == r.country))).scalar()
     from datetime import UTC, datetime
 
     from core_api.modules.catalog.service import permits
@@ -401,7 +407,7 @@ async def _application(db: AsyncSession, r: Restaurant) -> ApplicationOut:
                           done=done, total=len(steps), current=current,
                           commission_percent=commission_percent,
                           steps=steps, street=(r.address or {}).get("street"), zip=(r.address or {}).get("zip"),
-                          city=r.city, country=r.country, cuisines=list(r.cuisine_types or []))
+                          city=r.city, country=r.country, tax_regime=tax_regime, cuisines=list(r.cuisine_types or []))
 
 
 @router.get("/{restaurant_id}/week-so-far")

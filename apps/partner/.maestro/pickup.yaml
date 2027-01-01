@@ -45,7 +45,7 @@ appId: com.bhojango.partner
     id: "accept"
 # R86: the card shows "Almost ready" first; "Mark ready" can sit below the column's fold
 - extendedWaitUntil:
-    visible: "Almost ready|Mark ready"
+    visible: ".*min left.*|Almost ready|Mark ready"  # R86: the card's buttons can sit below the column's fold
     timeout: 20000
 # R86: the board's columns scroll on their own (R83 cap): swipe inside the Preparing column until "Mark ready" shows
 - runFlow:

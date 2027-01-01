@@ -1,0 +1,28 @@
+# R86: scroll UP until an element is in view. With a sheet open (on a tablet on its side it is a pane at the end), swipe
+# inside the sheet: scrollUntilVisible swipes at the screen's centre, over the list behind the sheet. Env: TEXT.
+appId: com.bhojango.partner
+---
+- runFlow:
+    when:
+      visible:
+        id: "sheet-scroll"
+    commands:
+      - repeat:
+          while:
+            notVisible: ${TEXT}
+          times: 12
+          commands:
+            - swipe:
+                from:
+                  id: "sheet-scroll"
+                direction: DOWN
+                duration: 700
+- runFlow:
+    when:
+      notVisible:
+        id: "sheet-scroll"
+    commands:
+      - scrollUntilVisible:
+          element: ${TEXT}
+          direction: UP
+          timeout: 20000

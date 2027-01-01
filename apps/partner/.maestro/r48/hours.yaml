@@ -7,11 +7,10 @@ appId: com.bhojango.partner
     file: ../scripts/r43_menu.js
     env: { STEP: hourssave, MARKET: "${MARKET}" }
 - runFlow: ../r43/open-menu.yaml
-- scrollUntilVisible:
-    element:
-      id: "hours-edit"
-    direction: DOWN
-    timeout: 20000
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "hours-edit"
 - tapOn:
     id: "hours-edit"
 - extendedWaitUntil:
@@ -38,11 +37,10 @@ appId: com.bhojango.partner
 - pressKey: Enter
 - tapOn:
     id: "hours-copy"
-- scrollUntilVisible:
-    element:
-      id: "hours-open-6"
-    direction: DOWN
-    timeout: 10000
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "hours-open-6"
 - tapOn:
     id: "hours-open-6"
 - takeScreenshot: docs/screenshots/partner/r48-hours-${MARKET}-edited

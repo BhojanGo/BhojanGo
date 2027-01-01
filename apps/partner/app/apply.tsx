@@ -66,9 +66,11 @@ function stepText(t: Translate, x: { key: string; title: string; detail: string;
 }
 
 /** R86: GST (FSSAI, GSTIN, PAN) or not follows the restaurant's own country, as the server's steps do; the account's market only until the kitchen is known. */
-function useKitchenGst(): boolean {
+function useKitchenGst(app?: Application | null): boolean {
   const { country, countries } = useCountry();
   const code = useKitchen((s) => s.kitchen?.country);
+  // the application says it (the server's Markets row for the restaurant's country): this server's Markets may not list that country
+  if (app?.tax_regime) return app.tax_regime === "gst";
   return ((code && countries.find((c) => c.code === code)) || country)?.tax_regime === "gst";
 }
 
@@ -80,11 +82,11 @@ export default function Apply() {
   // R27: a tablet upright scrolls the whole page like a phone (the steps, then the step's form).
   const phone = !expanded;
   const narrow = !roomy;
-  const gst = useKitchenGst();
   const id = kitchen?.id ?? "";
   const app = useLoad(async () => unwrap(await api.core.GET("/api/v1/restaurants/{restaurant_id}/application", { params: { path: { restaurant_id: id } } })), id);
   const [step, setStep] = useState<string | null>(null);
   const a = app.data;
+  const gst = useKitchenGst(a);
   // R48 rehearsal: back from the menu editor, the menu step said "0 of at least 5 dishes" with 8 on the menu: reload on return.
   const seen = useRef(false);
   const reload = app.reload;
@@ -201,7 +203,7 @@ function Review({ app: a, onSent }: { app: Application; onSent: () => Promise<vo
 /** A phone scrolls the whole page (the steps, then the step's form); a tablet scrolls each column. */
 function StepBody({ app: a, stepKey, onSaved }: { app: Application; stepKey: string; onSaved: () => Promise<void> }) {
   const { t: tr } = useI18n();
-  const gst = useKitchenGst();
+  const gst = useKitchenGst(a);
   const step = a.steps.find((x) => x.key === stepKey) as Step | undefined;
   if (!step) return null;
   const text = stepText(tr, step, gst);

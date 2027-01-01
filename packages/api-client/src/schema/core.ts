@@ -5848,6 +5848,8 @@ export interface components {
             steps: components["schemas"]["core_api__modules__catalog__api__v1__partner__StepOut"][];
             /** Street */
             street?: string | null;
+            /** Tax Regime */
+            tax_regime?: string | null;
             /** Total */
             total: number;
             /** Zip */

@@ -15,11 +15,10 @@ appId: com.bhojango.partner
       id: "categories-editor"
     timeout: 15000
 # with a dish: no delete, the count and why
-- scrollUntilVisible:
-    element:
-      id: "category-delete-note-${output.ai}"
-    direction: DOWN
-    timeout: 20000
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "category-delete-note-${output.ai}"
 - assertVisible:
     id: "category-delete-note-${output.ai}"
     text: '1 dish . Move or delete its dish first'
@@ -50,10 +49,10 @@ appId: com.bhojango.partner
     visible:
       id: "dish-editor"
     timeout: 15000
-- scrollUntilVisible:
-    element:
-      id: "dish-delete"
-    direction: DOWN
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "dish-delete"
 - tapOn:
     id: "dish-delete"
 - extendedWaitUntil:
@@ -75,11 +74,10 @@ appId: com.bhojango.partner
     visible:
       id: "categories-editor"
     timeout: 15000
-- scrollUntilVisible:
-    element:
-      id: "category-delete-${output.ai}"
-    direction: DOWN
-    timeout: 20000
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "category-delete-${output.ai}"
 - assertVisible:
     id: "category-delete-${output.ai}"
     enabled: true
