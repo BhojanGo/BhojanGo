@@ -297,6 +297,12 @@ class StepOut(BaseModel):
     detail: str
 
 
+class ReviewStepOut(BaseModel):
+    at: str
+    action: str  # changes_requested | resubmitted | approved | rejected
+    note: str | None = None
+
+
 class ApplicationOut(BaseModel):
     restaurant_id: str
     fssai_number: str | None
@@ -310,6 +316,9 @@ class ApplicationOut(BaseModel):
     name: str
     area: str | None
     status: str
+    # R86: what the admin asked to fix (or why it was turned down) and each step of the review (oldest first)
+    review_note: str | None = None
+    review_history: list[ReviewStepOut] = []
     done: int
     total: int
     current: str | None
@@ -388,6 +397,7 @@ async def _application(db: AsyncSession, r: Restaurant) -> ApplicationOut:
                           fssai_expires_on=r.fssai_expires_on.isoformat() if r.fssai_expires_on else None,
                           fssai_document=bool(r.fssai_document_key), fssai_document_key=r.fssai_document_key,
                           food_permit=permits.out(r, True) if permit_required else None, gstin=r.gstin, pan=r.pan, payout_account=bank.status if bank else None, name=r.name, area=(r.address or {}).get("landmark") or r.city, status=r.status,
+                          review_note=r.review_note, review_history=[ReviewStepOut(**{k: h.get(k) for k in ("at", "action", "note")}) for h in r.review_history or []],
                           done=done, total=len(steps), current=current,
                           commission_percent=commission_percent,
                           steps=steps, street=(r.address or {}).get("street"), zip=(r.address or {}).get("zip"),
@@ -424,7 +434,7 @@ async def set_business(restaurant_id: uuid.UUID, data: BusinessIn, user: User, d
     """Business details while applying: the street address, area, PIN/ZIP, cuisines
     and (optionally) the map pin. A live kitchen changes its address through support."""
     r = await access.manage(db, user, restaurant_id)
-    if r.status != "pending_approval":
+    if r.status not in ("pending_approval", "changes_requested"):
         raise HTTPException(status.HTTP_409_CONFLICT, detail={
             "code": "NOT_APPLYING", "message": "Your restaurant is already approved. Ask support to change its address."})
     lat = r.lat if data.lat is None or data.lng is None else data.lat

@@ -71,6 +71,10 @@ class Card(BaseModel):
     not_taking_orders: bool = False
     # R49: of those, a tablet that answers but can't fetch its orders: "Restaurant temporarily unavailable".
     temporarily_unavailable: bool = False
+    # R86: the restaurant paused its orders; it added extra prep time (eta includes it); approved, not yet opened
+    paused: bool = False
+    busy: bool = False
+    opening_soon: bool = False
     eta_min: int
     eta_max: int
     distance: float | None  # in the country's unit, by road from the restaurant to the address (R31: 2 decimals)
@@ -339,7 +343,10 @@ async def _discover(db: AsyncSession, lat: float | None, lng: float | None, city
             opens_at=(a.back_at.isoformat() if a.back_at else None) if a.closed_for_now
             else a.next_open_at.isoformat() if a.next_open_at and not a.open_now and not a.no_tablet else None,
             closed_for_now=a.closed_for_now, not_taking_orders=a.no_tablet, temporarily_unavailable=a.reason_code == "tablet_not_fetching",
-            eta_min=k.delivery_time_min, eta_max=k.delivery_time_max,
+            paused=a.reason_code == "paused", opening_soon=f.opening_soon,
+            busy=a.open_now and f.busy_minutes > 0,
+            eta_min=k.delivery_time_min + (f.busy_minutes if a.open_now else 0),
+            eta_max=k.delivery_time_max + (f.busy_minutes if a.open_now else 0),
             distance=float(distance) if distance is not None else None, delivery_fee=fee, deliverable=deliverable,
             free_delivery=any(o.template == "free_delivery" for o in running), offer=running[0] if running else None,
             pickup_enabled=bool(k.pickup_enabled), pickup_only=bool(k.pickup_enabled) and not deliverable,
@@ -407,6 +414,8 @@ class _KitchenFacts:
     free_delivery_by_restaurant: bool = False  # R36: a free-delivery offer the restaurant pays for
     pickup_fee_percent: str | None = None  # R36: the pickup platform fee percent
     pickup_fee_min: str | None = None  # the platform fee's minimum (fee:min_platform_fee), major units
+    busy_minutes: int = 0  # R86
+    opening_soon: bool = False
 
 
 @dataclass(frozen=True)
@@ -481,7 +490,10 @@ async def _compute_facts(db: AsyncSession, city, region, country, zone_id, city_
         pct = Decimal(str(pf.params["percent"])).normalize() if pf and pf.params.get("percent") is not None else None
         mf = resolved.get("fee:min_platform_fee")
         fee_min = Decimal(str(mf.params["amount"])) if mf and mf.params.get("amount") not in (None, "", 0, "0") else None
-        kitchens.append(_KitchenFacts(k=everyone[k.id], a=a, resolved=resolved, offers=offers, card_offer=offers[0] if offers else None,
+        busy_now = menu_svc.busy_minutes(k, now)
+        soon = await menu_svc.opening_soon(db, k, a.reason_code, now)
+        kitchens.append(_KitchenFacts(
+            busy_minutes=busy_now, opening_soon=soon, k=everyone[k.id], a=a, resolved=resolved, offers=offers, card_offer=offers[0] if offers else None,
                                       free_delivery=any(c.template == "free_delivery" for c in promos),
                                       free_delivery_by_restaurant=any(c.template == "free_delivery"
                                                                       and c.params.get("funded_by") == "restaurant" for c in promos),

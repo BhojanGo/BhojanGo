@@ -27,6 +27,8 @@ export function RateOrder({ orderId, order, compact }: { orderId: string; order:
   const [saved, setSaved] = useState<OrderRating | null>(null);
   const [stars, setStars] = useState(0);
   const [hover, setHover] = useState(0);
+  const [delivery, setDelivery] = useState(0); // R86
+  const rider = (order as { fulfillment?: string } | null)?.fulfillment !== "pickup";
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,6 +60,13 @@ export function RateOrder({ orderId, order, compact }: { orderId: string; order:
           <Stars value={rating.stars} />
           <span className="sr-only">{t("rating.stars", { count: rating.stars })}</span>
         </div>
+        {rating.delivery_stars ? (
+          <div className="mt-2" data-testid="your-delivery-rating">
+            <p className="m-0 text-small text-muted">{t("rating.delivery_label")}</p>
+            <Stars value={rating.delivery_stars} />
+            <span className="sr-only">{t("rating.stars", { count: rating.delivery_stars })}</span>
+          </div>
+        ) : null}
         {rating.comment && <p className="m-0 mt-2 text-body text-muted">“{rating.comment}”</p>}
         <p className="m-0 mt-2 text-small text-muted">{t("rating.thanks")}</p>
       </section>
@@ -69,7 +78,7 @@ export function RateOrder({ orderId, order, compact }: { orderId: string; order:
     if (!stars) return;
     setBusy(true);
     setError(null);
-    const body: OrderRating = { stars, ...(comment.trim() ? { comment: comment.trim() } : {}) };
+    const body: OrderRating = { stars, ...(comment.trim() ? { comment: comment.trim() } : {}), ...(rider && delivery ? { delivery_stars: delivery } : {}) };
     try {
       const r = await authed<OrderRating | undefined>("POST", `/api/v1/orders/${orderId}/rating`, body);
       setSaved(r && r.stars ? r : body);
@@ -105,6 +114,20 @@ export function RateOrder({ orderId, order, compact }: { orderId: string; order:
         </div>
         {stars > 0 && (
           <>
+            {rider && (
+              <>
+                <p className="m-0 mt-3 text-label">{t("rating.delivery_label")}</p>
+                <div role="radiogroup" aria-label={t("rating.delivery_label")} className="flex flex-wrap gap-1">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button key={n} type="button" role="radio" aria-checked={delivery === n} aria-label={t("rating.stars", { count: n })}
+                      data-testid={`delivery-star-${n}`} onClick={() => setDelivery(n)}
+                      className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#F6E7CC]">
+                      <Star size={28} color={n <= delivery ? "#E8A93C" : "#C9D3D4"} fill={n <= delivery ? "#E8A93C" : "none"} />
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
             <label htmlFor={commentId} className="mt-3 block text-label">{t("rating.comment")}</label>
             <textarea
               id={commentId}

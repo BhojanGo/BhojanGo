@@ -2753,6 +2753,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ops/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Restaurant Offers
+         * @description The offers restaurants pay for themselves, in your scope: their weekly cap and what this week used. Read only.
+         */
+        get: operations["restaurant_offers_api_v1_ops_offers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ops/orders": {
         parameters: {
             query?: never;
@@ -2788,6 +2808,46 @@ export interface paths {
          *     someone's attention, for each country, state and city in ``scope``.
          */
         get: operations["overview_api_v1_ops_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ratings
+         * @description What customers gave each restaurant and delivery partner in your scope, lowest first, with the latest comments.
+         */
+        get: operations["ratings_api_v1_ops_ratings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reports
+         * @description Orders, gross, refunds and payouts per day and country, inside your scope, on each city's clock.
+         */
+        get: operations["reports_api_v1_ops_reports_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4462,8 +4522,51 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reject Restaurant */
+        /**
+         * Reject Restaurant
+         * @description Admin: Reject a pending restaurant. R86: the reason is kept and shown to the owner.
+         */
         post: operations["reject_restaurant_api_v1_restaurants__restaurant_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/request-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Changes
+         * @description R86: Admin: ask the owner to fix the application. The owner reads the note and sends it again.
+         */
+        post: operations["request_changes_api_v1_restaurants__restaurant_id__request_changes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/resubmit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resubmit Application
+         * @description R86: The owner sends the fixed application again: back to the admins' queue.
+         */
+        post: operations["resubmit_application_api_v1_restaurants__restaurant_id__resubmit_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4624,6 +4727,23 @@ export interface paths {
         };
         /** My Onboarding */
         get: operations["my_onboarding_api_v1_riders_me_onboarding_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/riders/me/ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Ratings */
+        get: operations["my_ratings_api_v1_riders_me_ratings_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5638,6 +5758,13 @@ export interface components {
             payout_account: string | null;
             /** Restaurant Id */
             restaurant_id: string;
+            /**
+             * Review History
+             * @default []
+             */
+            review_history?: components["schemas"]["ReviewStepOut"][];
+            /** Review Note */
+            review_note?: string | null;
             /** Status */
             status: string;
             /** Steps */
@@ -6029,6 +6156,11 @@ export interface components {
             /** Area */
             area: string | null;
             /**
+             * Busy
+             * @default false
+             */
+            busy?: boolean;
+            /**
              * Closed For Now
              * @default false
              */
@@ -6070,10 +6202,20 @@ export interface components {
             offer: components["schemas"]["Offer"] | null;
             /** Open Now */
             open_now: boolean;
+            /**
+             * Opening Soon
+             * @default false
+             */
+            opening_soon?: boolean;
             /** Opens At */
             opens_at: string | null;
             /** Path */
             path: string;
+            /**
+             * Paused
+             * @default false
+             */
+            paused?: boolean;
             /** Photo Url */
             photo_url?: string | null;
             /**
@@ -8737,6 +8879,8 @@ export interface components {
         };
         /** OpsOrder */
         OpsOrder: {
+            /** Cancel Reason */
+            cancel_reason?: string | null;
             /** Code */
             code: string;
             /** Currency */
@@ -8921,7 +9065,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "customer_cancelled" | "restaurant_cancelled" | "driver_not_found" | "payment_failed" | "item_unavailable" | "restaurant_closed" | "other" | "payment_timeout" | "restaurant_no_response" | "restaurant_offline";
+            reason: "customer_cancelled" | "restaurant_cancelled" | "driver_not_found" | "payment_failed" | "item_unavailable" | "restaurant_closed" | "other" | "payment_timeout" | "restaurant_no_response" | "restaurant_offline" | "restaurant_busy";
         };
         /** OrderCreateRequest */
         OrderCreateRequest: {
@@ -9012,6 +9156,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Delivery Stars */
+            delivery_stars?: number | null;
             /** Editable */
             editable: boolean;
             /**
@@ -9039,6 +9185,8 @@ export interface components {
         OrderRatingRequest: {
             /** Comment */
             comment?: string | null;
+            /** Delivery Stars */
+            delivery_stars?: number | null;
             /** Stars */
             stars: number;
         };
@@ -10006,6 +10154,33 @@ export interface components {
             /** Unit Price */
             unit_price: string;
         };
+        /** RatedRow */
+        RatedRow: {
+            /** Average */
+            average: number;
+            /** Count */
+            count: number;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Recent */
+            recent: components["schemas"]["RatingComment"][];
+            /** Where */
+            where: string;
+        };
+        /** RatingComment */
+        RatingComment: {
+            /** Comment */
+            comment: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Stars */
+            stars: number;
+        };
         /**
          * RatingDisplay
          * @description What a public kitchen card shows: "New" or the stars and how many rated.
@@ -10035,6 +10210,13 @@ export interface components {
             rating_display: components["schemas"]["RatingDisplay"];
             /** Recent */
             recent: components["schemas"]["RecentComment"][];
+        };
+        /** RatingsOut */
+        RatingsOut: {
+            /** Restaurants */
+            restaurants: components["schemas"]["RatedRow"][];
+            /** Riders */
+            riders: components["schemas"]["RatedRow"][];
         };
         /** RazorpayVerifyRequest */
         RazorpayVerifyRequest: {
@@ -10330,6 +10512,21 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /** Report */
+        Report: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Rows */
+            rows: components["schemas"]["ReportRow"][];
+        };
         /** ReportIn */
         ReportIn: {
             /**
@@ -10356,6 +10553,45 @@ export interface components {
              * Format: uuid
              */
             ticket_id: string;
+        };
+        /** ReportRow */
+        ReportRow: {
+            /**
+             * Cancelled
+             * @default 0
+             */
+            cancelled?: number;
+            /** Country */
+            country: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Delivered
+             * @default 0
+             */
+            delivered?: number;
+            /**
+             * Gross
+             * @default 0
+             */
+            gross?: string;
+            /**
+             * Orders
+             * @default 0
+             */
+            orders?: number;
+            /** Payouts */
+            payouts?: string | null;
+            /**
+             * Refunds
+             * @default 0
+             */
+            refunds?: string;
         };
         /** Requirements */
         Requirements: {
@@ -10490,6 +10726,35 @@ export interface components {
             restaurant: components["schemas"]["PublicRestaurant"];
             /** Uncategorized Items */
             uncategorized_items: components["schemas"]["MenuItemResponse"][];
+        };
+        /** RestaurantOffer */
+        RestaurantOffer: {
+            /** City */
+            city: string;
+            /** Currency */
+            currency: string;
+            /** Live */
+            live: boolean;
+            /** Name */
+            name: string;
+            /** Orders This Week */
+            orders_this_week: number;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /** Paused */
+            paused: boolean;
+            /** Restaurant Id */
+            restaurant_id: string;
+            /** Restaurant Name */
+            restaurant_name: string;
+            /** Template */
+            template: string;
+            /** Used This Week */
+            used_this_week: string;
+            /** Weekly Cap */
+            weekly_cap: string | null;
         };
         /**
          * RestaurantResponse
@@ -10652,7 +10917,7 @@ export interface components {
             /** Pickup Enabled */
             pickup_enabled?: boolean | null;
             /** Status */
-            status?: ("active" | "inactive" | "pending_approval" | "suspended") | null;
+            status?: ("active" | "inactive" | "pending_approval" | "changes_requested" | "suspended") | null;
             /** Tags */
             tags?: string[] | null;
         };
@@ -10671,6 +10936,14 @@ export interface components {
             order_id: string;
             /** Rating */
             rating: number;
+        };
+        /** ReviewNote */
+        ReviewNote: {
+            /**
+             * Note
+             * @description What the owner should fix, in plain words
+             */
+            note: string;
         };
         /** ReviewResponse */
         ReviewResponse: {
@@ -10712,6 +10985,15 @@ export interface components {
              */
             restaurant_id: string;
         };
+        /** ReviewStepOut */
+        ReviewStepOut: {
+            /** Action */
+            action: string;
+            /** At */
+            at: string;
+            /** Note */
+            note?: string | null;
+        };
         /**
          * RiderApply
          * @description Who is signing up to deliver, and where. The date of birth and the vehicle
@@ -10735,6 +11017,30 @@ export interface components {
              * @example motorcycle
              */
             vehicle: string;
+        };
+        /** RiderComment */
+        RiderComment: {
+            /** Comment */
+            comment: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Stars */
+            stars: number;
+        };
+        /**
+         * RiderRatings
+         * @description R86: what customers gave this delivery partner. No names: only what was said.
+         */
+        RiderRatings: {
+            /** Average */
+            average: number | null;
+            /** Count */
+            count: number;
+            /** Recent */
+            recent: components["schemas"]["RiderComment"][];
         };
         /**
          * RoleAssignmentCreate
@@ -16612,12 +16918,46 @@ export interface operations {
             };
         };
     };
+    restaurant_offers_api_v1_ops_offers_get: {
+        parameters: {
+            query?: {
+                scope?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestaurantOffer"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     orders_api_v1_ops_orders_get: {
         parameters: {
             query?: {
                 scope?: string;
-                view?: "live" | "attention" | "today" | "search";
+                view?: "live" | "attention" | "today" | "search" | "history";
                 q?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                status?: "all" | "delivered" | "cancelled";
                 limit?: number;
             };
             header?: never;
@@ -16664,6 +17004,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpsOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ratings_api_v1_ops_ratings_get: {
+        parameters: {
+            query?: {
+                scope?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reports_api_v1_ops_reports_get: {
+        parameters: {
+            query?: {
+                scope?: string;
+                date_from?: string | null;
+                date_to?: string | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
                 };
             };
             /** @description Validation Error */
@@ -19825,6 +20230,74 @@ export interface operations {
     };
     reject_restaurant_api_v1_restaurants__restaurant_id__reject_post: {
         parameters: {
+            query?: {
+                reason?: string | null;
+            };
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestaurantResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_changes_api_v1_restaurants__restaurant_id__request_changes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewNote"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestaurantResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resubmit_application_api_v1_restaurants__restaurant_id__resubmit_post: {
+        parameters: {
             query?: never;
             header?: never;
             path: {
@@ -20102,6 +20575,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OnboardingOut"];
+                };
+            };
+        };
+    };
+    my_ratings_api_v1_riders_me_ratings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiderRatings"];
                 };
             };
         };

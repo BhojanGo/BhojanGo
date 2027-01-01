@@ -13,7 +13,7 @@ from core_api.modules.catalog.service.ratings import RatingDisplay, rating_displ
 # currency is the country's (markets.service.countries).
 Country = Annotated[str, Field(pattern=r"^[A-Z]{2}$", examples=["IN"])]
 Currency = Annotated[str, Field(pattern=r"^[A-Z]{3}$", examples=["INR"])]
-RestaurantStatus = Literal["active", "inactive", "pending_approval", "suspended"]
+RestaurantStatus = Literal["active", "inactive", "pending_approval", "changes_requested", "suspended"]
 PricingModel = Literal["percentage_commission", "flat_fee_per_order", "monthly_subscription"]
 
 CUISINE_TYPES = [

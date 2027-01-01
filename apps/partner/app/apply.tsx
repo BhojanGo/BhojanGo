@@ -119,6 +119,8 @@ export default function Apply() {
       {/* R63: the whole page scrolls on a tablet too: two inner scrolls cut "Tablet and go live" and "Not done yet" at the
           cards' bottoms at 2.0. The cards grow with their text; nothing has a fixed height. */}
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: space[3] }} keyboardShouldPersistTaps="handled">
+      {/* R86: what the admin asked to fix (or why it was turned down), above the steps */}
+      {a ? <Review app={a} onSent={async () => { await app.reload(); setStep(null); }} /> : null}
       <View style={phone ? { gap: space[3] } : { flexDirection: "row", alignItems: "flex-start", padding: narrow ? space[1] : space[3], gap: narrow ? space[4] : space[6] }}>
         <View style={phone ? { gap: space[4] } : { width: narrow ? size.rail : size.pane, gap: space[4] }}>
           <View style={s.panel} accessibilityLabel={tr("partner.apply.steps_label")}>
@@ -156,6 +158,36 @@ export default function Apply() {
       </View>
       </ScrollView>
     </Screen>
+  );
+}
+
+/** R86: the admin's answer the owner must read: "fix this and send it again", or why the application was turned down. */
+function Review({ app: a, onSent }: { app: Application; onSent: () => Promise<void> }) {
+  const { t: tr } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const fix = a.status === "changes_requested";
+  if (!fix && !(a.status === "suspended" && a.review_note)) return null;
+  async function send() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      unwrap(await api.core.POST("/api/v1/restaurants/{restaurant_id}/resubmit", { params: { path: { restaurant_id: a.restaurant_id } } }));
+      await onSent();
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : loadErrorText(e, tr).reason);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <View testID="application-review" style={[s.panel, { marginBottom: space[3], gap: space[3], borderColor: fix ? tone.kesarInk : color.chili }]}>
+      <Text accessibilityRole="header" style={t.big}>{tr(fix ? "partner.apply.fix_title" : "partner.apply.no_title")}</Text>
+      {a.review_note ? <Text testID="review-note" style={t.body}>“{a.review_note}”</Text> : null}
+      <Text style={t.muted}>{tr(fix ? "partner.apply.fix_hint" : "partner.apply.no_body")}</Text>
+      {msg ? <Text accessibilityRole="alert" style={[type.small, { color: color.chili }]}>{msg}</Text> : null}
+      {fix ? <Btn testID="send-again" title={tr("partner.apply.fix_send")} kind="primary" height={touch.primary} busy={busy} onPress={send} /> : null}
+    </View>
   );
 }
 

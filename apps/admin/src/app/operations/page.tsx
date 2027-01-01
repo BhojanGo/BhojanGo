@@ -14,8 +14,8 @@ import { adminApi } from "@/lib/api";
 import { refundState, timeline, type CasePayment } from "@/lib/orderCase";
 import { can, useAdminMe, useMarkets } from "@/lib/markets";
 import {
-  apiMessage, clock, money, REFUND_REASONS, TICKET_TOPIC, useAlerts, useDispatch, useOpsOrders, useScope, useTickets, type OpsOrder,
-  type OpsTicket, type OrderDetail, type Refund,
+  apiMessage, CANCEL_WORDS, clock, money, REFUND_REASONS, TICKET_TOPIC, useAlerts, useDispatch, useOpsOrders, useScope, useTickets, type OpsOrder,
+  type OpsTicket, type OrderDetail, type Past, type Refund,
 } from "@/lib/ops";
 import { count } from "@/lib/count";
 import { cityZone } from "@/lib/zone";
@@ -31,6 +31,7 @@ const DispatchMap = dynamic(() => import("@/components/ops/DispatchMap").then((m
 const TABS = [
   { key: "live", label: "Live orders" },
   { key: "attention", label: "Needs attention" },
+  { key: "past", label: "Past orders" },
   { key: "dispatch", label: "Dispatch map" },
   { key: "support", label: "Support" },
 ] as const;
@@ -87,7 +88,7 @@ function OrdersTable({ orders, onOpen, attention }: { orders: OpsOrder[]; onOpen
           {orders.map((o) => (
             <tr key={o.id} className="hover:bg-porcelain">
               <td className="stack-title px-4 py-3 font-bold">{o.code}</td><td data-label="Restaurant">{o.restaurant_name}</td><td data-label="Customer">{o.customer}</td>
-              <td data-label="Status"><span className="flex flex-wrap justify-end gap-1 md:justify-start"><span className="font-semibold">{STATUS[o.status] ?? o.status}</span> <Flags o={o} className="basis-full justify-end md:justify-start" /></span></td>
+              <td data-label="Status"><span className="flex flex-wrap justify-end gap-1 md:justify-start"><span className="font-semibold">{STATUS[o.status] ?? o.status}</span>{o.cancel_reason ? <span className="basis-full text-muted" data-testid="cancel-words">{CANCEL_WORDS[o.cancel_reason] ?? o.cancel_reason}</span> : null} <Flags o={o} className="basis-full justify-end md:justify-start" /></span></td>
               <td data-label="Delivery partner">{o.rider ?? <span className="text-muted">—</span>}</td><td data-label="Placed">{clock(o.placed_at, o.time_zone)}</td><td data-label="Due">{clock(o.estimated_delivery_time, o.time_zone)}</td>
               <td data-label="Total">{money(o.total, o.currency, 2)}</td>
               <td className="stack-actions pr-4"><button type="button" onClick={() => onOpen(o.id)} className="min-h-9 rounded-full border border-line-strong px-3 text-label hover:border-peacock py-1.5">Open</button></td>
@@ -96,6 +97,32 @@ function OrdersTable({ orders, onOpen, attention }: { orders: OpsOrder[]; onOpen
         </tbody>
       </table>
     </div>
+  );
+}
+
+const daysAgo = (back: number) => new Date(Date.now() - back * 86_400_000).toISOString().slice(0, 10);
+
+/** R86: past orders, by the day each was placed (the city's clock), delivered or cancelled. */
+function PastOrders({ scope, onOpen }: { scope: string; onOpen: (id: string) => void }) {
+  const [past, setPast] = useState<Past>(() => ({ date_from: daysAgo(6), date_to: daysAgo(0), status: "all" }));
+  const q = useOpsOrders(scope, "history", undefined, past);
+  const field = "mt-1 block min-h-11 rounded-lg border border-line bg-white px-2 py-1.5 font-normal";
+  return (
+    <section className="space-y-3" aria-label="Past orders">
+      <div className="flex flex-wrap items-end gap-3 rounded-2xl bg-white p-4">
+        <label className="text-label">From<input type="date" value={past.date_from} max={past.date_to} onChange={(e) => e.target.value && setPast((p) => ({ ...p, date_from: e.target.value }))} className={field} /></label>
+        <label className="text-label">To<input type="date" value={past.date_to} min={past.date_from} onChange={(e) => e.target.value && setPast((p) => ({ ...p, date_to: e.target.value }))} className={field} /></label>
+        <label className="text-label">Status
+          <select value={past.status} onChange={(e) => setPast((p) => ({ ...p, status: e.target.value as Past["status"] }))} className={field}>
+            <option value="all">Delivered and cancelled</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option>
+          </select></label>
+        <span className="ml-auto text-small text-muted">{q.data ? `${count(q.data.length, "order")}${q.data.length >= 300 ? " (the newest 300)" : ""}` : ""}</span>
+      </div>
+      {q.isLoading ? <p aria-busy="true" className="rounded-2xl bg-white p-6 text-muted">Loading orders…</p>
+        : q.isError ? <p role="alert" className="rounded-2xl bg-white p-6">{apiMessage(q.error)}</p>
+        : q.data?.length ? <OrdersTable orders={q.data} attention={false} onOpen={onOpen} />
+        : <p className="rounded-2xl bg-white p-6 text-muted">No orders in this period.</p>}
+    </section>
   );
 }
 
@@ -400,6 +427,7 @@ function OrderCase({ id }: { id: string }) {
       <div>
         <h2 className="m-0 text-h2">{STATUS[order.status] ?? order.status} · {code}</h2>
         <p className="text-small text-muted">{order.restaurant_name} → {order.delivery_address.area ?? order.delivery_address.city} · {money(order.total, order.currency, 2)}{order.rider?.first_name ? ` · delivery partner ${order.rider.first_name}` : ""}</p>
+        {order.cancellation_reason ? <p className="mt-1 text-small" data-testid="order-cancel-reason">Cancelled: {CANCEL_WORDS[order.cancellation_reason] ?? order.cancellation_reason}</p> : null}
         {order.special_instructions ? <p className="mt-2 rounded-xl bg-kesar-tint p-3 text-small text-kesar-ink">Note: {order.special_instructions}</p> : null}
       </div>
       {/* R27: every recorded step (paid, almost ready, picked up…) and each refund, oldest first */}
@@ -484,6 +512,7 @@ function OperationsPage() {
           </div>
         ) : <OrdersTable orders={live.data ?? []} attention={tab === "attention"} onOpen={(id) => { setOpenId(id); go("support"); }} />
       ) : null}
+      {tab === "past" ? <PastOrders scope={scope} onOpen={(id) => { setOpenId(id); go("support"); }} /> : null}
       {tab === "dispatch" ? (country === "ALL" && !city ? <p className="rounded-2xl bg-white p-6 text-muted">Pick a country and city above for the dispatch map.</p> : <Dispatch scope={scope} city={firstCity} />) : null}
       {tab === "support" ? <Support scope={scope} openId={openId} setOpenId={setOpenId} /> : null}
       <p className="text-small text-muted">Live data refreshes every 15 seconds. <Link href={`/overview?scope=${scope}`} className="font-bold text-peacock">Overview</Link></p>

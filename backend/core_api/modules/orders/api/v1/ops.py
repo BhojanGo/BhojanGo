@@ -8,7 +8,7 @@ country's currency; "today" is each city's local day.
 import statistics
 import uuid
 from collections import defaultdict
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
@@ -260,6 +260,8 @@ class OpsOrder(BaseModel):
     waiting_for_rider_min: int | None
     flags: list[str]
     pickup: list[float] | None = None
+    # R86: why a cancelled order was cancelled (cancellation_reason), for the past-orders list
+    cancel_reason: str | None = None
     # R27: the order's city zone (IANA): admin shows its times on that clock, with the zone, not the viewer's.
     time_zone: str | None = None
 
@@ -301,9 +303,40 @@ async def routing(admin: Viewer, db: DB) -> dict:
     return await routing_share(db)
 
 
+MAX_PERIOD_DAYS = 92
+
+
+def _period(date_from: date | None, date_to: date | None) -> tuple[date, date]:
+    """The chosen local days, both included (default: the last 7), at most about three months."""
+    end = date_to or datetime.now(UTC).date()
+    start = date_from or end - timedelta(days=6)
+    if start > end or (end - start).days >= MAX_PERIOD_DAYS:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail={
+            "code": "PERIOD", "message": f"Pick a start before the end, at most {MAX_PERIOD_DAYS} days"})
+    return start, end
+
+
+def _in_local_days(visible: list, start: date, end: date, column=None):  # type: ignore[no-untyped-def, type-arg]
+    """Orders of the visible cities placed between ``start`` and ``end`` (both included) on each city's clock."""
+    from sqlalchemy import and_, or_
+
+    from core_api.modules.orders.models.order import Order
+
+    column = Order.created_at if column is None else column
+    by_zone: dict[ZoneInfo, list[str]] = defaultdict(list)
+    for c, r, k in visible:
+        by_zone[_tz(c, r, k)].append(c.code)
+    midnight = datetime.min.time()
+    return or_(*[and_(Order.market_city.in_(codes), column >= datetime.combine(start, midnight, tzinfo=tz),
+                      column < datetime.combine(end + timedelta(days=1), midnight, tzinfo=tz))
+                 for tz, codes in by_zone.items()])
+
+
 @router.get("/orders", response_model=list[OpsOrder])
 async def orders(admin: Viewer, db: DB, scope: str = Query("*", pattern=r"^(\*|[A-Z]{2}(-[A-Z0-9]{1,3}(-[A-Z0-9]{2,5})?)?)$"),
-                 view: Literal["live", "attention", "today", "search"] = "live", q: str | None = Query(None, max_length=40),
+                 view: Literal["live", "attention", "today", "search", "history"] = "live", q: str | None = Query(None, max_length=40),
+                 date_from: date | None = None, date_to: date | None = None,
+                 order_status: Literal["all", "delivered", "cancelled"] = Query("all", alias="status"),
                  limit: int = Query(100, ge=1, le=300)) -> list[OpsOrder]:
     """Orders in your scope: live ones, the ones that need attention (late,
     waiting for a rider, kitchen not answering), today's, or a search by order
@@ -332,6 +365,11 @@ async def orders(admin: Viewer, db: DB, scope: str = Query("*", pattern=r"^(\*|[
             if users:
                 match.append(Order.customer_id.in_(users))
         stmt = stmt.where(or_(*match)) if match else stmt.where(Order.id == uuid.UUID(int=0))
+        stmt = stmt.order_by(Order.created_at.desc()).limit(limit)
+    elif view == "history":  # R86: past orders by local day (each city's own clock), newest first
+        start, end = _period(date_from, date_to)
+        stmt = stmt.where(_in_local_days(visible, start, end), Order.status != "pending_payment")
+        stmt = stmt.where(Order.status == order_status) if order_status != "all" else stmt.where(Order.status.notin_(ACTIVE))
         stmt = stmt.order_by(Order.created_at.desc()).limit(limit)
     elif view == "today":
         stmt = stmt.where(Order.created_at >= now - timedelta(hours=24), Order.status != "pending_payment").order_by(Order.created_at.desc()).limit(limit)
@@ -366,6 +404,220 @@ async def orders(admin: Viewer, db: DB, scope: str = Query("*", pattern=r"^(\*|[
                             market_city=o.market_city, customer=names.get(o.customer_id, "Customer"),
                             rider=names.get(o.driver_id) if o.driver_id else None, total=Decimal(o.total), currency=o.currency,
                             placed_at=o.placed_at, estimated_delivery_time=o.estimated_delivery_time, minutes_late=late,
-                            waiting_for_rider_min=waiting, flags=flags, time_zone=zones.get(o.market_city or ""),
+                            waiting_for_rider_min=waiting, flags=flags, cancel_reason=o.cancellation_reason, time_zone=zones.get(o.market_city or ""),
                             pickup=[o.pickup_lat, o.pickup_lng] if o.pickup_lat is not None else None))
     return out[:limit]
+
+
+# ── R86: reports, ratings and restaurant-funded offers (read only) ───────────
+
+Scope = Annotated[str, Query(pattern=r"^(\*|[A-Z]{2}(-[A-Z0-9]{1,3}(-[A-Z0-9]{2,5})?)?)$")]
+
+
+class ReportRow(BaseModel):
+    date: date
+    country: str
+    currency: str
+    orders: int = 0  # placed (paid), whatever happened next
+    delivered: int = 0
+    cancelled: int = 0
+    gross: Decimal = Decimal(0)  # totals of orders not cancelled, as the overview's "money today"
+    refunds: Decimal = Decimal(0)  # refunds sent that day
+    payouts: Decimal | None = None  # transfers sent that day; None: your role doesn't see payouts here
+
+
+class Report(BaseModel):
+    date_from: date
+    date_to: date
+    rows: list[ReportRow]
+
+
+Reporter = Annotated[AdminContext, Depends(require_permission("reports.view"))]
+
+
+@router.get("/reports", response_model=Report)
+async def reports(admin: Reporter, db: DB, scope: Scope = "*", date_from: date | None = None, date_to: date | None = None,
+                  format: Literal["json", "csv"] = "json"):  # type: ignore[no-untyped-def]
+    """Orders, gross, refunds and payouts per day and country, inside your scope, on each city's clock."""
+    from core_api.modules.finance.models import PayoutRun, PayoutStatement
+    from core_api.modules.orders.models.order import Order
+    from core_api.modules.payments.models.payment import Refund
+
+    start, end = _period(date_from, date_to)
+    visible = await _visible_cities(db, admin, scope, "reports.view")
+    rows: dict[tuple[date, str], ReportRow] = {}
+    city_of = {c.code: (k, _tz(c, r, k)) for c, r, k in visible}
+    countries = {k.code: k for _, _, k in visible}
+
+    def row(day: date, k) -> ReportRow:  # type: ignore[no-untyped-def]
+        got = rows.get((day, k.code))
+        if got is None:
+            got = rows[(day, k.code)] = ReportRow(date=day, country=k.code, currency=k.currency,
+                                                  payouts=Decimal(0) if admin.can("finance.view", k.code) else None)
+        return got
+
+    if visible:
+        for o in (await db.execute(select(Order).where(_in_local_days(visible, start, end),
+                                                       Order.status != "pending_payment"))).scalars():
+            k, tz = city_of[o.market_city]
+            r = row(o.created_at.astimezone(tz).date(), k)
+            r.orders += 1
+            r.delivered += o.status == "delivered"
+            r.cancelled += o.status == "cancelled"
+            if o.status != "cancelled":
+                r.gross += Decimal(o.total)
+        refunded = (await db.execute(select(Refund.amount, Refund.created_at, Order.market_city)
+                                     .join(Order, Order.id == Refund.order_id)
+                                     .where(_in_local_days(visible, start, end, Refund.created_at),
+                                            Refund.status == "succeeded"))).all()
+        for amount, at, city in refunded:
+            k, tz = city_of[city]
+            row(at.astimezone(tz).date(), k).refunds += Decimal(amount) / 100
+        # Payouts: restaurants in your cities; delivery partners work across a country, so theirs show only for a whole one.
+        from core_api.modules.catalog.models.restaurant import Restaurant
+
+        names = {c.name for c, _, _ in visible}
+        mine = {i for (i,) in await db.execute(select(Restaurant.id).where(Restaurant.city.in_(names)))}
+        paid = (await db.execute(select(PayoutStatement, PayoutRun.country).join(PayoutRun, PayoutRun.id == PayoutStatement.run_id)
+                                 .where(PayoutStatement.status == "paid", PayoutStatement.transferred_at.is_not(None),
+                                        PayoutStatement.transferred_at >= datetime.combine(start - timedelta(days=1), datetime.min.time(), tzinfo=UTC),
+                                        PayoutStatement.transferred_at < datetime.combine(end + timedelta(days=2), datetime.min.time(), tzinfo=UTC)))).all()
+        for st, code in paid:
+            k = countries.get(code)
+            if k is None or not admin.can("finance.view", code):
+                continue
+            if not (st.payee_type == "restaurant" and st.payee_id in mine) and not (st.payee_type == "rider" and scope in ("*", code)):
+                continue
+            day = st.transferred_at.astimezone(ZoneInfo(k.timezone)).date()
+            if start <= day <= end:
+                r = row(day, k)
+                r.payouts = (r.payouts or Decimal(0)) + Decimal(st.amount) / 100
+    out = [rows[key] for key in sorted(rows, key=lambda x: (x[1], x[0]))]
+    if format == "csv":
+        import csv
+        import io
+
+        from fastapi.responses import PlainTextResponse
+
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(["date", "country", "currency", "orders", "delivered", "cancelled", "gross", "refunds", "payouts"])
+        for r in out:
+            w.writerow([r.date.isoformat(), r.country, r.currency, r.orders, r.delivered, r.cancelled, f"{r.gross:.2f}",
+                        f"{r.refunds:.2f}", "" if r.payouts is None else f"{r.payouts:.2f}"])
+        return PlainTextResponse(buf.getvalue(), media_type="text/csv",
+                                 headers={"Content-Disposition": f"attachment; filename=report-{start}-{end}.csv"})
+    return Report(date_from=start, date_to=end, rows=out)
+
+
+class RatingComment(BaseModel):
+    stars: int
+    comment: str
+    created_at: datetime
+
+
+class RatedRow(BaseModel):
+    id: str
+    name: str
+    where: str
+    average: float
+    count: int
+    recent: list[RatingComment]
+
+
+class RatingsOut(BaseModel):
+    restaurants: list[RatedRow]
+    riders: list[RatedRow]
+
+
+@router.get("/ratings", response_model=RatingsOut)
+async def ratings(admin: Annotated[AdminContext, Depends(require_permission("partners.view"))], db: DB,
+                  scope: Scope = "*") -> RatingsOut:
+    """What customers gave each restaurant and delivery partner in your scope, lowest first, with the latest comments."""
+    from core_api.modules.catalog.models.restaurant import Restaurant
+    from core_api.modules.catalog.models.review import Review
+    from core_api.modules.identity.models.user import User
+    from core_api.modules.identity.service.names import real_name
+    from core_api.modules.orders.models.order import Order
+
+    visible = await _visible_cities(db, admin, scope, "partners.view")
+    codes = [c.code for c, _, _ in visible]
+    if not codes:
+        return RatingsOut(restaurants=[], riders=[])
+    found = (await db.execute(select(Review, Order.driver_id, Order.market_city).join(Order, Order.id == Review.order_id)
+                              .where(Order.market_city.in_(codes)).order_by(Review.created_at.desc()))).all()
+    by_kitchen: dict[uuid.UUID, list] = defaultdict(list)  # type: ignore[type-arg]
+    by_rider: dict[uuid.UUID, list] = defaultdict(list)  # type: ignore[type-arg]
+    where: dict[uuid.UUID, str] = {}
+    city_name = {c.code: c.name for c, _, _ in visible}
+    for review, driver, city in found:
+        by_kitchen[review.restaurant_id].append((review.rating, review))
+        where[review.restaurant_id] = city_name[city]
+        if driver and review.delivery_rating is not None:
+            by_rider[driver].append((review.delivery_rating, review))
+            where[driver] = city_name[city]
+    names = {r.id: r.name for r in (await db.execute(select(Restaurant).where(Restaurant.id.in_(by_kitchen)))).scalars()} if by_kitchen else {}
+    if by_rider:
+        for u in (await db.execute(select(User).where(User.id.in_(by_rider)))).scalars():
+            parts = real_name(u.full_name).split()
+            names[u.id] = f"{parts[0]} {parts[-1][0]}." if len(parts) > 1 else (parts[0] if parts else "")
+
+    def rows(grouped: dict) -> list[RatedRow]:  # type: ignore[type-arg]
+        out = [RatedRow(id=str(key), name=names.get(key) or "", where=where[key],
+                        average=round(sum(s for s, _ in items) / len(items), 1), count=len(items),
+                        recent=[RatingComment(stars=int(round(s)), comment=x.comment, created_at=x.created_at)
+                                for s, x in items if x.comment][:3]) for key, items in grouped.items()]
+        return sorted(out, key=lambda x: (x.average, x.name))
+
+    return RatingsOut(restaurants=rows(by_kitchen), riders=rows(by_rider))
+
+
+class RestaurantOffer(BaseModel):
+    restaurant_id: str
+    restaurant_name: str
+    city: str
+    currency: str
+    name: str
+    template: str
+    params: dict
+    live: bool
+    paused: bool
+    weekly_cap: Decimal | None
+    used_this_week: Decimal
+    orders_this_week: int
+
+
+@router.get("/offers", response_model=list[RestaurantOffer])
+async def restaurant_offers(admin: Annotated[AdminContext, Depends(require_permission("rules.view"))], db: DB,
+                            scope: Scope = "*") -> list[RestaurantOffer]:
+    """The offers restaurants pay for themselves, in your scope: their weekly cap and what this week used. Read only."""
+    from core_api.modules.catalog.models.restaurant import Restaurant
+    from core_api.modules.pricing.models import PromotionSpendWeek
+    from core_api.modules.pricing.service.quotes import week_of
+    from core_api.modules.rules.models import Rule
+
+    now = datetime.now(UTC)
+    visible = await _visible_cities(db, admin, scope, "rules.view")
+    zones = {c.name: _tz(c, r, k) for c, r, k in visible}
+    rules = (await db.execute(select(Rule).where(Rule.family == "promotion", Rule.scope_level == "restaurant",
+                                                 Rule.status == "published").order_by(Rule.created_at.desc()))).scalars().all()
+    rules = [x for x in rules if x.params.get("funded_by") == "restaurant" and (x.effective_to is None or x.effective_to > now)]
+    ids = {uuid.UUID(x.scope_id) for x in rules}
+    kitchens = {str(k.id): k for k in (await db.execute(select(Restaurant).where(
+        Restaurant.id.in_(ids), Restaurant.city.in_(zones), Restaurant.deleted_at.is_(None)))).scalars()} if ids else {}
+    out = []
+    for x in rules:
+        k = kitchens.get(x.scope_id)
+        if k is None:
+            continue
+        week = week_of(now.astimezone(zones[k.city]))
+        spend = (await db.execute(select(PromotionSpendWeek).where(PromotionSpendWeek.week_start == week,
+                                                                   PromotionSpendWeek.rule_key == x.rule_key))).scalars().first()
+        cap = Decimal(str(x.params["weekly_cap"])) if x.params.get("weekly_cap") is not None else None
+        used = Decimal(spend.spent) if spend else Decimal(0)
+        out.append(RestaurantOffer(restaurant_id=str(k.id), restaurant_name=k.name, city=k.city, currency=k.currency,
+                                   name=x.name or x.template, template=x.template, params=x.params,
+                                   live=x.paused_at is None and x.effective_from <= now and (cap is None or used < cap),
+                                   paused=x.paused_at is not None, weekly_cap=cap, used_this_week=used,
+                                   orders_this_week=spend.orders if spend else 0))
+    return out

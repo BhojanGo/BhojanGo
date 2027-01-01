@@ -18,6 +18,7 @@ CancellationReason = Literal[
     "payment_failed", "item_unavailable", "restaurant_closed", "other",
     "payment_timeout", "restaurant_no_response",  # set by the timeout sweeper (P11)
     "restaurant_offline",  # R71: paid while the kitchen's tablet was offline
+    "restaurant_busy",  # R86: rejected on the tablet, too busy
 ]
 
 
@@ -109,6 +110,8 @@ class OrderRatingRequest(BaseModel):
 
     stars: int = Field(ge=1, le=5)
     comment: str | None = Field(default=None, max_length=500)
+    # R86: the delivery partner's stars (delivery orders only; ignored for pickup)
+    delivery_stars: int | None = Field(default=None, ge=1, le=5)
 
 
 class OrderRating(BaseModel):
@@ -121,6 +124,7 @@ class OrderRating(BaseModel):
     created_at: datetime
     editable_until: datetime
     editable: bool
+    delivery_stars: int | None = None
 
 
 class CustomerCancel(BaseModel):

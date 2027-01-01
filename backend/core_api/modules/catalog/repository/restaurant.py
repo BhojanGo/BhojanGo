@@ -120,7 +120,7 @@ class RestaurantRepository:
         """List restaurants pending admin approval."""
         result = await self.session.execute(
             select(Restaurant)
-            .where(Restaurant.status == "pending_approval")
+            .where(Restaurant.status.in_(("pending_approval", "changes_requested")))  # R86: waiting for the owner's fix too
             .order_by(Restaurant.created_at.desc())
             .limit(limit)
             .offset(offset)

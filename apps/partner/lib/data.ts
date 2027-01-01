@@ -171,9 +171,13 @@ export async function setPickup(restaurantId: string, on: boolean): Promise<void
   unwrap(await api.core.PUT("/api/v1/restaurants/{restaurant_id}", { params: { path: { restaurant_id: restaurantId } }, body: { pickup_enabled: on } }));
 }
 
-export async function reject(orderId: string): Promise<Order> {
+/** R86: why the kitchen turned an order down: the customer reads it in plain words, support sees it in admin. */
+export const REJECT_REASONS = { item: "item_unavailable", busy: "restaurant_busy", closing: "restaurant_closed", other: "restaurant_cancelled" } as const;
+export type RejectReason = keyof typeof REJECT_REASONS;
+
+export async function reject(orderId: string, why: RejectReason = "other"): Promise<Order> {
   return unwrap(await api.core.POST("/api/v1/orders/{order_id}/cancel", {
-    params: { path: { order_id: orderId } }, body: { reason: "restaurant_cancelled", note: "Rejected on the tablet" },
+    params: { path: { order_id: orderId } }, body: { reason: REJECT_REASONS[why], note: "Rejected on the tablet" },
   }));
 }
 

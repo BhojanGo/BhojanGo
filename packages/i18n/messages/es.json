@@ -68,7 +68,10 @@
     "too_far": "Demasiado lejos para entregar",
     "pickup_only": "Solo para recoger",
     "closed": "Cerrado",
-    "open_24_hours": "Abierto las 24 horas"
+    "open_24_hours": "Abierto las 24 horas",
+    "busy": "Ocupado",
+    "opening_soon": "Pronto abre",
+    "paused": "En pausa por el restaurante"
   },
   "header": {
     "where_we_deliver": "Dónde entregamos",
@@ -624,7 +627,8 @@
       "payment_timeout": "El pago no se completó a tiempo.",
       "restaurant_no_response": "El restaurante no respondió a tiempo.",
       "restaurant_offline": "El restaurante no pudo recibir pedidos en este momento.",
-      "other": "Este pedido se canceló."
+      "other": "Este pedido se canceló.",
+      "restaurant_busy": "El restaurante estaba demasiado ocupado para tomar este pedido."
     },
     "not_charged": "No se te cobró este pedido.",
     "partner_min": "{rider} está a {min} min del restaurante",
@@ -1070,7 +1074,8 @@
     "failed": "No pudimos guardar tu calificación. Inténtalo de nuevo.",
     "your_rating": "Tu calificación",
     "thanks": "Gracias por calificar este pedido.",
-    "sub_pickup": "¿Qué tal la comida?"
+    "sub_pickup": "¿Qué tal la comida?",
+    "delivery_label": "Tu repartidor"
   },
   "app": {
     "account": {
@@ -1570,7 +1575,13 @@
       "paid_weekly": "Pago semanal · próximo pago {day}",
       "no_cashout": "Todo lo que ganas esta semana llega junto a tu banco. No hay retiro instantáneo.",
       "distance": "distancia",
-      "delivery_fee": "tarifa de envío {amount}"
+      "delivery_fee": "tarifa de envío {amount}",
+      "rating_title": "Tu calificación",
+      "rating_value": {
+        "one": "{stars} ★ de {count} calificación",
+        "other": "{stars} ★ de {count} calificaciones"
+      },
+      "rating_none": "Aún no hay calificaciones. Los clientes pueden calificarte después de una entrega."
     },
     "location": {
       "title": "¿Compartir tu ubicación en segundo plano?",
@@ -1727,7 +1738,12 @@
       "gstin_hint": "15 caracteres, p. ej. 36AABCU9603R1ZM",
       "pan": "PAN",
       "save_pan": "Guardar PAN",
-      "pan_hint": "10 caracteres, p. ej. AABCU9603R. Se usa para la retención de impuestos de tus pagos (sección 194-O)."
+      "pan_hint": "10 caracteres, p. ej. AABCU9603R. Se usa para la retención de impuestos de tus pagos (sección 194-O).",
+      "fix_title": "Corrige tu solicitud",
+      "fix_hint": "Cambia lo que se pide en los pasos de abajo y envíala de nuevo.",
+      "fix_send": "Corregir y enviar de nuevo",
+      "no_title": "Tu solicitud no fue aprobada",
+      "no_body": "Si tienes preguntas, contacta al soporte de BhojanGo."
     },
     "orders": {
       "failed": "No se pudo completar",
@@ -1808,7 +1824,12 @@
         "other": "{count} pedidos nuevos más en espera"
       },
       "push_off": "Las notificaciones están desactivadas. No oirás pedidos nuevos si la app está en segundo plano o cerrada.",
-      "push_off_open": "Activar notificaciones"
+      "push_off_open": "Activar notificaciones",
+      "reason_title": "¿Por qué no puedes tomarlo?",
+      "reason_item": "Se agotó un producto",
+      "reason_busy": "Demasiado ocupados",
+      "reason_closing": "Cerramos pronto",
+      "reason_other": "Otro motivo"
     },
     "offline": {
       "banner": "No se reciben pedidos: reconectando"

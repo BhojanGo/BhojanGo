@@ -96,6 +96,11 @@ class Restaurant(Base):
     food_permit_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     food_permit_reminded_for: Mapped[date | None] = mapped_column(Date, nullable=True)  # the expiry last reminded about
 
+    # R86: the admin's last word on the application ("ask for a fix" or turned down), and every step of the review
+    review_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    review_history: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")
+
     # Status
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="pending_approval", index=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

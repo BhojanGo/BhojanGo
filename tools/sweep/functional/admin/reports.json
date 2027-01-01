@@ -1,0 +1,71 @@
+{
+ "app": "admin",
+ "route": "/reports",
+ "functions": [
+  {
+   "id": "filter-period",
+   "kind": "filter",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Pick a period with no orders",
+   "expected": "Says there is nothing in this period",
+   "verify": "UI",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin/reports#filter-period"
+  },
+  {
+   "id": "empty",
+   "kind": "empty",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open a period with no orders",
+   "expected": "Download is off and nothing is listed",
+   "verify": "UI",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin/reports#empty"
+  },
+  {
+   "id": "orders-total",
+   "kind": "number",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open the last 7 days",
+   "expected": "The total orders match the API",
+   "verify": "UI total row vs GET /ops/reports",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin/reports#orders-total"
+  },
+  {
+   "id": "support-refused",
+   "kind": "permission",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open as support",
+   "expected": "No report is shown",
+   "verify": "UI",
+   "run": "playwright + API: tools/sweep/functional/run_web.py",
+   "test": "admin/reports#support-refused"
+  },
+  {
+   "id": "api-down",
+   "kind": "error",
+   "users": [
+    "us",
+    "in"
+   ],
+   "action": "Open the page with core-api stopped",
+   "expected": "It renders (no crash, no blank) and says it couldn't load",
+   "verify": "UI: body text",
+   "run": "playwright: tools/sweep/functional/run_web.py, phase down (core-api stopped)",
+   "test": "admin/reports#api-down"
+  }
+ ]
+}

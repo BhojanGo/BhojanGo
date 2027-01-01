@@ -18,6 +18,7 @@ export const SECTIONS = [
   { href: "/markets", label: "Markets", perm: "markets.view" },
   { href: "/finance", label: "Finance", perm: "finance.view" },
   { href: "/finance/all-countries", label: "All countries", perm: "finance.all_countries" },  // spec 03 section 6: totals per country
+  { href: "/reports", label: "Reports", perm: "reports.view" },  // R86: orders, money and refunds per day
   { href: "/settings", label: "Settings", perm: "admins.view" },
 ] as const;
 

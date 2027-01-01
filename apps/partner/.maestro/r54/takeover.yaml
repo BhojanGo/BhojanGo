@@ -40,11 +40,12 @@ appId: com.bhojango.partner
 - tapOn:
     id: "reject"
 - extendedWaitUntil:
-    visible: 'Reject this order\?'
+    visible:
+      id: "reject-reasons"
     timeout: 10000
-# the alert's destructive button (Android puts the last button as button1); the card behind has a "Reject" too
+# R86: Reject asks why
 - tapOn:
-    id: "android:id/button1"
+    id: "reject-item"
 - extendedWaitUntil:
     notVisible:
       id: "new-order-takeover"
