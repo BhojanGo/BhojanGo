@@ -59,7 +59,7 @@ function Gallery() {
       </View>
 
       <View style={{ gap: space[2] }}>
-        <Txt variant="h1">Good evening, Srini.</Txt>
+        <Txt variant="h1">Good evening, Asha.</Txt>
         <Txt variant="h1" style={{ color: color.muted }}>What&apos;s for dinner?</Txt>
         <Txt variant="caption" style={{ color: color.muted }}>Tonight&apos;s table</Txt>
         <Txt>Slow-cooked basmati, saffron and fried onion, sealed and steamed for two hours.</Txt>

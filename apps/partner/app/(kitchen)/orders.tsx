@@ -601,7 +601,7 @@ const s = StyleSheet.create({
   colHead: { minHeight: size.iconLg, flexDirection: "row", alignItems: "center", gap: space[2] },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space[3] },
   // R58: the card's title, then its status/time on the next line. Side by side, Tamil "ready at 5:28 pm" squeezed the title
-  // ("#5AD4F8 · Srini R.") to a letter or two per line; stacked, the title has the whole card width in every language.
+  // ("#5AD4F8 · Asha R.") to a letter or two per line; stacked, the title has the whole card width in every language.
   head: { gap: space[1] },
   cardTight: { padding: space[4], gap: space[2] },
   // R83: a card's button never wider than the card: it shrinks and its words wrap (the label wraps inside Btn)
