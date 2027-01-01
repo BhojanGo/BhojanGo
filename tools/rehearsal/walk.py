@@ -422,6 +422,78 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
 
     step("W8", "Checkout: a failed payment", "customer", failed_payment, critical=False)
 
+    def paid_pickup(tag: str) -> str:
+        """A paid pickup order of what's in the cart (test card / test bank); returns its id."""
+        p.goto(f"{WEB}/checkout", wait_until="networkidle")
+        settle(p, 1500)
+        p.get_by_test_id("how-pickup").click()
+        pay = p.get_by_role("button", name=re.compile(r"^Pay"))
+        for _ in range(60):
+            if pay.count() and pay.last.is_enabled():
+                break
+            p.wait_for_timeout(500)
+        pay.last.click()
+        R.web_pay.pay(p, OUT / "shots")
+        for _ in range(60):
+            if re.search(r"/orders/[0-9a-f-]{36}", p.url):
+                break
+            p.wait_for_timeout(500)
+        m = re.search(r"/orders/([0-9a-f-]{36})", p.url)
+        R.ok(m, f"no order page after paying ({p.url})")
+        R.shot(f"c8{tag}-paid")
+        return m.group(1)
+
+    def refill_cart() -> None:
+        p.goto(f"{WEB}{CFG['path']}/{S['slug']}", wait_until="networkidle")
+        settle(p)
+        p.get_by_role("button", name=re.compile("^Add ")).first.click()
+        p.wait_for_timeout(800)
+        dlg = p.get_by_role("dialog")
+        if dlg.count() and dlg.get_by_role("button", name=re.compile("^Add to cart")).count():
+            dlg.get_by_role("button", name=re.compile("^Add to cart")).click()
+            p.wait_for_timeout(800)
+
+    def no_answer() -> str:
+        """R86: the restaurant doesn't answer a paid order: after 3 minutes it is cancelled and the customer refunded."""
+        ctok = R.login(email)
+        refill_cart()
+        oid = paid_pickup("b")
+        o: dict = {}
+        for _ in range(60):  # accept window 180 s + the sweeper's minute
+            time.sleep(5)
+            o = R.core("GET", f"/orders/{oid}", ctok)
+            if o.get("status") == "cancelled":
+                break
+        p.reload(wait_until="networkidle")
+        settle(p, 1500)
+        R.shot("c8b-no-answer")
+        R.ok(o.get("status") == "cancelled" and o.get("cancellation_reason") == "restaurant_no_response",
+             f"after 5 minutes: {o.get('status')} / {o.get('cancellation_reason')}")
+        return f"cancelled by itself ({o.get('cancellation_reason')}); refunded {o.get('refunded')}"
+
+    step("W8b", "Restaurant doesn't answer a paid order: cancelled after 3 minutes, refunded", "customer / restaurant", no_answer, critical=False)
+
+    def rejected() -> str:
+        """R86: the restaurant rejects a paid order as too busy: the customer sees why and is refunded."""
+        ctok, otok = R.login(email), R.login(S["owner_email"])
+        refill_cart()
+        oid = paid_pickup("c")
+        for _ in range(30):
+            if R.core("GET", f"/orders/{oid}", ctok).get("status") == "placed":
+                break
+            time.sleep(2)
+        st, body = R.core("POST", f"/orders/{oid}/cancel", otok, {"reason": "restaurant_busy", "note": "Rejected on the tablet"}, raw=True)
+        R.ok(st == 200, f"reject -> {st} {str(body)[:200]}")
+        time.sleep(4)
+        p.reload(wait_until="networkidle")
+        settle(p, 1500)
+        R.shot("c8c-rejected")
+        o = R.core("GET", f"/orders/{oid}", ctok)
+        R.ok(o.get("cancellation_reason") == "restaurant_busy", f"reason {o.get('cancellation_reason')}")
+        return f"rejected as too busy; the customer's order says: {p.inner_text('main')[:120]!r}; refunded {o.get('refunded')}"
+
+    step("W8c", "Restaurant rejects a paid order (too busy): the customer sees why, refunded", "customer / restaurant", rejected, critical=False)
+
     def rate() -> str:
         oid = S.get("order1")
         R.ok(oid, "no delivered order in the state")
