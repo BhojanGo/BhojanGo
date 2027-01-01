@@ -35,11 +35,12 @@ export function KitchenMenu({ id, embedded = false, withCart = false, onClose }:
   const tabSpace = useTabBarSpace();
   const { above } = useTabBarOffsets();
   const bottom = embedded ? 0 : insets.bottom;
-  // R85: with the cart beside it (no bag bar over the foot) the menu's scroll ends above the navigation bar or taskbar: under it, a
-  // dish's price showed cut at a tablet's taskbar edge (7" on its side, text 2.0). With the bag bar the bar covers that zone.
-  const foot = withCart ? bottom : 0;
   const bag = useBag();
   const inBag = bag.restaurantId === id ? bag.lines.reduce((n, l) => n + l.quantity, 0) : 0;
+  // R85: with no bag bar over the foot (the cart beside it, or an empty bag) the menu's scroll ends above the navigation bar or
+  // taskbar: under it, a dish's price showed cut at a tablet's taskbar edge (7" on its side) and a closed kitchen's dish line at a
+  // phone's navigation bar. With the bag bar, the bar covers that zone.
+  const foot = withCart || inBag === 0 ? bottom : 0;
   // R19: the city's ordering paused, or the kitchen closed: every dish's "+" is off, with the reason.
   // R27: and a kitchen closed by its own hours or the city's delivery hours ("Closed · opens 6:30 am").
   const avail = useAvailability(id);

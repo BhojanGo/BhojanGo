@@ -940,7 +940,8 @@
      "pre_login": true,
      "reach": [
       {
-       "scroll_to": "^phone$"
+       "scroll_to": "^phone$",
+       "center": true
       }
      ],
      "expect": [

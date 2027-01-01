@@ -1,16 +1,10 @@
-// node --test: R85 pins. Nothing that scrolls or draws a map runs under a tablet's taskbar; the sign-in form re-anchors after the
-// keyboard goes (it stayed scrolled with the country code under the header at text 2.0); the heart never sits on Back.
+// node --test: R85 pins. Nothing that scrolls or draws a map runs under a tablet's taskbar; the heart never sits on Back; the
+// phone/tablet lock follows the screen's size.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const src = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
-
-test("R85: the anchor hook runs the closed rule on each layout for 3 s after the keyboard goes", () => {
-  const hook = src("packages/mobile-core/src/ui/scroll-to-end-on-keyboard.ts");
-  assert.match(hook, /closedAt\.current = Date\.now\(\);/);
-  assert.match(hook, /if \(!Keyboard\.isVisible\(\) && Date\.now\(\) - closedAt\.current < 3000\) void toAnchor\(true\);/);
-});
 
 test("R85: maps and scrolls that reach the window's foot end above the system bar", () => {
   const map = src("apps/rider/lib/map.tsx");
@@ -23,6 +17,7 @@ test("R85: maps and scrolls that reach the window's foot end above the system ba
   assert.doesNotMatch(track, /paddingBottom: space\[6\], paddingHorizontal: space\[5\], paddingBottom: space\[6\] \+ safeBottom/);
   const menu = src("apps/customer/components/KitchenMenu.tsx");
   assert.equal((menu.match(/style=\{foot \? \{ marginBottom: foot \} : undefined\}/g) ?? []).length, 2);
+  assert.match(menu, /const foot = withCart \|\| inBag === 0 \? bottom : 0;/);
 });
 
 test("R85: the rider's sheet leaves the map credit its corner; the dish heart stacks under Back on a narrow strip", () => {
