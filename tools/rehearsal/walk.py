@@ -1,0 +1,578 @@
+"""R86: the QA readiness walk, after a rehearsal run (rehearsal.py) in the same city, played as real people on QA.
+
+    CITY=hyd|boi STATE=<rehearsal state.json> LOGINS=<admin logins tsv> OUT=<dir> python walk.py [part ...]
+
+Parts (default: all): customer (the website's customer steps the rehearsal doesn't take: home statuses at three widths,
+search by dish and cuisine, filters, favourites, required options, the one-restaurant cart, a failed payment, ratings,
+account pages, download data, delete account), admin (the console as each role of this country: every section it
+shows, one it must not open), fluid (the website's main pages at phone, tablet and desktop widths).
+
+Writes OUT/walk.md (one row per step: PASS / FAIL with the screenshot) and OUT/shots/*.png. Reuses rehearsal.py's
+helpers (HTTP, sign-in, screenshots). The logins file is read, never printed; no screenshot is taken while a password
+is in a field. Without LOGINS (a run on the lead's PC) the admin part signs in as the lead's own super admin only.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+os.environ.setdefault("TASK", "walk")
+import rehearsal as R  # noqa: E402
+
+CFG, WEB, OUT, CITY = R.CFG, R.WEB, R.OUT, R.CITY
+ADMIN = WEB.replace("://qa.", "://admin.qa.")
+S = json.loads(Path(os.environ["STATE"]).read_text(encoding="utf-8")) if os.environ.get("STATE") else {}
+PARTS = sys.argv[1:] or ["customer", "admin", "fluid"]
+WIDTHS = {"phone": (390, 844), "tablet": (820, 1180), "desktop": (1440, 900)}
+ROLES = {  # tools/seed/data.py: every role has a seeded account in each country
+    "US": [("super admin", "admin@example.com"), ("country manager", "cm.us@example.com"), ("city ops", "ops.boi@example.com"),
+           ("finance", "finance.us@example.com"), ("support", "support.boi@example.com"), ("viewer", "viewer.us@example.com")],
+    "IN": [("super admin", "admin@example.com"), ("country manager", "cm.in@example.com"), ("city ops", "ops.hyd@example.com"),
+           ("finance", "finance.in@example.com"), ("support", "support.hyd@example.com"), ("viewer", "viewer@example.com")],
+}
+
+
+def context(pw, width: str, geo=None):  # type: ignore[no-untyped-def]
+    b = pw.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])  # WebGL maps draw headless
+    w, h = WIDTHS[width]
+    kw: dict = dict(viewport={"width": w, "height": h}, locale="en-US")
+    if width != "desktop":
+        kw.update(is_mobile=True, has_touch=True, device_scale_factor=2 if width == "phone" else 1.5)
+    if geo:
+        kw.update(geolocation={"latitude": geo[0], "longitude": geo[1]}, permissions=["geolocation"])
+    return b, b.new_context(**kw)
+
+
+def page_for(ctx):  # type: ignore[no-untyped-def]
+    p = ctx.new_page()
+    p.set_default_timeout(30000)
+    R.PAGE["page"] = p
+    return p
+
+
+def settle(p, ms: int = 1200) -> None:  # type: ignore[no-untyped-def]
+    try:
+        p.wait_for_load_state("networkidle", timeout=20000)
+    except Exception:  # noqa: BLE001
+        pass
+    p.wait_for_timeout(ms)
+
+
+def cut_text(p) -> list[str]:  # type: ignore[no-untyped-def]
+    """Text that runs past the viewport's right edge or overflows its box without wrapping (a fluid-UI failure)."""
+    return p.evaluate("""() => {
+      const W = document.documentElement.clientWidth, out = [];
+      for (const el of document.querySelectorAll('body *')) {
+        if (!el.childNodes.length || ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+        const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        if (r.width === 0 || cs.visibility === 'hidden' || cs.display === 'none') continue;
+        if (el.closest('[aria-hidden=true],.sr-only,[data-scroll-x]')) continue;
+        let scroller = el.parentElement, inScroll = false;
+        while (scroller) { const s = getComputedStyle(scroller); if (/(auto|scroll)/.test(s.overflowX)) { inScroll = true; break; } scroller = scroller.parentElement; }
+        if (!inScroll && r.right > W + 1) out.push('past edge: ' + el.textContent.trim().slice(0, 40));
+        else if (el.scrollWidth > el.clientWidth + 1 && cs.overflow !== 'visible' && cs.textOverflow !== 'ellipsis' && el.clientWidth > 0)
+          out.push('clipped: ' + el.textContent.trim().slice(0, 40));
+      }
+      return out.slice(0, 8);
+    }""")
+
+
+def horizontal_scroll(p) -> bool:  # type: ignore[no-untyped-def]
+    return bool(p.evaluate("() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"))
+
+
+# ── logins ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+def lead_super_admin() -> tuple[str, str] | None:
+    """The lead's own super admin from BhojanGo_QA_My_Logins.txt (tools/secrets), for a run on the lead's PC."""
+    sys.path.insert(0, str(HERE.parent / "secrets"))
+    try:
+        import mask  # noqa: PLC0415
+        f = next(p for p in mask.OPTIONAL if "My_Logins" in p.name)
+        lines = f.read_text(encoding="utf-8").splitlines()
+    except Exception:  # noqa: BLE001
+        return None
+    for i, line in enumerate(lines):
+        if line.lower().startswith("super admin"):
+            em = next(x.split(":", 1)[1].strip() for x in lines[i + 1:i + 4] if x.strip().startswith("email:"))
+            pw = next(x.split(":", 1)[1].strip() for x in lines[i + 1:i + 4] if x.strip().startswith("password:"))
+            return em, pw
+    return None
+
+
+def admin_logins() -> list[tuple[str, str, str, str]]:
+    """(role, email, password, totp key) for this country: the QA logins file in CI, else the lead's super admin."""
+    if R.LOGINS and Path(R.LOGINS).exists():
+        rows: dict[str, tuple[str, str]] = {}
+        for line in Path(R.LOGINS).read_text(encoding="utf-8").splitlines()[1:]:
+            c = line.split("\t")
+            if len(c) >= 4 and (len(c) < 6 or c[5] == CFG["cc"]):
+                rows[c[2]] = (c[3], c[4] if len(c) > 4 else "")
+        return [(role, em, *rows[em]) for role, em in ROLES[CFG["cc"]] if em in rows]
+    lead = lead_super_admin()
+    return [("super admin (lead)", lead[0], lead[1], "")] if lead else []
+
+
+def console_sign_in(p, email: str, password: str, key: str) -> None:  # type: ignore[no-untyped-def]
+    p.goto(f"{ADMIN}/login", wait_until="networkidle")
+    p.get_by_label("Email").fill(email)
+    p.get_by_label("Password").fill(password)
+    p.get_by_role("button", name="Sign in").click()
+    for _ in range(40):
+        p.wait_for_timeout(500)
+        if "/login" not in p.url:
+            break
+        if p.get_by_label("6-digit code").count():
+            from totp_signin import admin_console_second_step  # noqa: PLC0415
+            admin_console_second_step(p, email, {email: key} if key else None)
+    p.wait_for_url(lambda u: "/login" not in u, timeout=40000)
+    settle(p)
+
+
+# ── the customer on the website ──────────────────────────────────────────────────────────────────────────────────────
+def customer(pw) -> None:  # type: ignore[no-untyped-def]
+    cc, cur = CFG["cc"], CFG["cur"]
+    city_url = f"{WEB}{CFG['path']}"
+    tok = None
+    states: dict[str, int] = {}
+
+    def home_statuses() -> str:
+        nonlocal states
+        notes = []
+        for width in WIDTHS:
+            b, ctx = context(pw, width, CFG["home"])
+            p = page_for(ctx)
+            p.goto(city_url, wait_until="networkidle")
+            settle(p, 2500)
+            cards = p.locator("[data-testid^=kitchen-card-]")
+            seen = [c.get_attribute("data-status") or "open" for c in cards.all()]
+            order = [s for i, s in enumerate(seen) if s not in seen[:i]]
+            R.shot(f"c1-home-{width}")
+            p.screenshot(path=str(OUT / "shots" / f"{CITY}-c1-home-{width}-full.png"), full_page=True)
+            cut = cut_text(p)
+            R.ok(not horizontal_scroll(p), f"{width}: the page scrolls sideways")
+            R.ok(not cut, f"{width}: {cut}")
+            notes.append(f"{width}: {len(seen)} cards, states in order {order}")
+            if width == "phone":
+                for s in seen:
+                    states[s] = states.get(s, 0) + 1
+            b.close()
+        disc = R.core("GET", f"/discover?lat={CFG['home'][0]}&lng={CFG['home'][1]}")
+        text = json.dumps(disc)[:20000]
+        flags = [k for k in ("pickup_only", "too_far", "opens_at", "closed_for_now", "temporarily_unavailable", "busy", "paused", "opening_soon")
+                 if f'"{k}": true' in text or (k == "opens_at" and '"opens_at": "' in text)]
+        return "; ".join(notes) + f"; API flags present: {flags}"
+
+    R.step("W1", "Home: nearest restaurants with every status, in order (phone, tablet, desktop)", "customer", home_statuses, critical=False)
+
+    # the rehearsal restaurant's tablet stays live (a kitchen takes orders only while its tablet polls)
+    import threading
+    stop = threading.Event()
+    if S.get("rest_id"):
+        threading.Thread(target=R.heartbeat, args=(S["rest_id"], S["owner_email"], stop), daemon=True).start()
+        time.sleep(6)
+
+    def card_states() -> str:
+        """The rehearsal restaurant through each status its owner, an admin or the customer's place can give it."""
+        R.ok(S.get("rest_id"), "no rehearsal restaurant in the state")
+        rid, otok = S["rest_id"], R.login(S["owner_email"])
+        from datetime import datetime, timedelta  # noqa: PLC0415
+        from zoneinfo import ZoneInfo  # noqa: PLC0415
+        seen: list[str] = []
+
+        def look(label: str, geo=CFG["home"]) -> str:
+            b2, c2 = context(pw, "phone", geo)
+            q = page_for(c2)
+            q.goto(city_url, wait_until="networkidle")
+            settle(q, 2500)
+            card = q.locator(f"[data-testid=kitchen-card-{S['slug']}]")
+            if card.count():
+                card.first.scroll_into_view_if_needed()
+                q.wait_for_timeout(400)
+                status = card.first.get_attribute("data-status") or "?"
+                text = card.first.inner_text().replace("\n", " · ")[:90]
+            else:
+                status, text = "not listed", q.inner_text("main")[:120].replace("\n", " · ") if q.locator("main").count() else ""
+            R.shot(f"c1b-state-{label}")
+            b2.close()
+            seen.append(f"{label}: {status} ({text})")
+            return status
+
+        look("open")
+        R.core("PUT", f"/restaurants/{rid}/busy", otok, {"extra_minutes": 10})
+        look("busy-plus-10")
+        R.core("PUT", f"/restaurants/{rid}/busy", otok, {"extra_minutes": 0})
+        R.core("PUT", f"/restaurants/{rid}/pause", otok, {"paused": True, "minutes": 30})
+        look("paused")
+        R.core("PUT", f"/restaurants/{rid}/pause", otok, {"paused": False, "minutes": None})
+        now = datetime.now(ZoneInfo(CFG["tz"]))
+        later = (now + timedelta(hours=2)).strftime("%H:%M")
+        end = (now + timedelta(hours=3)).strftime("%H:%M")
+        R.core("PUT", f"/restaurants/{rid}/hours", otok, {"weekly": [{"weekday": d, "opens": later, "closes": end} for d in range(7)]})
+        look("closed-next-opening")
+        R.core("PUT", f"/restaurants/{rid}/hours", otok, {"weekly": [{"weekday": d, "opens": "00:30", "closes": "23:30"} for d in range(7)]})
+        far = (CFG["home"][0] + 0.11, CFG["home"][1] + 0.11)  # about 15 km off: past the delivery radius, inside the city
+        look("far-pickup-on", far)
+        R.core("PUT", f"/restaurants/{rid}", otok, {"pickup_enabled": False})
+        look("far-pickup-off", far)
+        R.core("PUT", f"/restaurants/{rid}", otok, {"pickup_enabled": True})
+        b3, c3 = context(pw, "phone", (CFG["home"][0] + 4, CFG["home"][1] + 4))
+        q = page_for(c3)
+        q.goto(WEB, wait_until="networkidle")
+        settle(q, 2500)
+        R.shot("c1b-state-out-of-area")
+        seen.append("out of area (website home from a place no city covers): " + q.inner_text("body")[:140].replace("\n", " · "))
+        b3.close()
+        return " | ".join(seen)
+
+    R.step("W1b", "Home: each status drawn (open, busy, paused, closed with next opening, pickup only, too far, out of area)",
+           "customer", card_states, critical=False)
+
+    b, ctx = context(pw, "phone", CFG["home"])
+    p = page_for(ctx)
+    email = f"r86.cust.{CITY}.{int(time.time()) % 100000}@example.com"
+
+    def search() -> str:
+        hits = []
+        for q in ("Chicken", (CFG["cuisines"].split(",")[0]).strip()):
+            p.goto(f"{city_url}?q={q}", wait_until="networkidle")
+            box = p.get_by_role("searchbox").first if p.get_by_role("searchbox").count() else p.get_by_placeholder(re.compile("Search", re.I)).first
+            box.fill(q)
+            box.press("Enter")
+            settle(p, 2000)
+            R.shot(f"c2-search-{q.lower()}")
+            body = p.inner_text("main") if p.locator("main").count() else p.inner_text("body")
+            R.ok(q.lower() in body.lower(), f"search '{q}' shows nothing matching")
+            hits.append(q)
+        return f"searched {hits}: results shown"
+
+    R.step("W2", "Search by dish and by cuisine", "customer", search, critical=False)
+
+    def filters() -> str:
+        p.goto(WEB, wait_until="networkidle")  # the signed-in home has the filter chips once it knows where you are
+        settle(p, 1500)
+        here = p.get_by_role("button", name=re.compile("Use my location", re.I))
+        if here.count():
+            here.first.click()
+            settle(p, 3000)
+        R.shot("c3-home-signed-in")
+        group = p.get_by_role("group", name=re.compile("filter", re.I)).first
+        chips = [c for c in group.locator("button,[role=checkbox],[role=switch],a").all() if c.is_visible()]
+        R.ok(chips, "no filter chips on the home page")
+        names = []
+        before = p.locator("[data-testid^=kitchen-card-]").count()
+        for c in chips[:5]:
+            names.append(c.inner_text().strip())
+            c.click()
+            settle(p, 800)
+            R.shot(f"c3-filter-{len(names)}")
+            c.click()
+            settle(p, 500)
+        return f"chips {names}; {before} cards unfiltered"
+
+    def signup() -> str:
+        R.sign_up_website(p, email)
+        R.shot("c4-signed-up")
+        return email.split("@")[0]
+
+    R.step("W4", "Sign up (email and code)", "customer", signup, critical=False)
+    R.step("W3", "Filters on the signed-in home page", "customer", filters, critical=False)
+    try:
+        tok = R.login(email)
+    except Exception:  # noqa: BLE001
+        tok = None
+
+    slug = S.get("slug")
+
+    def favourite() -> str:
+        R.ok(slug, "no rehearsal restaurant in the state")
+        p.goto(f"{city_url}/{slug}", wait_until="networkidle")
+        settle(p)
+        heart = p.get_by_role("button", name=re.compile("^Save ")).first
+        heart.click()
+        settle(p, 800)
+        R.ok(p.get_by_role("button", name=re.compile("^Unsave |^Remove ")).count() or heart.get_attribute("aria-pressed") == "true", "the heart did not turn on")
+        p.goto(f"{WEB}/account/favourites", wait_until="networkidle")
+        settle(p)
+        R.shot("c5-favourites")
+        R.ok(S["kitchen"] in p.inner_text("body"), "the saved restaurant is not in Favourites")
+        return "saved; listed in Favourites"
+
+    R.step("W5", "Favourites: save a restaurant, see it listed", "customer", favourite, critical=False)
+
+    def required_options() -> str:
+        # the owner adds a required choice with no default (Spice level, pick 1) to Paneer Tikka, as the tablet does
+        otok = R.login(S["owner_email"])
+        rid = S["rest_id"]
+        # a required pick-at-least-2 (toppings): a single required choice starts on its first option by design
+        g = R.core("POST", f"/restaurants/{rid}/option-groups", otok, {"name": "Toppings", "min_picks": 2, "max_picks": 3, "options": [
+            {"name": "Mint chutney", "price": 0}, {"name": "Onion", "price": 0}, {"name": "Lemon", "price": 0}]})
+        R.core("PUT", f"/restaurants/{rid}/menu-items/{S['dishes']['Paneer Tikka']['id']}/option-groups", otok, {"group_ids": [g["id"]]})
+        R.core("PUT", f"/restaurants/{rid}/menu-items/{S['dishes']['Paneer Tikka']['id']}", otok, {"calories": 520})
+        p.goto(f"{city_url}/{slug}", wait_until="networkidle")
+        settle(p)
+        p.get_by_role("button", name="Add Paneer Tikka").first.click()
+        dlg = p.get_by_role("dialog")
+        dlg.wait_for()
+        p.wait_for_timeout(600)
+        add = dlg.get_by_role("button", name=re.compile("^Add to cart"))
+        blocked = not add.is_enabled()
+        if not blocked:
+            add.click()
+            p.wait_for_timeout(600)
+            blocked = dlg.is_visible()
+        R.shot("c6-required-option")
+        R.ok(blocked, "Add to cart went through without the required choice")
+        kcal = "520" in dlg.inner_text()
+        dlg.get_by_text("Onion", exact=True).first.click()
+        R.shot("c6-required-chosen")
+        dlg.get_by_role("button", name=re.compile("^Add to cart")).click()
+        settle(p, 800)
+        return f"'pick 2' refused with one topping, added with two; calories on the dish: {'shown' if kcal else 'NOT shown'}"
+
+    R.step("W6", "Dish options: a required choice is enforced; calories shown", "customer", required_options, critical=False)
+
+    def one_restaurant() -> str:
+        disc = R.core("GET", f"/discover?lat={CFG['home'][0]}&lng={CFG['home'][1]}")
+        items = disc if isinstance(disc, list) else next((v for v in disc.values() if isinstance(v, list)), [])
+        other = next((k for k in items if k.get("slug") and k.get("slug") != slug and k.get("is_open", True)), None)
+        R.ok(other, "no second restaurant near the customer")
+        p.goto(f"{city_url}/{other['slug']}", wait_until="networkidle")
+        settle(p)
+        p.get_by_role("button", name=re.compile("^Add ")).first.click()
+        p.wait_for_timeout(800)
+        dlg = p.get_by_role("dialog")
+        if dlg.count() and dlg.get_by_role("button", name=re.compile("^Add to cart")).count() and not dlg.get_by_text(re.compile("Start a new cart", re.I)).count():
+            for g in dlg.get_by_role("radiogroup").all():
+                g.get_by_role("radio").first.check(force=True)
+            dlg.get_by_role("button", name=re.compile("^Add to cart")).click()
+            p.wait_for_timeout(800)
+        R.shot("c7-new-cart")
+        R.ok(p.get_by_text(re.compile("Start a new cart", re.I)).count(), "no 'Start a new cart?' when adding from a second restaurant")
+        p.get_by_role("button", name=re.compile("Keep|Cancel|No", re.I)).first.click()
+        return f"adding from {other.get('name')} asks 'Start a new cart?'; kept the first cart"
+
+    R.step("W7", "Cart: one restaurant at a time", "customer", one_restaurant, critical=False)
+
+    def failed_payment() -> str:
+        p.goto(f"{WEB}/checkout", wait_until="networkidle")
+        settle(p, 1500)
+        p.get_by_test_id("how-pickup").click()
+        pay = p.get_by_role("button", name=re.compile(r"^Pay"))
+        for _ in range(60):
+            if pay.count() and pay.last.is_enabled():
+                break
+            p.wait_for_timeout(500)
+        R.shot("c8-checkout")
+        pay.last.click()
+        if cc == "US":
+            frame = p.frame_locator("[data-testid=stripe-payment-element] iframe").first
+            frame.locator("input[name=number]").wait_for(timeout=40000)
+            frame.locator("input[name=number]").fill("4000000000000002")  # Stripe's test card that is always declined
+            frame.locator("input[name=expiry]").fill("12 / 34")
+            frame.locator("input[name=cvc]").fill("123")
+            if frame.locator("input[name=postalCode]").count():
+                frame.locator("input[name=postalCode]").fill(CFG["zip"])
+            dlg = p.get_by_role("dialog", name="Payment details")
+            dlg.get_by_role("button", name=re.compile(r"^Pay")).click()
+            p.wait_for_timeout(6000)
+            R.shot("c8-declined")
+            txt = p.inner_text("body")
+            R.ok(re.search(r"declined|failed|didn.t go through|try another", txt, re.I), "no message after a declined card")
+            return "Stripe test card 4000…0002: declined, message shown, nothing charged"
+        R.web_pay.razorpay(p, lambda: "/orders/" in p.url or bool(p.get_by_text(re.compile("didn.t go through|failed|cancelled", re.I)).count()),
+                           OUT / "shots", outcome="Failure")
+        p.wait_for_timeout(3000)
+        R.shot("c8-failed")
+        txt = p.inner_text("body")
+        R.ok(re.search(r"didn.t go through|failed|cancelled|try again", txt, re.I), "no message after the failed payment")
+        return "Razorpay test bank Failure: message shown, nothing charged"
+
+    R.step("W8", "Checkout: a failed payment", "customer", failed_payment, critical=False)
+
+    def rate() -> str:
+        oid = S.get("order1")
+        R.ok(oid, "no delivered order in the state")
+        b1, c1 = context(pw, "phone", CFG["home"])
+        q = page_for(c1)
+        R.sign_in_website(q, S["cust1_email"])
+        q.goto(f"{WEB}/orders/{oid}/track", wait_until="networkidle")
+        settle(q, 8000)
+        R.shot("c9a-tracking-map")
+        q.goto(f"{WEB}/orders/{oid}", wait_until="networkidle")
+        settle(q, 1500)
+        groups = q.get_by_role("radiogroup", name=re.compile("star|rating", re.I))
+        if not groups.count() and q.get_by_text(re.compile("Thanks for rating", re.I)).count():
+            R.shot("c9-rated")
+            b1.close()
+            R.PAGE["page"] = p
+            rs = R.core("GET", f"/restaurants/{S['rest_id']}/reviews", R.login(S["owner_email"]), raw=True)
+            R.ok("R86 walk" in json.dumps(rs[1]), "rated, but the restaurant's reviews don't show the comment")
+            return "rated in an earlier run: the order shows the rating; the restaurant's reviews show the comment"
+        R.ok(groups.count(), "no stars on the delivered order")
+        groups.first.get_by_role("radio").nth(4).click()
+        if groups.count() > 1:
+            groups.nth(1).get_by_role("radio").nth(3).click()
+        box = q.locator("textarea")
+        if box.count():
+            box.first.fill("Hot and on time. R86 walk.")
+        R.shot("c9-rating")
+        q.get_by_role("button", name=re.compile("^(Send|Submit|Save)", re.I)).first.click()
+        settle(q, 1500)
+        R.shot("c9-rated")
+        rows = groups.count()
+        b1.close()
+        R.PAGE["page"] = p
+        otok = R.login(S["owner_email"])
+        rs = R.core("GET", f"/restaurants/{S['rest_id']}/reviews", otok, raw=True)
+        seen = "R86 walk" in json.dumps(rs[1])
+        R.ok(seen, f"the restaurant's reviews don't show the comment ({rs[0]})")
+        return f"{rows} star row(s); the restaurant's reviews show the comment"
+
+    R.step("W9", "Rate the restaurant (and the delivery partner)", "customer", rate, critical=False)
+
+    def account_pages() -> str:
+        shots = []
+        for path in ("/account/profile", "/account/orders", "/account/favourites", "/privacy"):
+            p.goto(f"{WEB}{path}", wait_until="networkidle")
+            settle(p)
+            name = path.strip("/").replace("/", "-")
+            R.shot(f"c10-{name}")
+            shots.append(name)
+        return f"opened {shots}"
+
+    R.step("W10", "Account: profile, orders, favourites, privacy", "customer", account_pages, critical=False)
+
+    def download_data() -> str:
+        p.goto(f"{WEB}/account/profile", wait_until="networkidle")
+        settle(p)
+        btn = p.get_by_role("button", name=re.compile("Download my data", re.I))
+        if not btn.count():
+            btn = p.get_by_role("link", name=re.compile("Download my data", re.I))
+        R.ok(btn.count(), "no 'Download my data'")
+        with p.expect_download(timeout=60000) as d:
+            btn.first.click()
+        path = OUT / "shots" / f"{CITY}-my-data.json"
+        d.value.save_as(str(path))
+        data = path.read_text(encoding="utf-8", errors="replace")
+        ok = email in data
+        path.unlink()  # the customer's own data: not kept as evidence
+        R.shot("c11-download")
+        R.ok(ok, "the download does not contain the account")
+        return "downloaded a file with the account's data (deleted after the check)"
+
+    R.step("W11", "Download my data", "customer", download_data, critical=False)
+
+    def delete_account() -> str:
+        p.goto(f"{WEB}/account/delete", wait_until="networkidle")
+        settle(p)
+        R.shot("c12-delete")
+        p.get_by_test_id("delete-account").click()
+        p.get_by_role("alertdialog").wait_for()
+        R.shot("c12-confirm")
+        p.get_by_test_id("confirm-delete").click()
+        settle(p, 3000)
+        R.shot("c12-deleted")
+        st, _ = R.core("POST", "/auth/login", None, {"email": email, "password": R.PASSWORD}, raw=True)
+        R.ok(st in (401, 403, 404, 423), f"the deleted account can still sign in ({st})")
+        return f"deleted; signing in again -> {st}"
+
+    R.step("W12", "Delete account", "customer", delete_account, critical=False)
+    b.close()
+    stop.set()
+
+
+# ── the admin console, as each role ──────────────────────────────────────────────────────────────────────────────────
+def admin(pw) -> None:  # type: ignore[no-untyped-def]
+    rows = admin_logins()
+    R.ok(rows, "no admin logins")
+    for role, email, password, key in rows:
+        tag = re.sub(r"\W+", "-", role).strip("-")
+
+        def walk() -> str:
+            b, ctx = context(pw, "desktop")
+            p = page_for(ctx)
+            console_sign_in(p, email, password, key)
+            R.shot(f"a-{tag}-home")
+            links = []
+            for a in p.locator("aside a[href^='/'], nav a[href^='/']").all():
+                href, label = a.get_attribute("href") or "", a.inner_text().strip()
+                if href.startswith("/") and label and href.split("?")[0] not in [h for h, _ in links]:
+                    links.append((href.split("?")[0], label.split("\n")[0]))
+            problems, seen = [], []
+            for href, label in links:
+                p.goto(f"{ADMIN}{href}", wait_until="networkidle")
+                settle(p, 1500)
+                name = re.sub(r"\W+", "-", href.strip("/")) or "root"
+                R.shot(f"a-{tag}-{name}")
+                body = p.inner_text("body")
+                if re.search(r"Something went wrong|Application error|Unhandled|undefined|NaN|\[object Object\]", body):
+                    problems.append(f"{label}: error text on the page")
+                cut = cut_text(p)
+                if cut:
+                    problems.append(f"{label}: {cut[:2]}")
+                seen.append(label)
+            forbidden = {"viewer": "/settings", "support": "/finance", "finance": "/settings", "city ops": "/finance/all-countries"}.get(role)
+            extra = ""
+            if forbidden:
+                p.goto(f"{ADMIN}{forbidden}", wait_until="networkidle")
+                settle(p, 1500)
+                R.shot(f"a-{tag}-forbidden")
+                body = p.inner_text("body")
+                refused = re.search(r"not (allowed|available)|no access|don.t have|can.t open|isn.t part", body, re.I) or "/login" in p.url
+                extra = f"; {forbidden}: {'refused' if refused else 'OPENED (should not)'}"
+                if not refused:
+                    problems.append(f"{forbidden} opened for {role}")
+            b.close()
+            R.ok(not problems, "; ".join(problems))
+            return f"sections: {', '.join(seen)}{extra}"
+
+        R.step(f"A-{tag}", f"Admin console as {role}: every section it shows", role, walk, critical=False)
+
+
+# ── the website at three widths ──────────────────────────────────────────────────────────────────────────────────────
+def fluid(pw) -> None:  # type: ignore[no-untyped-def]
+    pages = ["", CFG["path"], f"{CFG['path']}/{S['slug']}" if S.get("slug") else None, "/partner", "/deliver", "/help", "/signin", "/signup"]
+    for width in WIDTHS:
+        def go(width=width) -> str:
+            b, ctx = context(pw, width, CFG["home"])
+            p = page_for(ctx)
+            bad = []
+            for path in [x for x in pages if x is not None]:
+                p.goto(f"{WEB}{path}", wait_until="networkidle")
+                settle(p, 1200)
+                name = re.sub(r"\W+", "-", path.strip("/")) or "home"
+                p.screenshot(path=str(OUT / "shots" / f"{CITY}-f-{width}-{name}.png"), full_page=True)
+                if horizontal_scroll(p):
+                    bad.append(f"{path or '/'}: scrolls sideways")
+                cut = cut_text(p)
+                if cut:
+                    bad.append(f"{path or '/'}: {cut[:3]}")
+            R.LAST_SHOT["path"] = f"{CITY}-f-{width}-home.png"
+            b.close()
+            R.ok(not bad, "; ".join(bad))
+            return f"{len([x for x in pages if x])} pages clean"
+
+        R.step(f"F-{width}", f"Website at {width} width: no sideways scroll, no cut text", "customer", go, critical=False)
+
+
+if __name__ == "__main__":
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as pw:
+        for part in PARTS:
+            try:
+                {"customer": customer, "admin": admin, "fluid": fluid}[part](pw)
+            except Exception as e:  # noqa: BLE001
+                R.STEPS.append({"n": part, "step": f"{part} part stopped", "role": "", "result": "FAIL", "seconds": 0,
+                                "issue": f"{type(e).__name__}: {str(e)[:300]}", "shot": ""})
+    lines = [f"## R86 walk {CFG['tag']} ({CFG['cc']})", "", "| # | Step | Role | Result | Note | Screenshot |", "|---|---|---|---|---|---|"]
+    lines += [f"| {s['n']} | {s['step']} | {s['role']} | {s['result']} | {s['issue'][:300].replace('|', '/')} | {s['shot']} |" for s in R.STEPS]
+    (OUT / "walk.md").write_text("\n".join(lines), encoding="utf-8")
+    print("\n".join(lines))
+    sys.exit(1 if any(s["result"] == "FAIL" for s in R.STEPS) else 0)

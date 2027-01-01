@@ -55,7 +55,7 @@ export async function SiteHeader() {
 
   // "Search biryani, dosa, kitchens…" from what's actually near the address (data, not copy).
   const near = place.served === false ? null : await discover({ lat: place.lat, lng: place.lng });
-  const top = ((near?.cuisines ?? []) as { name: string }[]).slice(0, 2).map((c) => cuisineName(t, c.name).toLocaleLowerCase());
+  const top = ((near?.cuisines ?? []) as { name: string }[]).slice(0, 2).map((c) => cuisineName(t, c.name));  // R86: the cuisine's own casing ("american" read wrong)
   const placeholder = top.length === 2 ? t("common.search_placeholder_near", { a: top[0]!, b: top[1]! }) : t("common.search_placeholder");
   return (
     <header className="sticky top-0 z-30 border-b border-[#E2E7E8] bg-white print:hidden">
