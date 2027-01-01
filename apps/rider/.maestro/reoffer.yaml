@@ -30,8 +30,10 @@ env:
     file: scripts/reoffer.js
     env:
       STEP: setup
+# R86: a single offer on a phone has no "NEW DELIVERY" title since R68 (the pay comes first): the offer sheet itself
 - extendedWaitUntil:
-    visible: "NEW DELIVERY"
+    visible:
+      id: "offer-sheet"
     timeout: 45000
 - takeScreenshot: docs/screenshots/rider/17-offer-before-pass
 - tapOn: "Pass"

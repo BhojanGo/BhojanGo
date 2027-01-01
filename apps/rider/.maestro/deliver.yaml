@@ -37,8 +37,10 @@ env:
     file: scripts/kitchen.js
     env:
       STEP: order
+# R86: a single offer on a phone has no "NEW DELIVERY" title since R68 (the pay comes first): the offer sheet itself
 - extendedWaitUntil:
-    visible: "NEW DELIVERY"
+    visible:
+      id: "offer-sheet"
     timeout: 45000
 - assertVisible: "Spice Route Kitchen"
 - assertVisible: "Near Jubilee Hills"
