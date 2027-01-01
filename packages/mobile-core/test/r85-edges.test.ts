@@ -31,3 +31,10 @@ test("R85: the rider's sheet leaves the map credit its corner; the dish heart st
   assert.match(item, /const stacked = wide && strip < 2 \* touch\.min \+ 3 \* space\[4\];/);
   assert.match(item, /left: space\[4\], top: space\[4\] \+ touch\.min \+ space\[2\]/);
 });
+
+test("R85: the phone/tablet lock is decided again when the screen's size changes (600 dp exactly stays a tablet)", () => {
+  const src = readFileSync(new URL("../src/ui/orientation.ts", import.meta.url), "utf8");
+  assert.match(src, /return Math\.min\(screen\.width, screen\.height\) < PHONE_MAX_DP \? "portrait" : "free";/);
+  assert.match(src, /Dimensions\.addEventListener\("change", \(\{ screen \}: \{ screen: ScaledSize \}\) => apply\(screen\)\)/);
+  assert.match(src, /return \(\) => sub\.remove\(\);/);
+});
