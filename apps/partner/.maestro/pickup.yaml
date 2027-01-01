@@ -47,10 +47,22 @@ appId: com.bhojango.partner
 - extendedWaitUntil:
     visible: "Almost ready|Mark ready"
     timeout: 20000
-- scrollUntilVisible:
-    element: "Mark ready"
-    direction: DOWN
-    timeout: 15000
+# R86: the board's columns scroll on their own (R83 cap): swipe inside the Preparing column until "Mark ready" shows
+- runFlow:
+    when:
+      visible:
+        id: "column-preparing-scroll"
+    commands:
+      - repeat:
+          while:
+            notVisible: "Mark ready"
+          times: 6
+          commands:
+            - swipe:
+                from:
+                  id: "column-preparing-scroll"
+                direction: UP
+                duration: 700
 - tapOn: "Mark ready"
 - extendedWaitUntil:
     visible:

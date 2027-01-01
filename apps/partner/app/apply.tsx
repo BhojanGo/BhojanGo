@@ -65,6 +65,13 @@ function stepText(t: Translate, x: { key: string; title: string; detail: string;
   }
 }
 
+/** R86: GST (FSSAI, GSTIN, PAN) or not follows the restaurant's own country, as the server's steps do; the account's market only until the kitchen is known. */
+function useKitchenGst(): boolean {
+  const { country, countries } = useCountry();
+  const code = useKitchen((s) => s.kitchen?.country);
+  return ((code && countries.find((c) => c.code === code)) || country)?.tax_regime === "gst";
+}
+
 export default function Apply() {
   const kitchen = useKitchen((s) => s.kitchen);
   const signOut = useSession((s) => s.signOut);
@@ -73,7 +80,7 @@ export default function Apply() {
   // R27: a tablet upright scrolls the whole page like a phone (the steps, then the step's form).
   const phone = !expanded;
   const narrow = !roomy;
-  const gst = useCountry().country?.tax_regime === "gst"; // the kitchen's country (the account's: useKnownCountry)
+  const gst = useKitchenGst();
   const id = kitchen?.id ?? "";
   const app = useLoad(async () => unwrap(await api.core.GET("/api/v1/restaurants/{restaurant_id}/application", { params: { path: { restaurant_id: id } } })), id);
   const [step, setStep] = useState<string | null>(null);
@@ -194,7 +201,7 @@ function Review({ app: a, onSent }: { app: Application; onSent: () => Promise<vo
 /** A phone scrolls the whole page (the steps, then the step's form); a tablet scrolls each column. */
 function StepBody({ app: a, stepKey, onSaved }: { app: Application; stepKey: string; onSaved: () => Promise<void> }) {
   const { t: tr } = useI18n();
-  const gst = useCountry().country?.tax_regime === "gst";
+  const gst = useKitchenGst();
   const step = a.steps.find((x) => x.key === stepKey) as Step | undefined;
   if (!step) return null;
   const text = stepText(tr, step, gst);

@@ -14,7 +14,10 @@ appId: com.bhojango.partner
     id: "kitchens-search"
 - inputText: "${REST}"
 - hideKeyboard
-- tapOn: "${REST}"
+# R86: the search box holds the same name; tap the list row (its id), not the typed text
+- tapOn:
+    id: "kitchen-.*"
+    text: "${REST}"
 - extendedWaitUntil:
     visible: "Payouts"
     timeout: 30000
