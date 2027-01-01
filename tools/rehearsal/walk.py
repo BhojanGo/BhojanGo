@@ -631,13 +631,16 @@ def owner(pw) -> None:  # type: ignore[no-untyped-def]
         return R.core("POST", f"/restaurants/{rid}/menu/{path}", otok, form=f, raw=True)
 
     tag = str(int(time.time()) % 100000)
+    # R86: names carry the run's tag too: the importer matches a dish by name across the menu, so a second walk on the same
+    # restaurant updated the first walk's dishes instead of creating them
+    lemon_name, curd_name = f"Lemon Rice {tag}", f"Curd Rice {tag}"
     rows = [["category", "dish", "description", "price", "calories", "veg", "vegan", "spice", "allergens", "available",
              "prep_minutes", "option_group", "option_required", "option_min", "option_max", "option_name", "option_price"],
-            [f"Imported {tag}", "Lemon Rice", "Rice with lemon and peanuts", "180" if big else "9", "410", "yes", "yes", "1",
+            [f"Imported {tag}", lemon_name, "Rice with lemon and peanuts", "180" if big else "9", "410", "yes", "yes", "1",
              "peanuts", "yes", "10", "", "", "", "", "", ""],
-            [f"Imported {tag}", "Curd Rice", "Cool curd rice", "160" if big else "8", "380", "yes", "no", "0", "milk", "yes",
+            [f"Imported {tag}", curd_name, "Cool curd rice", "160" if big else "8", "380", "yes", "no", "0", "milk", "yes",
              "10", "Size", "yes", "1", "1", "Regular", "0"],
-            [f"Imported {tag}", "Curd Rice", "", "", "", "", "", "", "", "", "", "Size", "yes", "1", "1", "Large",
+            [f"Imported {tag}", curd_name, "", "", "", "", "", "", "", "", "", "Size", "yes", "1", "1", "Large",
              "40" if big else "2"]]
 
     def csv_bytes(rs) -> bytes:  # type: ignore[no-untyped-def]
@@ -688,7 +691,7 @@ def owner(pw) -> None:  # type: ignore[no-untyped-def]
         notes.append(f"file with errors: rows {errs}, import refused ({st2})")
         m = R.core("GET", f"/restaurants/{rid}/menu/manage", otok)
         names = [i["name"] for i in m.get("items", [])]
-        R.ok(names.count("Lemon Rice") == 1 and names.count("Curd Rice") == 1, f"duplicates: {names}")
+        R.ok(names.count(lemon_name) == 1 and names.count(curd_name) == 1, f"duplicates: {names}")
         S["imported_cat"] = f"Imported {tag}"
         return "; ".join(notes)
 
@@ -730,15 +733,15 @@ def owner(pw) -> None:  # type: ignore[no-untyped-def]
 
     def sold_out_delete() -> str:
         m = R.core("GET", f"/restaurants/{rid}/menu/manage", otok)
-        lemon = next(i for i in m["items"] if i["name"] == "Lemon Rice")
+        lemon = next(i for i in m["items"] if i["name"] == lemon_name)
         R.core("PUT", f"/restaurants/{rid}/menu-items/{lemon['id']}", otok, {"is_available": False})
         pub = R.core("GET", f"/restaurants/{rid}/menu")
         R.core("PUT", f"/restaurants/{rid}/menu-items/{lemon['id']}", otok, {"is_available": True})
         st, _ = R.core("DELETE", f"/restaurants/{rid}/menu-items/{lemon['id']}", otok, raw=True)
         R.ok(st in (200, 204), f"delete -> {st}")
         names = [i["name"] for i in R.core("GET", f"/restaurants/{rid}/menu/manage", otok)["items"]]
-        R.ok("Lemon Rice" not in names, "the deleted dish is still listed")
-        sold = "Lemon Rice" in json.dumps(pub)
+        R.ok(lemon_name not in names, "the deleted dish is still listed")
+        sold = lemon_name in json.dumps(pub)
         return f"sold out then back; deleted (gone from the menu); the customers' menu showed it sold out: {sold}"
 
     step("O4", "Menu: mark sold out, back on, delete", "restaurant owner", sold_out_delete)
