@@ -540,15 +540,24 @@ def _run(pw, cc: str, cur: str) -> None:  # type: ignore[no-untyped-def]
         st, body = core("POST", f"/restaurants/{rid}/request-changes", ops, {"note": "Please add a clearer photo of the licence"}, raw=True)
         ok(st == 200, f"ask for a fix -> {st} {str(body)[:200]}")
         if st == 200:
-            p.goto(f"{WEB}/partner", wait_until="networkidle")
-            p.get_by_test_id("review-note").first.wait_for(timeout=20000)
-            note = p.get_by_test_id("review-note").first.inner_text()
-            shot("10a-owner-asked-for-a-fix")
-            ok("clearer photo" in note, f"the owner doesn't see the admin's note: {note!r}")
-            p.get_by_test_id("send-again").first.click()
-            p.wait_for_load_state("networkidle")
-            p.wait_for_timeout(2000)
-            shot("10b-owner-sent-again")
+            # the owner's browser from steps 1-5 is closed by now: sign in again on the website
+            obr, octx = pw_context(pw, phone=False, geo=CFG["pin"])
+            op = octx.new_page()
+            op.set_default_timeout(30000)
+            PAGE["page"] = op
+            try:
+                sign_in_website(op, S["owner_email"])
+                op.goto(f"{WEB}/partner", wait_until="networkidle")
+                op.get_by_test_id("review-note").first.wait_for(timeout=20000)
+                note = op.get_by_test_id("review-note").first.inner_text()
+                shot("10a-owner-asked-for-a-fix")
+                ok("clearer photo" in note, f"the owner doesn't see the admin's note: {note!r}")
+                op.get_by_test_id("send-again").first.click()
+                op.wait_for_load_state("networkidle")
+                op.wait_for_timeout(2000)
+                shot("10b-owner-sent-again")
+            finally:
+                obr.close()
             again = core("GET", f"/restaurants/{rid}/application", otok)
             ok(again.get("status") == "pending_approval", f"after sending again the status is {again.get('status')}")
             extra += f"asked for a fix ({note.strip()}), the owner sent it again; "
