@@ -160,7 +160,8 @@ export const getContext = cache(async (): Promise<Context> => {
     countrySource: source,
     location,
     city,
-    place: knownPlace,
+    // R86: a place in no country (far from every city, not served) is kept too: the home says "not in your area yet"
+    place: knownPlace ?? (place && !place.country && place.served === false ? place : null),
     language,
     languages: languagesFor(locales),
     formatLocale: formatLocale(locales),

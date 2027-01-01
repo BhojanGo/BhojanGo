@@ -35,6 +35,15 @@ appId: com.bhojango.partner
     timeout: 10000
 - takeScreenshot: docs/screenshots/partner/07b-menu-sold-out
 - tapOn: "Veg Dum Biryani in stock"
+# R86: "Offers you fund" sits under the store hours in the right column: swipe that column until it shows
+- repeat:
+    while:
+      notVisible: '\+ Create offer'
+    times: 5
+    commands:
+      - swipe:
+          start: 84%, 80%
+          end: 84%, 35%
 - tapOn: '\+ Create offer'
 - extendedWaitUntil:
     visible: "Create an offer you fund"

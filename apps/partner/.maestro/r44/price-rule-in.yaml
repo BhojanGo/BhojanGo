@@ -15,6 +15,13 @@ appId: com.bhojango.partner
     id: "dish-name"
 - inputText: "R44 Price check"
 - pressKey: Enter
+# R86: the editor grew (description, calories, diet): the price can sit under the keyboard
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "dish-price"
+    direction: DOWN
+    timeout: 10000
 - tapOn:
     id: "dish-price"
 - eraseText: 12

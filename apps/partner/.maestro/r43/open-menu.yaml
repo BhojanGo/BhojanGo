@@ -12,7 +12,12 @@ appId: com.bhojango.partner
     when:
       visible: 'Which restaurant is this tablet for\?'
     commands:
-      - tapOn: ${REST}
+      # R86: the owner's restaurants are listed A-Z and this one can be below the fold: search for it
+      - tapOn:
+          id: "kitchens-search"
+      - inputText: "${REST}"
+      - hideKeyboard
+      - tapOn: "${REST}"
 - extendedWaitUntil:
     visible: "Menu"
     timeout: 30000

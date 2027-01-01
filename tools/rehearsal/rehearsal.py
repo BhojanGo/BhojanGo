@@ -550,6 +550,8 @@ def _run(pw, cc: str, cur: str) -> None:  # type: ignore[no-untyped-def]
                 op.goto(f"{WEB}/partner", wait_until="networkidle")
                 op.get_by_test_id("review-note").first.wait_for(timeout=20000)
                 note = op.get_by_test_id("review-note").first.inner_text()
+                op.get_by_test_id("review-note").first.scroll_into_view_if_needed()
+                op.wait_for_timeout(400)
                 shot("10a-owner-asked-for-a-fix")
                 ok("clearer photo" in note, f"the owner doesn't see the admin's note: {note!r}")
                 op.get_by_test_id("send-again").first.click()

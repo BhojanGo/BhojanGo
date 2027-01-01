@@ -212,7 +212,7 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
                 card.first.scroll_into_view_if_needed()
                 q.wait_for_timeout(400)
                 status = card.first.get_attribute("data-status") or "?"
-                text = card.first.inner_text().replace("\n", " · ")[:90]
+                text = card.first.inner_text().replace("\n", " · ")[:200]
             else:
                 status, text = "not listed", q.inner_text("main")[:120].replace("\n", " · ") if q.locator("main").count() else ""
             R.shot(f"c1b-state-{label}")
@@ -381,7 +381,7 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
             p.wait_for_timeout(800)
         R.shot("c7-new-cart")
         R.ok(p.get_by_text(re.compile("Start a new cart", re.I)).count(), "no 'Start a new cart?' when adding from a second restaurant")
-        p.get_by_role("button", name=re.compile("Keep|Cancel|No", re.I)).first.click()
+        p.get_by_role("button", name=re.compile(r"^Keep my cart$", re.I)).last.click()
         return f"adding from {other.get('name')} asks 'Start a new cart?'; kept the first cart"
 
     step("W7", "Cart: one restaurant at a time", "customer", one_restaurant, critical=False)
@@ -416,9 +416,28 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
                            OUT / "shots", outcome="Failure")
         p.wait_for_timeout(3000)
         R.shot("c8-failed")
+        # Razorpay keeps the customer in its checkout to try again ("Payment could not be completed"); closing it
+        # brings them back to the order with our message
+        frame = p.frame_locator("iframe.razorpay-checkout-frame")
+        in_rzp = ""
+        try:
+            in_rzp = frame.locator("body").inner_text(timeout=5000)
+        except Exception:  # noqa: BLE001 - the frame may have closed already
+            pass
+        said = re.search(r"could not be completed|payment failed", in_rzp, re.I)
+        for name in (r"^×$|close", r"yes, exit|exit|yes"):
+            try:
+                frame.get_by_role("button", name=re.compile(name, re.I)).first.click(timeout=4000)
+                p.wait_for_timeout(1500)
+            except Exception:  # noqa: BLE001
+                pass
+        p.wait_for_timeout(2500)
+        R.shot("c8-failed-back")
         txt = p.inner_text("body")
-        R.ok(re.search(r"didn.t go through|failed|cancelled|try again", txt, re.I), "no message after the failed payment")
-        return "Razorpay test bank Failure: message shown, nothing charged"
+        ours = re.search(r"didn.t go through|failed|cancelled|try again", txt, re.I)
+        R.ok(said or ours, "no message after the failed payment")
+        return ("Razorpay test bank Failure: Razorpay says 'Payment could not be completed' and offers a retry" if said else "") + \
+            ("; back on the order: " + ours.group(0) if ours else "") + "; nothing charged"
 
     step("W8", "Checkout: a failed payment", "customer", failed_payment, critical=False)
 

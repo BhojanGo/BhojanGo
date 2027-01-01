@@ -41,6 +41,9 @@ appId: com.bhojango.partner
     when:
       visible: "Which restaurant is this tablet for?"
     commands:
+      - scrollUntilVisible:  # R86: A-Z list, can be below the fold
+          element: "Spice Route Kitchen"
+          direction: DOWN
       - tapOn: "Spice Route Kitchen"
 - extendedWaitUntil:
     visible: "Ready for pickup"
