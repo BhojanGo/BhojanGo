@@ -24,10 +24,10 @@ export default function Orders() {
   const { t: tr } = useI18n();
   const { clock } = useFormat();
   const { narrow, expanded } = useLayout();
-  const { height: winHeight, fontScale } = useWindowDimensions();
-  // compact and medium: the tabbed board; expanded: the three columns. R83: a short window (a 7" tablet on its side, 600 dp tall) at
-  // a large text size gets the tabbed board too: the header took the height and left the three columns a strip of 60 dp.
-  const tabs = !expanded || (winHeight < KITCHEN_ROOM.full && fontScale > 1.3);
+  const { height: winHeight } = useWindowDimensions();
+  // compact and medium: the tabbed board; expanded: the three columns. R83 gave a short window (a 7" tablet on its side, 600 dp
+  // tall) at a large text size the tabs (the header took the height); R84: its header is one row, the columns keep the height.
+  const tabs = !expanded;
   const skew = useBoard((s) => s.skew);
   const fresh = waitingOrders(orders, useNow(), skew);
   const cooking = orders.filter((o) => COOKING.includes(o.status));
@@ -174,7 +174,7 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
   const chip = <RatingChip kitchenId={kitchen.id} />;
   const pill = <LanguagePill />; // the kitchen's country's languages (the account's country, Markets locales)
   const statusChip = (
-    <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1, alignSelf: "stretch" }, short && expanded && { alignSelf: "center" }, { minWidth: phone ? undefined : size.rail, minHeight: phone ? touch.min : KITCHEN_BUTTON }]}
+    <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1, alignSelf: "stretch" }, short && expanded && { alignSelf: "center" }, { minWidth: phone || short ? undefined : size.rail, minHeight: phone ? touch.min : KITCHEN_BUTTON }]}
       accessibilityLabel={status}>
       <View style={[s.dot, { backgroundColor: open ? color.peacock : tone.kesarInk }]} />
       <Text style={[phone ? type.label : label, { color: open ? color.peacockDeep : tone.kesarInk, flexShrink: 1 }]}>{status}</Text>
@@ -267,8 +267,10 @@ function ChipRow({ items }: { items: [string, ReactNode][] }) {
     <View testID="header-chips" style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap, overflow: "hidden" }}
       onLayout={(e) => setRoom(Math.floor(e.nativeEvent.layout.width))}>
       {items.slice(0, shown).map(([key, node], i) => (
-        // the status (first) may wrap its words when nothing else fits; the rest keep their width
-        <View key={key} style={i === 0 ? { flexShrink: 1, minWidth: 0 } : { flexShrink: 0 }} onLayout={(e) => measure(key, Math.ceil(e.nativeEvent.layout.width))}>{node}</View>
+        // each is measured at its own width (a squeezed status drew its words under "+10 min"); only a status left alone, wider
+        // than the row, wraps its words
+        <View key={key} style={shown === 1 && i === 0 && hidden.length ? { flexShrink: 1, minWidth: 0 } : { flexShrink: 0 }}
+          onLayout={(e) => measure(key, Math.ceil(e.nativeEvent.layout.width))}>{node}</View>
       ))}
       {hidden.length ? (
         <View style={{ flexShrink: 0 }} onLayout={(e) => setMoreWidth(Math.ceil(e.nativeEvent.layout.width))}>
