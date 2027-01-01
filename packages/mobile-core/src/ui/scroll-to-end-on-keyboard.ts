@@ -130,7 +130,7 @@ export function useScrollToAnchorOnKeyboard(): KeyboardAnchor {
     onScrollLayout: (e: { nativeEvent: { layout: { height: number } } }) => {
       viewport.current = e.nativeEvent.layout.height;
       // R85: the window grows back in steps after the keyboard goes (the root's keyboard pad, then the screen's bottom inset): the
-      // timers above ran on a height between the two, and the delivery sign-in at text 2.0 stayed scrolled with "IN +91" under
+      // timers above ran on a height between the two, and the delivery sign-in at text 2.0 stayed scrolled with its country code under
       // the header and the field cut in half (the sweep read it as the wrong market). Each growth runs the closed rule again.
       if (!Keyboard.isVisible() && Date.now() - closedAt.current < 3000) void toAnchor(true);
       else relayout();
