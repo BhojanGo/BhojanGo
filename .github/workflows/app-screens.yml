@@ -420,6 +420,15 @@ jobs:
           disable-animations: true
           script: bash tools/mobile/functional.sh ${{ matrix.app }}
 
+      # R86: kept with the results (a failed flow doesn't fail the job, so a failure()-only step never ran): why an
+      # offer didn't come, say, is in the realtime and worker logs
+      - name: Service logs
+        if: always()
+        run: |
+          mkdir -p functional-out/service-logs
+          for s in core-api realtime worker; do $COMPOSE logs --no-color "$s" > "functional-out/service-logs/$s.log" 2>&1 || true; done
+          gzip -f functional-out/service-logs/*.log || true
+
       - name: Results and screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -427,10 +436,6 @@ jobs:
           name: functional-apps-${{ matrix.app }}${{ matrix.part }}
           path: functional-out
           retention-days: 7
-
-      - name: Service logs
-        if: failure()
-        run: $COMPOSE logs --no-color --tail 200 core-api realtime worker
 
       - name: Stop
         if: always()
