@@ -13,6 +13,12 @@ appId: com.bhojango.app
       id: "home"
     timeout: 60000
 # deliver "here" (the phone's location, Old City), not the customer's saved Madhapur address
+# (R86: the home can open scrolled to its restaurants; the address button is at the top)
+- scrollUntilVisible:
+    element:
+      id: "change-city"
+    direction: UP
+    timeout: 20000
 - tapOn:
     id: "change-city"
 - extendedWaitUntil:

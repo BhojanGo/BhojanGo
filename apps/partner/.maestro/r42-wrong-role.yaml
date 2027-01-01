@@ -32,6 +32,6 @@ appId: com.bhojango.partner
 - extendedWaitUntil:
     visible: "This is a delivery partner or admin account.*"
     timeout: 20000
-- assertVisible:
-    id: "email-sign-in"
+# still signed out: the sign-in form, or the country chooser with the message under it (R86)
+- assertVisible: "Back to sign in|Sign in"
 - takeScreenshot: docs/screenshots/partner/r42-wrong-role

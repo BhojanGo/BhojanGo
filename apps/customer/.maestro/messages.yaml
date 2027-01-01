@@ -10,6 +10,13 @@ appId: com.bhojango.app
       STEP: order
 - runFlow: sign-in.yaml
 - openLink: bhojango://order/${output.orderId}
+# R86: the tracking sheet starts collapsed on a phone (R68): pull it up for the chat button
+- extendedWaitUntil:
+    visible:
+      id: "track-handle"
+    timeout: 30000
+- tapOn:
+    id: "track-handle"
 - extendedWaitUntil:
     visible:
       id: "chat-open"

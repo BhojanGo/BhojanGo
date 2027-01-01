@@ -8,6 +8,9 @@ appId: com.bhojango.app
     timeout: 30000
 # Amounts are in the current country's currency (Markets), so match the number only.
 - assertVisible: 'Pay .*(596\.92|597)'  # R36: rupees are whole (597), other currencies keep cents
+- scrollUntilVisible:  # R86: the chips sit below the fold on a phone
+    element: "Dosa"
+    direction: DOWN
 - tapOn: "Dosa"
 - assertVisible: "Dosa"
 - scrollUntilVisible:

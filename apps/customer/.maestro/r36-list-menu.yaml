@@ -88,8 +88,11 @@ appId: com.bhojango.app
 - assertVisible: "Add \\$0\\.50 more to order from Boise Bowl Co\\."
 - assertVisible:
     id: "minimum-progress"
-- assertVisible:
-    id: "fair-bill"
+# R86: the fair bill sits under the minimum-order card, below the fold on a phone
+- scrollUntilVisible:
+    element:
+      id: "fair-bill"
+    direction: DOWN
 - assertVisible:
     text: "Pay.*"
     enabled: false
