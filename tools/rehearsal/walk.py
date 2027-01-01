@@ -212,7 +212,7 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
                 card.first.scroll_into_view_if_needed()
                 q.wait_for_timeout(400)
                 status = card.first.get_attribute("data-status") or "?"
-                text = card.first.inner_text().replace("\n", " · ")[:90]
+                text = card.first.inner_text().replace("\n", " · ")[:200]
             else:
                 status, text = "not listed", q.inner_text("main")[:120].replace("\n", " · ") if q.locator("main").count() else ""
             R.shot(f"c1b-state-{label}")
