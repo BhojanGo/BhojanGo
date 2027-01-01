@@ -3958,6 +3958,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/restaurants/{restaurant_id}/categories/{category_id}/dishes-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Order Dishes
+         * @description R86: every dish of one category, in the new order (the list must name each one once).
+         */
+        put: operations["order_dishes_api_v1_restaurants__restaurant_id__categories__category_id__dishes_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/restaurants/{restaurant_id}/delivery-check": {
         parameters: {
             query?: never;
@@ -4241,6 +4261,63 @@ export interface paths {
          * @description Who changed what on the menu, newest first: {"changes": [...], "next": <before for the next page> | null}.
          */
         get: operations["menu_history_api_v1_restaurants__restaurant_id__menu_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/menu/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Menu
+         * @description All of the file or nothing. Dishes are matched by name, so the same file again changes nothing.
+         */
+        post: operations["import_menu_api_v1_restaurants__restaurant_id__menu_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/menu/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description Reads the file and says what it would do. Writes nothing.
+         */
+        post: operations["preview_api_v1_restaurants__restaurant_id__menu_import_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restaurants/{restaurant_id}/menu/import/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Template */
+        get: operations["template_api_v1_restaurants__restaurant_id__menu_import_template_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5905,6 +5982,16 @@ export interface components {
              */
             note?: string;
         };
+        /** Body_import_menu_api_v1_restaurants__restaurant_id__menu_import_post */
+        Body_import_menu_api_v1_restaurants__restaurant_id__menu_import_post: {
+            /** File */
+            file: string;
+        };
+        /** Body_preview_api_v1_restaurants__restaurant_id__menu_import_preview_post */
+        Body_preview_api_v1_restaurants__restaurant_id__menu_import_preview_post: {
+            /** File */
+            file: string;
+        };
         /** Body_upload_api_v1_uploads_post */
         Body_upload_api_v1_uploads_post: {
             /** File */
@@ -7109,6 +7196,11 @@ export interface components {
              */
             sold_out?: boolean;
         };
+        /** DishOrderIn */
+        DishOrderIn: {
+            /** Item Ids */
+            item_ids: string[];
+        };
         /** Document */
         Document: {
             /** Key */
@@ -8298,7 +8390,7 @@ export interface components {
         };
         /**
          * MenuItemUpdateRequest
-         * @description Fields left out stay as they are. spice_level, available_from/until and image_url may be sent as null
+         * @description Fields left out stay as they are. spice_level, calories, available_from/until and image_url may be sent as null
          *     to clear them (R43).
          */
         MenuItemUpdateRequest: {
@@ -8332,6 +8424,8 @@ export interface components {
             is_available?: boolean | null;
             /** Is Veg */
             is_veg?: boolean | null;
+            /** Is Vegan */
+            is_vegan?: boolean | null;
             /** Name */
             name?: string | null;
             /** Prep Time Minutes */
@@ -18746,6 +18840,42 @@ export interface operations {
             };
         };
     };
+    order_dishes_api_v1_restaurants__restaurant_id__categories__category_id__dishes_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DishOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     delivery_check_api_v1_restaurants__restaurant_id__delivery_check_get: {
         parameters: {
             query: {
@@ -19369,6 +19499,111 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_menu_api_v1_restaurants__restaurant_id__menu_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_menu_api_v1_restaurants__restaurant_id__menu_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_v1_restaurants__restaurant_id__menu_import_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_preview_api_v1_restaurants__restaurant_id__menu_import_preview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    template_api_v1_restaurants__restaurant_id__menu_import_template_get: {
+        parameters: {
+            query?: {
+                format?: "csv" | "xlsx";
+            };
+            header?: never;
+            path: {
+                restaurant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

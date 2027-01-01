@@ -6,6 +6,7 @@
 * PUT  /restaurants/{id}/categories/{c}  rename, hide or show, set or clear a schedule.
 * DELETE /restaurants/{id}/categories/{c}  remove an empty category (R44; one with dishes: 409 CATEGORY_NOT_EMPTY).
 * PUT  /restaurants/{id}/categories-order  the categories in this order (drag to reorder).
+* PUT  /restaurants/{id}/categories/{c}/dishes-order  R86: a category's dishes in this order.
 * GET  /restaurants/{id}/menu/history    the menu's history (who, when, old -> new), newest first.
 * POST /restaurants/{id}/menu-items/bulk  R48: several dishes at once: move to a category, hide or show
                                         (one history row per dish that changed).
@@ -64,6 +65,10 @@ class OrderIn(BaseModel):
     category_ids: list[uuid.UUID] = Field(min_length=1)
 
 
+class DishOrderIn(BaseModel):
+    item_ids: list[uuid.UUID] = Field(min_length=1, max_length=1000)
+
+
 def _rule(e: edit.RuleError) -> HTTPException:
     return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"code": e.code, "message": str(e), **e.details})
 
@@ -108,6 +113,7 @@ async def manage_menu(restaurant_id: uuid.UUID, user: User, db: DB) -> dict:
             "image_url": i.image_url, "category_id": str(i.category_id) if i.category_id in by_cat else None,
             # R49: no veg / non-veg value at all where the market doesn't use the marks
             "category": i.category, **({"is_veg": i.is_veg} if marks else {}), "spice_level": i.spice_level, "is_available": i.is_available,
+            "is_vegan": i.is_vegan, "calories": i.calories, "allergens": list(i.allergens or []),
             "sold_out_today": svc.is_sold_out(i), "available_from": _hm(i.available_from),
             "available_until": _hm(i.available_until), "sort_order": i.sort_order,
             "option_group_ids": [str(g.id) for g in groups.get(i.id, [])],
@@ -242,6 +248,27 @@ async def order_categories(restaurant_id: uuid.UUID, data: OrderIn, user: User, 
         await edit.record(db, r, user, entity="menu", entity_id=None, name="Categories", action="reordered",
                           changes=[{"field": "order", "old": " · ".join(old), "new": " · ".join(new)}])
     return [_category_out(cats[cid]) for cid in data.category_ids]
+
+
+@router.put("/{restaurant_id}/categories/{category_id}/dishes-order")
+async def order_dishes(restaurant_id: uuid.UUID, category_id: uuid.UUID, data: DishOrderIn, user: User, db: DB) -> list[str]:
+    """R86: every dish of one category, in the new order (the list must name each one once)."""
+    r = await access.manage(db, user, restaurant_id)
+    c = await _category(db, r.id, category_id)
+    items = {i.id: i for i in (await db.execute(select(MenuItem).where(
+        MenuItem.restaurant_id == r.id, MenuItem.category_id == c.id, MenuItem.deleted_at.is_(None)))).scalars()}
+    if len(data.item_ids) != len(set(data.item_ids)) or set(data.item_ids) != set(items):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
+                            detail={"code": "ORDER_RULE", "message": "Send every dish of this category once"})
+    old = [i.name for i in sorted(items.values(), key=lambda i: (i.sort_order, i.name))]
+    for n, iid in enumerate(data.item_ids):
+        items[iid].sort_order = n + 1
+    await db.flush()
+    new = [items[iid].name for iid in data.item_ids]
+    if old != new:
+        await edit.record(db, r, user, entity="category", entity_id=c.id, name=c.name, action="reordered",
+                          changes=[{"field": "order", "old": " · ".join(old), "new": " · ".join(new)}])
+    return [str(iid) for iid in data.item_ids]
 
 
 @router.get("/{restaurant_id}/menu/history")

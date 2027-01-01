@@ -1613,6 +1613,34 @@
         "title": "Body_add_dispute_evidence_api_v1_finance_disputes__dispute_id__evidence_post",
         "type": "object"
       },
+      "Body_import_menu_api_v1_restaurants__restaurant_id__menu_import_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_menu_api_v1_restaurants__restaurant_id__menu_import_post",
+        "type": "object"
+      },
+      "Body_preview_api_v1_restaurants__restaurant_id__menu_import_preview_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_preview_api_v1_restaurants__restaurant_id__menu_import_preview_post",
+        "type": "object"
+      },
       "Body_upload_api_v1_uploads_post": {
         "properties": {
           "file": {
@@ -4853,6 +4881,25 @@
         "title": "DishHit",
         "type": "object"
       },
+      "DishOrderIn": {
+        "properties": {
+          "item_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Item Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "item_ids"
+        ],
+        "title": "DishOrderIn",
+        "type": "object"
+      },
       "Document": {
         "properties": {
           "key": {
@@ -7776,8 +7823,11 @@
           "allergens": {
             "default": [],
             "items": {
+              "maxLength": 40,
+              "minLength": 1,
               "type": "string"
             },
+            "maxItems": 20,
             "title": "Allergens",
             "type": "array"
           },
@@ -7809,6 +7859,7 @@
           "calories": {
             "anyOf": [
               {
+                "maximum": 10000.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -8108,14 +8159,17 @@
         "type": "object"
       },
       "MenuItemUpdateRequest": {
-        "description": "Fields left out stay as they are. spice_level, available_from/until and image_url may be sent as null\nto clear them (R43).",
+        "description": "Fields left out stay as they are. spice_level, calories, available_from/until and image_url may be sent as null\nto clear them (R43).",
         "properties": {
           "allergens": {
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 40,
+                  "minLength": 1,
                   "type": "string"
                 },
+                "maxItems": 20,
                 "type": "array"
               },
               {
@@ -8151,6 +8205,8 @@
           "calories": {
             "anyOf": [
               {
+                "maximum": 10000.0,
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -8248,6 +8304,17 @@
               }
             ],
             "title": "Is Veg"
+          },
+          "is_vegan": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Vegan"
           },
           "name": {
             "anyOf": [
@@ -29121,6 +29188,79 @@
         ]
       }
     },
+    "/api/v1/restaurants/{restaurant_id}/categories/{category_id}/dishes-order": {
+      "put": {
+        "description": "R86: every dish of one category, in the new order (the list must name each one once).",
+        "operationId": "order_dishes_api_v1_restaurants__restaurant_id__categories__category_id__dishes_order_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "restaurant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Restaurant Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "category_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Category Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DishOrderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Order Dishes Api V1 Restaurants  Restaurant Id  Categories  Category Id  Dishes Order Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Order Dishes",
+        "tags": [
+          "Menu editing"
+        ]
+      }
+    },
     "/api/v1/restaurants/{restaurant_id}/delivery-check": {
       "get": {
         "description": "Hyper-local radius check: can this restaurant deliver to the given point?",
@@ -30223,6 +30363,178 @@
         "summary": "Menu History",
         "tags": [
           "Menu editing"
+        ]
+      }
+    },
+    "/api/v1/restaurants/{restaurant_id}/menu/import": {
+      "post": {
+        "description": "All of the file or nothing. Dishes are matched by name, so the same file again changes nothing.",
+        "operationId": "import_menu_api_v1_restaurants__restaurant_id__menu_import_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "restaurant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Restaurant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_menu_api_v1_restaurants__restaurant_id__menu_import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Import Menu Api V1 Restaurants  Restaurant Id  Menu Import Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Import Menu",
+        "tags": [
+          "Menu import"
+        ]
+      }
+    },
+    "/api/v1/restaurants/{restaurant_id}/menu/import/preview": {
+      "post": {
+        "description": "Reads the file and says what it would do. Writes nothing.",
+        "operationId": "preview_api_v1_restaurants__restaurant_id__menu_import_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "restaurant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Restaurant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_api_v1_restaurants__restaurant_id__menu_import_preview_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Preview Api V1 Restaurants  Restaurant Id  Menu Import Preview Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Preview",
+        "tags": [
+          "Menu import"
+        ]
+      }
+    },
+    "/api/v1/restaurants/{restaurant_id}/menu/import/template": {
+      "get": {
+        "operationId": "template_api_v1_restaurants__restaurant_id__menu_import_template_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "restaurant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Restaurant Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "xlsx",
+              "enum": [
+                "csv",
+                "xlsx"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Template",
+        "tags": [
+          "Menu import"
         ]
       }
     },

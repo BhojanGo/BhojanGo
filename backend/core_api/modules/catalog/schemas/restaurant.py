@@ -187,6 +187,10 @@ class RestaurantResponse(PublicRestaurant):
     fssai_expires_on: date | None = None
 
 
+# R86: what a dish contains, as short words (the apps name the common ones in their own language)
+Allergens = Annotated[list[Annotated[str, Field(min_length=1, max_length=40)]], Field(max_length=20)]
+
+
 class MenuItemCreateRequest(BaseModel):
     category_id: uuid.UUID | None = None
     name: str = Field(min_length=2, max_length=255)
@@ -195,10 +199,10 @@ class MenuItemCreateRequest(BaseModel):
     category: str = Field(min_length=1, max_length=100)
     is_veg: bool = False
     is_vegan: bool = False
-    allergens: list[str] = Field(default=[])
+    allergens: Allergens = Field(default=[])
     customizations: list[dict[str, Any]] = Field(default=[])
     prep_time_minutes: int = Field(default=15, ge=1, le=120)
-    calories: int | None = Field(default=None, ge=0)
+    calories: int | None = Field(default=None, ge=0, le=10000)
     sort_order: int = Field(default=0)
     # R43
     image_url: PhotoUrl = None
@@ -208,7 +212,7 @@ class MenuItemCreateRequest(BaseModel):
 
 
 class MenuItemUpdateRequest(BaseModel):
-    """Fields left out stay as they are. spice_level, available_from/until and image_url may be sent as null
+    """Fields left out stay as they are. spice_level, calories, available_from/until and image_url may be sent as null
     to clear them (R43)."""
     name: str | None = Field(default=None, min_length=2, max_length=255)
     description: str | None = Field(default=None, max_length=1000)
@@ -220,12 +224,13 @@ class MenuItemUpdateRequest(BaseModel):
     available_until: time | None = None
     confirm_price_change: bool = Field(default=False, description="Needed when the price changes by more than 50%")
     is_veg: bool | None = None
+    is_vegan: bool | None = None
     is_available: bool | None = None
-    allergens: list[str] | None = None
+    allergens: Allergens | None = None
     customizations: list[dict[str, Any]] | None = None
     image_url: PhotoUrl = None
     prep_time_minutes: int | None = None
-    calories: int | None = None
+    calories: int | None = Field(default=None, ge=0, le=10000)
 
 
 class MenuItemResponse(BaseModel):

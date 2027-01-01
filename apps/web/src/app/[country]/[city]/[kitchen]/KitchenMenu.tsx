@@ -3,6 +3,7 @@
 // category chips with counts and a menu search, dishes with veg marks, Add or a
 // stepper, the dish-options dialog, and "Your bag" with the fair bill from a
 // live quote when we know who and where. The bag holds one kitchen.
+import { dishFacts } from "@bhojango/i18n";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
@@ -29,6 +30,10 @@ export type Item = {
   tags?: string[];
   /** R43: 0 none .. 3 hot; when it's served ({from, until}, local "HH:MM") and whether that's now */
   spice_level?: number | null;
+  /** R86: shown only when the kitchen filled them in */
+  is_vegan?: boolean;
+  calories?: number | null;
+  allergens?: string[];
   schedule?: { from: string; until: string } | null;
   available_now?: boolean;
 };
@@ -55,8 +60,9 @@ function VegMark({ veg, t }: { veg?: boolean; t: T }) {
 function Marks({ item, t }: { item: Item; t: T }) {
   const badges = [...new Set((item.tags ?? []).map((x) => BADGES[x.toLowerCase()]).filter(Boolean) as string[])];
   return (
-    <span className="flex items-center gap-2">
+    <span className="flex flex-wrap items-center gap-2">
       <VegMark veg={item.is_veg} t={t} />
+      {item.is_vegan ? <span data-testid="dish-vegan" className="rounded-md bg-[#E8F3E9] px-2 py-0.75 text-caption text-[#2E7D32]">{t("kitchen.vegan")}</span> : null}
       {item.spice_level ? (
         <span data-testid="dish-spice" className="rounded-md bg-[#F9E3DC] px-2 py-0.75 text-caption text-[#8C1D18]">
           {"🌶".repeat(item.spice_level)} {t(`kitchen.spice_${item.spice_level}`)}
@@ -65,6 +71,17 @@ function Marks({ item, t }: { item: Item; t: T }) {
       {badges.map((b) => (
         <span key={b} className="rounded-md bg-[#F6E7CC] px-2 py-0.75 text-caption text-[#7A4F0E]">{t(b)}</span>
       ))}
+    </span>
+  );
+}
+
+/** R86: calories and allergens, when the kitchen filled them in. */
+function Facts({ item, t }: { item: Item; t: T }) {
+  const { kcal, contains } = dishFacts(t, item);
+  if (!kcal && !contains) return null;
+  return (
+    <span data-testid="dish-facts" className="mt-2 block text-small text-muted [overflow-wrap:anywhere]">
+      {[kcal, contains].filter(Boolean).join(" · ")}
     </span>
   );
 }
@@ -274,6 +291,7 @@ export function KitchenMenu({ restaurant, categories, deliverTo, closed, closedL
                     <b className="mt-2 block text-h3">{i.name}</b>
                     <b className="mt-1 block text-label tabular-nums">{fmt(i.price)}</b>
                     {i.description && <span className="mt-2 block text-small leading-[1.5] text-muted">{i.description}</span>}
+                    <Facts item={i} t={t} />
                     {i.schedule && <span data-testid="dish-hours" className={`mt-2 block text-label ${later ? "text-[#8C1D18]" : "text-muted"}`}>{t("kitchen.served_between", { from: wall(i.schedule.from), until: wall(i.schedule.until) })}</span>}
                     {off && !later && <span className="mt-2 block text-label text-[#8C1D18]">{t("kitchen.sold_out_today")}</span>}
                   </span>
@@ -388,6 +406,7 @@ function Customise({ item, currency, onClose, onAdd }: { item: Item; currency: s
             <Marks item={item} t={t} />
             <h2 id={titleId} className="m-0 mt-2 text-h1">{item.name}</h2>
             {item.description && <p className="m-0 mt-2 text-body text-muted">{item.description}</p>}
+            <Facts item={item} t={t} />
             {groups.map((g) => {
               const radio = g.max_picks === 1;
               const absolute = g.min_picks >= 1 && radio && g.options.some((o) => Number(o.price) > 0); // a portion: show the dish's price with it

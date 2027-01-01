@@ -62,14 +62,15 @@ class Policy:
     body: Callable[["Ctx"], Any] | None = None
     params: Callable[["Ctx"], dict] | None = None
     why: str = ""
+    files: dict | None = None
 
 
 def public(why: str) -> Policy:
     return Policy("public", why=why)
 
 
-def user(*refused: str, body=None, params=None) -> Policy:  # type: ignore[no-untyped-def]
-    return Policy("user", list(refused), body, params)
+def user(*refused: str, body=None, params=None, files=None) -> Policy:  # type: ignore[no-untyped-def]
+    return Policy("user", list(refused), body, params, files=files)
 
 
 def admin(*refused: str, body=None, params=None) -> Policy:  # type: ignore[no-untyped-def]
@@ -88,6 +89,7 @@ def _items(c: "Ctx") -> list[dict]:
 ADDRESS = {"street": "Flat 1", "city": "Hyderabad", "state": "Telangana", "zip": "500081", "country": "IN"}
 OPTION_GROUP = {"name": "Sweep extras", "min_picks": 0, "max_picks": 1, "options": [{"name": "Lemon", "price": 0}]}
 MENU_ITEM = {"name": "Sweep item", "price": 10, "category": "Sweep"}
+MENU_FILE = {"file": ("menu.csv", b"category,dish,price\nSweep,Sweep dish,10\n", "text/csv")}
 RESTAURANT = {
     "name": "Sweep Kitchen", "cuisine_types": ["Indian"], "currency": "INR", "country": "IN", "city": "Hyderabad",
     "address": {"street": "1 Sweep Rd", "city": "Hyderabad", "state": "Telangana", "zip": "500081", "country": "IN"},
@@ -358,6 +360,12 @@ POLICY: dict[tuple[str, str], Policy] = {
     ("DELETE", f"{R}/categories/{{category_id}}"): user("customer", "rider", "other_partner", "ops_boi"),
     ("PUT", f"{R}/categories-order"): user("customer", "rider", "other_partner", "ops_boi",
                                          body=lambda c: {"category_ids": [c.category]}),
+    # R86: dishes in a new order, and the menu from a file (the template is the same fixed file for everyone)
+    ("PUT", f"{R}/categories/{{category_id}}/dishes-order"): user("customer", "rider", "other_partner", "ops_boi",
+                                                               body=lambda c: {"item_ids": [c.item]}),
+    ("GET", f"{R}/menu/import/template"): public("the menu import template: a fixed file, nothing of the restaurant in it"),
+    ("POST", f"{R}/menu/import/preview"): user("customer", "rider", "other_partner", "ops_boi", files=MENU_FILE),
+    ("POST", f"{R}/menu/import"): user("customer", "rider", "other_partner", "ops_boi", files=MENU_FILE),
     # R48: several dishes at once (the same owner-or-partners.edit rule)
     ("PUT", f"{R}/pan"): user("customer", "rider", "other_partner", "ops_boi", body=lambda c: {"pan": "AABCU9603R"}),  # R49
     ("POST", f"{R}/menu-items/bulk"): user("customer", "rider", "other_partner", "ops_boi",
@@ -783,6 +791,8 @@ async def call(client: AsyncClient, c: Ctx, method: str, template: str, actor: s
         kw["json"] = p.body(c)
     if p.params:
         kw["params"] = p.params(c)
+    if p.files:
+        kw["files"] = p.files
     return await client.request(method, c.path(template), **kw)
 
 
