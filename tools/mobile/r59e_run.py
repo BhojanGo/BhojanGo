@@ -627,6 +627,7 @@ class Run:
             return
         name = f"{a.app}_{screen}_{a.device}_f{a.font}_{a.market}_{a.lang}"
         d = self.out_dir()
+        self.keep_turned(quiet=True)  # R85: a leg on its side came up upright partway through its screens (customer, 7" at 2.0)
         t0 = time.time()
         marks: list[tuple[str, float]] = []
         mark = lambda k: marks.append((k, round(time.time() - t0, 1)))  # noqa: E731  (R61: where a screen's seconds go, printed with its result)
@@ -1046,21 +1047,25 @@ class Run:
                 say("test link failed, using the reach steps:", type(e).__name__, str(e)[:80])
         return self.steps(s["reach"])
 
-    def keep_turned(self) -> None:
+    def keep_turned(self, quiet: bool = False) -> None:
         """R83: a matched leg turned on its side (R83_ROT from r61_job) stays turned for every text-size pass: the second pass of a
         leg came up upright. The emulator is turned (the console's rotate, a quarter counter-clockwise a time) until the screen's
         rotation is the leg's, and the screen size is read again."""
         want = os.environ.get("R83_ROT")
         if REAL or want is None:
             return
+        turned = 0
         for _ in range(4):
             now = re.search(r"ROTATION_(\d+)", m.sh(self.S, "dumpsys window displays | grep -m1 mCurrentRotation") or "")
             if now and int(now.group(1)) // 90 == int(want):
                 break
             m.adb(self.S, "emu", "rotate")
+            turned += 1
             time.sleep(1.5)
+        if quiet and not turned:
+            return
         self.W, self.H = m.screen_size(self.S)
-        say(f"turned: rotation {want}, screen {self.W}x{self.H}")
+        say(f"turned: rotation {want}, screen {self.W}x{self.H}" + (f" (again, {turned} quarter turn(s))" if quiet else ""))
 
     def font_pass(self) -> None:
         a = self.a
