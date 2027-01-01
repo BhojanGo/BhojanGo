@@ -536,6 +536,22 @@ def _run(pw, cc: str, cur: str) -> None:  # type: ignore[no-untyped-def]
             if fp[0] == 200 and (fp[1].get("number") or fp[1].get("status")):
                 core("POST", f"/restaurants/{rid}/food-permit/review", ops, {"decision": "approve", "note": "R57 rehearsal"})
                 extra = "food permit approved; "
+        # R86: the admin asks for a fix once; the owner reads the note on the website and sends it again
+        st, body = core("POST", f"/restaurants/{rid}/request-changes", ops, {"note": "Please add a clearer photo of the licence"}, raw=True)
+        ok(st == 200, f"ask for a fix -> {st} {str(body)[:200]}")
+        if st == 200:
+            p.goto(f"{WEB}/partner", wait_until="networkidle")
+            p.get_by_test_id("review-note").first.wait_for(timeout=20000)
+            note = p.get_by_test_id("review-note").first.inner_text()
+            shot("10a-owner-asked-for-a-fix")
+            ok("clearer photo" in note, f"the owner doesn't see the admin's note: {note!r}")
+            p.get_by_test_id("send-again").first.click()
+            p.wait_for_load_state("networkidle")
+            p.wait_for_timeout(2000)
+            shot("10b-owner-sent-again")
+            again = core("GET", f"/restaurants/{rid}/application", otok)
+            ok(again.get("status") == "pending_approval", f"after sending again the status is {again.get('status')}")
+            extra += f"asked for a fix ({note.strip()}), the owner sent it again; "
         for who, tok in (("city ops", ops), ("country manager", cm)):
             st, body = core("POST", f"/restaurants/{rid}/approve", tok, raw=True)
             if st == 200:
@@ -550,7 +566,7 @@ def _run(pw, cc: str, cur: str) -> None:  # type: ignore[no-untyped-def]
         ok(app_.get("status") == "active", f"status {app_.get('status')}: {extra}")
         return extra
 
-    step("10", "Admin reviews the application and documents; approves; switches it live", "city ops / country manager", approve)
+    step("10", "Admin reviews the application and documents; asks for a fix once; the owner sends it again; approves; live", "city ops / country manager", approve)
 
     # 4. delivery partner (the delivery app's calls)
     pphone = f"{CFG['phone']}{new_phone(1)}"
