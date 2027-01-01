@@ -29,9 +29,9 @@ function AllCountries() {
   });
   const field = "ml-1 min-h-10 rounded-lg border border-line bg-white px-2 py-1.5";
   return (
-    <ConsoleShell section="All countries" country="ALL" hideScope>
+    <ConsoleShell section="Totals by country" country="ALL" hideScope>
       <div>
-        <h1 className="m-0 text-h1">All countries</h1>
+        <h1 className="m-0 text-h1">Totals by country</h1>
         <p className="mt-1 text-small text-muted">
           One row per country, totals only, each in its own currency: nothing is added together or converted. Dates are on each country&apos;s own clock.
           Restaurants and delivery partners are the ones active in the period. A country that doesn&apos;t answer shows as unavailable, never as zero.

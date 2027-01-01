@@ -94,7 +94,8 @@ export function ConsoleShell({
 
   const current = markets?.find((c) => c.code === country);
   const isGlobal = (me?.permissions["markets.view"] ?? me?.permissions["orders.view"] ?? []).includes("*");
-  const initials = (user?.full_name ?? "?").split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+  // R86: letters only (a name with a bracket read "S(")
+  const initials = ((user?.full_name ?? "").match(/\p{L}+/gu) ?? ["?"]).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   const toCountry = (code: string) => (scopeHref ? scopeHref(code) : countryHref ? countryHref(code) : `/markets/${code}`);
   const toRegion = (code: string) => (scopeHref ? scopeHref(code) : `/markets/${current?.code}?state=${code}`);
   const toCity = (c: string, code: string) => (scopeHref ? scopeHref(code) : cityHref ? cityHref(c, code) : `/markets/${c}/${code}`);

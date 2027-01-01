@@ -46,7 +46,7 @@ on:
         description: QA task
         required: true
         type: choice
-        options: [check, android-release, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals, rehearsal-cancel-order-boi, rehearsal-cancel-order-hyd, fixtures-proof, fixtures-key-handback, payments-proof, payments-proof-boi, payments-proof-hyd, payments-proof-hyd-webhook, payments-proof-never-accepted, disk, money-audit, qa-logins]
+        options: [check, android-release, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals, rehearsal-cancel-order-boi, rehearsal-cancel-order-hyd, rehearsal-walk-boi, rehearsal-walk-hyd, fixtures-proof, fixtures-key-handback, payments-proof, payments-proof-boi, payments-proof-hyd, payments-proof-hyd-webhook, payments-proof-never-accepted, disk, money-audit, qa-logins]
       state_run:
         description: Rehearsal payout / clean-up - the run id of the city run whose state to use
         required: false
@@ -679,6 +679,8 @@ jobs:
             rehearsal-end-commission-deals) CITIES=hyd; TASK=end_deals ;;  # both countries: the super admin ends them all
             rehearsal-cancel-order-boi) CITIES=boi; TASK=cancel_order ;;
             rehearsal-cancel-order-hyd) CITIES=hyd; TASK=cancel_order ;;
+            rehearsal-walk-boi) CITIES=boi; TASK=walk ;;  # R86: tools/rehearsal/walk.py after a rehearsal run (state_run)
+            rehearsal-walk-hyd) CITIES=hyd; TASK=walk ;;
           esac
           rc=0
           for c in $CITIES; do
@@ -703,6 +705,11 @@ jobs:
               export R57_RESUME="$prev"
               R57_SKIP=$(python -c "import json,sys; d=json.load(open(sys.argv[1], encoding='utf-8')); print(','.join(s['n'] for s in d['steps'] if s['result'].startswith('PASS') or s['result']=='SKIPPED'))" "$prev")
               export R57_SKIP
+            fi
+            if [ "$TASK" = walk ]; then
+              CITY=$c STATE="$out/state.json" LOGINS="$LOGINS_FILE" OUT="$out" python tools/rehearsal/walk.py || rc=1
+              [ -f "$out/walk.md" ] && cat "$out/walk.md" >> "$GITHUB_STEP_SUMMARY"
+              continue
             fi
             CITY=$c TASK=$TASK LOGINS="$LOGINS_FILE" OUT="$out" python tools/rehearsal/rehearsal.py || rc=1
             [ -f "$out/summary.md" ] && cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"
