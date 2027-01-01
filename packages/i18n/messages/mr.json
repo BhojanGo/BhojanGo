@@ -1799,6 +1799,8 @@
       "waiting_customer": "ग्राहकाची वाट पाहत आहे",
       "pickup_on": "पिकअप सुरू",
       "pickup_off": "पिकअप बंद",
+      "more": "अधिक",
+      "more_title": "अधिक नियंत्रणे",
       "pickup_toggle": "ग्राहक तुमच्या काउंटरवरून ऑर्डर घेऊ शकतात",
       "takeover_title": "नवीन ऑर्डर",
       "takeover_more": {

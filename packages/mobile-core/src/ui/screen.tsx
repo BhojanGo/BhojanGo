@@ -7,7 +7,8 @@
 //   <Screen edges={[...]}>    a rail or a band that sits beside another container (the partner kitchen's side rail)
 import { type ViewProps } from "react-native";
 
-import { ALL_EDGES, type Edge } from "./safe-area-pad";
+import { useKeyboardOpen } from "./keyboard-inset";
+import { ALL_EDGES, type Edge, withoutBottom } from "./safe-area-pad";
 import { SafeAreaView } from "./safe-area";
 
 const NO_BOTTOM: readonly Edge[] = ["top", "left", "right"];
@@ -22,5 +23,9 @@ export interface ScreenProps extends ViewProps {
 }
 
 export function Screen({ tab, footer, edges, ...rest }: ScreenProps) {
-  return <SafeAreaView {...rest} edges={edges ?? (tab || footer ? NO_BOTTOM : ALL_EDGES)} />;
+  const own = edges ?? (tab || footer ? NO_BOTTOM : ALL_EDGES);
+  // R84: with the keyboard up the app root is already padded by all the keyboard covers, the navigation bar's zone included
+  // (WithKeyboardInset): the bottom inset again left a blank band over the keyboard, and a 7" tablet on its side kept 62 dp of
+  // scroll for the restaurant's call-back note, which sat half under the header.
+  return <SafeAreaView {...rest} edges={useKeyboardOpen() ? withoutBottom(own) : own} />;
 }

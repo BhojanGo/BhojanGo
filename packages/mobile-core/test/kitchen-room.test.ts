@@ -53,9 +53,14 @@ test("R83: the board's columns each scroll on their own and its cards use the ca
   assert.match(cards, /const tx = big \? k : kc;/);
 });
 
-test("R83: a short window at a large text size gets the tabbed board; the rail's width holds its left inset; a column's count stays", () => {
+test("R84: a short window keeps the three columns under a one-row header (chips whole, the rest behind More); R83 rail and count", () => {
   const board = readFileSync(new URL("../../../apps/partner/app/(kitchen)/orders.tsx", import.meta.url), "utf8");
-  assert.match(board, /const tabs = !expanded \|\| \(winHeight < KITCHEN_ROOM\.full && fontScale > 1\.3\);/);
+  assert.match(board, /const tabs = !expanded;/);
+  assert.match(board, /if \(short && !phone\) \{[\s\S]*?testID="header-row"[\s\S]*?<ChipRow items=\{\[\["status"/);
+  assert.match(board, /fitChips\(items\.map/);
+  assert.match(board, /testID="header-more"/);
+  // a tablet upright: the order tabs wrap, each whole (never cut at the edge); a phone keeps the one scrolling row
+  assert.match(board, /\? <View accessibilityRole="tablist" testID="order-tabs" style=\{\[tabsStyle, \{ flexWrap: "wrap", flexGrow: 0 \}\]\}>/);
   assert.match(board, /<Text style=\{\[k\.label, \{ flexShrink: 1 \}\]\}>\{title\}<\/Text>\s*<View style=\{\{ flexShrink: 0 \}\}><Count/);
   const shell = readFileSync(new URL("../../../apps/partner/app/(kitchen)/_layout.tsx", import.meta.url), "utf8");
   assert.match(shell, /style=\{\[s\.rail, \{ width: size\.column \+ space\[2\] \+ insets\.left \}, hide\]\}/);

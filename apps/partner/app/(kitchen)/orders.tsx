@@ -4,7 +4,7 @@
 // On a phone (portrait, lib/layout.ts) the three columns become tabs over one list,
 // and tapping an order opens its detail (the same card); Back returns to the list.
 // R27: a tablet held upright gets the same tabs, with the full cards in the list.
-import { Text, api, ApiError, KITCHEN_ROOM, LanguagePill, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n, size, Grid } from "@bhojango/mobile-core";
+import { Text, api, ApiError, fitChips, KITCHEN_ROOM, LanguagePill, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n, size, Grid } from "@bhojango/mobile-core";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 
@@ -24,10 +24,10 @@ export default function Orders() {
   const { t: tr } = useI18n();
   const { clock } = useFormat();
   const { narrow, expanded } = useLayout();
-  const { height: winHeight, fontScale } = useWindowDimensions();
-  // compact and medium: the tabbed board; expanded: the three columns. R83: a short window (a 7" tablet on its side, 600 dp tall) at
-  // a large text size gets the tabbed board too: the header took the height and left the three columns a strip of 60 dp.
-  const tabs = !expanded || (winHeight < KITCHEN_ROOM.full && fontScale > 1.3);
+  const { height: winHeight } = useWindowDimensions();
+  // compact and medium: the tabbed board; expanded: the three columns. R83 gave a short window (a 7" tablet on its side, 600 dp
+  // tall) at a large text size the tabs (the header took the height); R84: its header is one row, the columns keep the height.
+  const tabs = !expanded;
   const skew = useBoard((s) => s.skew);
   const fresh = waitingOrders(orders, useNow(), skew);
   const cooking = orders.filter((o) => COOKING.includes(o.status));
@@ -158,43 +158,61 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
   // R59F: on a phone the name has its own line (one line, an ellipsis if it is too long) and the rating and
   // language sit beneath it, at every font size: beside the chips it wrapped to two squeezed lines.
   const stacked = narrow;
+  const summary = [today?.area, today ? tr("partner.orders.today_orders", { count: today.today_orders }) : null, today ? cash(today.today_sales, cur) : null,
+    // R27: sales are net of the refunds charged to the kitchen; say how much came off
+    today && Number(today.today_refunds ?? 0) > 0 ? tr("partner.orders.today_refunds", { amount: cash(today.today_refunds, cur) }) : null]
+    .filter(Boolean).join(" · ");
   const title = (
     <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: stacked ? undefined : narrow ? size.rail : 0, minWidth: 0 }}>
       {/* R54: the restaurant's name is never cut off (it wraps); the buttons sit on their own row below */}
       <Text testID="kitchen-name" accessibilityRole="header" style={t.h1} {...(stacked ? { longText: true, numberOfLines: 1, ellipsizeMode: "tail" as const } : {})}>{today?.name ?? kitchen.name}</Text>
-      <Text style={[phone ? t.muted : k.muted, { marginTop: space[1] }]}>
-        {[today?.area, today ? tr("partner.orders.today_orders", { count: today.today_orders }) : null, today ? cash(today.today_sales, cur) : null,
-          // R27: sales are net of the refunds charged to the kitchen; say how much came off
-          today && Number(today.today_refunds ?? 0) > 0 ? tr("partner.orders.today_refunds", { amount: cash(today.today_refunds, cur) }) : null]
-          .filter(Boolean).join(" · ")}
-      </Text>
+      <Text style={[phone ? t.muted : k.muted, { marginTop: space[1] }]}>{summary}</Text>
     </View>
   );
+  // R84: a short window's header is one row: its words at the tablet's cap of the scale (as the cards), not larger
+  const label = short && !phone ? kc.label : k.label;
   const chip = <RatingChip kitchenId={kitchen.id} />;
   const pill = <LanguagePill />; // the kitchen's country's languages (the account's country, Markets locales)
   const statusChip = (
-    <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1, alignSelf: "stretch" }, short && expanded && { alignSelf: "center" }, { minWidth: phone ? undefined : size.rail, minHeight: phone ? touch.min : KITCHEN_BUTTON }]}
+    <View testID="kitchen-status" style={[s.status, !open && { backgroundColor: tone.kesarSoft }, narrow && { flexGrow: 1, flexShrink: 1, alignSelf: "stretch" }, short && expanded && { alignSelf: "center" }, { minWidth: phone || short ? undefined : size.rail, minHeight: phone ? touch.min : KITCHEN_BUTTON }]}
       accessibilityLabel={status}>
       <View style={[s.dot, { backgroundColor: open ? color.peacock : tone.kesarInk }]} />
-      <Text style={[phone ? type.label : k.label, { color: open ? color.peacockDeep : tone.kesarInk, flexShrink: 1 }]}>{status}</Text>
+      <Text style={[phone ? type.label : label, { color: open ? color.peacockDeep : tone.kesarInk, flexShrink: 1 }]}>{status}</Text>
     </View>
   );
-  const buttons = (
-    <>
-      <Btn testID="busy" height={phone ? touch.min : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
+  const busyBtn = (
+      <Btn testID="busy" height={phone ? touch.min : KITCHEN_BUTTON} textStyle={phone ? undefined : label} style={phone && { paddingHorizontal: space[4] }}
         title={today && today.busy_extra_minutes > 0 ? tr("partner.orders.busy_undo", { min: today.busy_extra_minutes })
           : compact ? tr("partner.orders.busy_short") : tr("partner.orders.busy")}
         label={today && today.busy_extra_minutes > 0 ? undefined : tr("partner.orders.busy")} onPress={onBusy} />
-      <Btn testID="pause" height={phone ? touch.min : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
+  );
+  const pauseBtn = (
+      <Btn testID="pause" height={phone ? touch.min : KITCHEN_BUTTON} textStyle={phone ? undefined : label} style={phone && { paddingHorizontal: space[4] }}
         title={today?.paused ? tr("partner.orders.resume") : compact ? tr("partner.orders.pause_short") : tr("partner.orders.pause")}
         label={today?.paused ? undefined : tr("partner.orders.pause")} kind={today?.paused ? "dark" : "outline"} onPress={onPause} />
-      {/* R32: customers may collect orders at the counter */}
-      <Btn testID="pickup-toggle" height={phone ? touch.min : KITCHEN_BUTTON} textStyle={phone ? undefined : k.label} style={phone && { paddingHorizontal: space[4] }}
+  );
+  // R32: customers may collect orders at the counter
+  const pickupBtn = (
+      <Btn testID="pickup-toggle" height={phone ? touch.min : KITCHEN_BUTTON} textStyle={phone ? undefined : label} style={phone && { paddingHorizontal: space[4] }}
         title={today?.pickup_enabled ? tr("partner.orders.pickup_on") : tr("partner.orders.pickup_off")}
         label={tr("partner.orders.pickup_toggle")} kind={today?.pickup_enabled ? "dark" : "outline"} onPress={onPickup} />
-    </>
   );
+  const buttons = <>{busyBtn}{pauseBtn}{pickupBtn}</>;
   const controls = <>{statusChip}{buttons}</>;
+  // R84: a tablet with a short window (7" on its side, 600 dp): one row. The name and today's line on the left, then the status,
+  // the buttons, the rating and the language in order, each whole; those that don't fit wait behind More. Two and three rows of
+  // chips took over half the height at text 2.0 and cut "Pickup off" at the foot of the header's scroll.
+  if (short && !phone) {
+    return (
+      <View testID="header-row" style={[s.header, { paddingHorizontal: space[6], paddingVertical: space[2], gap: space[4] }]}>
+        <View style={{ flexShrink: 1, flexBasis: "30%", maxWidth: "34%", minWidth: 0 }}>
+          <Text testID="kitchen-name" accessibilityRole="header" style={kc.item} longText numberOfLines={1} ellipsizeMode="tail">{today?.name ?? kitchen.name}</Text>
+          <Text style={kc.muted} longText numberOfLines={1} ellipsizeMode="tail">{summary}</Text>
+        </View>
+        <ChipRow items={[["status", statusChip], ["busy", busyBtn], ["pause", pauseBtn], ["pickup", pickupBtn], ["rating", chip], ["language", pill]]} />
+      </View>
+    );
+  }
   // R59: on a phone the status chip takes its own row, so "Open till 10:00 pm" is never cut to "Open till 1…".
   // A phone's width, and (R54) every tablet: the name and the rating on one line, the status and the buttons
   // below, so the name has the whole width (beside four buttons it was cut short).
@@ -229,6 +247,48 @@ function Header({ today, onBusy, onPause, onPickup }: { today: Today | null; onB
       {chip}
       {controls}
       {pill}
+    </View>
+  );
+}
+
+/** R84: the short window's header chips in one row, in order and each whole; the ones that don't fit open from More, a sheet
+ *  with the same controls. Each chip is measured where it shows; one behind More keeps its last width. */
+function ChipRow({ items }: { items: [string, ReactNode][] }) {
+  const { t: tr } = useI18n();
+  const [room, setRoom] = useState(0);
+  const [moreWidth, setMoreWidth] = useState(0);
+  const [widths, setWidths] = useState<Record<string, number>>({});
+  const [sheet, setSheet] = useState(false);
+  const gap = space[2];
+  const shown = room ? fitChips(items.map(([key]) => widths[key] ?? 0), room, moreWidth, gap) : items.length;
+  const hidden = items.slice(shown);
+  const measure = (key: string, w: number) => setWidths((was) => (Math.abs((was[key] ?? -1) - w) < 1 ? was : { ...was, [key]: w }));
+  return (
+    <View testID="header-chips" style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap, overflow: "hidden" }}
+      onLayout={(e) => setRoom(Math.floor(e.nativeEvent.layout.width))}>
+      {items.slice(0, shown).map(([key, node], i) => (
+        // each is measured at its own width (a squeezed status drew its words under "+10 min"); only a status left alone, wider
+        // than the row, wraps its words
+        <View key={key} style={shown === 1 && i === 0 && hidden.length ? { flexShrink: 1, minWidth: 0 } : { flexShrink: 0 }}
+          onLayout={(e) => measure(key, Math.ceil(e.nativeEvent.layout.width))}>{node}</View>
+      ))}
+      {hidden.length ? (
+        <View style={{ flexShrink: 0 }} onLayout={(e) => setMoreWidth(Math.ceil(e.nativeEvent.layout.width))}>
+          <Btn testID="header-more" title={tr("partner.orders.more")} label={tr("partner.orders.more_title")} height={KITCHEN_BUTTON}
+            textStyle={kc.label} onPress={() => setSheet(true)} />
+        </View>
+      ) : null}
+      <Modal visible={sheet && hidden.length > 0} transparent animationType="fade" supportedOrientations={["landscape", "portrait"]} onRequestClose={() => setSheet(false)}>
+        <Pressable style={s.scrim} onPress={() => setSheet(false)}>
+          <Pressable testID="header-more-sheet" style={s.sheet} accessibilityLabel={tr("partner.orders.more_title")} onPress={() => undefined}>
+            <Text accessibilityRole="header" style={t.h1}>{tr("partner.orders.more_title")}</Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[3] }}>
+              {hidden.map(([key, node]) => <View key={key}>{node}</View>)}
+            </View>
+            <Btn testID="header-more-close" title={tr("common.close")} height={KITCHEN_BUTTON} textStyle={kc.label} onPress={() => setSheet(false)} />
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -309,8 +369,12 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
   // R67: always that row: the tabs share the width when they fit and scroll when they don't ("Preparing" broke as "Prepa ring"
   // on a small phone at text 1.0, and "Ready for pickup" stood three lines beside the side rail on a medium tablet)
   const tabsStyle = [s.tabs, { flexGrow: 1 }, cards && { paddingHorizontal: space[6], paddingTop: space[4], gap: space[3] }];
-  const row = (kids: ReactNode) => (
-    <ScrollView horizontal accessibilityRole="tablist" style={{ flexGrow: 0 }} contentContainerStyle={tabsStyle} showsHorizontalScrollIndicator={false}>{kids}</ScrollView>
+  // R84: a tablet upright (the full cards) has the height: its tabs wrap to a second row, each whole at its own width (no flex: 1,
+  // which squeezed them to "Prepar ing"); sideways they left "Ready for pickup" cut at the edge (7" upright, text 2.0). A phone
+  // keeps the one scrolling row.
+  const row = (kids: ReactNode) => (cards
+    ? <View accessibilityRole="tablist" testID="order-tabs" style={[tabsStyle, { flexWrap: "wrap", flexGrow: 0 }]}>{kids}</View>
+    : <ScrollView horizontal accessibilityRole="tablist" style={{ flexGrow: 0 }} contentContainerStyle={tabsStyle} showsHorizontalScrollIndicator={false}>{kids}</ScrollView>
   );
   return (
     <View style={{ flex: 1 }}>
@@ -321,7 +385,7 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
           const badge: [string, string] = x.key === "new" && !on && x.list.length > 0 ? [color.chili, color.white] : x.badge;
           return (
             <Pressable key={x.key} testID={`column-${x.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={x.title}
-              onPress={() => setTab(x.key)} style={[s.tab, cards && { minHeight: KITCHEN_BUTTON }, { flexGrow: 1, flexShrink: 0, flexBasis: "auto", paddingHorizontal: space[4] }, on && s.tabOn]}>
+              onPress={() => setTab(x.key)} style={[s.tab, cards && { minHeight: KITCHEN_BUTTON, flex: undefined, minWidth: undefined }, { flexGrow: 1, flexShrink: 0, flexBasis: "auto", paddingHorizontal: space[4] }, on && s.tabOn]}>
               <Text style={[tabText, { color: on ? color.kohl : color.muted, flexShrink: 0 }]}>{x.short}</Text>
               <Count n={x.list.length} bg={badge[0]} fg={badge[1]} />
             </Pressable>

@@ -675,6 +675,11 @@ class Run:
         valid = cc.validity(root, scr, a.market, a.lang, signed_in=not scr.get("pre_login")) + cc.glyph_clip(png, root, pkg=self.pkg, regions=regions)
         valid += cc.settled_check(root, scr, self.pkg)  # R62: never a spinner or a disabled Pay
         valid += sense
+        if not REAL and os.environ.get("R83_ROT") in ("1", "3"):  # R84: a leg on its side captured upright passed as OK (7" board)
+            from PIL import Image
+            with Image.open(png) as shot:
+                if shot.width < shot.height:
+                    valid.append({"rule": "not-turned", "node": screen, "bounds": None, "detail": f"captured upright ({shot.width}x{shot.height}), leg wants rotation {os.environ['R83_ROT']}"})
         if IOS:  # R64: an iPhone never reads "Google Pay" or "Play Store"; Apple Pay only in the US
             valid += cc.ios_wording(root, screen, a.market)
         self._bill_best = 0

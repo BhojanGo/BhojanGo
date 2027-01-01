@@ -1799,6 +1799,8 @@
       "waiting_customer": "Waiting for the customer",
       "pickup_on": "Pickup on",
       "pickup_off": "Pickup off",
+      "more": "More",
+      "more_title": "More controls",
       "pickup_toggle": "Customers can collect orders at your counter",
       "takeover_title": "New order",
       "takeover_more": {

@@ -34,3 +34,8 @@ export function safePadding(style: Pad | null | undefined, insets: Insets, edges
   }
   return out;
 }
+
+/** R84: the edges a screen pads while the keyboard is up: all but the bottom (the keyboard's pad covers the navigation zone). */
+export function withoutBottom(edges: readonly Edge[]): readonly Edge[] {
+  return edges.filter((e) => e !== "bottom");
+}
