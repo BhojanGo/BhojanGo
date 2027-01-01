@@ -3,9 +3,10 @@
 // or optional, at least / at most), categories (add, rename, hide, when they're served, drag to reorder) and the
 // menu's history (who, when, old -> new). Prices follow the API's rules before saving: more than 0, cents at most,
 // whole units where the currency has no cents in use; a change of more than 50% asks first (the API answers 409 PRICE_CONFIRM otherwise).
-import { ALLERGENS, Text, allergenName, api, ApiError, errorMessage, num, priceRule, radius, space, touch, type Translate, type, unwrap, useI18n, size } from "@bhojango/mobile-core";
+import { ALLERGENS, Text, allergenName, api, ApiError, errorMessage, num, priceRule, radius, space, touch, type Translate, type, unwrap, useI18n, useScrollToEndOnKeyboard, size } from "@bhojango/mobile-core";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ActivityIndicator, Alert, Animated, Modal, PanResponder, Pressable, ScrollView, StatusBar, StyleSheet, TextInput, View } from "react-native";
 
 import { useFormat } from "./data";
 import { useKeyboardHeight, useLayout } from "./layout";
@@ -88,19 +89,28 @@ export function Sheet({ testID, title, onClose, children, footer, msg, dirty }: 
   // landscape tablet. With the keyboard up the sheet sits at the top, as tall as the space above it; the form
   // scrolls and the footer (Save) stays in sight.
   const kb = useKeyboardHeight();
+  // R86 (the R86 sweep): Android 15 draws the modal edge to edge, so a tall sheet's footer (Save, Choose a file) sat under
+  // the navigation bar. Keep the bar's height free below the sheet; with the keyboard up the keyboard covers the bar anyway.
+  const insets = useSafeAreaInsets();
+  const bar = kb > 0 ? 0 : insets.bottom;
+  // and the status bar above it (the test banner hides the top inset from the screens, not from a modal's window)
+  const top = Math.max(insets.top, StatusBar.currentHeight ?? 0);
+  const room = height - bar - top;
+  // R86 (the R86 sweep): with the keyboard up the sheet is short; the focused field (a dish's description) is scrolled to the top of the form
+  const keep = useScrollToEndOnKeyboard("field");
   return (
     <Modal visible transparent animationType="fade" supportedOrientations={["landscape", "portrait"]} onRequestClose={leave}>
-      <View style={[s.scrim, expanded && { alignItems: "flex-end", justifyContent: "flex-start", padding: space[3] }, kb > 0 && { justifyContent: "flex-start", paddingTop: space[2] }]}>
+      <View style={[s.scrim, { paddingBottom: bar, paddingTop: top }, expanded && { alignItems: "flex-end", justifyContent: "flex-start", padding: space[3], paddingBottom: space[3] + bar, paddingTop: space[3] + top }, kb > 0 && { justifyContent: "flex-start", paddingTop: space[2] + top }]}>
         {/* R66: expanded (a tablet on its side): the editor is a pane at the end, the list it edits stays in view beside it */}
         <View testID={testID} style={[s.sheet, expanded
-          ? { width: size.form, flex: 1, maxHeight: kb > 0 ? height - kb - space[4] : height - 2 * space[3] }
-          : { width: Math.min(size.page, width - (narrow ? 16 : 32)), maxHeight: kb > 0 ? height - kb - space[4] : height - 32 },
+          ? { width: size.form, flex: 1, maxHeight: kb > 0 ? height - kb - top - space[4] : room - 2 * space[3] }
+          : { width: Math.min(size.page, width - (narrow ? 16 : 32)), maxHeight: kb > 0 ? height - kb - top - space[4] : room - 32 },
           (narrow || kb > 0) && { padding: space[5] }]}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[3], marginBottom: space[3] }}>
             <Text accessibilityRole="header" style={[t.h1, { flex: 1 }]}>{title}</Text>
             <Btn testID={`${testID}-close`} title={tr("common.cancel")} onPress={leave} />
           </View>
-          <ScrollView contentContainerStyle={{ gap: space[4], paddingBottom: space[2] }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          <ScrollView ref={keep.ref} onLayout={keep.toEnd} contentContainerStyle={{ gap: space[4], paddingBottom: space[2] + keep.tail }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
           {/* the save's answer next to Save, so it's seen on any screen (a long form scrolls) */}
           {msg ? <Text testID={`${testID}-error`} accessibilityRole="alert" style={[type.label, { color: color.chili, marginTop: space[3] }]}>{msg}</Text> : null}
           {footer ? <View style={{ flexDirection: "row", justifyContent: "flex-end", flexWrap: "wrap", gap: space[3], marginTop: space[3] }}>{footer}</View> : null}

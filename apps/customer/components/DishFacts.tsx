@@ -19,5 +19,6 @@ export function DishFacts({ item }: { item: { is_veg?: boolean | null; is_vegan?
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] },
-  badge: { borderWidth: 1, borderColor: color.veg, borderRadius: radius.pill, paddingHorizontal: space[2] },
+  // R86 (the R86 sweep): room above and below the letters, like the other badges (at text 2.0 the border sat on the caps)
+  badge: { borderWidth: 1, borderColor: color.veg, borderRadius: radius.pill, paddingHorizontal: space[2], paddingVertical: space[1] },
 });
