@@ -97,7 +97,7 @@ export function Sheet({ testID, title, onClose, children, footer, msg, dirty }: 
   const top = Math.max(insets.top, StatusBar.currentHeight ?? 0);
   const room = height - bar - top;
   // R86 (the R86 sweep): with the keyboard up the sheet is short; the focused field (a dish's description) is scrolled to the top of the form
-  const keep = useScrollToEndOnKeyboard("field");
+  const { ref: formScroll, toEnd: keepField, tail } = useScrollToEndOnKeyboard("field");
   return (
     <Modal visible transparent animationType="fade" supportedOrientations={["landscape", "portrait"]} onRequestClose={leave}>
       <View style={[s.scrim, { paddingBottom: bar, paddingTop: top }, expanded && { alignItems: "flex-end", justifyContent: "flex-start", padding: space[3], paddingBottom: space[3] + bar, paddingTop: space[3] + top }, kb > 0 && { justifyContent: "flex-start", paddingTop: space[2] + top }]}>
@@ -110,7 +110,7 @@ export function Sheet({ testID, title, onClose, children, footer, msg, dirty }: 
             <Text accessibilityRole="header" style={[t.h1, { flex: 1 }]}>{title}</Text>
             <Btn testID={`${testID}-close`} title={tr("common.cancel")} onPress={leave} />
           </View>
-          <ScrollView ref={keep.ref} onLayout={keep.toEnd} contentContainerStyle={{ gap: space[4], paddingBottom: space[2] + keep.tail }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          <ScrollView ref={formScroll} onLayout={keepField} contentContainerStyle={{ gap: space[4], paddingBottom: space[2] + tail }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
           {/* the save's answer next to Save, so it's seen on any screen (a long form scrolls) */}
           {msg ? <Text testID={`${testID}-error`} accessibilityRole="alert" style={[type.label, { color: color.chili, marginTop: space[3] }]}>{msg}</Text> : null}
           {footer ? <View style={{ flexDirection: "row", justifyContent: "flex-end", flexWrap: "wrap", gap: space[3], marginTop: space[3] }}>{footer}</View> : null}

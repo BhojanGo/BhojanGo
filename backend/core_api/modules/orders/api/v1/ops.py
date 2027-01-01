@@ -306,9 +306,13 @@ async def routing(admin: Viewer, db: DB) -> dict:
 MAX_PERIOD_DAYS = 92
 
 
-def _period(date_from: date | None, date_to: date | None) -> tuple[date, date]:
-    """The chosen local days, both included (default: the last 7), at most about three months."""
-    end = date_to or datetime.now(UTC).date()
+def _period(date_from: date | None, date_to: date | None, visible: list | None = None) -> tuple[date, date]:  # type: ignore[type-arg]
+    """The chosen local days, both included (default: the last 7), at most about three months.
+
+    R86: the default end is today on the clock of the visible city that is furthest ahead, not the UTC date: from a
+    city's midnight until UTC's (00:00-05:30 in India) that day's orders were left out of past orders and reports."""
+    now = datetime.now(UTC)
+    end = date_to or max((now.astimezone(_tz(c, r, k)).date() for c, r, k in visible or []), default=now.date())
     start = date_from or end - timedelta(days=6)
     if start > end or (end - start).days >= MAX_PERIOD_DAYS:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail={
@@ -367,7 +371,7 @@ async def orders(admin: Viewer, db: DB, scope: str = Query("*", pattern=r"^(\*|[
         stmt = stmt.where(or_(*match)) if match else stmt.where(Order.id == uuid.UUID(int=0))
         stmt = stmt.order_by(Order.created_at.desc()).limit(limit)
     elif view == "history":  # R86: past orders by local day (each city's own clock), newest first
-        start, end = _period(date_from, date_to)
+        start, end = _period(date_from, date_to, visible)
         stmt = stmt.where(_in_local_days(visible, start, end), Order.status != "pending_payment")
         stmt = stmt.where(Order.status == order_status) if order_status != "all" else stmt.where(Order.status.notin_(ACTIVE))
         stmt = stmt.order_by(Order.created_at.desc()).limit(limit)
@@ -443,8 +447,8 @@ async def reports(admin: Reporter, db: DB, scope: Scope = "*", date_from: date |
     from core_api.modules.orders.models.order import Order
     from core_api.modules.payments.models.payment import Refund
 
-    start, end = _period(date_from, date_to)
     visible = await _visible_cities(db, admin, scope, "reports.view")
+    start, end = _period(date_from, date_to, visible)
     rows: dict[tuple[date, str], ReportRow] = {}
     city_of = {c.code: (k, _tz(c, r, k)) for c, r, k in visible}
     countries = {k.code: k for _, _, k in visible}
