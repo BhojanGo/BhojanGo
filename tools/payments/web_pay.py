@@ -13,6 +13,7 @@ from pathlib import Path
 
 # the Razorpay domestic Visa test card (test mode only; any future expiry, any CVV)
 RZP_CARD = ("4100280000001007", "1234", "123")
+RZP_TEST_MOBILE = "9000000999"  # a test-mode contact number (not a real person's)
 STRIPE_CARD = ("4242424242424242", "12 / 34", "123", "83702")
 
 
@@ -40,6 +41,13 @@ def razorpay(page, done, shots: Path | None = None, outcome: str = "Success") ->
     frame = page.frame_locator("iframe.razorpay-checkout-frame")
     page.wait_for_timeout(4000)
     _shot(page, shots, "rzp-1-opened")
+    # R86: Checkout asks for a mobile number first when the customer has none on file (an email-only account)
+    mobile = frame.locator("input[type=tel], input[name=contact], input[placeholder*='Mobile' i]")
+    if mobile.count() and mobile.first.is_visible() and not mobile.first.input_value():
+        mobile.first.fill(RZP_TEST_MOBILE)
+        _shot(page, shots, "rzp-1b-contact")
+        frame.get_by_role("button", name="Continue", exact=True).first.click()
+        page.wait_for_timeout(2500)
     frame.get_by_text("Cards", exact=True).first.click()
     page.wait_for_timeout(1500)
     number, exp, cvv = RZP_CARD

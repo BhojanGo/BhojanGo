@@ -315,7 +315,25 @@ function billLineLabel(t, line) {
 const { formatPhone, formatPhoneUnbroken, parsePhone, toE164, isValidPhone, callingCode, phonePlaceholder, phoneExample, formatAsYouType, typePhone, reformatPhone } = require("./phone.js");
 const { opensWhen, opensLabel, wallClock, localizePeriod } = require("./hours.js");
 
+// R86: what a dish contains. The common allergens have words in every language; anything else shows as written.
+const ALLERGENS = ["gluten", "milk", "egg", "peanut", "tree_nut", "soy", "fish", "shellfish", "sesame", "mustard"];
+
+function allergenName(t, value) {
+  return ALLERGENS.includes(value) ? t(`kitchen.allergen_${value}`) : String(value);
+}
+
+/** A dish's facts in words, only those set: { kcal: "520 kcal" | null, vegan: "Vegan" | null, contains: "Contains: …" | null }. */
+function dishFacts(t, dish) {
+  const allergens = dish.allergens ?? [];
+  return {
+    kcal: dish.calories == null ? null : t("kitchen.kcal", { value: dish.calories }),
+    vegan: dish.is_vegan ? t("kitchen.vegan") : null,
+    contains: allergens.length ? t("kitchen.contains", { list: allergens.map((a) => allergenName(t, a)).join(", ") }) : null,
+  };
+}
+
 module.exports = {
+  ALLERGENS, allergenName, dishFacts,
   formatPhone, formatPhoneUnbroken, parsePhone, toE164, isValidPhone, callingCode, phonePlaceholder, phoneExample, formatAsYouType, typePhone, reformatPhone, opensWhen, opensLabel, wallClock, localizePeriod,
   LANGUAGES, DEFAULT_LANGUAGE, languageOf, languagesFor, languageList, pickLanguage, chooseLanguage, detectCountry,
   resolveLocation, formatLocale, dateLocale, createTranslator, marketVariants, MARKET_VARIANTS, apiErrorText, pluralSelector, cuisineKey, cuisineName, countryName, billLineLabel,

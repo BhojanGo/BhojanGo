@@ -44,6 +44,12 @@ export declare function dateLocale(language: string, formatLocale: string): stri
 export declare function cuisineKey(name: string): string;
 /** A cuisine tag in the language when the catalog knows it, else as written (R27). */
 export declare function countryName(t: (key: string, vars?: Record<string, string | number>) => string, country: { code?: string; name?: string } | null | undefined): string;
+export declare const ALLERGENS: readonly string[];
+export declare function allergenName(t: (key: string, vars?: Record<string, string | number>) => string, value: string): string;
+export declare function dishFacts(
+  t: (key: string, vars?: Record<string, string | number>) => string,
+  dish: { calories?: number | null; is_vegan?: boolean | null; allergens?: readonly string[] | null },
+): { kcal: string | null; vegan: string | null; contains: string | null };
 export declare function cuisineName(t: (key: string, vars?: Record<string, string | number>) => string, name: string): string;
 /** A fair-bill line's name in the language: the engine's lines by code, known tax lines by name (R27). */
 export declare function billLineLabel(t: (key: string, vars?: Record<string, string | number>) => string,

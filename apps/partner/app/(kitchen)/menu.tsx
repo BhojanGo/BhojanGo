@@ -13,7 +13,8 @@ import { imageUri, useFormat, useKitchen, useLoad, type Offer } from "../../lib/
 import { DishPreview } from "../../lib/dish";
 import { useLayout } from "../../lib/layout";
 import { servedCheck } from "../../lib/servedHours";
-import { bulkDishes, CategoriesEditor, DishEditor, HistorySheet, HoursSheet, loadManage, MoveSheet, type BulkAction, type BulkResult, type ManageCategory, type ManageItem } from "../../lib/menuEdit";
+import { MenuImport } from "../../lib/menuImport";
+import { bulkDishes, CategoriesEditor, DishEditor, DishOrderEditor, HistorySheet, HoursSheet, loadManage, MoveSheet, type BulkAction, type BulkResult, type ManageCategory, type ManageItem } from "../../lib/menuEdit";
 import { Btn, color, Icon, radius, Segmented, t, tone } from "../../lib/ui";
 import { menuPhotoUrl, uploadFile } from "../../lib/upload";
 
@@ -67,7 +68,7 @@ export default function MenuScreen() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<MenuItem | null>(null); // the photo screen
   const [dish, setDish] = useState<ManageItem | "new" | null>(null); // R43: the dish editor
-  const [sheet, setSheet] = useState<"categories" | "move" | "hours" | { history: { id: string; name: string } | null } | null>(null);
+  const [sheet, setSheet] = useState<"categories" | "dishes" | "import" | "move" | "hours" | { history: { id: string; name: string } | null } | null>(null);
   // R48: "Select dishes": tick several (across categories), then Move to… / Hide / Show them together
   const [picked, setPicked] = useState<Set<string> | null>(null);
   const [bulkMsg, setBulkMsg] = useState<{ text: string; bad?: boolean } | null>(null);
@@ -91,6 +92,7 @@ export default function MenuScreen() {
       ...(loose.length ? [{ name: more, hidden: false, items: loose }] : [])];
   }, [menu.data, more]);
   const current = cat ?? cats[0]?.name ?? null;
+  const currentCategory = menu.data?.categories.find((c) => c.name === current) ?? null; // not the loose dishes' "More"
   const items = (q ? cats.flatMap((c) => c.items) : cats.find((c) => c.name === current)?.items ?? [])
     .filter((i) => !q || i.name.toLowerCase().includes(q.toLowerCase()));
 
@@ -157,6 +159,9 @@ export default function MenuScreen() {
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2], paddingBottom: space[3] }}>
         <Btn testID="add-dish" title={tr("partner.edit.add_dish")} kind="primary" onPress={() => setDish("new")} disabled={!menu.data} />
         <Btn testID="manage-categories" title={tr("partner.edit.categories")} onPress={() => setSheet("categories")} disabled={!menu.data} />
+        <Btn testID="reorder-dishes" title={tr("partner.edit.reorder_dishes")} onPress={() => setSheet("dishes")}
+          disabled={!!q || !currentCategory || (menu.data?.items.filter((x) => x.category_id === currentCategory.id).length ?? 0) < 2} />
+        <Btn testID="import-menu" title={tr("partner.import.open")} onPress={() => setSheet("import")} disabled={!menu.data} />
         <Btn testID="menu-history" title={tr("partner.edit.history")} onPress={() => setSheet({ history: null })} disabled={!menu.data} />
         {picked ? null : <Btn testID="select-dishes" title={tr("partner.bulk.select")} onPress={() => { setPicked(new Set()); setBulkMsg(null); }} disabled={!menu.data} />}
       </View>
@@ -350,6 +355,10 @@ export default function MenuScreen() {
       {sheet === "categories" && menu.data ? (
         <CategoriesEditor data={menu.data} onClose={() => setSheet(null)} onChanged={async () => { await menu.reload(); }} />
       ) : null}
+      {sheet === "dishes" && menu.data && currentCategory ? (
+        <DishOrderEditor data={menu.data} category={currentCategory} onClose={() => setSheet(null)} onChanged={async () => { await menu.reload(); }} />
+      ) : null}
+      {sheet === "import" ? <MenuImport rid={id} onClose={() => setSheet(null)} onImported={async () => { await menu.reload(); }} /> : null}
       {sheet === "move" && menu.data && picked ? (
         <MoveSheet data={menu.data} count={picked.size} onClose={() => setSheet(null)}
           onPick={async (c) => { await bulk("move", c); setSheet(null); }} />
@@ -360,7 +369,7 @@ export default function MenuScreen() {
             ...(menu.data?.items ?? []).filter((x) => x.available_from).map((x) => ({ name: x.name, from: x.available_from, until: x.available_until }))]}
           onSaved={async () => { setSheet(null); await hours.reload(); }} />
       ) : null}
-      {sheet && sheet !== "categories" && sheet !== "move" && sheet !== "hours" ? (
+      {sheet && typeof sheet === "object" ? (
         <HistorySheet rid={id} currency={cur} item={sheet.history} onClose={() => setSheet(null)} />
       ) : null}
       {editing ? (

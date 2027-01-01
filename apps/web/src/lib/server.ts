@@ -82,7 +82,7 @@ const EMPTY_DIRECTORY: Directory = { countries: [], totals: { countries: 0, live
 
 /** R17: where an admin has paused ordering now (public: scope, area, the customers' note). */
 export async function orderingPauses(): Promise<import("@/lib/pauses").OrderingPause[]> {
-  return (await get<import("@/lib/pauses").OrderingPause[]>("/incidents/ordering-pauses/active", 30)) ?? [];
+  return (await get<import("@/lib/pauses").OrderingPause[]>("/incidents/ordering-pauses/active", 0)) ?? [];  // R86: a pause shows at once
 }
 
 /** Countries -> states -> cities (live and coming soon), from Markets. */
@@ -97,7 +97,9 @@ export async function cityPage(country: string, slug: string): Promise<CityPage 
 /** Kitchens, fees and offers for an address (lat/lng), or a whole city (code). */
 export async function discover(where: { lat: number; lng: number } | { city: string }): Promise<Discover | null> {
   const q = "city" in where ? `city=${encodeURIComponent(where.city)}` : `lat=${where.lat}&lng=${where.lng}`;
-  return get<Discover>(`/discover?${q}`, 30);
+  // R86: never from the website's cache: it serves a stale list first and refreshes after, so after a quiet spell
+  // the first visitor saw a paused or closed restaurant as open (the QA walk's card states)
+  return get<Discover>(`/discover?${q}`, 0);
 }
 
 /** R36: restaurants by name, cuisine or tag, and dishes by name, for an address or a whole city. */

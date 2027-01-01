@@ -1,9 +1,9 @@
 // R43: menu editing on the tablet. The dish editor (name, description, price, photo, category, veg or non-veg
-// (where the country's food licence asks for it), spice, on the menu, sold out today, when it's served, its option groups), option groups (prices, required
+// (where the country's food licence asks for it), vegan, calories, allergens (R86), spice, on the menu, sold out today, when it's served, its option groups), option groups (prices, required
 // or optional, at least / at most), categories (add, rename, hide, when they're served, drag to reorder) and the
 // menu's history (who, when, old -> new). Prices follow the API's rules before saving: more than 0, cents at most,
 // whole units where the currency has no cents in use; a change of more than 50% asks first (the API answers 409 PRICE_CONFIRM otherwise).
-import { Text, api, ApiError, errorMessage, num, priceRule, radius, space, touch, type Translate, type, unwrap, useI18n, size } from "@bhojango/mobile-core";
+import { ALLERGENS, Text, allergenName, api, ApiError, errorMessage, num, priceRule, radius, space, touch, type Translate, type, unwrap, useI18n, size } from "@bhojango/mobile-core";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
@@ -15,7 +15,7 @@ import { Btn, color, Segmented, t, tone } from "./ui";
 export type ManageCategory = { id: string; name: string; description: string | null; sort_order: number; is_active: boolean;
   available_from: string | null; available_until: string | null };
 export type ManageItem = { id: string; name: string; description: string; price: string; image_url: string | null;
-  category_id: string | null; category: string; is_veg: boolean; spice_level: number | null; is_available: boolean;
+  category_id: string | null; category: string; is_veg: boolean; is_vegan: boolean; calories: number | null; allergens: string[]; spice_level: number | null; is_available: boolean;
   sold_out_today: boolean; available_from: string | null; available_until: string | null; sort_order: number; option_group_ids: string[] };
 export type ManageOption = { id?: string; name: string; price: string; is_default: boolean; is_available: boolean };
 export type ManageGroup = { id: string; name: string; min_picks: number; max_picks: number; options: ManageOption[] };
@@ -70,7 +70,7 @@ function Toggle({ on, label, onPress, testID }: { on: boolean; label: string; on
   );
 }
 
-function Sheet({ testID, title, onClose, children, footer, msg, dirty }: {
+export function Sheet({ testID, title, onClose, children, footer, msg, dirty }: {
   testID: string; title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; msg?: string | null;
   /** R58: unsaved edits: Cancel and the Back button ask before throwing them away. */
   dirty?: boolean;
@@ -255,6 +255,13 @@ export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory, w
   const [categoryId, setCategoryId] = useState<string | null>(dish?.category_id ?? data.categories[0]?.id ?? null);
   const [veg, setVeg] = useState(dish?.is_veg ?? false);
   const [spice, setSpice] = useState<number>(dish?.spice_level ?? 0);
+  // R86: what the dish contains
+  const [vegan, setVegan] = useState(dish?.is_vegan ?? false);
+  const [calories, setCalories] = useState(dish?.calories != null ? String(dish.calories) : "");
+  const known = (dish?.allergens ?? []).filter((a) => ALLERGENS.includes(a));
+  const [allergens, setAllergens] = useState<string[]>(known);
+  const [others, setOthers] = useState((dish?.allergens ?? []).filter((a) => !ALLERGENS.includes(a)).join(", "));
+  const contains = [...allergens, ...others.split(",").map((a) => a.trim()).filter((a) => a && !allergens.includes(a))];
   const [onMenu, setOnMenu] = useState(dish?.is_available ?? true);
   const [soldOut, setSoldOut] = useState(dish?.sold_out_today ?? false);
   const [timed, setTimed] = useState<"all" | "set">(dish?.available_from ? "set" : "all");
@@ -268,12 +275,14 @@ export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory, w
   const dirty = name !== (dish?.name ?? "") || description !== (dish?.description ?? "") || categoryId !== (dish?.category_id ?? data.categories[0]?.id ?? null)
     || veg !== (dish?.is_veg ?? false) || spice !== (dish?.spice_level ?? 0) || onMenu !== (dish?.is_available ?? true) || soldOut !== (dish?.sold_out_today ?? false)
     || price !== (dish ? (data.whole_units ? String(Math.round(Number(dish.price))) : dish.price) : "")
+    || vegan !== (dish?.is_vegan ?? false) || calories !== (dish?.calories != null ? String(dish.calories) : "") || contains.join() !== (dish?.allergens ?? []).join()
     || timed !== (dish?.available_from ? "set" : "all") || groups.join() !== (dish?.option_group_ids ?? []).join();
 
   const problem = name.trim().length < 2 ? tr("partner.edit.name_required")
     : priceProblem(price, data.whole_units, tr)
+    ?? (calories.trim() && !(/^\d{1,5}$/.test(calories.trim()) && Number(calories) <= 10000) ? tr("partner.edit.calories_invalid") : null)
     ?? (timed === "set" && (!okTime(from) || !okTime(until) || from === until) ? tr("partner.edit.time_invalid") : null);
-  const { msg, setServer: setMsg, check } = useFormMsg(problem, [name, description, price, categoryId, veg, spice, onMenu, soldOut, timed, from, until, groups]);
+  const { msg, setServer: setMsg, check } = useFormMsg(problem, [name, description, price, categoryId, veg, vegan, calories, allergens, others, spice, onMenu, soldOut, timed, from, until, groups]);
 
   async function save(confirmed = false): Promise<void> {
     if (check()) return;
@@ -283,6 +292,7 @@ export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory, w
     const body = {
       name: name.trim(), description: description.trim(), price: price.trim().replace(",", "."), category_id: categoryId ?? undefined,
       ...(vegMarks ? { is_veg: veg } : {}), spice_level: spice || null, is_available: onMenu, // R49: no mark where unused
+      is_vegan: vegan, calories: calories.trim() ? Number(calories.trim()) : null, allergens: contains.slice(0, 20).map((a) => a.slice(0, 40)),
       available_from: timed === "set" ? from.trim() : null, available_until: timed === "set" ? until.trim() : null,
     };
     try {
@@ -374,10 +384,31 @@ export function DishEditor({ data, dish, onClose, onSaved, onPhoto, onHistory, w
       </Field>
       {vegMarks ? (
         <Field label={tr("partner.edit.food_type")}>
-          <Segmented label={tr("partner.edit.food_type")} value={veg ? "veg" : "non"} onChange={(v) => setVeg(v === "veg")}
+          <Segmented label={tr("partner.edit.food_type")} value={veg ? "veg" : "non"} onChange={(v) => { setVeg(v === "veg"); if (v !== "veg") setVegan(false); }}
             options={[{ value: "veg", label: tr("partner.edit.veg") }, { value: "non", label: tr("partner.edit.non_veg") }]} />
         </Field>
       ) : null}
+      <Toggle testID="dish-vegan" on={vegan} label={tr("partner.edit.vegan")} onPress={() => { setVegan(!vegan); if (!vegan) setVeg(true); }} />
+      <Field label={tr("partner.edit.calories")}>
+        <TextInput testID="dish-calories" disableFullscreenUI accessibilityLabel={tr("partner.edit.calories")} value={calories} onChangeText={setCalories}
+          keyboardType="number-pad" maxLength={5} style={[s.input, num, { width: size.columnLg }]} />
+      </Field>
+      <Field label={tr("partner.edit.allergens")}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+          {ALLERGENS.map((a) => {
+            const on = allergens.includes(a);
+            return (
+              <Pressable key={a} testID={`dish-allergen-${a}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
+                onPress={() => setAllergens(on ? allergens.filter((x) => x !== a) : [...allergens, a])}
+                style={[s.chip, on && { backgroundColor: color.kohl, borderColor: color.kohl }]}>
+                <Text style={[type.label, { color: on ? color.white : color.kohl }]}>{allergenName(tr, a)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <TextInput testID="dish-allergens-other" disableFullscreenUI accessibilityLabel={tr("partner.edit.allergens_other")} placeholder={tr("partner.edit.allergens_other")}
+          placeholderTextColor={color.muted} value={others} onChangeText={setOthers} maxLength={200} style={s.input} />
+      </Field>
       <Field label={tr("partner.edit.spice")}>
         <Segmented label={tr("partner.edit.spice")} value={spice} onChange={setSpice}
           options={[0, 1, 2, 3].map((n) => ({ value: n, label: tr(`partner.edit.spice_${n}`) }))} />
@@ -663,6 +694,83 @@ function CategoryRow({ c, i, count, dishes, onDelete, dragging, dy, name, onName
   );
 }
 
+// ── the dishes of a category, in order (R86) ─────────────────────────────────
+
+export function DishOrderEditor({ data, category, onClose, onChanged }: {
+  data: Manage; category: ManageCategory; onClose: () => void; onChanged: () => Promise<void>;
+}) {
+  const { tr } = useTr();
+  const rid = data.restaurant_id;
+  const [dishes, setDishes] = useState(() => data.items.filter((x) => x.category_id === category.id));
+  const [msg, setMsg] = useState<string | null>(null);
+  const [drag, setDrag] = useState<{ id: string; dy: Animated.Value } | null>(null);
+
+  async function move(from: number, to: number) {
+    if (to < 0 || to >= dishes.length || to === from) return;
+    const was = dishes;
+    const next = [...dishes];
+    const [d] = next.splice(from, 1);
+    next.splice(to, 0, d!);
+    setDishes(next);
+    setMsg(null);
+    try {
+      unwrap(await api.core.PUT("/api/v1/restaurants/{restaurant_id}/categories/{category_id}/dishes-order", {
+        params: { path: { restaurant_id: rid, category_id: category.id } }, body: { item_ids: next.map((x) => x.id) } }));
+      await onChanged();
+    } catch (e) {
+      setDishes(was);
+      setMsg(e instanceof ApiError ? errorMessage(e.body, tr("partner.edit.failed")) : tr("partner.edit.failed"));
+    }
+  }
+
+  return (
+    <Sheet testID="dishes-editor" title={tr("partner.edit.dishes_title", { name: category.name })} onClose={onClose} msg={msg}>
+      <Text style={t.muted}>{tr("partner.edit.dishes_note")}</Text>
+      <View>
+        {dishes.map((d, i) => (
+          <DishOrderRow key={d.id} name={d.name} i={i} count={dishes.length} dy={drag?.id === d.id ? drag.dy : null}
+            onDragStart={(dy) => setDrag({ id: d.id, dy })}
+            onDragEnd={(steps) => { setDrag(null); void move(i, Math.max(0, Math.min(dishes.length - 1, i + steps))); }}
+            onMove={(by) => void move(i, i + by)} />
+        ))}
+      </View>
+    </Sheet>
+  );
+}
+
+function DishOrderRow({ name, i, count, dy, onDragStart, onDragEnd, onMove }: {
+  name: string; i: number; count: number; dy: Animated.Value | null;
+  onDragStart: (dy: Animated.Value) => void; onDragEnd: (steps: number) => void; onMove: (by: number) => void;
+}) {
+  const { tr } = useTr();
+  const [value] = useState(() => new Animated.Value(0));
+  const [height, setHeight] = useState(ROW); // large text makes a taller row: a drag moves by the row's real height
+  const pan = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderGrant: () => { value.setValue(0); onDragStart(value); },
+    onPanResponderMove: (_, g) => value.setValue(g.dy),
+    onPanResponderRelease: (_, g) => { value.setValue(0); onDragEnd(Math.round(g.dy / height)); },
+    onPanResponderTerminate: () => { value.setValue(0); onDragEnd(0); },
+  }), [value, height, onDragStart, onDragEnd]);
+  return (
+    <Animated.View testID={`dish-row-${i}`} onLayout={(e) => setHeight(e.nativeEvent.layout.height || ROW)}
+      style={[s.catRow, dy ? { transform: [{ translateY: dy }], zIndex: 2, elevation: 4, backgroundColor: color.white } : null]}>
+      <View {...pan.panHandlers} testID={`dish-drag-${i}`} accessible accessibilityRole="adjustable" accessibilityLabel={tr("partner.edit.drag", { name })}
+        accessibilityActions={[{ name: "increment", label: tr("partner.edit.move_down", { name }) }, { name: "decrement", label: tr("partner.edit.move_up", { name }) }]}
+        onAccessibilityAction={(e) => onMove(e.nativeEvent.actionName === "increment" ? 1 : -1)} style={s.handle}>
+        <Text style={[type.h3, { color: color.muted }]}>☰</Text>
+      </View>
+      <Text style={[type.label, { flex: 1 }]}>{name}</Text>
+      <View style={{ flexDirection: "row", gap: space[2] }}>
+        <Btn testID={`dish-up-${i}`} title="↑" label={tr("partner.edit.move_up", { name })} disabled={i === 0} onPress={() => onMove(-1)} />
+        <Btn testID={`dish-down-${i}`} title="↓" label={tr("partner.edit.move_down", { name })} disabled={i === count - 1} onPress={() => onMove(1)} />
+      </View>
+    </Animated.View>
+  );
+}
+
 // ── history ───────────────────────────────────────────────────────────────────
 
 export function HistorySheet({ rid, currency, item, onClose }: { rid: string; currency: string; item: { id: string; name: string } | null; onClose: () => void }) {
@@ -691,6 +799,7 @@ export function HistorySheet({ rid, currency, item, onClose }: { rid: string; cu
     if (v === null || v === undefined || v === "") return "—";
     if (typeof v === "boolean") return v ? tr("partner.edit.yes") : tr("partner.edit.no");
     if (field === "price") return cash(String(v), currency);
+    if (field === "allergens") return (v as string[]).map((a) => allergenName(tr, a)).join(", ") || "—";
     if (field === "spice_level") return tr(`partner.edit.spice_${Number(v)}`);
     if (field === "image_url") return tr("partner.photo.photo");
     return String(v);

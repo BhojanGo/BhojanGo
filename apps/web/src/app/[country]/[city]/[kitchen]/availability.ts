@@ -7,7 +7,8 @@ import type { Availability } from "./data";
 export async function availability(id: string): Promise<Availability | null> {
   const base = await coreBase();
   try {
-    const r = await coreFetch(`${base}/api/v1/restaurants/${id}/availability`, { next: { revalidate: 60 } });
+    // R86: open, paused or closed right now: never a cached minute
+    const r = await coreFetch(`${base}/api/v1/restaurants/${id}/availability`, { next: { revalidate: 0 } });
     return r.ok ? ((await r.json()) as Availability) : null;
   } catch {
     return null;

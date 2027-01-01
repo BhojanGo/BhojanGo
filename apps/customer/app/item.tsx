@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
+import { DishFacts } from "../components/DishFacts";
 import { FavouriteHeart } from "../components/Heart";
 import { useKitchenBlock } from "../components/PauseBanner";
 import { Icon } from "../lib/icons";
@@ -71,6 +72,10 @@ export default function Item() {
             <Text style={[type.small, { color: color.muted }]}>{menu.restaurant.name}</Text>
             <Txt variant="h1" accessibilityRole="header" style={{ marginTop: space[1] }}>{item.name}</Txt>
             {item.description ? <Txt style={{ color: color.muted, marginTop: space[2] }}>{item.description}</Txt> : null}
+            <View style={{ marginTop: space[2], gap: space[1] }}>
+              {item.spice_level ? <Text testID="dish-spice" style={[type.small, { color: color.chili }]}>{"🌶".repeat(item.spice_level)} {t(`kitchen.spice_${item.spice_level}`)}</Text> : null}
+              <DishFacts item={item} />
+            </View>
           </View>
           {groups.map((g) => (
             <View key={g.id} accessibilityRole="radiogroup" accessibilityLabel={g.name}>
