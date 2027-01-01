@@ -13,9 +13,10 @@ import { ChangeAddress } from "./ChangeAddress";
 const KM_PER_MI = 1.609344;
 
 export async function NotInArea({ place }: { place: Place }) {
-  const { t, directory: dir, formatLocale } = await getContext();
+  const { t, directory: dir, formatLocale, country: siteCountry } = await getContext();
   const cities = flatCities(dir);
-  const unit = dir.countries.find((k) => k.code === place.country)?.distance_unit ?? "km";
+  // R86: a place in no country (far from every city) measures in this site's unit
+  const unit = (dir.countries.find((k) => k.code === place.country) ?? siteCountry)?.distance_unit ?? "km";
   const away = (c: { lat: number; lng: number }) => {
     const d = km(place, c);
     return t(unit === "mi" ? "common.mi" : "common.km", { n: number(Math.round(unit === "mi" ? d / KM_PER_MI : d), formatLocale, 0) });
