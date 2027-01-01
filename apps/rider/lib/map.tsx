@@ -86,20 +86,23 @@ interface Props {
 export function RouteMap(props: Props) {
   const ML = mapLibre();
   const [failed, setFailed] = useState(false);
+  // R85: a map down to the window's foot (nothing over its bottom: a tablet's pane beside it) ends above the navigation bar or
+  // taskbar, never under it (7" on its side: 11% of the map sat under the taskbar). A sheet over its foot already covers the bar.
+  const insets = useSafeAreaInsets();
+  const foot = (props.visible ?? props.height) >= props.height ? insets.bottom : 0;
+  const height = props.height - foot;
+  const fitted = { ...props, height, visible: props.visible === undefined ? undefined : Math.min(props.visible, height) };
   return (
-    <View testID="route-map" accessibilityLabel={props.label} style={{ height: props.height, backgroundColor: night.map }}>
-      {ML && !failed ? <NativeMap ML={ML} {...props} onFail={() => setFailed(true)} /> : <DrawnMap {...props} />}
+    <View testID="route-map" accessibilityLabel={props.label} style={{ height, backgroundColor: night.map }}>
+      {ML && !failed ? <NativeMap ML={ML} {...fitted} onFail={() => setFailed(true)} /> : <DrawnMap {...fitted} />}
     </View>
   );
 }
 
 function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, center, creditLabel, coverRight = 0, top = TOP, onFail }: Props & { ML: MapLibre; onFail: () => void }) {
-  const insets = useSafeAreaInsets();
   const { Map, Camera, GeoJSONSource, Layer, Marker } = ML;
   const covered = height - Math.min(height, visible ?? height); // under the sheet
-  // R66: a map down to the window's foot (a tablet's pane beside it): the credit clears the navigation bar or taskbar (and the fit
-  // keeps the pins above it)
-  const foot = covered === 0 ? insets.bottom : 0;
+  // R85: RouteMap ends the map above the navigation bar or taskbar (R66 drew it under and lifted the credit by the inset)
   // R59: along the roads when a routing server is set (lib/roads.ts), else the straight line as before.
   const roadToKitchen = useRoad(done ? null : rider, done ? null : pickup);
   const roadOnward = useRoad(done ? rider : pickup, dropoff);
@@ -119,7 +122,7 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
   // R67: the camera's first view is the fit itself (the stops' bounds with the padding). Every later camera change was ignored
   // in R67's runs (as a prop or by its ref), so the map is remounted when the stops (to ~100 m) or its size change: the partner
   // moving never remounts it.
-  const padding = fitPadding({ top: top + 24, right: touch.min + coverRight, bottom: covered + foot + touch.min, left: 48 }, height, width);
+  const padding = fitPadding({ top: top + 24, right: touch.min + coverRight, bottom: covered + touch.min, left: 48 }, height, width);
   // a plain centre and zoom worked out here (fitCamera): MapLibre's bounds-with-padding put the camera far north of the route
   const cam = fitCamera(pts, width, height, padding);
   const start = cam ?? (me ? { center: ll(me), zoom: 14.5 } : city ? { center: ll(city), zoom: 11.5 } : { zoom: 1 });
@@ -162,7 +165,7 @@ function NativeMap({ ML, rider, pickup, dropoff, height, visible, done = false, 
       <View testID={mapShowsId(shown, route, fit)} collapsable={false} pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: size.hair, height: size.hair }} />
       <MapPins bounds={view} width={width} height={height} pins={{ pickup: ok(pickup) && !done ? pickup : null, dropoff: ok(dropoff) ? dropoff : null, me: ok(rider) ? rider : null }} />
       {/* R69: the compact credit in the corner of the fit's margin (above the sheet, left of a pane): never on a pin, never moved */}
-      <MapCredit bottom={covered + foot} right={coverRight} ground={`${night.map}E6`} ink={night.text} label={creditLabel} />
+      <MapCredit bottom={covered} right={coverRight} ground={`${night.map}E6`} ink={night.text} label={creditLabel} />
     </View>
   );
 }

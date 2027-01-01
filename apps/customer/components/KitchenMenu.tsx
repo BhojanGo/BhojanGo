@@ -35,6 +35,9 @@ export function KitchenMenu({ id, embedded = false, withCart = false, onClose }:
   const tabSpace = useTabBarSpace();
   const { above } = useTabBarOffsets();
   const bottom = embedded ? 0 : insets.bottom;
+  // R85: with the cart beside it (no bag bar over the foot) the menu's scroll ends above the navigation bar or taskbar: under it, a
+  // dish's price showed cut at a tablet's taskbar edge (7" on its side, text 2.0). With the bag bar the bar covers that zone.
+  const foot = withCart ? bottom : 0;
   const bag = useBag();
   const inBag = bag.restaurantId === id ? bag.lines.reduce((n, l) => n + l.quantity, 0) : 0;
   // R19: the city's ordering paused, or the kitchen closed: every dish's "+" is off, with the reason.
@@ -129,7 +132,8 @@ export function KitchenMenu({ id, embedded = false, withCart = false, onClose }:
         sections={sections}
         keyExtractor={(i) => i.id}
         stickySectionHeadersEnabled={false}
-        contentContainerStyle={{ paddingBottom: space[12] * 2.5 + (embedded ? tabSpace : bottom) }}
+        style={foot ? { marginBottom: foot } : undefined}
+        contentContainerStyle={{ paddingBottom: space[12] * 2.5 + (embedded ? tabSpace : bottom - foot) }}
         ListHeaderComponent={
           <View>
             <KitchenCover name={r.name} cover={kitchenPhoto(r)} height={size.photoLg} resolution={1600} />
@@ -183,7 +187,8 @@ export function KitchenMenu({ id, embedded = false, withCart = false, onClose }:
     <View style={{ flex: 1 }}>
       {tabBar}
       <ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={64}
-        contentContainerStyle={{ paddingBottom: space[12] * 2.5 + (embedded ? tabSpace : bottom) }}>
+        style={foot ? { marginBottom: foot } : undefined}
+        contentContainerStyle={{ paddingBottom: space[12] * 2.5 + (embedded ? tabSpace : bottom - foot) }}>
         <View testID="kitchen-head" style={[styles.wideHead, { paddingTop: space[4] }]}>
           <View style={{ width: size.railLg, height: coverH, borderRadius: radius.card, overflow: "hidden" }}>
             <KitchenCover name={r.name} cover={kitchenPhoto(r)} height={coverH} rounded={radius.card} resolution={800} />

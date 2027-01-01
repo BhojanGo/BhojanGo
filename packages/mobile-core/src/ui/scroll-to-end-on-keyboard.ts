@@ -77,6 +77,7 @@ export function useScrollToAnchorOnKeyboard(): KeyboardAnchor {
   const submitRef = useRef<ComponentRef<typeof View>>(null);
   const keeps = useRef<Record<string, ComponentRef<typeof View> | null>>({});
   const viewport = useRef(0);
+  const closedAt = useRef(0);
   const [up, setUp] = useState(() => Keyboard.isVisible()); // the keyboard may already be up (autoFocus) before the listener exists
   const [keyboardHeight, setKeyboardHeight] = useState(() => Keyboard.metrics()?.height ?? 0);
   const { height, fontScale } = useWindowDimensions();
@@ -112,6 +113,7 @@ export function useScrollToAnchorOnKeyboard(): KeyboardAnchor {
     const show = Keyboard.addListener("keyboardDidShow", (e) => { setUp(true); setKeyboardHeight(e.endCoordinates.height); again(); });
     const hide = Keyboard.addListener("keyboardDidHide", () => {
       setUp(false);
+      closedAt.current = Date.now();
       timers.forEach(clearTimeout);
       for (const ms of [300, 800]) timers.push(setTimeout(() => { if (!Keyboard.isVisible()) void toAnchor(true); }, ms)); // after the window grows back
     });
@@ -125,6 +127,13 @@ export function useScrollToAnchorOnKeyboard(): KeyboardAnchor {
     ref, compact, relayout, anchorRef, submitRef,
     /** A whole block above the input (the title, the "Sent to" line): the scroll stops at its top when the input still fits. */
     keepRef: (key: string) => (node: ComponentRef<typeof View> | null) => { keeps.current[key] = node; },
-    onScrollLayout: (e: { nativeEvent: { layout: { height: number } } }) => { viewport.current = e.nativeEvent.layout.height; relayout(); },
+    onScrollLayout: (e: { nativeEvent: { layout: { height: number } } }) => {
+      viewport.current = e.nativeEvent.layout.height;
+      // R85: the window grows back in steps after the keyboard goes (the root's keyboard pad, then the screen's bottom inset): the
+      // timers above ran on a height between the two, and the delivery sign-in at text 2.0 stayed scrolled with "IN +91" under
+      // the header and the field cut in half (the sweep read it as the wrong market). Each growth runs the closed rule again.
+      if (!Keyboard.isVisible() && Date.now() - closedAt.current < 3000) void toAnchor(true);
+      else relayout();
+    },
   };
 }

@@ -263,7 +263,9 @@ export default function Drive() {
   // R69: the sheet floats this far above the window's foot (the taskbar on a medium window): its height limit leaves it out
   const lift = expanded ? 0 : Math.max(10, sysBottom + space[2]);
   const sheetMax = expanded ? Math.max(size.map, screenH - 2 * space[3])
-    : phoneOffer ? Math.max(size.map, screenH - topH - mapMin - lift) : Math.max(size.map, screenH - topH - space[4] - lift);
+    // R85: and the map's credit control (touch.min tall) keeps its corner between the pills and the sheet: with 16 dp left, the
+    // credit's square sat over the language pill at text 2.0 (s21 at the largest text)
+    : phoneOffer ? Math.max(size.map, screenH - topH - mapMin - lift) : Math.max(size.map, screenH - topH - touch.min - lift);
   const paneStyle = expanded ? [styles.pane, { marginBottom: space[3] + sysBottom }] : { bottom: lift };
   const mapLayer = (
     <>

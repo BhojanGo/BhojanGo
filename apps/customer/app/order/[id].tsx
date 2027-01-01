@@ -191,8 +191,9 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
   if (cancelled && order) {
     // R55: a cancelled order: "Cancelled", why, and what happens to the money. No progress bar, no live map.
     return (
-      <View testID="tracking" style={[styles.screen, { backgroundColor: color.white }]}>
-        <ScrollView contentContainerStyle={[{ padding: space[5], paddingTop: floatTop + 64, paddingBottom: space[5] + safeBottom, gap: space[4] }, measure(size.content)]}>
+      // R85: the scroll ends above the navigation bar or taskbar (under it, "Report a problem" showed cut at a tablet's taskbar)
+      <View testID="tracking" style={[styles.screen, { backgroundColor: color.white, paddingBottom: safeBottom }]}>
+        <ScrollView contentContainerStyle={[{ padding: space[5], paddingTop: floatTop + 64, paddingBottom: space[5], gap: space[4] }, measure(size.content)]}>
           <View testID="cancelled-card" style={{ gap: space[2] }}>
             <Text testID="eta" style={[type.display, { color: color.kohl }]}>{t("track.cancelled")}</Text>
             <Text style={[type.label, { color: color.muted }]}>{kitchen}</Text>
@@ -334,8 +335,10 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
     </>
   );
   return (
-    <View testID="tracking" style={[styles.screen, sideBySide && { flexDirection: "row" }]} onLayout={(e) => setBoxHeight(Math.round(e.nativeEvent.layout.height))}>
-      {/* R66: side by side, the map's credit clears the taskbar and Help sits over the map, not the status card */}
+    // R85: side by side, the map and the status card both end above the taskbar: under it, 11% of the map was hidden and the
+    // card's next step ("Picked up") showed cut at the bar's edge (7" on its side)
+    <View testID="tracking" style={[styles.screen, sideBySide && { flexDirection: "row", paddingBottom: safeBottom }]} onLayout={(e) => setBoxHeight(Math.round(e.nativeEvent.layout.height))}>
+      {/* R66: side by side, Help sits over the map, not the status card (R85: the map itself ends above the taskbar) */}
       <LiveMap
         pickup={pickup}
         dropoff={dropoff}
@@ -344,8 +347,8 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
         leg={finished ? null : status === "picked_up" ? "home" : "kitchen"}
         height={mapHeight}
         style={sideBySide ? { flex: 1 } : undefined}
-        coverBottom={sideBySide ? safeBottom : collapsedH}
-        creditBottom={sideBySide ? safeBottom : sheetH}
+        coverBottom={sideBySide ? 0 : collapsedH}
+        creditBottom={sideBySide ? 0 : sheetH}
         creditLeft={!sideBySide && shown ? space[5] + touch.min + space[2] : undefined}
         coverTop={floatTop + touch.min + space[2]}
         labels={{ map: t("track.map"), kitchen: t("track.map_kitchen", { kitchen }), home: t("track.map_home"), credit: t("track.map_credit"), rider: rider ? t("track.map_rider", { rider }) : t("track.your_rider") }}
@@ -361,7 +364,7 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
         </Pressable>
       ) : null}
       {sideBySide ? (
-        <ScrollView testID="track-card" style={styles.card} onLayout={(e) => setCardWidth(Math.round(e.nativeEvent.layout.width))} contentContainerStyle={{ padding: space[6], paddingHorizontal: space[5], paddingBottom: space[6] + safeBottom, gap: space[5] }} accessibilityLabel={t("track.status")}>
+        <ScrollView testID="track-card" style={styles.card} onLayout={(e) => setCardWidth(Math.round(e.nativeEvent.layout.width))} contentContainerStyle={{ padding: space[6], paddingHorizontal: space[5], paddingBottom: space[6], gap: space[5] }} accessibilityLabel={t("track.status")}>
           {summary}
           {details}
         </ScrollView>
