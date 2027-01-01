@@ -443,7 +443,10 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
             return "rated in an earlier run: the order shows the rating; the restaurant's reviews show the comment"
         R.ok(groups.count(), "no stars on the delivered order")
         groups.first.get_by_role("radio").nth(4).click()
-        if groups.count() > 1:
+        rider_stars = q.get_by_test_id("delivery-star-4")
+        if rider_stars.count():  # R86: the delivery partner's stars (delivery orders)
+            rider_stars.first.click()
+        elif groups.count() > 1:
             groups.nth(1).get_by_role("radio").nth(3).click()
         box = q.locator("textarea")
         if box.count():
@@ -459,7 +462,17 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
         rs = R.core("GET", f"/restaurants/{S['rest_id']}/ratings/summary", otok, raw=True)  # the tablet's Ratings
         seen = "R86 walk" in json.dumps(rs[1])
         R.ok(seen, f"the restaurant's reviews don't show the comment ({rs[0]})")
-        return f"{rows} star row(s); the restaurant's reviews show the comment"
+        return f"{rows} star row(s); the restaurant's reviews show the comment; " + rider_side()
+
+    def rider_side() -> str:
+        """R86: the delivery partner's stars on the delivery app (GET /riders/me/ratings) and in admin (GET /ops/ratings)."""
+        if not S.get("partner_phone"):
+            return "no delivery partner in the state"
+        st, mine = R.core("GET", "/riders/me/ratings", R.login_phone(S["partner_phone"]), raw=True)
+        R.ok(st == 200 and (mine or {}).get("count", 0) >= 1, f"the delivery app shows no rating ({st} {str(mine)[:160]})")
+        st2, seen = R.core("GET", f"/ops/ratings?scope={CFG['code']}", R.admin_token(CFG["ops"]), raw=True)
+        R.ok(st2 == 200 and (seen or {}).get("riders"), f"admin ratings show no delivery partner ({st2} {str(seen)[:160]})")
+        return f"delivery app: {mine.get('average')} from {mine.get('count')}; admin lists {len(seen['riders'])} delivery partner(s)"
 
     step("W9", "Rate the restaurant (and the delivery partner)", "customer", rate, critical=False)
 
