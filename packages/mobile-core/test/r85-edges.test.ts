@@ -18,6 +18,7 @@ test("R85: maps and scrolls that reach the window's foot end above the system ba
   assert.match(map, /<MapCredit bottom=\{covered\} right/);
   const track = src("apps/customer/app/order/[id].tsx");
   assert.match(track, /sideBySide && \{ flexDirection: "row", paddingBottom: safeBottom \}/);
+  assert.match(track, /const mapHeight = sideBySide \? screen - safeBottom : screen;/);
   assert.match(track, /backgroundColor: color\.white, paddingBottom: safeBottom \}/);
   assert.doesNotMatch(track, /paddingBottom: space\[6\], paddingHorizontal: space\[5\], paddingBottom: space\[6\] \+ safeBottom/);
   const menu = src("apps/customer/components/KitchenMenu.tsx");

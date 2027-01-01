@@ -186,7 +186,8 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
   const openH = Math.max(collapsedH, screen - floatTop - touch.min - space[3]);
   const shown = open || finished; // a finished order has nothing moving on the map: its sheet shows everything
   const sheetH = shown ? openH : collapsedH;
-  const mapHeight = screen;
+  // R85: side by side, the box pads the taskbar and the map ends above it (its height is the box's, less that pad)
+  const mapHeight = sideBySide ? screen - safeBottom : screen;
 
   if (cancelled && order) {
     // R55: a cancelled order: "Cancelled", why, and what happens to the money. No progress bar, no live map.
