@@ -369,8 +369,11 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
   // R67: always that row: the tabs share the width when they fit and scroll when they don't ("Preparing" broke as "Prepa ring"
   // on a small phone at text 1.0, and "Ready for pickup" stood three lines beside the side rail on a medium tablet)
   const tabsStyle = [s.tabs, { flexGrow: 1 }, cards && { paddingHorizontal: space[6], paddingTop: space[4], gap: space[3] }];
-  const row = (kids: ReactNode) => (
-    <ScrollView horizontal accessibilityRole="tablist" style={{ flexGrow: 0 }} contentContainerStyle={tabsStyle} showsHorizontalScrollIndicator={false}>{kids}</ScrollView>
+  // R84: a tablet upright (the full cards) has the height: its tabs wrap to a second row, each whole; sideways they left "Ready for
+  // pickup" cut at the edge (7" upright, text 2.0). A phone keeps the one scrolling row.
+  const row = (kids: ReactNode) => (cards
+    ? <View accessibilityRole="tablist" testID="order-tabs" style={[tabsStyle, { flexWrap: "wrap", flexGrow: 0 }]}>{kids}</View>
+    : <ScrollView horizontal accessibilityRole="tablist" style={{ flexGrow: 0 }} contentContainerStyle={tabsStyle} showsHorizontalScrollIndicator={false}>{kids}</ScrollView>
   );
   return (
     <View style={{ flex: 1 }}>
