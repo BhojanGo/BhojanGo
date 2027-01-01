@@ -153,7 +153,9 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
   const kitchen = order?.restaurant_name ?? "";
   const tz = inZone(order?.time_zone); // the order's city clock, never the phone's
   const pickup = live.pickup ?? (order?.pickup_lat != null && order.pickup_lng != null ? [order.pickup_lat, order.pickup_lng] as Pt : null);
-  const dropoff = live.dropoff ?? (order?.delivery_lat != null && order.delivery_lng != null ? [order.delivery_lat, order.delivery_lng] as Pt : null);
+  // R86: a pickup order has no drop-off: the map is the restaurant (the customer's home pin only confused the way there)
+  const dropoff = order?.fulfillment === "pickup" ? null
+    : live.dropoff ?? (order?.delivery_lat != null && order.delivery_lng != null ? [order.delivery_lat, order.delivery_lng] as Pt : null);
   const riderAt = finished ? null : live.rider;
   const next = finished ? null : nextStop(status, pickup, dropoff);
   const estimate = live.eta?.arrives_at ?? order?.estimated_delivery_time ?? null;
@@ -243,6 +245,14 @@ export function TrackingView({ id, embedded = false }: { id: string; embedded?: 
           {/* R55: no separate "Finding a delivery partner" line: the steps say "Waiting for delivery partner" */}
         </View>
       </View>
+      {/* R86: the pickup code in the collapsed sheet too, like the door PIN: it's what the counter asks for */}
+      {isPickup && order?.pickup_code && !delivered && !order.pickup_locked ? (
+        <View testID="pickup-code-brief" style={[styles.pinRow, dense && styles.pinStacked]}
+          accessibilityLabel={`${t("track.pickup_code")} ${order.pickup_code.split("").join(" ")}`}>
+          <Text style={[type.small, { color: color.muted }, !dense && { flex: 1 }]}>{t("track.pickup_code")}</Text>
+          <Text style={[type.h2, { letterSpacing: 6, color: color.kohl }]}>{order.pickup_code}</Text>
+        </View>
+      ) : null}
       {pin ? (
         <View style={[styles.pinRow, dense && styles.pinStacked]} accessibilityLabel={t("app.track.pin_a11y", { pin: pin.split("").join(" ") })}>
           {/* R68: at large text the PIN goes under its label; beside it the label was one or two words a line */}

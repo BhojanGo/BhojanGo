@@ -59,6 +59,13 @@ appId: com.bhojango.app
     text: "Pay .*"
 - tapOn:
     text: "Approve.*"
+# R68: the collapsed sheet keeps to the status; the pickup card is in the pulled-up sheet
+- extendedWaitUntil:
+    visible:
+      id: "track-handle"
+    timeout: 30000
+- tapOn:
+    id: "track-handle"
 - extendedWaitUntil:
     visible:
       id: "pickup-card"
