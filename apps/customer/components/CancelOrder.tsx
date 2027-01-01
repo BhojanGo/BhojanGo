@@ -11,6 +11,11 @@ import type { Order } from "../lib/contract";
 
 type T = ReturnType<typeof useI18n>["t"];
 
+/** R86: a payment method inside a sentence: "refunded to your card" (an acronym such as UPI stays as it is). */
+function inSentence(label: string): string {
+  return label && label !== label.toLocaleUpperCase() ? label.charAt(0).toLocaleLowerCase() + label.slice(1) : label;
+}
+
 function payLabel(t: T, method: string): string {
   const key = `account.pay.${method}`;
   return t(key) === key ? method : t(key);
@@ -75,7 +80,7 @@ export function RefundLine({ order }: { order: Order }) {
     : order.payment_in_dispute  // R51: no refund while the bank decides (or once it gave the money back)
     ? t("track.in_dispute")
     : order.refunded
-    ? t("track.refunded", { amount: bill(order.refunded, order.currency), method: payLabel(t, order.payment_method) })
+    ? t("track.refunded", { amount: bill(order.refunded, order.currency), method: inSentence(payLabel(t, order.payment_method)) })
     : t("track.refund_pending", { amount: bill(order.total, order.currency), method: payLabel(t, order.payment_method) });
   return (
     <View testID="refund-line" style={{ padding: space[4], borderRadius: radius.card, backgroundColor: color.peacockMist }}>

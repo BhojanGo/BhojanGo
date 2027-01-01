@@ -701,7 +701,7 @@ def owner(pw) -> None:  # type: ignore[no-untyped-def]
         m = R.core("GET", f"/restaurants/{rid}/menu/manage", otok)
         cat = next(c for c in m["categories"] if c["name"] == "Starters")
         ids = [i["id"] for i in m["items"] if i.get("category_id") == cat["id"]]
-        R.core("PUT", f"/restaurants/{rid}/categories/{cat['id']}/dishes-order", otok, {"ids": list(reversed(ids))})
+        R.core("PUT", f"/restaurants/{rid}/categories/{cat['id']}/dishes-order", otok, {"item_ids": list(reversed(ids))})
         m2 = R.core("GET", f"/restaurants/{rid}/menu/manage", otok)
         now = [i["id"] for i in sorted((i for i in m2["items"] if i.get("category_id") == cat["id"]), key=lambda i: i.get("sort_order", 0))]
         R.ok(now == list(reversed(ids)), f"order not kept: {now} vs {list(reversed(ids))}")
