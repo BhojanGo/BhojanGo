@@ -193,6 +193,11 @@ export function useOnboarding() {
   return useLoad(async () => unwrap(await api.core.GET("/api/v1/riders/me/onboarding")) as Onboarding);
 }
 
+/** R86: what customers gave this delivery partner. */
+export function useRatings() {
+  return useLoad(async () => unwrap(await api.core.GET("/api/v1/riders/me/ratings")));
+}
+
 export function useWeek() {
   return useLoad(async () => unwrap(await api.core.GET("/api/v1/finance/earnings/me")) as unknown as Week);
 }

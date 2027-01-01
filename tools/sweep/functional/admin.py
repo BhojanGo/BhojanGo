@@ -1088,10 +1088,59 @@ def _(t: T) -> str:
     return "no drafts"
 
 
+# ── Reports (R86) ───────────────────────────────────────────────────────────────────────────────────────────────────
+REP = "/reports"
+
+
+@fn(A, REP, "filter-period", kind="filter", action="Pick a period with no orders", expected="Says there is nothing in this period",
+    verify="UI")
+def _(t: T) -> str:
+    p = t.open(f"{REP}?scope={CC[t.user]}", who=CM[t.user])
+    p.get_by_label("From").fill("2020-01-01")
+    p.get_by_label("To").fill("2020-01-02")
+    p.get_by_text("No orders, refunds or payouts in this period.").wait_for(timeout=20000)
+    return "says the period is empty"
+
+
+@fn(A, REP, "empty", kind="empty", action="Open a period with no orders", expected="Download is off and nothing is listed", verify="UI")
+def _(t: T) -> str:
+    p = t.open(f"{REP}?scope={CC[t.user]}", who=CM[t.user])
+    p.get_by_label("From").fill("2020-01-01")
+    p.get_by_label("To").fill("2020-01-02")
+    p.get_by_text("No orders, refunds or payouts in this period.").wait_for(timeout=20000)
+    ok(p.get_by_role("button", name="Download CSV").is_disabled(), "CSV can be downloaded with nothing in it")
+    return "nothing to download"
+
+
+@fn(A, REP, "orders-total", kind="number", action="Open the last 7 days", expected="The total orders match the API",
+    verify="UI total row vs GET /ops/reports")
+def _(t: T) -> str:
+    p = t.open(f"{REP}?scope={CC[t.user]}", who=CM[t.user])
+    start, end = p.get_by_label("From").input_value(), p.get_by_label("To").input_value()
+    rows = api("GET", f"/ops/reports?scope={CC[t.user]}&date_from={start}&date_to={end}", token(CM[t.user]))["rows"]
+    if not rows:
+        p.get_by_text("No orders, refunds or payouts in this period.").wait_for(timeout=20000)
+        return "no orders in the last 7 days, and the page says so"
+    total = p.get_by_test_id("report-total").first
+    total.wait_for(timeout=20000)
+    want = sum(r["orders"] for r in rows)
+    got = int(total.locator("td[data-label=Orders]").inner_text())
+    ok(got == want, f"total shows {got}, API says {want}")
+    return f"{got} orders"
+
+
+@fn(A, REP, "support-refused", kind="permission", action="Open as support", expected="No report is shown", verify="UI")
+def _(t: T) -> str:
+    p = t.open(f"{REP}?scope={CC[t.user]}", who="support_boi" if t.user == "us" else "support_hyd")
+    p.wait_for_timeout(1500)
+    ok(p.get_by_test_id("report-table").count() == 0, "support sees the report")
+    return "no report"
+
+
 # ── Every admin page with core-api stopped ──────────────────────────────────────────────────────────────────────────
 ADOWN = {"/login": "/login", "/": "/", OV: OV, OP: OP, INC: INC, PA: PA, P: P, F: F, SIM: SIM, MK: MK, MC: "/markets/{cc}",
          MCC: "/markets/{cc}/{city}", FI: FI, ST: "/finance/statements/00000000-0000-0000-0000-000000000000", SE: SE, CH: CH,
-         CN: CN, CI: "/content/help/00000000-0000-0000-0000-000000000000", CL: CL}
+         CN: CN, CI: "/content/help/00000000-0000-0000-0000-000000000000", CL: CL, REP: REP}
 for route, path in ADOWN.items():
     @fn(A, route, "api-down", kind="error", down=True, action="Open the page with core-api stopped",
         expected="It renders (no crash, no blank) and says it couldn't load", verify="UI: body text")

@@ -6,7 +6,7 @@ import { useCallback } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { Icon } from "../../lib/icons";
-import { useFormat, useWeek, type Week } from "../../lib/rider";
+import { useFormat, useRatings, useWeek, type Week } from "../../lib/rider";
 import { night, radius, space, ui, size } from "../../lib/theme";
 
 type DateFn = ReturnType<typeof useFormat>["date"];
@@ -35,6 +35,9 @@ export default function Earnings() {
   const two = cls === "expanded" && !stack && width - railWidth() >= 2 * size.railLg + 3 * space[5];
   const { data: w, failure, reload } = useWeek();
   useFocusEffect(useCallback(() => void reload(), [reload]));
+  const ratings = useRatings(); // R86
+  const reloadRatings = ratings.reload;
+  useFocusEffect(useCallback(() => void reloadRatings(), [reloadRatings]));
 
   if (!w) {
     return (
@@ -141,6 +144,20 @@ export default function Earnings() {
           </Text>
         </View>
 
+        {ratings.data ? (
+          <View testID="rating-card" style={[styles.box, styles.ratings]}>
+            <Text style={ui.bold}>{t("rider.earnings.rating_title")}</Text>
+            <Text style={ui.note}>
+              {ratings.data.count > 0
+                ? t("rider.earnings.rating_value", { stars: number(ratings.data.average ?? 0, 1), count: ratings.data.count })
+                : t("rider.earnings.rating_none")}
+            </Text>
+            {ratings.data.recent.map((c) => (
+              <Text key={c.created_at} style={ui.muted}>{"★".repeat(c.stars)} “{c.comment}”</Text>
+            ))}
+          </View>
+        ) : null}
+
         </View>
         <View style={[{ marginHorizontal: space[5], marginTop: space[6] }, two && styles.col]}>
           <Text style={[ui.bold, { marginBottom: space[2] }]}>{t("rider.earnings.today")}</Text>
@@ -191,6 +208,7 @@ const styles = StyleSheet.create({
   box: { marginHorizontal: space[5], marginTop: space[4] },
   mid: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: night.line },
   midStacked: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: night.line, paddingVertical: space[3] },
+  ratings: { padding: space[4], borderRadius: radius.card, backgroundColor: night.surface, gap: space[2] },
   chart: { padding: space[5], borderRadius: radius.card, backgroundColor: night.surface },
   bars: { height: size.artLg, flexDirection: "row", gap: space[2], alignItems: "flex-end" }, // fixed-ok: a chart bar, no text
   barCol: { flex: 1, alignItems: "center", gap: space[2] },

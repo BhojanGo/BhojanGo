@@ -315,6 +315,8 @@ POLICY: dict[tuple[str, str], Policy] = {
     ("POST", "/api/v1/restaurants/licences/check"): admin("ops_boi"),
     ("PUT", R): user("customer", "rider", "other_partner", "ops_boi", body=lambda c: {"description": "sweep"}),
     ("POST", f"{R}/approve"): admin("partner", "viewer", "ops_boi"),
+    ("POST", f"{R}/request-changes"): admin("partner", "viewer", "ops_boi", body=lambda c: {"note": "sweep note"}),  # R86
+    ("POST", f"{R}/resubmit"): user("customer", "rider", "other_partner", "ops_boi"),  # R86: the owner sends it again
     ("POST", f"{R}/reject"): admin("partner", "viewer", "ops_boi", params=lambda c: {"reason": "sweep"}),
     ("PUT", f"{R}/hours"): user("customer", "rider", "other_partner", "ops_boi",
                                 body=lambda c: {"weekly": [{"weekday": 0, "opens": "09:00", "closes": "22:00"}]}),
@@ -443,6 +445,11 @@ POLICY: dict[tuple[str, str], Policy] = {
     ("DELETE", "/api/v1/admin/legal/documents/{doc_id}"): admin("viewer", "ops_hyd", "finance_in", "cm_us"),
     # admin console (P21): cut to your scopes; another city's scope is refused
     ("GET", "/api/v1/ops/overview"): admin("ops_boi", params=lambda c: {"scope": "IN-TG-HYD"}),
+    # R86: reports (reports.view), ratings (partners.view), restaurant-funded offers (rules.view)
+    ("GET", "/api/v1/ops/reports"): admin("support_hyd", "ops_boi", "finance_us", "viewer_us", params=lambda c: {"scope": "IN-TG-HYD"}),
+    ("GET", "/api/v1/ops/ratings"): admin("ops_boi", "finance_us", "viewer_us", params=lambda c: {"scope": "IN-TG-HYD"}),
+    ("GET", "/api/v1/ops/offers"): admin("support_hyd", "ops_boi", "finance_us", "viewer_us", params=lambda c: {"scope": "IN-TG-HYD"}),
+    ("GET", "/api/v1/riders/me/ratings"): user("customer", "partner", "ops_hyd"),
     ("GET", "/api/v1/ops/routing"): admin(),  # R32: road vs fallback counts only, no money or people
     ("GET", "/api/v1/ops/orders"): admin("ops_boi", "finance_us", params=lambda c: {"scope": "IN-TG-HYD"}),
     ("GET", "/api/v1/riders/documents"): admin(),  # filtered to the countries you can see

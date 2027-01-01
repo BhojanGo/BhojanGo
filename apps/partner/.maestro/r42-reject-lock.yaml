@@ -19,10 +19,11 @@ appId: com.bhojango.partner
 - takeScreenshot: docs/screenshots/partner/r42-reject-before
 - tapOn: "Reject"
 - extendedWaitUntil:
-    visible: "Reject this order\\?"
+    visible:
+      id: "reject-reasons"
     timeout: 10000
 - tapOn:
-    id: "android:id/button1"   # the confirm's "Reject" (Android puts the destructive choice on the positive button)
+    id: "reject-busy"   # R86: Reject asks why
 - extendedWaitUntil:
     notVisible: "(?i)to accept"
     timeout: 20000

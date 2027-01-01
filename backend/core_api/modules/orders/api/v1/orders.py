@@ -470,7 +470,9 @@ async def rate_order(
     try:
         review, created = await ratings_svc.rate_order(
             db, order_id=order.id, restaurant_id=order.restaurant_id, customer_id=current_user.id,
-            customer_name=first[0] if first else "Customer", stars=data.stars, comment=data.comment)
+            customer_name=first[0] if first else "Customer", stars=data.stars, comment=data.comment,
+            # R86: only an order a delivery partner brought has one to rate
+            delivery_stars=data.delivery_stars if order.fulfillment != "pickup" and order.driver_id else None)
     except ratings_svc.RatingError as e:
         code = status.HTTP_404_NOT_FOUND if e.code == "NOT_FOUND" else status.HTTP_409_CONFLICT
         raise HTTPException(status_code=code, detail={"code": e.code, "message": e.message})

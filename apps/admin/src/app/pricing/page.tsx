@@ -15,6 +15,7 @@ import { Suspense, useMemo, useState } from "react";
 import { ConsoleShell, parseScope } from "@/components/console/ConsoleShell";
 import { type ParamsSchema, RuleEditor } from "@/components/ops/RuleEditor";
 import { OfferBudgets, OfferEconomics } from "@/components/pricing/PlatformOffers";
+import { RestaurantOffers } from "@/components/pricing/RestaurantOffers";
 import { adminApi } from "@/lib/api";
 import { can, firstCity, useAdminMe, useCity, useMarkets, WHO_CAN } from "@/lib/markets";
 import { ago, apiMessage, FAMILIES, useScope, type Rule } from "@/lib/ops";
@@ -481,6 +482,7 @@ function PricingPage() {
             onChanged={(id) => void qc.invalidateQueries({ queryKey: ["rules"] }).then(() => setOpen(id ?? null))} />
         ) : relevant.length > 0 ? <RulesSummary rules={relevant} /> : null}
       </div>
+      <RestaurantOffers scope={scope} />
     </ConsoleShell>
   );
 }

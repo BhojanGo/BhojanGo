@@ -68,7 +68,10 @@
     "too_far": "Too far to deliver",
     "pickup_only": "Pickup only",
     "closed": "Closed",
-    "open_24_hours": "Open 24 hours"
+    "open_24_hours": "Open 24 hours",
+    "busy": "Busy",
+    "opening_soon": "Opening soon",
+    "paused": "Paused by the restaurant"
   },
   "header": {
     "where_we_deliver": "Where we deliver",
@@ -637,7 +640,8 @@
       "payment_timeout": "The payment wasn't finished in time.",
       "restaurant_no_response": "The restaurant didn't answer in time.",
       "restaurant_offline": "The restaurant couldn't take orders right now.",
-      "other": "This order was cancelled."
+      "other": "This order was cancelled.",
+      "restaurant_busy": "The restaurant was too busy to take this order."
     },
     "not_charged": "You weren't charged for this order.",
     "partner_min": "{rider} is {min} min from the restaurant",
@@ -1083,7 +1087,8 @@
     "failed": "Couldn't save your rating. Please try again.",
     "your_rating": "Your rating",
     "thanks": "Thanks for rating this order.",
-    "sub_pickup": "How was the food?"
+    "sub_pickup": "How was the food?",
+    "delivery_label": "Your delivery partner"
   },
   "app": {
     "account": {
@@ -1584,7 +1589,13 @@
       "paid_weekly": "Paid weekly · next payout {day}",
       "no_cashout": "Everything you earn this week goes to your bank together. There's no instant cash-out.",
       "distance": "distance",
-      "delivery_fee": "delivery fee {amount}"
+      "delivery_fee": "delivery fee {amount}",
+      "rating_title": "Your rating",
+      "rating_value": {
+        "one": "{stars} ★ from {count} rating",
+        "other": "{stars} ★ from {count} ratings"
+      },
+      "rating_none": "No ratings yet. Customers can rate you after a delivery."
     },
     "location": {
       "title": "Share your location in the background?",
@@ -1742,7 +1753,12 @@
       "gstin_hint": "15 characters, e.g. 36AABCU9603R1ZM",
       "pan": "PAN",
       "save_pan": "Save PAN",
-      "pan_hint": "10 characters, e.g. AABCU9603R. Used for tax deducted from your payouts (section 194-O)."
+      "pan_hint": "10 characters, e.g. AABCU9603R. Used for tax deducted from your payouts (section 194-O).",
+      "fix_title": "Please fix your application",
+      "fix_hint": "Change what's asked for in the steps below, then send it again.",
+      "fix_send": "Fix and send again",
+      "no_title": "Your application wasn't approved",
+      "no_body": "Contact BhojanGo support if you have questions."
     },
     "orders": {
       "failed": "That didn't go through",
@@ -1823,7 +1839,12 @@
         "other": "{count} more new orders waiting"
       },
       "push_off": "Notifications are off. You won't hear new orders when this app is in the background or closed.",
-      "push_off_open": "Turn on notifications"
+      "push_off_open": "Turn on notifications",
+      "reason_title": "Why can't you take it?",
+      "reason_item": "Out of an item",
+      "reason_busy": "Too busy",
+      "reason_closing": "Closing soon",
+      "reason_other": "Something else"
     },
     "offline": {
       "banner": "Not receiving orders: reconnecting"

@@ -57,6 +57,13 @@ POLICY: dict[str, tuple[str, ...]] = {
     "rider_set_offline": ("push",),  # R49: realtime set a delivery partner with no location offline
     "rider_offer": ("push",),  # R59: realtime dispatch offered an order (the app may be closed)
     "order_message": ("push",),
+    # R86: the admin's answer to a restaurant's application or a delivery partner's documents
+    "restaurant_approved": ("push", "email"),
+    "restaurant_changes": ("push", "email"),
+    "restaurant_rejected": ("push", "email"),
+    "rider_document_approved": ("push", "email"),
+    "rider_document_rejected": ("push", "email"),
+    "rider_approved": ("push", "email"),
     # R17: admin's bulk incident messages (shared.texts.INCIDENT_MESSAGES), by push and email
     **{f"incident_{k}": ("push", "email") for k in m.INCIDENT_MESSAGES},
 }
@@ -124,6 +131,23 @@ async def plan(event: dict, d: Directory) -> list[Outgoing]:
             on = str(p.get("expires_on", ""))
         return [Outgoing(str(p["owner_id"]), "permit_expiring", {"restaurant": p.get("restaurant", ""), "date": on},
                          data={"screen": "permit", "restaurant_id": str(p.get("restaurant_id", ""))})]
+    if kind == "restaurant.reviewed":  # R86
+        key = {"approved": "restaurant_approved", "changes_requested": "restaurant_changes",
+               "rejected": "restaurant_rejected"}.get(p.get("decision", ""))
+        if not key or not p.get("owner_id"):
+            return []
+        note = str(p.get("note") or "").strip()
+        note = note if not note or note[-1] in ".!?।" else f"{note}."
+        return [Outgoing(str(p["owner_id"]), key, {"restaurant": str(p.get("restaurant") or ""), "note": note},
+                         data={"screen": "apply", "restaurant_id": str(p.get("restaurant_id", ""))})]
+    if kind == "rider.reviewed":  # R86
+        if not p.get("rider_id"):
+            return []
+        key = "rider_approved" if p.get("ready") else f"rider_document_{p.get('decision')}"
+        if key not in POLICY:
+            return []
+        params = {"document": str(p.get("document") or ""), "note": str(p.get("note") or "")}
+        return [Outgoing(str(p["rider_id"]), key, params, data={"screen": "documents"})]
     if kind == "rider.offer":  # R59 (realtime dispatch.offer_next / offer_batch)
         if not p.get("rider_id") or not order_id:
             return []

@@ -116,9 +116,9 @@ export async function getRating(id: string): Promise<Rating | null> {
 }
 
 /** Rate (or, within 7 days, re-rate) a delivered order. */
-export async function rateOrder(id: string, stars: number, comment: string): Promise<Rating> {
+export async function rateOrder(id: string, stars: number, comment: string, deliveryStars = 0): Promise<Rating> {
   return unwrap(await api.core.POST("/api/v1/orders/{order_id}/rating", {
-    params: { path: { order_id: id } }, body: { stars, comment: comment.trim() || null },
+    params: { path: { order_id: id } }, body: { stars, comment: comment.trim() || null, delivery_stars: deliveryStars || null },
   }));
 }
 

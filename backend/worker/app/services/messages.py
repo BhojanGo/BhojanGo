@@ -247,6 +247,66 @@ CATALOGUE: dict[str, dict[str, tuple[str, str]]] = {
         "bn": ("আপনার ফুড পারমিট নবায়ন করুন", "{restaurant}-এর ফুড পারমিট {date}-এ শেষ হচ্ছে। তার আগে BhojanGo Restaurant অ্যাপে নতুন পারমিট যোগ করুন, নইলে আপনার লিস্টিং বন্ধ থাকবে।"),
         "es": ("Renueva tu permiso de alimentos", "El permiso de alimentos de {restaurant} vence el {date}. Agrega el permiso renovado en la app BhojanGo Restaurant antes de esa fecha o tu restaurante se pausará."),
     },
+    "restaurant_approved": {  # R86
+        "en": ("Your restaurant is approved", "{restaurant} is live. Open the BhojanGo Restaurant app to take orders."),
+        "hi": ("आपका रेस्टोरेंट मंज़ूर हो गया", "{restaurant} अब लाइव है। ऑर्डर लेने के लिए BhojanGo Restaurant ऐप खोलें।"),
+        "te": ("మీ రెస్టారెంట్ ఆమోదం పొందింది", "{restaurant} ఇప్పుడు లైవ్‌లో ఉంది. ఆర్డర్లు తీసుకోవడానికి BhojanGo Restaurant యాప్ తెరవండి."),
+        "ta": ("உங்கள் உணவகம் அங்கீகரிக்கப்பட்டது", "{restaurant} இப்போது நேரலையில் உள்ளது. ஆர்டர்களைப் பெற BhojanGo Restaurant செயலியைத் திறக்கவும்."),
+        "kn": ("ನಿಮ್ಮ ರೆಸ್ಟೋರೆಂಟ್ ಅನುಮೋದನೆಗೊಂಡಿದೆ", "{restaurant} ಈಗ ಲೈವ್ ಆಗಿದೆ. ಆರ್ಡರ್ ಸ್ವೀಕರಿಸಲು BhojanGo Restaurant ಆ್ಯಪ್ ತೆರೆಯಿರಿ."),
+        "mr": ("तुमचे रेस्टॉरंट मंजूर झाले", "{restaurant} आता लाइव्ह आहे. ऑर्डर घेण्यासाठी BhojanGo Restaurant ॲप उघडा."),
+        "bn": ("আপনার রেস্তোরাঁ অনুমোদিত হয়েছে", "{restaurant} এখন চালু। অর্ডার নিতে BhojanGo Restaurant অ্যাপ খুলুন।"),
+        "es": ("Tu restaurante fue aprobado", "{restaurant} ya está activo. Abre la app BhojanGo Restaurant para recibir pedidos."),
+    },
+    "restaurant_changes": {  # R86
+        "en": ("Please fix your application", "{restaurant}: {note} Open the BhojanGo Restaurant app or the website, fix it and send it again."),
+        "hi": ("अपना आवेदन ठीक करें", "{restaurant}: {note} BhojanGo Restaurant ऐप या वेबसाइट खोलें, ठीक करें और दोबारा भेजें।"),
+        "te": ("మీ దరఖాస్తును సరిచేయండి", "{restaurant}: {note} BhojanGo Restaurant యాప్ లేదా వెబ్‌సైట్ తెరిచి, సరిచేసి మళ్లీ పంపండి."),
+        "ta": ("உங்கள் விண்ணப்பத்தைச் சரிசெய்யவும்", "{restaurant}: {note} BhojanGo Restaurant செயலி அல்லது இணையதளத்தைத் திறந்து, சரிசெய்து மீண்டும் அனுப்பவும்."),
+        "kn": ("ನಿಮ್ಮ ಅರ್ಜಿಯನ್ನು ಸರಿಪಡಿಸಿ", "{restaurant}: {note} BhojanGo Restaurant ಆ್ಯಪ್ ಅಥವಾ ವೆಬ್‌ಸೈಟ್ ತೆರೆದು, ಸರಿಪಡಿಸಿ ಮತ್ತೆ ಕಳುಹಿಸಿ."),
+        "mr": ("तुमचा अर्ज दुरुस्त करा", "{restaurant}: {note} BhojanGo Restaurant ॲप किंवा वेबसाइट उघडा, दुरुस्त करा आणि पुन्हा पाठवा."),
+        "bn": ("আপনার আবেদন ঠিক করুন", "{restaurant}: {note} BhojanGo Restaurant অ্যাপ বা ওয়েবসাইট খুলে ঠিক করে আবার পাঠান।"),
+        "es": ("Corrige tu solicitud", "{restaurant}: {note} Abre la app BhojanGo Restaurant o el sitio web, corrígela y envíala de nuevo."),
+    },
+    "restaurant_rejected": {  # R86
+        "en": ("Your application wasn't approved", "{restaurant}: {note} Contact BhojanGo support if you have questions."),
+        "hi": ("आपका आवेदन मंज़ूर नहीं हुआ", "{restaurant}: {note} कोई सवाल हो तो BhojanGo सहायता से संपर्क करें।"),
+        "te": ("మీ దరఖాస్తు ఆమోదం పొందలేదు", "{restaurant}: {note} ప్రశ్నలుంటే BhojanGo సహాయాన్ని సంప్రదించండి."),
+        "ta": ("உங்கள் விண்ணப்பம் ஏற்கப்படவில்லை", "{restaurant}: {note} கேள்விகள் இருந்தால் BhojanGo உதவியைத் தொடர்பு கொள்ளவும்."),
+        "kn": ("ನಿಮ್ಮ ಅರ್ಜಿ ಅನುಮೋದನೆಗೊಂಡಿಲ್ಲ", "{restaurant}: {note} ಪ್ರಶ್ನೆಗಳಿದ್ದರೆ BhojanGo ಸಹಾಯವನ್ನು ಸಂಪರ್ಕಿಸಿ."),
+        "mr": ("तुमचा अर्ज मंजूर झाला नाही", "{restaurant}: {note} प्रश्न असल्यास BhojanGo मदतीशी संपर्क साधा."),
+        "bn": ("আপনার আবেদন অনুমোদিত হয়নি", "{restaurant}: {note} প্রশ্ন থাকলে BhojanGo সহায়তার সঙ্গে যোগাযোগ করুন।"),
+        "es": ("Tu solicitud no fue aprobada", "{restaurant}: {note} Si tienes preguntas, contacta al soporte de BhojanGo."),
+    },
+    "rider_document_approved": {  # R86
+        "en": ("Document approved", "Your {document} was approved."),
+        "hi": ("दस्तावेज़ मंज़ूर", "आपका {document} मंज़ूर हो गया।"),
+        "te": ("పత్రం ఆమోదించబడింది", "మీ {document} ఆమోదించబడింది."),
+        "ta": ("ஆவணம் ஏற்கப்பட்டது", "உங்கள் {document} ஏற்கப்பட்டது."),
+        "kn": ("ದಾಖಲೆ ಅನುಮೋದನೆಗೊಂಡಿದೆ", "ನಿಮ್ಮ {document} ಅನುಮೋದನೆಗೊಂಡಿದೆ."),
+        "mr": ("कागदपत्र मंजूर", "तुमचे {document} मंजूर झाले."),
+        "bn": ("নথি অনুমোদিত", "আপনার {document} অনুমোদিত হয়েছে।"),
+        "es": ("Documento aprobado", "Tu {document} fue aprobado."),
+    },
+    "rider_document_rejected": {  # R86
+        "en": ("Please send a document again", "Your {document} needs a fix: {note}"),
+        "hi": ("एक दस्तावेज़ दोबारा भेजें", "आपके {document} में सुधार चाहिए: {note}"),
+        "te": ("ఒక పత్రాన్ని మళ్లీ పంపండి", "మీ {document}లో సవరణ అవసరం: {note}"),
+        "ta": ("ஓர் ஆவணத்தை மீண்டும் அனுப்பவும்", "உங்கள் {document} திருத்தப்பட வேண்டும்: {note}"),
+        "kn": ("ದಾಖಲೆಯನ್ನು ಮತ್ತೆ ಕಳುಹಿಸಿ", "ನಿಮ್ಮ {document}ನಲ್ಲಿ ತಿದ್ದುಪಡಿ ಬೇಕು: {note}"),
+        "mr": ("एक कागदपत्र पुन्हा पाठवा", "तुमच्या {document} मध्ये दुरुस्ती हवी: {note}"),
+        "bn": ("একটি নথি আবার পাঠান", "আপনার {document}-এ সংশোধন দরকার: {note}"),
+        "es": ("Envía un documento de nuevo", "Tu {document} necesita un cambio: {note}"),
+    },
+    "rider_approved": {  # R86
+        "en": ("You're approved", "All your documents are approved. Open BhojanGo Delivery and go online."),
+        "hi": ("आपको मंज़ूरी मिल गई", "आपके सभी दस्तावेज़ मंज़ूर हो गए। BhojanGo Delivery खोलें और ऑनलाइन जाएं।"),
+        "te": ("మీకు ఆమోదం లభించింది", "మీ పత్రాలన్నీ ఆమోదించబడ్డాయి. BhojanGo Delivery తెరిచి ఆన్‌లైన్‌లోకి రండి."),
+        "ta": ("நீங்கள் அங்கீகரிக்கப்பட்டீர்கள்", "உங்கள் எல்லா ஆவணங்களும் ஏற்கப்பட்டன. BhojanGo Delivery-ஐத் திறந்து ஆன்லைனுக்கு வாருங்கள்."),
+        "kn": ("ನಿಮಗೆ ಅನುಮೋದನೆ ಸಿಕ್ಕಿದೆ", "ನಿಮ್ಮ ಎಲ್ಲಾ ದಾಖಲೆಗಳು ಅನುಮೋದನೆಗೊಂಡಿವೆ. BhojanGo Delivery ತೆರೆದು ಆನ್‌ಲೈನ್‌ಗೆ ಬನ್ನಿ."),
+        "mr": ("तुम्हाला मंजुरी मिळाली", "तुमची सर्व कागदपत्रे मंजूर झाली. BhojanGo Delivery उघडा आणि ऑनलाइन व्हा."),
+        "bn": ("আপনি অনুমোদিত হয়েছেন", "আপনার সব নথি অনুমোদিত হয়েছে। BhojanGo Delivery খুলে অনলাইনে আসুন।"),
+        "es": ("Estás aprobado", "Todos tus documentos fueron aprobados. Abre BhojanGo Delivery y conéctate."),
+    },
     "payout_setup": {
         "en": ("Set up your payouts", "Add your bank details so we can pay you each week. Open this link to finish (it works for 7 days): {link}"),
         "hi": ("अपने पेआउट सेट करें", "अपने बैंक विवरण जोड़ें ताकि हम आपको हर हफ़्ते भुगतान कर सकें। पूरा करने के लिए यह लिंक खोलें (7 दिन तक चलेगा): {link}"),
@@ -260,6 +320,13 @@ CATALOGUE: dict[str, dict[str, tuple[str, str]]] = {
 }
 
 # "1 item" / "3 items"
+# R86: a delivery partner's document, as the review messages name it ({document}).
+DOCUMENT_NAMES = {
+    "licence": {"en": "driving licence", "hi": "ड्राइविंग लाइसेंस", "te": "డ్రైవింగ్ లైసెన్స్", "ta": "ஓட்டுநர் உரிமம்", "kn": "ಚಾಲನಾ ಪರವಾನಗಿ", "mr": "ड्रायव्हिंग लायसन्स", "bn": "ড্রাইভিং লাইসেন্স", "es": "licencia de conducir"},
+    "insurance": {"en": "insurance", "hi": "बीमा", "te": "బీమా", "ta": "காப்பீடு", "kn": "ವಿಮೆ", "mr": "विमा", "bn": "বিমা", "es": "seguro"},
+    "background_check": {"en": "background check", "hi": "बैकग्राउंड जांच", "te": "నేపథ్య తనిఖీ", "ta": "பின்னணிச் சரிபார்ப்பு", "kn": "ಹಿನ್ನೆಲೆ ಪರಿಶೀಲನೆ", "mr": "पार्श्वभूमी तपासणी", "bn": "ব্যাকগ্রাউন্ড যাচাই", "es": "verificación de antecedentes"},
+}
+
 ITEMS = {
     "en": ("{n} item", "{n} items"),
     "hi": ("{n} आइटम", "{n} आइटम"),
@@ -309,6 +376,7 @@ def entries() -> dict[str, dict[str, str]]:
     out["items.other"] = {lang: t[1] for lang, t in ITEMS.items()}
     out["email.footer"], out["email.total"], out["email.order"] = EMAIL_FOOTER, EMAIL_TOTAL, EMAIL_ORDER
     out["email.operator"] = EMAIL_OPERATOR
+    out.update({f"document.{k}": v for k, v in DOCUMENT_NAMES.items()})
     return out
 
 
@@ -347,6 +415,8 @@ def render(key: str, language: str, **params: object) -> Rendered:
         values["items"] = (one if params["items"] == 1 else many).format(n=params["items"])
     eta = values.get("eta")
     values["arriving"] = ARRIVING.get(language, ARRIVING["en"]).format(eta=eta) if eta else ""
+    if values.get("document") in DOCUMENT_NAMES:
+        values["document"] = DOCUMENT_NAMES[values["document"]].get(language, DOCUMENT_NAMES[values["document"]]["en"])
     if not values.get("rider"):
         values["rider"] = fallback_name("rider", language)
     if key == "order_message":
