@@ -52,6 +52,7 @@ const PAGES: Record<string, string | null> = {
   "finance/page.tsx": "Finance",
   "finance/statements/[id]/page.tsx": "Finance",
   "finance/all-countries/page.tsx": "Totals by country",
+  "reports/page.tsx": "Reports",
   "settings/page.tsx": "Settings",
   "content/help/page.tsx": "Help",
   "content/help/new/page.tsx": "Help",

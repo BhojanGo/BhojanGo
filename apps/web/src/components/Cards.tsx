@@ -110,6 +110,7 @@ export function KitchenCard({ k, t, currency, formatLocale, distanceUnit, feeFro
         <div className="mt-0.5 text-small tabular-nums" data-testid="card-status">
           {status === "open" ? (
             <>
+              {k.busy && <b data-testid="busy">{t("common.busy")} · </b>}
               <b>{t("common.minutes", { min: k.eta_min, max: k.eta_max })}</b>
               {fee !== null && (
                 <>
@@ -134,6 +135,10 @@ export function KitchenCard({ k, t, currency, formatLocale, distanceUnit, feeFro
             <span className="text-muted" data-testid="too-far">{t("common.too_far")}</span>
           ) : k.closed_for_now ? (
             <span className="text-muted" data-testid="closed-for-now">{t("kitchen.closed_for_now")}</span>
+          ) : k.opening_soon ? (
+            <span className="text-muted" data-testid="opening-soon">{[t("common.opening_soon"), k.opens_at ? closedOpens(t, k.opens_at, formatLocale, timeZone, language) : null].filter(Boolean).join(" · ")}</span>
+          ) : k.paused ? (
+            <span className="text-muted" data-testid="paused">{[t("common.paused"), k.opens_at ? closedOpens(t, k.opens_at, formatLocale, timeZone, language) : null].filter(Boolean).join(" · ")}</span>
           ) : k.not_taking_orders ? (
             <span className="text-muted" data-testid="not-taking-orders">{t(k.temporarily_unavailable ? "kitchen.temporarily_unavailable" : "kitchen.not_taking_orders")}</span>
           ) : (

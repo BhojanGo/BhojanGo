@@ -41,7 +41,7 @@ export function useCardDistance() {
 export const CARD_PHOTO_RATIO = 2.4;
 
 /** R36: what the card's third line says: minutes and fee, pickup only, closed until when, or too far. */
-export function cardStatus(k: Pick<Kitchen, "open_now" | "deliverable" | "closed_for_now" | "not_taking_orders" | "opens_at"> & { pickup_only?: boolean }):
+export function cardStatus(k: Pick<Kitchen, "open_now" | "deliverable" | "closed_for_now" | "not_taking_orders" | "opens_at"> & { pickup_only?: boolean; paused?: boolean; busy?: boolean; opening_soon?: boolean }):
   "open" | "pickup_only" | "closed" | "too_far" {
   // too far and no pickup can never be ordered here, open or not; a pickup-only kitchen that's closed says when it opens
   if (k.deliverable === false && !k.pickup_only) return "too_far";
@@ -95,6 +95,7 @@ export function KitchenCard({ k, currency, unit, compact = false, columns = 1, o
           <Text testID="card-status" style={[type.small, { color: color.kohl }]}>
             {status === "open" ? (
               <>
+                {k.busy ? <Text testID="busy" style={[textFont("700"), { color: color.kohl }]}>{t("common.busy")} · </Text> : null}
                 <Text style={textFont("700")}>{t("common.minutes", { min: k.eta_min, max: k.eta_max })}</Text>
                 {fee !== null ? " · " : ""}
                 {fee !== null ? (
@@ -111,6 +112,10 @@ export function KitchenCard({ k, currency, unit, compact = false, columns = 1, o
               <Text testID="too-far" style={{ color: color.muted }}>{t("common.too_far")}</Text>
             ) : k.closed_for_now ? (
               <Text testID="closed-for-now" style={{ color: color.muted }}>{t("kitchen.closed_for_now")}</Text>
+            ) : k.opening_soon ? (
+              <Text testID="opening-soon" style={{ color: color.muted }}>{[t("common.opening_soon"), k.opens_at ? opens(k.opens_at, zone) : null].filter(Boolean).join(" · ")}</Text>
+            ) : k.paused ? (
+              <Text testID="paused" style={{ color: color.muted }}>{[t("common.paused"), k.opens_at ? opens(k.opens_at, zone) : null].filter(Boolean).join(" · ")}</Text>
             ) : k.not_taking_orders ? (
               <Text testID="not-taking-orders" style={{ color: color.muted }}>{t(k.temporarily_unavailable ? "kitchen.temporarily_unavailable" : "kitchen.not_taking_orders")}</Text>
             ) : (

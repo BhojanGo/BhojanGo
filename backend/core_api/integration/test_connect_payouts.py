@@ -113,7 +113,7 @@ async def us_run(kitchen: str, amount: int) -> tuple[str, str]:
         db.add(run)
         await db.flush()
         st = PayoutStatement(run_id=run.id, payee_type="restaurant", payee_id=uuid.UUID(kitchen), payee_name="Boise Bowl Co.",
-                             currency="USD", amount=amount, summary={}, lines=[])
+                             currency="USD", amount=amount, summary={"food": f"{amount / 100:.2f}"}, lines=[])  # breakdown adds up
         db.add(st)
         await db.commit()
         return str(run.id), str(st.id)

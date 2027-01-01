@@ -24,7 +24,7 @@ type Application = {
   fssai_number: string | null; fssai_expires_on: string | null; fssai_document: boolean; gstin: string | null; pan?: string | null;
   /** R39: the US food permit (null where the country doesn't ask for one). */
   food_permit?: FoodPermit | null;
-  payout_account: string | null; area: string | null; street?: string | null; zip?: string | null; country?: string | null;
+  review_note?: string | null; payout_account: string | null; area: string | null; street?: string | null; zip?: string | null; country?: string | null;
   cuisines?: string[]; steps: Step[];
 };
 
@@ -513,6 +513,17 @@ function MyApplication({ taxRegimes, created }: PanelProps & { created: string |
 
   const gst = taxRegimes[app.country ?? ""] === "gst";
   const who = user?.email ?? (user?.phone ? formatPhone(user.phone) : "");
+  if (app.status === "suspended" && app.review_note) {
+    return (
+      <div className={card} data-testid="partner-app-status" data-status="rejected">
+        <h2 id="apply-title" tabIndex={-1} className="m-0 text-h2 outline-none">{t("partner.apply.no_title")}</h2>
+        <p className="m-0 mt-1 text-h3">{app.name}</p>
+        <p className="m-0 mt-3 max-w-measure text-body" data-testid="review-note">“{app.review_note}”</p>
+        <p className="m-0 mt-2 max-w-measure text-body text-muted">{t("partner.apply.no_body")}</p>
+        <Link href="/help" className="mt-4 inline-flex min-h-12 items-center rounded-pill bg-peacock px-6 text-label text-white hover:text-white py-1.5">{t("footer.help")}</Link>
+      </div>
+    );
+  }
   if (app.status === "active" || app.status === "suspended") {
     const live = app.status === "active";
     return (
@@ -542,6 +553,7 @@ function MyApplication({ taxRegimes, created }: PanelProps & { created: string |
         <span className="text-label tabular-nums text-peacock">{t("kitchen_join.app_progress", { done: app.done, total: app.total })}</span>
       </div>
       <p className="m-0 mt-2 text-small text-muted" data-testid="partner-saved">{t("kitchen_join.app_saved", { who })}</p>
+      {app.status === "changes_requested" && <Fix app={app} onSent={reload} />}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[300px_1fr] lg:gap-10">
         <ol className="m-0 list-none space-y-1 p-0" aria-label={t("partner.apply.steps_label")}>
           {app.steps.map((s, i) => {
@@ -568,6 +580,34 @@ function MyApplication({ taxRegimes, created }: PanelProps & { created: string |
           <StepBody app={app} stepKey={current} gst={gst} onSaved={reload} />
         </div>
       </div>
+    </div>
+  );
+}
+
+/** R86: what the admin asked to fix, and "Fix and send again". */
+function Fix({ app, onSent }: { app: Application; onSent: () => Promise<void> }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  async function send() {
+    setBusy(true);
+    setProblem(null);
+    try {
+      unwrap(await api.core.POST("/api/v1/restaurants/{restaurant_id}/resubmit", { params: { path: { restaurant_id: app.restaurant_id } } }));
+      await onSent();
+    } catch (err) {
+      setProblem(err instanceof ApiError ? err.message : t("kitchen_join.errors.network"));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="mt-4 rounded-card border-[1.5px] border-[#8A5A12] bg-white p-4" data-testid="application-review">
+      <h3 className="m-0 text-h3">{t("partner.apply.fix_title")}</h3>
+      <p className="m-0 mt-2 text-body" data-testid="review-note">“{app.review_note}”</p>
+      <p className="m-0 mt-2 text-small text-muted">{t("partner.apply.fix_hint")}</p>
+      {problem && <p role="alert" className="m-0 mt-2 text-label text-chili">{problem}</p>}
+      <Button type="button" size="lg" className="mt-3" loading={busy} onClick={() => void send()} data-testid="send-again">{t("partner.apply.fix_send")}</Button>
     </div>
   );
 }

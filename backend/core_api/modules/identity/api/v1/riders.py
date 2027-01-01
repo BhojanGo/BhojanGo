@@ -192,6 +192,35 @@ async def onboarding(db: AsyncSession, rider_id: uuid.UUID) -> OnboardingOut:
                          total=len(steps), ready=ready, steps=steps)
 
 
+class RiderComment(BaseModel):
+    stars: int
+    comment: str
+    created_at: datetime
+
+
+class RiderRatings(BaseModel):
+    """R86: what customers gave this delivery partner. No names: only what was said."""
+
+    average: float | None  # one decimal; None before the first rating
+    count: int
+    recent: list[RiderComment]
+
+
+@router.get("/riders/me/ratings", response_model=RiderRatings)
+async def my_ratings(user: Me, db: DB) -> RiderRatings:
+    from sqlalchemy import func
+
+    from core_api.modules.catalog.models.review import Review
+    from core_api.modules.orders.models.order import Order
+
+    mine = select(Review).join(Order, Order.id == Review.order_id).where(Order.driver_id == user.id,
+                                                                        Review.delivery_rating.is_not(None))
+    avg, n = (await db.execute(mine.with_only_columns(func.avg(Review.delivery_rating), func.count(Review.id)))).one()
+    latest = (await db.execute(mine.where(Review.comment.is_not(None)).order_by(Review.created_at.desc()).limit(5))).scalars().all()
+    return RiderRatings(average=round(float(avg), 1) if n else None, count=int(n), recent=[
+        RiderComment(stars=int(round(r.delivery_rating or 0)), comment=r.comment or "", created_at=r.created_at) for r in latest])
+
+
 @router.get("/riders/me/onboarding", response_model=OnboardingOut)
 async def my_onboarding(user: Me, db: DB) -> OnboardingOut:
     return await onboarding(db, user.id)
@@ -272,6 +301,12 @@ async def review(document_id: uuid.UUID, data: ReviewIn, admin: Annotated[AdminC
     await audit.record(db, actor_id=admin.user.id, action=f"rider_document.{d.status}", entity_type="rider_document", entity_id=d.id,
                        scope=u.country, after={"kind": d.kind, "note": d.note})
     await db.flush()
+    # R86: tell the delivery partner (and "you're approved" once the last one is in)
+    from shared import outbox
+
+    ready = data.decision == "approve" and (await onboarding(db, u.id)).ready
+    await outbox.add(db, "rider.reviewed", "rider", u.id, {
+        "rider_id": str(u.id), "document": d.kind, "decision": d.status, "note": d.note or "", "ready": ready}, "core_api")
     await db.refresh(d)  # updated_at is set by the database
     return DocumentOut(id=str(d.id), rider_id=str(u.id), rider_name=u.full_name, rider_phone=u.phone, country=u.country, kind=d.kind,
                        status=d.status, file_key=d.file_key, note=d.note, submitted_at=d.updated_at)

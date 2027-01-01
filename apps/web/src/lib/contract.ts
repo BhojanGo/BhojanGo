@@ -111,6 +111,8 @@ export function tipPresetsOf(q: unknown): TipPresets | null {
 
 export interface OrderRating {
   stars: number;
+  /** R86: the delivery partner's stars (delivery orders). */
+  delivery_stars?: number | null;
   comment?: string | null;
 }
 

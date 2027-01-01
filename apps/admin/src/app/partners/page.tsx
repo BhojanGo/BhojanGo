@@ -13,6 +13,7 @@ import { PayoutSetupPanel } from "@/components/finance/PayoutSetup";
 import { adminApi } from "@/lib/api";
 import { FoodPermits } from "@/components/partners/FoodPermits";
 import { MenuHistory } from "@/components/partners/MenuHistory";
+import { Ratings } from "@/components/partners/Ratings";
 import { applicationDocs, collected, marketDocs } from "@/lib/kitchenDocs";
 import { can, useAdminMe, useMarkets, WHO_CAN } from "@/lib/markets";
 import { ago, apiMessage, docLabel, foodLicenceLabel, money, useScope, type Kitchen, type RiderDoc } from "@/lib/ops";
@@ -21,6 +22,7 @@ const TABS = [
   { key: "kitchens", label: "Restaurants" },
   { key: "applications", label: "Applications" },
   { key: "riders", label: "Delivery partner documents" },
+  { key: "ratings", label: "Ratings" },
 ] as const;
 
 interface Application {
@@ -31,7 +33,13 @@ interface Application {
   /** The kitchen's country: its documents come from Markets (kitchen_documents). */
   country: string | null;
   steps: { key: string; title: string; done: boolean; detail: string }[];
+  /** R86: every step of the review, oldest first. */
+  review_history?: { at: string; action: string; note: string | null }[];
 }
+
+const REVIEW_WORDS: Record<string, string> = {
+  changes_requested: "Asked for a fix", resubmitted: "The owner sent it again", approved: "Approved", rejected: "Turned down",
+};
 
 function useCityNames(scope: string) {
   const { data: markets } = useMarkets();
@@ -192,12 +200,14 @@ function Applications({ scope }: { scope: string }) {
   });
   const [msg, setMsg] = useState<string | null>(null);
   const [reason, setReason] = useState("");
-  async function decide(id: string, ok: boolean) {
+  async function decide(id: string, what: "approve" | "fix" | "reject") {
     setMsg(null);
     try {
-      if (ok) await adminApi.post(`/user/restaurants/${id}/approve`);
-      else await adminApi.post(`/user/restaurants/${id}/reject`, null, { params: { reason } });
-      setMsg(ok ? "Approved: the restaurant is live and its tablet starts ringing." : "Turned down.");
+      if (what === "approve") await adminApi.post(`/user/restaurants/${id}/approve`);
+      else if (what === "fix") await adminApi.post(`/user/restaurants/${id}/request-changes`, { note: reason.trim() });
+      else await adminApi.post(`/user/restaurants/${id}/reject`, null, { params: { reason: reason.trim() } });
+      setMsg({ approve: "Approved: the restaurant is live and its tablet starts ringing.", fix: "Sent to the owner. It comes back here when they send it again.", reject: "Turned down. The owner sees your reason." }[what]);
+      setReason("");
       setOpen(null);
       await qc.invalidateQueries({ queryKey: ["applications"] });
     } catch (e) {
@@ -223,6 +233,7 @@ function Applications({ scope }: { scope: string }) {
         {mine.map((k) => (
           <button key={k.id} type="button" onClick={() => setOpen(k.id)} className={`block w-full rounded-xl px-3 py-2.5 text-left text-small ${open === k.id ? "bg-peacock-tint" : "hover:bg-porcelain"}`}>
             <b>{k.name}</b><div className="text-muted">{k.city} · {k.cuisine_types.join(", ")} · applied {ago(k.created_at)}</div>
+            {k.status === "changes_requested" ? <div className="text-kesar-ink">Waiting for the owner&apos;s fix</div> : null}
           </button>
         ))}
       </section>
@@ -254,13 +265,22 @@ function Applications({ scope }: { scope: string }) {
                 {" · "}{permit.status === "approved" ? <span className="text-peacock">approved</span> : permit.status === "rejected" ? <span className="text-chili">turned down: {permit.note}</span> : permit.status === "pending" ? "waiting for review (Food permits, above)" : "—"}</p>
             ) : null}
           </section>
+          {app.data.review_history?.length ? (
+            <section aria-label="Review history" data-testid="review-history" className="rounded-xl border border-line p-4 text-small">
+              <h3 className="m-0 mb-1 text-label">Notes and history</h3>
+              <ul className="m-0 list-none space-y-1 p-0">
+                {app.data.review_history.map((h) => <li key={h.at}><b>{REVIEW_WORDS[h.action] ?? h.action}</b> <span className="text-muted">· {ago(h.at)}</span>{h.note ? ` · “${h.note}”` : ""}</li>)}
+              </ul>
+            </section>
+          ) : null}
           {can(me, "partners.edit", cityCode) ? (
             <div className="flex flex-wrap items-center gap-3">
-              <button type="button" onClick={() => void decide(open, true)} disabled={app.data.done < app.data.total - 1}
-                title={app.data.done < app.data.total - 1 ? "Every step before going live must be done" : undefined}
+              <button type="button" onClick={() => void decide(open, "approve")} disabled={app.data.status !== "pending_approval" || app.data.done < app.data.total - 1}
+                title={app.data.status === "changes_requested" ? "Waiting for the owner to send it again" : app.data.done < app.data.total - 1 ? "Every step before going live must be done" : undefined}
                 className="min-h-11 rounded-full bg-peacock px-5 font-bold text-white disabled:opacity-40 py-1.5">Approve and go live</button>
-              <input aria-label="Reason for turning down" placeholder="Reason (kept with the application)" value={reason} onChange={(e) => setReason(e.target.value)} className="min-h-11 flex-1 rounded-full border border-line px-4 text-small py-1.5" />
-              <button type="button" disabled={reason.trim().length < 3} onClick={() => void decide(open, false)} className="min-h-11 rounded-full border border-line-strong px-5 font-bold text-chili disabled:opacity-40 py-1.5">Turn down</button>
+              <input aria-label="What to fix, or why it is turned down" placeholder="What to fix, or why not (the owner reads it)" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} className="min-h-11 min-w-64 flex-1 rounded-full border border-line px-4 text-small py-1.5" />
+              <button type="button" disabled={reason.trim().length < 3} onClick={() => void decide(open, "fix")} className="min-h-11 rounded-full border border-line-strong px-5 font-bold text-peacock disabled:opacity-40 py-1.5">Ask for a fix</button>
+              <button type="button" disabled={reason.trim().length < 3} onClick={() => void decide(open, "reject")} className="min-h-11 rounded-full border border-line-strong px-5 font-bold text-chili disabled:opacity-40 py-1.5">Turn down</button>
             </div>
           ) : <p data-testid="who-approves" className="m-0 text-small text-muted">{WHO_CAN["partners.edit"]}</p>}
           {msg ? <p role="status" className="text-label text-peacock">{msg}</p> : null}
@@ -346,6 +366,7 @@ function PartnersPage() {
       {tab === "kitchens" ? <Kitchens scope={scope} /> : null}
       {tab === "applications" ? <Applications scope={scope} /> : null}
       {tab === "riders" ? <Riders scope={scope} /> : null}
+      {tab === "ratings" ? <Ratings scope={scope} /> : null}
     </ConsoleShell>
   );
 }

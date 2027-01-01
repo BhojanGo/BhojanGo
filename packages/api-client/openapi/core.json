@@ -861,6 +861,25 @@
             "title": "Restaurant Id",
             "type": "string"
           },
+          "review_history": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReviewStepOut"
+            },
+            "title": "Review History",
+            "type": "array"
+          },
+          "review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Note"
+          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -1969,6 +1988,11 @@
             ],
             "title": "Area"
           },
+          "busy": {
+            "default": false,
+            "title": "Busy",
+            "type": "boolean"
+          },
           "closed_for_now": {
             "default": false,
             "title": "Closed For Now",
@@ -2084,6 +2108,11 @@
             "title": "Open Now",
             "type": "boolean"
           },
+          "opening_soon": {
+            "default": false,
+            "title": "Opening Soon",
+            "type": "boolean"
+          },
           "opens_at": {
             "anyOf": [
               {
@@ -2098,6 +2127,11 @@
           "path": {
             "title": "Path",
             "type": "string"
+          },
+          "paused": {
+            "default": false,
+            "title": "Paused",
+            "type": "boolean"
           },
           "photo_url": {
             "anyOf": [
@@ -9396,6 +9430,17 @@
       },
       "OpsOrder": {
         "properties": {
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
           "code": {
             "title": "Code",
             "type": "string"
@@ -9942,7 +9987,8 @@
               "other",
               "payment_timeout",
               "restaurant_no_response",
-              "restaurant_offline"
+              "restaurant_offline",
+              "restaurant_busy"
             ],
             "title": "Reason",
             "type": "string"
@@ -10168,6 +10214,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "delivery_stars": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Stars"
+          },
           "editable": {
             "title": "Editable",
             "type": "boolean"
@@ -10218,6 +10275,19 @@
               }
             ],
             "title": "Comment"
+          },
+          "delivery_stars": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Stars"
           },
           "stars": {
             "maximum": 5.0,
@@ -12725,6 +12795,71 @@
         "title": "QuotedItem",
         "type": "object"
       },
+      "RatedRow": {
+        "properties": {
+          "average": {
+            "title": "Average",
+            "type": "number"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/RatingComment"
+            },
+            "title": "Recent",
+            "type": "array"
+          },
+          "where": {
+            "title": "Where",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "where",
+          "average",
+          "count",
+          "recent"
+        ],
+        "title": "RatedRow",
+        "type": "object"
+      },
+      "RatingComment": {
+        "properties": {
+          "comment": {
+            "title": "Comment",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "stars": {
+            "title": "Stars",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stars",
+          "comment",
+          "created_at"
+        ],
+        "title": "RatingComment",
+        "type": "object"
+      },
       "RatingDisplay": {
         "description": "What a public kitchen card shows: \"New\" or the stars and how many rated.",
         "properties": {
@@ -12805,6 +12940,30 @@
           "recent"
         ],
         "title": "RatingSummary",
+        "type": "object"
+      },
+      "RatingsOut": {
+        "properties": {
+          "restaurants": {
+            "items": {
+              "$ref": "#/components/schemas/RatedRow"
+            },
+            "title": "Restaurants",
+            "type": "array"
+          },
+          "riders": {
+            "items": {
+              "$ref": "#/components/schemas/RatedRow"
+            },
+            "title": "Riders",
+            "type": "array"
+          }
+        },
+        "required": [
+          "restaurants",
+          "riders"
+        ],
+        "title": "RatingsOut",
         "type": "object"
       },
       "RazorpayVerifyRequest": {
@@ -13543,6 +13702,34 @@
         "title": "ReorderRestaurant",
         "type": "object"
       },
+      "Report": {
+        "properties": {
+          "date_from": {
+            "format": "date",
+            "title": "Date From",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "title": "Date To",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ReportRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "date_from",
+          "date_to",
+          "rows"
+        ],
+        "title": "Report",
+        "type": "object"
+      },
       "ReportIn": {
         "properties": {
           "block": {
@@ -13602,6 +13789,66 @@
           "message"
         ],
         "title": "ReportOut",
+        "type": "object"
+      },
+      "ReportRow": {
+        "properties": {
+          "cancelled": {
+            "default": 0,
+            "title": "Cancelled",
+            "type": "integer"
+          },
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "delivered": {
+            "default": 0,
+            "title": "Delivered",
+            "type": "integer"
+          },
+          "gross": {
+            "default": "0",
+            "title": "Gross",
+            "type": "string"
+          },
+          "orders": {
+            "default": 0,
+            "title": "Orders",
+            "type": "integer"
+          },
+          "payouts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payouts"
+          },
+          "refunds": {
+            "default": "0",
+            "title": "Refunds",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "country",
+          "currency"
+        ],
+        "title": "ReportRow",
         "type": "object"
       },
       "Requirements": {
@@ -13977,6 +14224,82 @@
           "uncategorized_items"
         ],
         "title": "RestaurantMenuResponse",
+        "type": "object"
+      },
+      "RestaurantOffer": {
+        "properties": {
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "live": {
+            "title": "Live",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "orders_this_week": {
+            "title": "Orders This Week",
+            "type": "integer"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "paused": {
+            "title": "Paused",
+            "type": "boolean"
+          },
+          "restaurant_id": {
+            "title": "Restaurant Id",
+            "type": "string"
+          },
+          "restaurant_name": {
+            "title": "Restaurant Name",
+            "type": "string"
+          },
+          "template": {
+            "title": "Template",
+            "type": "string"
+          },
+          "used_this_week": {
+            "title": "Used This Week",
+            "type": "string"
+          },
+          "weekly_cap": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Cap"
+          }
+        },
+        "required": [
+          "restaurant_id",
+          "restaurant_name",
+          "city",
+          "currency",
+          "name",
+          "template",
+          "params",
+          "live",
+          "paused",
+          "weekly_cap",
+          "used_this_week",
+          "orders_this_week"
+        ],
+        "title": "RestaurantOffer",
         "type": "object"
       },
       "RestaurantResponse": {
@@ -14499,6 +14822,7 @@
                   "active",
                   "inactive",
                   "pending_approval",
+                  "changes_requested",
                   "suspended"
                 ],
                 "type": "string"
@@ -14584,6 +14908,22 @@
           "rating"
         ],
         "title": "ReviewCreateRequest",
+        "type": "object"
+      },
+      "ReviewNote": {
+        "properties": {
+          "note": {
+            "description": "What the owner should fix, in plain words",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "title": "ReviewNote",
         "type": "object"
       },
       "ReviewResponse": {
@@ -14682,6 +15022,35 @@
         "title": "ReviewResponse",
         "type": "object"
       },
+      "ReviewStepOut": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "at",
+          "action"
+        ],
+        "title": "ReviewStepOut",
+        "type": "object"
+      },
       "RiderApply": {
         "description": "Who is signing up to deliver, and where. The date of birth and the vehicle\nare checked against the country's rules (Markets -> Delivery partners:\nGET /delivery/sign-up?country= lists them for the form).",
         "properties": {
@@ -14732,6 +15101,64 @@
           "vehicle"
         ],
         "title": "RiderApply",
+        "type": "object"
+      },
+      "RiderComment": {
+        "properties": {
+          "comment": {
+            "title": "Comment",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "stars": {
+            "title": "Stars",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stars",
+          "comment",
+          "created_at"
+        ],
+        "title": "RiderComment",
+        "type": "object"
+      },
+      "RiderRatings": {
+        "description": "R86: what customers gave this delivery partner. No names: only what was said.",
+        "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/RiderComment"
+            },
+            "title": "Recent",
+            "type": "array"
+          }
+        },
+        "required": [
+          "average",
+          "count",
+          "recent"
+        ],
+        "title": "RiderRatings",
         "type": "object"
       },
       "RoleAssignmentCreate": {
@@ -25326,6 +25753,60 @@
         ]
       }
     },
+    "/api/v1/ops/offers": {
+      "get": {
+        "description": "The offers restaurants pay for themselves, in your scope: their weekly cap and what this week used. Read only.",
+        "operationId": "restaurant_offers_api_v1_ops_offers_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "*",
+              "pattern": "^(\\*|[A-Z]{2}(-[A-Z0-9]{1,3}(-[A-Z0-9]{2,5})?)?)$",
+              "title": "Scope",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RestaurantOffer"
+                  },
+                  "title": "Response Restaurant Offers Api V1 Ops Offers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Restaurant Offers",
+        "tags": [
+          "Operations"
+        ]
+      }
+    },
     "/api/v1/ops/orders": {
       "get": {
         "description": "Orders in your scope: live ones, the ones that need attention (late,\nwaiting for a rider, kitchen not answering), today's, or a search by order\ncode (#A9D1) or the customer's phone.",
@@ -25352,7 +25833,8 @@
                 "live",
                 "attention",
                 "today",
-                "search"
+                "search",
+                "history"
               ],
               "title": "View",
               "type": "string"
@@ -25373,6 +25855,55 @@
                 }
               ],
               "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "delivered",
+                "cancelled"
+              ],
+              "title": "Status",
+              "type": "string"
             }
           },
           {
@@ -25470,6 +26001,154 @@
           }
         ],
         "summary": "Overview",
+        "tags": [
+          "Operations"
+        ]
+      }
+    },
+    "/api/v1/ops/ratings": {
+      "get": {
+        "description": "What customers gave each restaurant and delivery partner in your scope, lowest first, with the latest comments.",
+        "operationId": "ratings_api_v1_ops_ratings_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "*",
+              "pattern": "^(\\*|[A-Z]{2}(-[A-Z0-9]{1,3}(-[A-Z0-9]{2,5})?)?)$",
+              "title": "Scope",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Ratings",
+        "tags": [
+          "Operations"
+        ]
+      }
+    },
+    "/api/v1/ops/reports": {
+      "get": {
+        "description": "Orders, gross, refunds and payouts per day and country, inside your scope, on each city's clock.",
+        "operationId": "reports_api_v1_ops_reports_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "*",
+              "pattern": "^(\\*|[A-Z]{2}(-[A-Z0-9]{1,3}(-[A-Z0-9]{2,5})?)?)$",
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Reports",
         "tags": [
           "Operations"
         ]
@@ -31280,7 +31959,133 @@
     },
     "/api/v1/restaurants/{restaurant_id}/reject": {
       "post": {
+        "description": "Admin: Reject a pending restaurant. R86: the reason is kept and shown to the owner.",
         "operationId": "reject_restaurant_api_v1_restaurants__restaurant_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "restaurant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Restaurant Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reason",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reason"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestaurantResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Reject Restaurant",
+        "tags": [
+          "Restaurants"
+        ]
+      }
+    },
+    "/api/v1/restaurants/{restaurant_id}/request-changes": {
+      "post": {
+        "description": "R86: Admin: ask the owner to fix the application. The owner reads the note and sends it again.",
+        "operationId": "request_changes_api_v1_restaurants__restaurant_id__request_changes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "restaurant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Restaurant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewNote"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestaurantResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Request Changes",
+        "tags": [
+          "Restaurants"
+        ]
+      }
+    },
+    "/api/v1/restaurants/{restaurant_id}/resubmit": {
+      "post": {
+        "description": "R86: The owner sends the fixed application again: back to the admins' queue.",
+        "operationId": "resubmit_application_api_v1_restaurants__restaurant_id__resubmit_post",
         "parameters": [
           {
             "in": "path",
@@ -31320,7 +32125,7 @@
             "BearerAuth": []
           }
         ],
-        "summary": "Reject Restaurant",
+        "summary": "Resubmit Application",
         "tags": [
           "Restaurants"
         ]
@@ -31733,6 +32538,32 @@
           }
         ],
         "summary": "My Onboarding",
+        "tags": [
+          "Riders"
+        ]
+      }
+    },
+    "/api/v1/riders/me/ratings": {
+      "get": {
+        "operationId": "my_ratings_api_v1_riders_me_ratings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiderRatings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "My Ratings",
         "tags": [
           "Riders"
         ]

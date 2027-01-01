@@ -68,6 +68,31 @@ async def open_kitchen(db: AsyncSession, owner_id: uuid.UUID, kitchen_name: str,
     return r
 
 
+REVIEW_STATUS = {"changes_requested": "changes_requested", "resubmitted": "pending_approval", "approved": "active",
+                 "rejected": "suspended"}
+
+
+async def review_step(db: AsyncSession, r: Restaurant, action: str, note: str | None, by: uuid.UUID) -> None:
+    """R86: one step of the application's review (the admin's answer, or the owner sending it again): the new status,
+    the note the owner reads, the history the admins read, and (for an admin's answer) the message to the owner."""
+    from datetime import UTC, datetime
+
+    from shared import outbox
+
+    note = (note or "").strip() or None
+    now = datetime.now(UTC)
+    r.status = REVIEW_STATUS[action]
+    r.review_history = [*(r.review_history or []), {"at": now.isoformat(), "action": action, "note": note, "by": str(by)}]
+    if action == "resubmitted":
+        r.review_note = None
+    else:
+        r.review_note, r.reviewed_at = (None if action == "approved" else note), now
+        await outbox.add(db, "restaurant.reviewed", "restaurant", r.id, {
+            "owner_id": str(r.owner_id), "restaurant_id": str(r.id), "restaurant": r.name, "decision": action,
+            "note": note or ""}, "core_api")
+    await db.flush()
+
+
 def business_done(r: Restaurant) -> bool:
     """The first step: name, street address and a pin."""
     return bool(r.name and r.lat is not None and (r.address or {}).get("street"))

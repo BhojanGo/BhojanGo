@@ -57,6 +57,7 @@ def as_dict(review: Review, now: datetime | None = None) -> dict:
     until = editable_until(review)
     return {"order_id": review.order_id, "restaurant_id": review.restaurant_id, "stars": int(round(review.rating)),
             "comment": review.comment, "created_at": review.created_at, "editable_until": until,
+            "delivery_stars": int(round(review.delivery_rating)) if review.delivery_rating is not None else None,
             "editable": now < until}
 
 
@@ -73,7 +74,7 @@ async def ratings_for_orders(db: AsyncSession, order_ids: list[uuid.UUID]) -> di
 
 
 async def rate_order(db: AsyncSession, *, order_id: uuid.UUID, restaurant_id: uuid.UUID, customer_id: uuid.UUID,
-                     customer_name: str, stars: int, comment: str | None,
+                     customer_name: str, stars: int, comment: str | None, delivery_stars: int | None = None,
                      now: datetime | None = None) -> tuple[Review, bool]:
     """Create the order's rating, or edit it within 7 days. The caller checks
     the order is the customer's and delivered. Returns (rating, created)."""
@@ -95,6 +96,8 @@ async def rate_order(db: AsyncSession, *, order_id: uuid.UUID, restaurant_id: uu
             raise RatingError("RATING_LOCKED", "Ratings can be changed for 7 days")
         review.rating = float(stars)
         review.comment = comment
+    if delivery_stars is not None:  # R86: not sent: the one already given stays
+        review.delivery_rating = float(delivery_stars)
     await db.flush()
     await db.refresh(review)
     await RestaurantRepository(db).update_rating(restaurant_id)

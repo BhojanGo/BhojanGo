@@ -4,6 +4,7 @@ from typing import Annotated
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core_api.modules.catalog.service import menu as menu_svc
@@ -626,15 +627,68 @@ async def approve_restaurant(
         )
     from datetime import UTC, datetime
 
-    from core_api.modules.catalog.service import permits
+    from core_api.modules.catalog.service import applications, permits
 
     # R39: where a food permit is required (the US), only with an approved, unexpired one
     problem = permits.problem(restaurant, datetime.now(UTC).date(), await permits.required(db, restaurant.country, restaurant.id))
     if problem:
         raise HTTPException(status.HTTP_409_CONFLICT, detail={"code": "FOOD_PERMIT", "message": f"{problem}: review it first"})
-    updated = await repo.update(restaurant_id, status="active", live_since=datetime.now(UTC))  # R49
+    restaurant.live_since = datetime.now(UTC)  # R49
+    await applications.review_step(db, restaurant, "approved", None, current_user.id)
+    await db.refresh(restaurant)
+    updated = restaurant
     logger.info("restaurant_approved", restaurant_id=str(restaurant_id))
     return RestaurantResponse.model_validate(updated)
+
+
+class ReviewNote(BaseModel):
+    note: str = Field(min_length=3, max_length=500, description="What the owner should fix, in plain words")
+
+
+async def _under_review(db: AsyncSession, current_user: CurrentUser, restaurant_id: uuid.UUID, allowed: tuple[str, ...]):  # type: ignore[no-untyped-def]
+    await access.administer(db, current_user, restaurant_id)
+    restaurant = await RestaurantRepository(db).get_by_id(restaurant_id)
+    if not restaurant:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Restaurant not found")
+    if restaurant.status not in allowed:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail=f"That isn't possible while the restaurant is '{restaurant.status}'")
+    return restaurant
+
+
+@router.post("/{restaurant_id}/request-changes", response_model=RestaurantResponse)
+async def request_changes(
+    restaurant_id: uuid.UUID,
+    data: ReviewNote,
+    current_user: Annotated[CurrentUser, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db, scope="function")],
+) -> RestaurantResponse:
+    """R86: Admin: ask the owner to fix the application. The owner reads the note and sends it again."""
+    from core_api.modules.catalog.service import applications
+
+    restaurant = await _under_review(db, current_user, restaurant_id, ("pending_approval", "changes_requested"))
+    await applications.review_step(db, restaurant, "changes_requested", data.note, current_user.id)
+    await db.refresh(restaurant)
+    logger.info("restaurant_changes_requested", restaurant_id=str(restaurant_id))
+    return RestaurantResponse.model_validate(restaurant)
+
+
+@router.post("/{restaurant_id}/resubmit", response_model=RestaurantResponse)
+async def resubmit_application(
+    restaurant_id: uuid.UUID,
+    current_user: Annotated[CurrentUser, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db, scope="function")],
+) -> RestaurantResponse:
+    """R86: The owner sends the fixed application again: back to the admins' queue."""
+    from core_api.modules.catalog.service import applications
+
+    restaurant = await access.manage(db, current_user, restaurant_id)
+    if restaurant.status != "changes_requested":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={
+            "code": "NOTHING_TO_SEND", "message": "Nothing was asked for, so there is nothing to send again"})
+    await applications.review_step(db, restaurant, "resubmitted", None, current_user.id)
+    await db.refresh(restaurant)
+    return RestaurantResponse.model_validate(restaurant)
 
 
 @router.post(
@@ -645,21 +699,16 @@ async def reject_restaurant(
     restaurant_id: uuid.UUID,
     current_user: Annotated[CurrentUser, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db, scope="function")],
+    reason: str | None = Query(default=None, max_length=500),
 ) -> RestaurantResponse:
-    await access.administer(db, current_user, restaurant_id)
-    """Admin: Reject a pending restaurant."""
-    repo = RestaurantRepository(db)
-    restaurant = await repo.get_by_id(restaurant_id)
-    if not restaurant:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Restaurant not found")
-    if restaurant.status not in ("pending_approval", "active"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Restaurant cannot be rejected from '{restaurant.status}' status",
-        )
-    updated = await repo.update(restaurant_id, status="suspended")
+    """Admin: Reject a pending restaurant. R86: the reason is kept and shown to the owner."""
+    from core_api.modules.catalog.service import applications
+
+    restaurant = await _under_review(db, current_user, restaurant_id, ("pending_approval", "changes_requested", "active"))
+    await applications.review_step(db, restaurant, "rejected", reason, current_user.id)
+    await db.refresh(restaurant)
     logger.info("restaurant_rejected", restaurant_id=str(restaurant_id))
-    return RestaurantResponse.model_validate(updated)
+    return RestaurantResponse.model_validate(restaurant)
 
 
 @router.get(

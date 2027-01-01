@@ -18,6 +18,7 @@ export const SECTIONS = [
   { href: "/markets", label: "Markets", perm: "markets.view" },
   { href: "/finance", label: "Finance", perm: "finance.view" },
   { href: "/finance/all-countries", label: "Totals by country", perm: "finance.all_countries" },  // spec 03 section 6; R86: not "All countries" (the scope tab says that)
+  { href: "/reports", label: "Reports", perm: "reports.view" },  // R86: orders, money and refunds per day
   { href: "/settings", label: "Settings", perm: "admins.view" },
 ] as const;
 

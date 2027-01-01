@@ -199,6 +199,33 @@ async def availability(db: AsyncSession, restaurant_id: uuid.UUID, now: datetime
     )
 
 
+OPENING_SOON_DAYS = 30
+_NOT_YET = ("closed", "closed_today", "outside_delivery_hours", "not_taking_orders", "tablet_not_fetching")
+
+
+def before_first_opening(live_since: datetime | None, now: datetime, reason_code: str | None, weekly: list, overrides: dict,
+                         service_hours: dict | None, tz) -> bool:  # type: ignore[no-untyped-def, type-arg]
+    """R86 "Opening soon": approved (``live_since``, R49) and it hasn't had its first chance to take an order yet: its
+    first orderable moment after approval is still ahead (a future live_since too), or it has no opening hours yet
+    and was approved less than 30 days ago. Display only: ordering is still decided by ``availability``."""
+    if live_since is None or reason_code not in _NOT_YET and live_since <= now:
+        return False
+    if live_since > now:
+        return True
+    if not (weekly or overrides):
+        return now - live_since < timedelta(days=OPENING_SOON_DAYS)
+    first = H.next_orderable(live_since.astimezone(tz), weekly, overrides, service_hours)
+    return first is not None and first > now.astimezone(tz).replace(tzinfo=None)
+
+
+async def opening_soon(db: AsyncSession, r: Restaurant, reason_code: str | None, now: datetime) -> bool:
+    if r.live_since is None:
+        return False
+    _code, tz, service_hours, _fssai = await restaurant_market(db, r)
+    weekly, overrides = await _hours(db, r.id)
+    return before_first_opening(r.live_since, now, reason_code, weekly, overrides, service_hours, tz)
+
+
 async def orderable_span(db: AsyncSession, r: Restaurant, start: datetime, end: datetime) -> tuple[datetime, datetime] | None:
     """R49 (the R48 rehearsal's S7): the part of [start, end] when customers could have ordered from this kitchen
     had its tablet been there: live (approved: after live_since; not switched off) and inside its opening hours and

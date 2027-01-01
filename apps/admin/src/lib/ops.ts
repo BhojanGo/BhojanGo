@@ -70,16 +70,28 @@ export interface OpsOrder {
   waiting_for_rider_min: number | null; flags: string[]; pickup: [number, number] | null;
   /** The order's city zone (IANA): its times are shown on that clock. */
   time_zone?: string | null;
+  /** R86: why a cancelled order was cancelled. */
+  cancel_reason?: string | null;
 }
 
-export function useOpsOrders(scope: string, view: "live" | "attention" | "today" | "search", q?: string) {
+export interface Past { date_from: string; date_to: string; status: "all" | "delivered" | "cancelled" }
+
+export function useOpsOrders(scope: string, view: "live" | "attention" | "today" | "search" | "history", q?: string, past?: Past) {
   return useQuery({
-    queryKey: ["ops", "orders", scope, view, q],
-    queryFn: async () => (await adminApi.get<OpsOrder[]>("/user/ops/orders", { params: { scope, view, q } })).data,
-    refetchInterval: view === "search" ? false : 15_000,
+    queryKey: ["ops", "orders", scope, view, q, past],
+    queryFn: async () => (await adminApi.get<OpsOrder[]>("/user/ops/orders", { params: { scope, view, q, ...past, ...(past ? { limit: 300 } : {}) } })).data,
+    refetchInterval: view === "search" || view === "history" ? false : 15_000,
     enabled: view !== "search" || Boolean(q && q.length >= 3),
   });
 }
+
+/** R86: a cancellation reason in the operator's words (the customer reads the same facts). */
+export const CANCEL_WORDS: Record<string, string> = {
+  customer_cancelled: "Customer cancelled", restaurant_cancelled: "Restaurant cancelled", driver_not_found: "No delivery partner found",
+  payment_failed: "Payment failed", item_unavailable: "Restaurant out of an item", restaurant_closed: "Restaurant closed or closing",
+  restaurant_busy: "Restaurant too busy", payment_timeout: "Not paid in time", restaurant_no_response: "Restaurant didn't answer",
+  restaurant_offline: "Restaurant's tablet was offline", other: "Other",
+};
 
 // Alerts from Prometheus via Alertmanager (P23), firing in your scope.
 export interface OpsAlert { name: string; status: string; severity: string; city: string | null; summary: string; description: string | null; starts_at: string }
@@ -125,7 +137,7 @@ export interface OrderDetail {
   items: { name: string; quantity: number; unit_price: number; total: number; options?: string[]; menu_item_id: string }[];
   status_history: { status: string; at: string; by?: string }[]; total: number; currency: string; tip: number;
   delivery_address: Record<string, string>; special_instructions: string | null; estimated_delivery_time: string | null;
-  placed_at: string | null; created_at: string; rider?: { first_name?: string } | null;
+  placed_at: string | null; created_at: string; cancellation_reason?: string | null; rider?: { first_name?: string } | null;
   /** R51: the charge is in an open or lost chargeback: no refund can be sent. */
   payment_in_dispute?: boolean | null;
   /** The order's city zone (IANA): the timeline is on that clock. */

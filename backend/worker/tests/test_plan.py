@@ -242,3 +242,40 @@ def test_an_offer_push_dies_with_the_offer_and_shares_the_apps_tag() -> None:
     assert push_lifetime("rider_offer", {"seconds": "45"}, {"order_id": "o1"}) == {"tag": "offer-o1", "ttl_seconds": 45}
     assert push_lifetime("rider_offer", {"seconds": "x"}, {"order_id": "o1"})["ttl_seconds"] == 30
     assert push_lifetime("order_placed", {}, {}) == {}
+
+
+# ── R86: approval messages ──────────────────────────────────────────────────
+
+async def test_application_answers_reach_the_owner() -> None:
+    for decision, key in (("approved", "restaurant_approved"), ("changes_requested", "restaurant_changes"),
+                          ("rejected", "restaurant_rejected")):
+        out = await plan({"event_type": "restaurant.reviewed", "payload": {
+            "owner_id": OWNER, "restaurant_id": REST, "restaurant": "Spice Route Kitchen", "decision": decision,
+            "note": "Add the licence"}}, FakeDirectory())  # type: ignore[arg-type]
+        assert [(o.user_id, o.key, o.data["screen"]) for o in out] == [(OWNER, key, "apply")]
+        assert out[0].params["note"] == "Add the licence." and POLICY[key] == ("push", "email")
+
+
+async def test_document_answers_reach_the_delivery_partner() -> None:
+    async def keys(**p):  # type: ignore[no-untyped-def]
+        out = await plan({"event_type": "rider.reviewed", "payload": {"rider_id": RIDER, **p}}, FakeDirectory())  # type: ignore[arg-type]
+        return [(o.user_id, o.key, o.params["document"]) for o in out]
+
+    assert await keys(document="licence", decision="rejected", note="Blurred") == [(RIDER, "rider_document_rejected", "licence")]
+    assert await keys(document="insurance", decision="approved") == [(RIDER, "rider_document_approved", "insurance")]
+    assert await keys(document="background_check", decision="approved", ready=True) == [(RIDER, "rider_approved", "background_check")]
+
+
+def test_review_messages_name_no_place_and_translate_the_document() -> None:
+    from app.services import messages as m
+    from shared.texts import LANGUAGES
+
+    for key in ("restaurant_approved", "restaurant_changes", "restaurant_rejected", "rider_document_approved",
+                "rider_document_rejected", "rider_approved"):
+        for lang in LANGUAGES:
+            r = m.render(key, lang, restaurant="Spice Route Kitchen", note="Fix it.", document="licence")
+            assert r.title and r.body and "{" not in r.title + r.body
+            for place in ("India", "Hyderabad", "Boise", "Idaho", "United States"):
+                assert place not in r.title + r.body
+    assert "driving licence" in m.render("rider_document_approved", "en", document="licence").body
+    assert "ड्राइविंग" in m.render("rider_document_approved", "hi", document="licence").body

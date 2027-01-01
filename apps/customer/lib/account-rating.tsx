@@ -16,6 +16,8 @@ export function RateOrder({ order }: { order: Order }) {
   const [rating, setRating] = useState<Rating | null | undefined>(known ?? (order.rated === false ? null : undefined));
   const [editing, setEditing] = useState(false);
   const [stars, setStars] = useState(0);
+  const [delivery, setDelivery] = useState(0); // R86: the delivery partner's stars (delivery orders only)
+  const rider = order.fulfillment !== "pickup";
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,13 +42,19 @@ export function RateOrder({ order }: { order: Order }) {
         <View accessible accessibilityLabel={t("rating.stars", { count: rating.stars })}>
           <Stars value={rating.stars} />
         </View>
+        {rating.delivery_stars ? (
+          <View accessible accessibilityLabel={`${t("rating.delivery_label")}: ${t("rating.stars", { count: rating.delivery_stars })}`} testID="your-delivery-rating">
+            <Text style={ui.small}>{t("rating.delivery_label")}</Text>
+            <Stars value={rating.delivery_stars} />
+          </View>
+        ) : null}
         {rating.comment ? <Text testID="your-rating-comment" style={[type.body, { color: color.muted }]}>“{rating.comment}”</Text> : null}
         <Text style={ui.small}>{t("rating.thanks")}</Text>
         {editable ? (
           <>
             <Text style={ui.small}>{t("app.rating.until", { date: date(rating.editable_until, { weekday: "short", ...inZone(order.time_zone) }) })}</Text>
             <LinkButton testID="change-rating" title={t("app.rating.change")}
-              onPress={() => { setStars(rating.stars); setComment(rating.comment ?? ""); setError(null); setEditing(true); }} />
+              onPress={() => { setStars(rating.stars); setDelivery(rating.delivery_stars ?? 0); setComment(rating.comment ?? ""); setError(null); setEditing(true); }} />
           </>
         ) : null}
       </Section>
@@ -58,7 +66,7 @@ export function RateOrder({ order }: { order: Order }) {
     setBusy(true);
     setError(null);
     try {
-      setRating(await rateOrder(order.id, stars, comment));
+      setRating(await rateOrder(order.id, stars, comment, rider ? delivery : 0));
       setEditing(false);
     } catch {
       setError(t("rating.failed"));
@@ -69,15 +77,13 @@ export function RateOrder({ order }: { order: Order }) {
 
   return (
     <Section title={t("rating.title")} note={t(order.fulfillment === "pickup" ? "rating.sub_pickup" : "rating.sub")} testID="rate-order">
-      <View accessibilityRole="radiogroup" accessibilityLabel={t("rating.stars_label")} style={{ flexDirection: "row", gap: space[1] }}>
-        {[1, 2, 3, 4, 5].map((n) => (
-          <Pressable key={n} testID={`star-${n}`} accessibilityRole="radio" accessibilityState={{ checked: stars === n }}
-            accessibilityLabel={t("rating.stars", { count: n })} onPress={() => setStars(n)} hitSlop={4}
-            style={{ width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" }}>
-            <Icon name="star" size={size.iconXl} stroke={n <= stars ? color.kesar : color.lineStrong} fill={n <= stars ? color.kesar : "none"} />
-          </Pressable>
-        ))}
-      </View>
+      <StarPick label={t("rating.stars_label")} id="star" value={stars} onPick={setStars} />
+      {rider && stars > 0 ? (
+        <>
+          <Text style={[type.label, { color: color.kohl }]}>{t("rating.delivery_label")}</Text>
+          <StarPick label={t("rating.delivery_label")} id="delivery-star" value={delivery} onPick={setDelivery} />
+        </>
+      ) : null}
       {stars > 0 ? (
         <>
           <Input testID="rating-comment" label={t("rating.comment")} placeholder={t("rating.comment_placeholder")} value={comment}
@@ -88,5 +94,20 @@ export function RateOrder({ order }: { order: Order }) {
       {editing ? <LinkButton title={t("common.cancel")} onPress={() => setEditing(false)} /> : null}
       {error ? <Text accessibilityRole="alert" style={[type.label, { color: color.chili }]}>{error}</Text> : null}
     </Section>
+  );
+}
+
+function StarPick({ label, id, value, onPick }: { label: string; id: string; value: number; onPick: (n: number) => void }) {
+  const { t } = useI18n();
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: "row", flexWrap: "wrap", gap: space[1] }}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Pressable key={n} testID={`${id}-${n}`} accessibilityRole="radio" accessibilityState={{ checked: value === n }}
+          accessibilityLabel={t("rating.stars", { count: n })} onPress={() => onPick(n)} hitSlop={4}
+          style={{ width: touch.min, height: touch.min, alignItems: "center", justifyContent: "center" }}>
+          <Icon name="star" size={size.iconXl} stroke={n <= value ? color.kesar : color.lineStrong} fill={n <= value ? color.kesar : "none"} />
+        </Pressable>
+      ))}
+    </View>
   );
 }
