@@ -1799,6 +1799,8 @@
       "waiting_customer": "Esperando al cliente",
       "pickup_on": "Recogida activada",
       "pickup_off": "Recogida desactivada",
+      "more": "Más",
+      "more_title": "Más controles",
       "pickup_toggle": "Los clientes pueden recoger pedidos en tu mostrador",
       "takeover_title": "Pedido nuevo",
       "takeover_more": {

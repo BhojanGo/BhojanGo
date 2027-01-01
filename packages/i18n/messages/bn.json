@@ -1799,6 +1799,8 @@
       "waiting_customer": "গ্রাহকের অপেক্ষায়",
       "pickup_on": "পিকআপ চালু",
       "pickup_off": "পিকআপ বন্ধ",
+      "more": "আরও",
+      "more_title": "আরও নিয়ন্ত্রণ",
       "pickup_toggle": "গ্রাহকরা আপনার কাউন্টার থেকে অর্ডার নিতে পারেন",
       "takeover_title": "নতুন অর্ডার",
       "takeover_more": {

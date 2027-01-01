@@ -1799,6 +1799,8 @@
       "waiting_customer": "కస్టమర్ కోసం వేచి ఉంది",
       "pickup_on": "పికప్ ఆన్",
       "pickup_off": "పికప్ ఆఫ్",
+      "more": "మరిన్ని",
+      "more_title": "మరిన్ని నియంత్రణలు",
       "pickup_toggle": "కస్టమర్లు మీ కౌంటర్ వద్ద ఆర్డర్లు తీసుకోవచ్చు",
       "takeover_title": "కొత్త ఆర్డర్",
       "takeover_more": {

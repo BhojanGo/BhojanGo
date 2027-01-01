@@ -6,7 +6,11 @@
 export type KeepBlock = number | { y: number; h: number };
 
 export function scrollForAnchor(anchorTop: number, anchorBottom: number, viewport: number, keeps: KeepBlock[]): number {
-  const need = Math.max(0, anchorBottom + 16 - viewport); // the least scroll that shows the whole input block
+  // the least scroll that shows the whole input block with 16 dp under it. R84: a block that fits the room but not with the 16
+  // dp keeps its top whole at the edge (the call-back note on a 7" tablet on its side sat 10 dp under the header); only one
+  // taller than the room shows its end.
+  const fits = anchorBottom - anchorTop <= viewport;
+  const need = Math.max(0, fits ? Math.min(anchorBottom + 16 - viewport, anchorTop) : anchorBottom + 16 - viewport);
   if (need === 0) return 0; // everything down to the input fits: nothing above it is cut
   const most = Math.max(need, anchorTop - 8); // never past the top of the input block
   const boxes = keeps.map((b) => (typeof b === "number" ? { y: b, h: 0 } : b));
