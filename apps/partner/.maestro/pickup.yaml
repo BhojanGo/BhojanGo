@@ -43,9 +43,14 @@ appId: com.bhojango.partner
     id: "pickup-badge"
 - tapOn:
     id: "accept"
+# R86: the card shows "Almost ready" first; "Mark ready" can sit below the column's fold
 - extendedWaitUntil:
-    visible: "Mark ready"
+    visible: "Almost ready|Mark ready"
     timeout: 20000
+- scrollUntilVisible:
+    element: "Mark ready"
+    direction: DOWN
+    timeout: 15000
 - tapOn: "Mark ready"
 - extendedWaitUntil:
     visible:

@@ -8,6 +8,9 @@ appId: com.bhojango.partner
 - extendedWaitUntil:
     visible: "Which restaurant is this tablet for?"
     timeout: 30000
+- scrollUntilVisible:  # R86: A-Z list, can be below the fold
+    element: "Spice Route Kitchen"
+    direction: DOWN
 - tapOn: "Spice Route Kitchen"
 - extendedWaitUntil:
     visible: "Ready for pickup"

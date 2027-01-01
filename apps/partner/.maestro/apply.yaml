@@ -24,7 +24,7 @@ env:
 - takeScreenshot: docs/screenshots/partner/12-application-fssai
 - tapOn: "Save and continue"
 - extendedWaitUntil:
-    visible: "GST and bank"
+    visible: "GST and bank|Bank account"  # R86: the step heading can scroll off
     timeout: 15000
 - tapOn:
     id: "gstin"

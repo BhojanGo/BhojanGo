@@ -55,7 +55,15 @@ appId: com.bhojango.partner
     when:
       true: ${MARKET == 'in'}
     commands:
+      - scrollUntilVisible:
+          element: "Veg or non-veg Veg"
+          direction: DOWN
+          timeout: 10000
       - tapOn: "Veg or non-veg Veg"
+- scrollUntilVisible:  # R86: under calories and allergens now
+    element: "Spice level Medium"
+    direction: DOWN
+    timeout: 10000
 - tapOn: "Spice level Medium"
 - takeScreenshot: docs/screenshots/partner/r43-menu-${MARKET}-new-dish
 - scrollUntilVisible:

@@ -88,7 +88,7 @@ onFlowComplete:  # R44: pass or fail, the restaurant account this flow made is d
 - tapOn:
     id: "permit-save"
 - extendedWaitUntil:
-    visible: "Tax and bank.*"
+    visible: "Tax and bank.*|Bank account"  # R86: the step heading can scroll off
     timeout: 20000
 - tapOn: "Food permit"
 - assertVisible:
