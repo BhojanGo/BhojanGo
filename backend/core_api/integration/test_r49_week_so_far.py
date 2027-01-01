@@ -62,7 +62,10 @@ async def test_r50_breakdown_adds_up_and_matches_the_db(client: AsyncClient, cou
         got = lines["disputes"] + lines.get("disputes_lost", 0) + lines.get("disputes_released", 0)
         assert got == Decimal(net) / 100, (row["name"], got, net)
     run = await scalar("SELECT s.id::text FROM payout_statements s JOIN payout_runs r ON r.id = s.run_id "
-                       "WHERE r.country = :c AND s.payee_type = 'restaurant' ORDER BY r.period_start DESC LIMIT 1", c=country)
+                       "WHERE r.country = :c AND s.payee_type = 'restaurant' "
+                       # a statement a payout run wrote: other tests leave hand-made ones (an amount, an empty summary),
+                       # and which files share a database changes whenever a test file is added
+                       "AND s.summary->>'orders' IS NOT NULL ORDER BY r.period_start DESC LIMIT 1", c=country)
     if run:
         got = (await client.get(f"/api/v1/finance/statements/{run}", headers=fin)).json()
         lines = {x["code"]: Decimal(x["amount"]) for x in got["breakdown"]}

@@ -26,7 +26,8 @@ SPICE_LEVELS = (0, 1, 2, 3)  # none, mild, medium, hot
 WHOLE_UNIT_CURRENCIES = {"INR"}
 
 # What the history records for a dish and a category, in this order.
-DISH_FIELDS = ("name", "description", "price", "image_url", "category", "is_veg", "spice_level", "is_available",
+DISH_FIELDS = ("name", "description", "price", "image_url", "category", "is_veg", "is_vegan", "spice_level", "calories",
+               "allergens", "prep_time_minutes", "is_available",
                "available_from", "available_until")
 CATEGORY_FIELDS = ("name", "is_active", "available_from", "available_until")
 
@@ -131,6 +132,8 @@ def _plain(v: Any) -> Any:
         return v.strftime("%H:%M")
     if isinstance(v, uuid.UUID):
         return str(v)
+    if isinstance(v, list):
+        return list(v)
     return v
 
 

@@ -11,6 +11,7 @@ import { router } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, SectionList, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { DishFacts } from "./DishFacts";
 import { FavouriteHeart } from "./Heart";
 import { useCardDistance } from "./KitchenCard";
 import { useKitchenBlock } from "./PauseBanner";
@@ -296,6 +297,7 @@ function DishRow({ item, restaurant, currency, blocked, lines, otherCart, inGrid
           {off && !later ? t("kitchen.sold_out_today") : money(item.price, currency)}
         </Text>
         {item.spice_level ? <Text testID="dish-spice" style={[type.small, { color: color.chili }]}>{"🌶".repeat(item.spice_level)} {t(`kitchen.spice_${item.spice_level}`)}</Text> : null}
+        <DishFacts item={item} />
         {hours ? <Text testID="dish-hours" style={[type.small, { color: later ? color.chili : color.muted }]}>{hours}</Text> : null}
         {item.description ? (
           <Text style={[type.small, { color: color.muted }]}>{item.description}</Text>

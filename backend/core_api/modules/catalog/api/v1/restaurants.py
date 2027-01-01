@@ -474,7 +474,7 @@ async def create_menu_item(
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
     await edit.record(db, r, current_user, entity="dish", entity_id=item.id, name=item.name, action="added",
                       changes=[{"field": k, "old": None, "new": v} for k, v in edit.snapshot(item, edit.DISH_FIELDS).items()
-                               if v not in (None, "", False)])
+                               if v not in (None, "", False, [])])
     groups = await menu_svc.groups_for_items(db, [item.id])
     return item_out(item, groups.get(item.id, []))
 
@@ -493,7 +493,7 @@ async def _category(db: AsyncSession, restaurant_id: uuid.UUID, category_id: uui
     return c
 
 
-NULLABLE_ON_UPDATE = ("spice_level", "available_from", "available_until", "image_url")
+NULLABLE_ON_UPDATE = ("spice_level", "calories", "available_from", "available_until", "image_url")
 
 
 @router.put("/{restaurant_id}/menu-items/{item_id}", response_model=MenuItemResponse)

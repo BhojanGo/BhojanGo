@@ -417,7 +417,20 @@
     "later": "Más tarde",
     "served_between": "Se sirve de {from} a {until}",
     "temporarily_unavailable": "Restaurante no disponible por el momento",
-    "temporarily_unavailable_note": "Este restaurante no puede recibir pedidos por un momento. Puedes ver el menú; podrás pedir en cuanto vuelva."
+    "temporarily_unavailable_note": "Este restaurante no puede recibir pedidos por un momento. Puedes ver el menú; podrás pedir en cuanto vuelva.",
+    "kcal": "{value} kcal",
+    "vegan": "Vegano",
+    "contains": "Contiene: {list}",
+    "allergen_gluten": "Gluten",
+    "allergen_milk": "Leche",
+    "allergen_egg": "Huevo",
+    "allergen_peanut": "Cacahuete",
+    "allergen_tree_nut": "Frutos secos",
+    "allergen_soy": "Soja",
+    "allergen_fish": "Pescado",
+    "allergen_shellfish": "Marisco",
+    "allergen_sesame": "Sésamo",
+    "allergen_mustard": "Mostaza"
   },
   "checkout": {
     "title": "Pagar",
@@ -2147,7 +2160,19 @@
       "unsaved_title": "¿Descartar los cambios?",
       "unsaved_body": "Tienes cambios sin guardar. Si sales ahora, se pierden.",
       "keep_editing": "Seguir editando",
-      "discard": "Descartar"
+      "discard": "Descartar",
+      "calories": "Calorías (kcal)",
+      "calories_invalid": "Las calorías son un número entero hasta 10000",
+      "vegan": "Vegano",
+      "allergens": "Alérgenos",
+      "allergens_other": "Otros (separados por comas)",
+      "reorder_dishes": "Ordenar platos",
+      "dishes_title": "Platos de {name}",
+      "dishes_note": "Arrastre ☰ o use las flechas. Los clientes ven los platos en este orden.",
+      "field_is_vegan": "Vegano",
+      "field_calories": "Calorías",
+      "field_allergens": "Alérgenos",
+      "field_prep_time_minutes": "Tiempo de preparación (minutos)"
     },
     "bulk": {
       "select": "Seleccionar platos",
@@ -2201,6 +2226,67 @@
       "none": "Aún sin horario: hasta que lo pongas, los clientes pueden pedir a cualquier hora con entrega en la ciudad.",
       "served_never": "{name} ({from}–{until}) se serviría cuando estás cerrado: los clientes nunca lo verían.",
       "served_partly": "{name} ({from}–{until}) queda en parte fuera de este horario: solo podrán pedirlo mientras estés abierto."
+    },
+    "import": {
+      "open": "Importar desde un archivo",
+      "intro": "Rellene la plantilla y elija el archivo aquí. Verá los cambios antes de guardar nada. Los platos con el mismo nombre se actualizan, no se duplican.",
+      "template_xlsx": "Plantilla de Excel",
+      "template_csv": "Plantilla CSV",
+      "choose": "Elegir archivo",
+      "run": "Importar",
+      "new": {
+        "one": "{count} plato nuevo",
+        "other": "{count} platos nuevos"
+      },
+      "updated": {
+        "one": "{count} plato por actualizar",
+        "other": "{count} platos por actualizar"
+      },
+      "same": {
+        "one": "{count} plato queda igual",
+        "other": "{count} platos quedan igual"
+      },
+      "categories": "Categorías nuevas: {names}",
+      "errors": {
+        "one": "{count} fila tiene un error. Corrija el archivo y elíjalo de nuevo.",
+        "other": "{count} filas tienen errores. Corrija el archivo y elíjalo de nuevo."
+      },
+      "row": "Fila {row}, {column}",
+      "warnings": "Revise estos precios antes de importar",
+      "nothing": "No hay cambios: el menú ya coincide con este archivo.",
+      "done": "Importado: {created} nuevos, {updated} actualizados.",
+      "failed": "No se pudo enviar el archivo. Inténtelo de nuevo.",
+      "err": {
+        "name_missing": "Falta el nombre del plato",
+        "too_long": "El texto es demasiado largo (máximo {max} caracteres)",
+        "name_short": "El nombre del plato necesita al menos 2 caracteres",
+        "category_missing": "Un plato nuevo necesita una categoría",
+        "price_missing": "Un plato nuevo necesita un precio",
+        "not_number": "{value} no es un número",
+        "price_negative": "El precio debe ser mayor que 0",
+        "option_price_negative": "El precio de una opción no puede ser menor que 0",
+        "price_whole": "En esta moneda los precios son números enteros",
+        "price_decimals": "Un precio tiene como máximo 2 decimales",
+        "price_big": "Este precio es demasiado alto",
+        "whole_number": "Escriba un número entero de {min} a {max}",
+        "yes_no": "Escriba yes o no, no {value}",
+        "allergens": "Demasiados alérgenos o demasiado largos",
+        "option_needs": "Una línea de opción necesita el grupo y el nombre de la opción",
+        "group_differs": "El grupo {group} está configurado de otra forma en la fila {first}",
+        "option_twice": "{option} aparece dos veces en {group}",
+        "min_max": "El mínimo es mayor que el máximo",
+        "min_options": "El mínimo es mayor que el número de opciones",
+        "required_min": "Un grupo obligatorio necesita un mínimo de al menos 1",
+        "dish_differs": "{name} ya está en la fila {first} con otro valor de {column}",
+        "ambiguous": "Hay más de un plato en su menú llamado {name}",
+        "price_change": "El precio cambia un {percent}%",
+        "file_big": "El archivo es demasiado grande (máximo 1 MB)",
+        "file_unreadable": "No se puede leer el archivo. Guárdelo como CSV o Excel (.xlsx).",
+        "file_empty": "El archivo no tiene platos",
+        "columns_missing": "La primera fila debe nombrar las columnas, como en la plantilla",
+        "too_many_rows": "Máximo 1000 filas por archivo"
+      },
+      "again": "Elegir otro archivo"
     }
   },
   "location": {
