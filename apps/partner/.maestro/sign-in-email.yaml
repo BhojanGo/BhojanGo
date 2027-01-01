@@ -58,3 +58,18 @@ tags:
     notVisible:
       id: "email-sign-in"
     timeout: 60000
+# R74+: an email with an account in more than one country (the test stack seeds the same partner emails in both)
+# asks "Which country?": the Boise/US seed accounts pick the United States, every other one India.
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: 'Which country\?'
+      true: ${/\.(boi|us)@/.test(EMAIL || "")}
+    commands:
+      - tapOn: "United States"
+- runFlow:
+    when:
+      visible: 'Which country\?'
+      true: ${!/\.(boi|us)@/.test(EMAIL || "")}
+    commands:
+      - tapOn: "India"

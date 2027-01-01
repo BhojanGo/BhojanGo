@@ -895,6 +895,75 @@
      "link_screen": "/orders",
      "link_as": "orders",
      "via_test_link": true
+    },
+    {
+     "id": "menu-dish-new",
+     "kind": "step",
+     "link_screen": null,
+     "fixture": "partner-menu",
+     "reach": [
+      {
+       "tap": "^rail-menu$",
+       "sleep": 3
+      },
+      {
+       "scroll_to": "^add-dish$"
+      },
+      {
+       "tap": "^add-dish$",
+       "sleep": 3
+      }
+     ],
+     "expect": [
+      "^dish-editor$"
+     ],
+     "link_note": "R86: the dish editor (calories, veg, vegan, spice, allergens)"
+    },
+    {
+     "id": "menu-import",
+     "kind": "step",
+     "link_screen": null,
+     "fixture": "partner-menu",
+     "reach": [
+      {
+       "tap": "^rail-menu$",
+       "sleep": 3
+      },
+      {
+       "scroll_to": "^import-menu$"
+      },
+      {
+       "tap": "^import-menu$",
+       "sleep": 3
+      }
+     ],
+     "expect": [
+      "^menu-import$"
+     ],
+     "link_note": "R86: import a menu from a file"
+    },
+    {
+     "id": "menu-reorder",
+     "kind": "step",
+     "link_screen": null,
+     "fixture": "partner-menu",
+     "reach": [
+      {
+       "tap": "^rail-menu$",
+       "sleep": 3
+      },
+      {
+       "scroll_to": "^reorder-dishes$"
+      },
+      {
+       "tap": "^reorder-dishes$",
+       "sleep": 3
+      }
+     ],
+     "expect": [
+      "^dishes-editor$"
+     ],
+     "link_note": "R86: reorder a category's dishes"
     }
    ]
   },
