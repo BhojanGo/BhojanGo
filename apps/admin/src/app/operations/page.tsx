@@ -17,7 +17,7 @@ import {
   apiMessage, clock, money, REFUND_REASONS, TICKET_TOPIC, useAlerts, useDispatch, useOpsOrders, useScope, useTickets, type OpsOrder,
   type OpsTicket, type OrderDetail, type Refund,
 } from "@/lib/ops";
-import { count } from "@/lib/count";
+import { count, lateBy } from "@/lib/count";
 import { cityZone } from "@/lib/zone";
 
 /** A city code's time zone from Markets (R27: tickets and alerts are shown on their city's clock). */
@@ -61,7 +61,7 @@ function Flags({ o, className = "" }: { o: OpsOrder; className?: string }) {
   if (!o.flags.length) return null;
   return (
     <span className={`flex flex-wrap gap-1 ${className}`}>
-      {o.flags.includes("late") ? <span className="rounded-md bg-danger-tint px-1.5 py-0.5 text-caption text-danger-ink">{o.minutes_late} min late</span> : null}
+      {o.flags.includes("late") ? <span className="rounded-md bg-danger-tint px-1.5 py-0.5 text-caption text-danger-ink">{lateBy(o.minutes_late ?? 0)}</span> : null}
       {o.flags.includes("waiting_for_rider") ? <span className="rounded-md bg-kesar-tint px-1.5 py-0.5 text-caption text-kesar-ink">no delivery partner · {o.waiting_for_rider_min} min</span> : null}
       {o.flags.includes("kitchen_not_answering") ? <span className="rounded-md bg-kesar-tint px-1.5 py-0.5 text-caption text-kesar-ink">restaurant not answering</span> : null}
     </span>
