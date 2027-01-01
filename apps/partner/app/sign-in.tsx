@@ -58,7 +58,7 @@ export default function SignIn() {
     }
     if (role !== "restaurant_owner") {
       await signOut();
-      setError(tr("partner.code.wrong_account"));
+      setError(tr("partner.code.wrong_account_email"));
       return;
     }
     await loadKitchen();

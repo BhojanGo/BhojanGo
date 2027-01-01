@@ -162,7 +162,7 @@ P = "partner"
 screen(P, "index", ("opens", "navigation", "Launch", "Sign-in or the tablet's restaurant", "UI", "sign-in-email"),
        (*DOWN, "offline-sign-in"), nas=(PUBLIC, ("empty", "a launcher")))
 screen(P, "sign-in", ("email", "form", "Email + wrong then right password", "Signed in", "UI", "sign-in-email"),
-       ("wrong-role", "permission", "Sign in with a delivery partner's account", "Refused: 'This number is a delivery partner or admin account'",
+       ("wrong-role", "permission", "Sign in with a delivery partner's account", "Refused: 'This is a delivery partner or admin account'",
         "UI", "r42-wrong-role", ("in",)),
        ("phone", "form", "Phone sign-in US / India", "Code, signed in", "UI", "r39-phone"),
        (*DOWN, "offline-sign-in"), nas=(("empty", "a form"),))
@@ -271,7 +271,7 @@ R = "rider"
 screen(R, "index", ("opens", "navigation", "Launch", "Sign-in or Drive", "UI", "sign-in-email"),
        (*DOWN, "offline-sign-in"), nas=(PUBLIC, ("empty", "a launcher")))
 screen(R, "sign-in", ("email", "form", "Email sign-in", "Signed in", "UI", "sign-in-email"),
-       ("wrong-role", "permission", "Sign in with a restaurant's account", "Refused: 'This number is a restaurant or admin account'", "UI",
+       ("wrong-role", "permission", "Sign in with a restaurant's account", "Refused: 'This is a restaurant or admin account'", "UI",
         "r42-wrong-role", ("in",)),
        ("phone", "form", "Phone sign-in", "Signed in", "UI", "r39-phone"),
        (*DOWN, "offline-sign-in"), nas=(("empty", "a form"),))

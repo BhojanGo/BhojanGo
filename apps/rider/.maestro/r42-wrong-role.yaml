@@ -22,8 +22,15 @@ appId: com.bhojango.rider
 - hideKeyboard
 - tapOn:
     id: "email-sign-in"
+# R86: the test stack seeds the same emails in both countries, so it asks "Which country?" first
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: 'Which country\?'
+    commands:
+      - tapOn: "India"
 - extendedWaitUntil:
-    visible: "This number is a restaurant or admin account.*"
+    visible: "This is a restaurant or admin account.*"
     timeout: 20000
 - assertVisible:
     id: "email-sign-in"

@@ -87,7 +87,7 @@ export default function SignIn() {
     }
     if (role !== "driver") {
       await signOut();
-      setError(t("rider.code.wrong_account"));
+      setError(t("rider.code.wrong_account_email"));
       return;
     }
     router.replace("/drive");

@@ -22,7 +22,7 @@
     "in"
    ],
    "action": "Sign in with a restaurant's account",
-   "expected": "Refused: 'This number is a restaurant or admin account'",
+   "expected": "Refused: 'This is a restaurant or admin account'",
    "verify": "UI",
    "run": "maestro: apps/rider/.maestro/r42-wrong-role.yaml",
    "maestro": "r42-wrong-role"
