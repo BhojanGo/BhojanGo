@@ -71,6 +71,9 @@ function Toggle({ on, label, onPress, testID }: { on: boolean; label: string; on
   );
 }
 
+/** R86: the height (dp) above the keyboard under which a sheet drops its title row. */
+const SHORT_SHEET = 420;
+
 export function Sheet({ testID, title, onClose, children, footer, msg, dirty }: {
   testID: string; title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; msg?: string | null;
   /** R58: unsaved edits: Cancel and the Back button ask before throwing them away. */
@@ -96,6 +99,9 @@ export function Sheet({ testID, title, onClose, children, footer, msg, dirty }: 
   // and the status bar above it (the test banner hides the top inset from the screens, not from a modal's window)
   const top = Math.max(insets.top, StatusBar.currentHeight ?? 0);
   const room = height - bar - top;
+  // R86 (a 7 inch tablet on its side, keyboard up): the space above the keyboard is too short for the title, the form and
+  // Save; the title goes and Cancel moves next to Save, so the focused field keeps the room
+  const tight = kb > 0 && height - kb - top < SHORT_SHEET;
   // R86 (the R86 sweep): with the keyboard up the sheet is short; the focused field (a dish's description) is scrolled to the top of the form
   const { ref: formScroll, toEnd: keepField, tail } = useScrollToEndOnKeyboard("field");
   return (
@@ -105,15 +111,22 @@ export function Sheet({ testID, title, onClose, children, footer, msg, dirty }: 
         <View testID={testID} style={[s.sheet, expanded
           ? { width: size.form, flex: 1, maxHeight: kb > 0 ? height - kb - top - space[4] : room - 2 * space[3] }
           : { width: Math.min(size.page, width - (narrow ? 16 : 32)), maxHeight: kb > 0 ? height - kb - top - space[4] : room - 32 },
-          (narrow || kb > 0) && { padding: space[5] }]}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space[3], marginBottom: space[3] }}>
-            <Text accessibilityRole="header" style={[t.h1, { flex: 1 }]}>{title}</Text>
-            <Btn testID={`${testID}-close`} title={tr("common.cancel")} onPress={leave} />
-          </View>
+          (narrow || kb > 0) && { padding: space[5] }, tight && { padding: space[3] }]}>
+          {tight ? null : (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space[3], marginBottom: space[3] }}>
+              <Text accessibilityRole="header" style={[t.h1, { flex: 1 }]}>{title}</Text>
+              <Btn testID={`${testID}-close`} title={tr("common.cancel")} onPress={leave} />
+            </View>
+          )}
           <ScrollView ref={formScroll} onLayout={keepField} contentContainerStyle={{ gap: space[4], paddingBottom: space[2] + tail }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
           {/* the save's answer next to Save, so it's seen on any screen (a long form scrolls) */}
           {msg ? <Text testID={`${testID}-error`} accessibilityRole="alert" style={[type.label, { color: color.chili, marginTop: space[3] }]}>{msg}</Text> : null}
-          {footer ? <View style={{ flexDirection: "row", justifyContent: "flex-end", flexWrap: "wrap", gap: space[3], marginTop: space[3] }}>{footer}</View> : null}
+          {footer || tight ? (
+            <View style={{ flexDirection: "row", justifyContent: "flex-end", flexWrap: "wrap", gap: space[3], marginTop: tight ? space[2] : space[3] }}>
+              {tight ? <Btn testID={`${testID}-close`} title={tr("common.cancel")} onPress={leave} /> : null}
+              {footer}
+            </View>
+          ) : null}
         </View>
       </View>
     </Modal>
