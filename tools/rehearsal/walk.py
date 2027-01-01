@@ -38,6 +38,15 @@ ROLES = {  # tools/seed/data.py: every role has a seeded account in each country
 }
 
 
+ONLY = set(filter(None, os.environ.get("WALK_ONLY", "").split(",")))  # e.g. WALK_ONLY=W1b,W9: just these steps
+
+
+def step(n: str, name: str, role: str, fn, critical: bool = False) -> None:  # type: ignore[no-untyped-def]
+    if ONLY and n not in ONLY and not any(n.startswith(o) for o in ONLY):
+        return
+    R.step(n, name, role, fn, critical=critical)
+
+
 def context(pw, width: str, geo=None):  # type: ignore[no-untyped-def]
     b = pw.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])  # WebGL maps draw headless
     w, h = WIDTHS[width]
@@ -168,7 +177,7 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
                  if f'"{k}": true' in text or (k == "opens_at" and '"opens_at": "' in text)]
         return "; ".join(notes) + f"; API flags present: {flags}"
 
-    R.step("W1", "Home: nearest restaurants with every status, in order (phone, tablet, desktop)", "customer", home_statuses, critical=False)
+    step("W1", "Home: nearest restaurants with every status, in order (phone, tablet, desktop)", "customer", home_statuses, critical=False)
 
     # the rehearsal restaurant's tablet stays live (a kitchen takes orders only while its tablet polls)
     import threading
@@ -186,11 +195,19 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
         seen: list[str] = []
 
         def look(label: str, geo=CFG["home"]) -> str:
+            time.sleep(65)  # the website keeps a restaurant list for up to 60 s: what a customer sees a minute later
             b2, c2 = context(pw, "phone", geo)
             q = page_for(c2)
-            q.goto(city_url, wait_until="networkidle")
-            settle(q, 2500)
+            q.goto(WEB, wait_until="networkidle")
+            here = q.get_by_role("button", name=re.compile("Use my location", re.I))
+            if here.count():
+                here.first.click()
+            settle(q, 3500)
             card = q.locator(f"[data-testid=kitchen-card-{S['slug']}]")
+            if not card.count():
+                q.goto(city_url, wait_until="networkidle")
+                settle(q, 2500)
+                card = q.locator(f"[data-testid=kitchen-card-{S['slug']}]")
             if card.count():
                 card.first.scroll_into_view_if_needed()
                 q.wait_for_timeout(400)
@@ -216,11 +233,10 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
         R.core("PUT", f"/restaurants/{rid}/hours", otok, {"weekly": [{"weekday": d, "opens": later, "closes": end} for d in range(7)]})
         look("closed-next-opening")
         R.core("PUT", f"/restaurants/{rid}/hours", otok, {"weekly": [{"weekday": d, "opens": "00:30", "closes": "23:30"} for d in range(7)]})
-        far = (CFG["home"][0] + 0.11, CFG["home"][1] + 0.11)  # about 15 km off: past the delivery radius, inside the city
-        look("far-pickup-on", far)
-        R.core("PUT", f"/restaurants/{rid}", otok, {"pickup_enabled": False})
-        look("far-pickup-off", far)
-        R.core("PUT", f"/restaurants/{rid}", otok, {"pickup_enabled": True})
+        look("open-again")
+        # too far / pickup only: every address QA's zones serve is inside every kitchen's delivery distance (probed
+        # at several offsets), so QA can't show them without changing a city's delivery bands for everyone
+        seen.append("too far / pickup only: not reachable with QA's zones (see the note)")
         b3, c3 = context(pw, "phone", (CFG["home"][0] + 4, CFG["home"][1] + 4))
         q = page_for(c3)
         q.goto(WEB, wait_until="networkidle")
@@ -230,7 +246,7 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
         b3.close()
         return " | ".join(seen)
 
-    R.step("W1b", "Home: each status drawn (open, busy, paused, closed with next opening, pickup only, too far, out of area)",
+    step("W1b", "Home: each status drawn a minute later (open, busy, paused, closed with next opening, out of area)",
            "customer", card_states, critical=False)
 
     b, ctx = context(pw, "phone", CFG["home"])
@@ -251,7 +267,7 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
             hits.append(q)
         return f"searched {hits}: results shown"
 
-    R.step("W2", "Search by dish and by cuisine", "customer", search, critical=False)
+    step("W2", "Search by dish and by cuisine", "customer", search, critical=False)
 
     def filters() -> str:
         p.goto(WEB, wait_until="networkidle")  # the signed-in home has the filter chips once it knows where you are
@@ -280,8 +296,8 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
         R.shot("c4-signed-up")
         return email.split("@")[0]
 
-    R.step("W4", "Sign up (email and code)", "customer", signup, critical=False)
-    R.step("W3", "Filters on the signed-in home page", "customer", filters, critical=False)
+    step("W4", "Sign up (email and code)", "customer", signup, critical=False)
+    step("W3", "Filters on the signed-in home page", "customer", filters, critical=False)
     try:
         tok = R.login(email)
     except Exception:  # noqa: BLE001
@@ -303,7 +319,7 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
         R.ok(S["kitchen"] in p.inner_text("body"), "the saved restaurant is not in Favourites")
         return "saved; listed in Favourites"
 
-    R.step("W5", "Favourites: save a restaurant, see it listed", "customer", favourite, critical=False)
+    step("W5", "Favourites: save a restaurant, see it listed", "customer", favourite, critical=False)
 
     def required_options() -> str:
         # the owner adds a required choice with no default (Spice level, pick 1) to Paneer Tikka, as the tablet does
@@ -335,7 +351,7 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
         settle(p, 800)
         return f"'pick 2' refused with one topping, added with two; calories on the dish: {'shown' if kcal else 'NOT shown'}"
 
-    R.step("W6", "Dish options: a required choice is enforced; calories shown", "customer", required_options, critical=False)
+    step("W6", "Dish options: a required choice is enforced; calories shown", "customer", required_options, critical=False)
 
     def one_restaurant() -> str:
         disc = R.core("GET", f"/discover?lat={CFG['home'][0]}&lng={CFG['home'][1]}")
@@ -357,7 +373,7 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
         p.get_by_role("button", name=re.compile("Keep|Cancel|No", re.I)).first.click()
         return f"adding from {other.get('name')} asks 'Start a new cart?'; kept the first cart"
 
-    R.step("W7", "Cart: one restaurant at a time", "customer", one_restaurant, critical=False)
+    step("W7", "Cart: one restaurant at a time", "customer", one_restaurant, critical=False)
 
     def failed_payment() -> str:
         p.goto(f"{WEB}/checkout", wait_until="networkidle")
@@ -393,7 +409,7 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
         R.ok(re.search(r"didn.t go through|failed|cancelled|try again", txt, re.I), "no message after the failed payment")
         return "Razorpay test bank Failure: message shown, nothing charged"
 
-    R.step("W8", "Checkout: a failed payment", "customer", failed_payment, critical=False)
+    step("W8", "Checkout: a failed payment", "customer", failed_payment, critical=False)
 
     def rate() -> str:
         oid = S.get("order1")
@@ -411,7 +427,7 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
             R.shot("c9-rated")
             b1.close()
             R.PAGE["page"] = p
-            rs = R.core("GET", f"/restaurants/{S['rest_id']}/reviews", R.login(S["owner_email"]), raw=True)
+            rs = R.core("GET", f"/restaurants/{S['rest_id']}/ratings/summary", R.login(S["owner_email"]), raw=True)
             R.ok("R86 walk" in json.dumps(rs[1]), "rated, but the restaurant's reviews don't show the comment")
             return "rated in an earlier run: the order shows the rating; the restaurant's reviews show the comment"
         R.ok(groups.count(), "no stars on the delivered order")
@@ -429,12 +445,12 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
         b1.close()
         R.PAGE["page"] = p
         otok = R.login(S["owner_email"])
-        rs = R.core("GET", f"/restaurants/{S['rest_id']}/reviews", otok, raw=True)
+        rs = R.core("GET", f"/restaurants/{S['rest_id']}/ratings/summary", otok, raw=True)  # the tablet's Ratings
         seen = "R86 walk" in json.dumps(rs[1])
         R.ok(seen, f"the restaurant's reviews don't show the comment ({rs[0]})")
         return f"{rows} star row(s); the restaurant's reviews show the comment"
 
-    R.step("W9", "Rate the restaurant (and the delivery partner)", "customer", rate, critical=False)
+    step("W9", "Rate the restaurant (and the delivery partner)", "customer", rate, critical=False)
 
     def account_pages() -> str:
         shots = []
@@ -446,7 +462,7 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
             shots.append(name)
         return f"opened {shots}"
 
-    R.step("W10", "Account: profile, orders, favourites, privacy", "customer", account_pages, critical=False)
+    step("W10", "Account: profile, orders, favourites, privacy", "customer", account_pages, critical=False)
 
     def download_data() -> str:
         p.goto(f"{WEB}/account/profile", wait_until="networkidle")
@@ -466,7 +482,7 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
         R.ok(ok, "the download does not contain the account")
         return "downloaded a file with the account's data (deleted after the check)"
 
-    R.step("W11", "Download my data", "customer", download_data, critical=False)
+    step("W11", "Download my data", "customer", download_data, critical=False)
 
     def delete_account() -> str:
         p.goto(f"{WEB}/account/delete", wait_until="networkidle")
@@ -482,7 +498,7 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
         R.ok(st in (401, 403, 404, 423), f"the deleted account can still sign in ({st})")
         return f"deleted; signing in again -> {st}"
 
-    R.step("W12", "Delete account", "customer", delete_account, critical=False)
+    step("W12", "Delete account", "customer", delete_account, critical=False)
     b.close()
     stop.set()
 
@@ -528,11 +544,21 @@ def admin(pw) -> None:  # type: ignore[no-untyped-def]
                 extra = f"; {forbidden}: {'refused' if refused else 'OPENED (should not)'}"
                 if not refused:
                     problems.append(f"{forbidden} opened for {role}")
+            if not role.startswith("super"):  # a country's admin never sees the other country's orders
+                other = "IN" if CFG["cc"] == "US" else "US"
+                p.goto(f"{ADMIN}/operations?scope={other}", wait_until="networkidle")
+                settle(p, 2000)
+                R.shot(f"a-{tag}-other-country")
+                body = p.inner_text("body")
+                kept = re.search(r"only|not part|no access|don.t have|outside", body, re.I) and other not in re.findall(r"\b[A-Z]{2}\b", p.inner_text("header") if p.locator("header").count() else "")
+                extra += f"; other country ({other}): {'kept out' if kept else 'CHECK'}"
+                if not kept:
+                    problems.append(f"{role} may open {other}")
             b.close()
             R.ok(not problems, "; ".join(problems))
             return f"sections: {', '.join(seen)}{extra}"
 
-        R.step(f"A-{tag}", f"Admin console as {role}: every section it shows", role, walk, critical=False)
+        step(f"A-{tag}", f"Admin console as {role}: every section it shows", role, walk, critical=False)
 
 
 # ── the website at three widths ──────────────────────────────────────────────────────────────────────────────────────
@@ -558,7 +584,7 @@ def fluid(pw) -> None:  # type: ignore[no-untyped-def]
             R.ok(not bad, "; ".join(bad))
             return f"{len([x for x in pages if x])} pages clean"
 
-        R.step(f"F-{width}", f"Website at {width} width: no sideways scroll, no cut text", "customer", go, critical=False)
+        step(f"F-{width}", f"Website at {width} width: no sideways scroll, no cut text", "customer", go, critical=False)
 
 
 if __name__ == "__main__":
