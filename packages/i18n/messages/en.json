@@ -1298,6 +1298,7 @@
       "verify": "Verify",
       "checking": "Checking…",
       "wrong_account": "This number is a restaurant or admin account. Use another number to deliver.",
+      "wrong_account_email": "This is a restaurant or admin account. Use another account to deliver.",
       "failed": "That code didn't work. Check it and try again."
     },
     "join": {
@@ -1638,6 +1639,7 @@
       "label": "Verification code",
       "verify": "Verify",
       "wrong_account": "This number is a delivery partner or admin account. Use another number for your restaurant.",
+      "wrong_account_email": "This is a delivery partner or admin account. Use another account for your restaurant.",
       "failed": "That code didn't work. Check it and try again."
     },
     "kitchens": {

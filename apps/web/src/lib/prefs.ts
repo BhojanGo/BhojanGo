@@ -50,7 +50,9 @@ export function parsePlace(raw: string | undefined): Place | null {
   if (!raw) return null;
   try {
     const p = JSON.parse(decodeURIComponent(raw)) as Place;
-    return typeof p.lat === "number" && typeof p.lng === "number" && p.country ? p : null;
+    // R86: a place outside every country ("Use my location" far from any city) has no country but is still the visitor's
+    // place: kept, so the home says "not in your area yet" instead of starting over with the first-visit page
+    return typeof p.lat === "number" && typeof p.lng === "number" && (p.country || p.served === false) ? { ...p, country: p.country ?? "" } : null;
   } catch {
     return null;
   }

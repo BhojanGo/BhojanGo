@@ -544,7 +544,7 @@ with sync_playwright() as p:
             check(f"R39 send test alert {market} {width} px: each channel says sent, off or failed", lambda mon=mon: (
                 expect(mon.get_by_test_id("test-alert-result")).to_contain_text("Operations page: sent", timeout=15000),
                 expect(mon.get_by_test_id("test-alert-result")).to_contain_text(re.compile(r"Paging webhook: (sent|off \(not set\))")),
-                expect(mon.get_by_test_id("test-alert-result")).to_contain_text(re.compile(r"Sentry: (sent|off \(not set\))"))))
+                expect(mon.get_by_test_id("test-alert-result")).to_contain_text(re.compile(r"Error tracker: (sent|off \(not set\))"))))
             page.screenshot(path=f"{OUT}/r39-6-admin{width}-{market}.png", full_page=True)
     page.set_viewport_size({"width": 1440, "height": 1000})
 

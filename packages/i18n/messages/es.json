@@ -1298,6 +1298,7 @@
       "verify": "Verificar",
       "checking": "Comprobando…",
       "wrong_account": "Este número es de una cuenta de restaurante o de administración. Usa otro número para repartir.",
+      "wrong_account_email": "Esta es una cuenta de restaurante o de administración. Usa otra cuenta para repartir.",
       "failed": "Ese código no funcionó. Revísalo e inténtalo de nuevo."
     },
     "join": {
@@ -1638,6 +1639,7 @@
       "label": "Código de verificación",
       "verify": "Verificar",
       "wrong_account": "Este número es de una cuenta de repartidor o de administración. Usa otro número para tu restaurante.",
+      "wrong_account_email": "Esta es una cuenta de repartidor o de administración. Usa otra cuenta para tu restaurante.",
       "failed": "Ese código no funcionó. Revísalo e inténtalo de nuevo."
     },
     "kitchens": {

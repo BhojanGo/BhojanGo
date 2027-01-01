@@ -22,7 +22,7 @@
     "in"
    ],
    "action": "Sign in with a delivery partner's account",
-   "expected": "Refused: 'This number is a delivery partner or admin account'",
+   "expected": "Refused: 'This is a delivery partner or admin account'",
    "verify": "UI",
    "run": "maestro: apps/partner/.maestro/r42-wrong-role.yaml",
    "maestro": "r42-wrong-role"

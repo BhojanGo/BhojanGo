@@ -438,7 +438,7 @@ function IncidentsPage() {
     <ConsoleShell section="Incidents" country={country} region={region} city={city} scopeHref={(s) => `/incidents?scope=${s}`}>
       <div>
         <h1 className="m-0 text-h1">Incidents</h1>
-        <p className="m-0 mt-1 text-small text-muted">When something breaks: stop new damage, refund, tell customers. The plan: docs/launch/incident-plan.md.</p>
+        <p className="m-0 mt-1 text-small text-muted">When something breaks: stop new damage, refund, tell customers.</p>
       </div>
       <OrderingPauses scope={scope} />
       <Kitchens scope={scope} />

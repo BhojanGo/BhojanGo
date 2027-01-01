@@ -526,6 +526,11 @@ function Messages({ orderId, rider }: { orderId: string; rider: string }) {
 
 // ── cancelling (R8): only while GET /orders/{id} says the customer may (customer_cancel) ──
 
+/** R86: a payment method inside a sentence: "refunded to your card" (an acronym such as UPI stays as it is). */
+function inSentence(label: string): string {
+  return label && label !== label.toLocaleUpperCase() ? label.charAt(0).toLocaleLowerCase() + label.slice(1) : label;
+}
+
 function payLabel(t: ReturnType<typeof useT>, method: string): string {
   const key = `account.pay.${method}`;
   return t(key) === key ? method : t(key);
@@ -611,7 +616,7 @@ function RefundLine({ order }: { order: Order }) {
   }
   if (order.refunded) {
     return <p className="m-0 rounded-panel bg-[#EFF6F6] px-4.5 py-3.5 text-body text-[#083F46]" data-testid="refund-line">
-      {t("track.refunded", { amount: f.bill(order.refunded, order.currency), method: payLabel(t, order.payment_method) })}</p>;
+      {t("track.refunded", { amount: f.bill(order.refunded, order.currency), method: inSentence(payLabel(t, order.payment_method)) })}</p>;
   }
   if (!paid) return <p className="m-0 rounded-panel bg-[#EFF6F6] px-4.5 py-3.5 text-body text-[#083F46]" data-testid="refund-line">
     {t("track.not_charged")}</p>; // R55: never paid (the payment failed or timed out)
