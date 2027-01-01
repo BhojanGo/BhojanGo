@@ -121,6 +121,22 @@ export function ofCuisine(kitchens: readonly KitchenCard[], cuisine: string | nu
   return kitchens.filter((k) => k.cuisine_types.some((x) => x.toLocaleLowerCase() === lc));
 }
 
+// R86: the home's filter chips, the same as the website's (open now, under 30 min, offers, veg only, free delivery)
+export type HomeFilter = "open" | "fast" | "offers" | "veg" | "free";
+export const HOME_FILTERS: readonly HomeFilter[] = ["open", "fast", "offers", "veg", "free"];
+const VEG = /(^|[-_\s])(pure[-_\s]?)?veg(etarian|an)?($|[-_\s])/i;
+const FILTER_TEST: Record<HomeFilter, (k: KitchenCard) => boolean> = {
+  open: (k) => !!k.open_now,
+  fast: (k) => k.eta_max != null && k.eta_max <= 30,
+  offers: (k) => k.offer != null,
+  veg: (k) => (k.tags ?? []).some((x) => VEG.test(x)) || k.cuisine_types.some((x) => VEG.test(x)),
+  free: (k) => !!k.free_delivery || (k.delivery_fee != null && Number(k.delivery_fee) === 0),
+};
+/** The kitchens every chosen filter keeps. */
+export function ofFilters(kitchens: readonly KitchenCard[], on: ReadonlySet<HomeFilter>): KitchenCard[] {
+  return kitchens.filter((k) => [...on].every((f) => FILTER_TEST[f](k)));
+}
+
 // ── offers: every offer says who pays ────────────────────────────────────────
 
 /** "10% off, up to <money>", "Free delivery", from the offer's own numbers. */

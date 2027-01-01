@@ -15,12 +15,12 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, PixelRatio, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { HeartIcon } from "../../components/Heart";
-import { ActiveOrderBar, CuisineRow, OfferRow, OrderAgain } from "../../components/HomeSections";
+import { ActiveOrderBar, CuisineRow, FilterChips, OfferRow, OrderAgain } from "../../components/HomeSections";
 import { KitchenCard } from "../../components/KitchenCard";
 import { KitchenMenu } from "../../components/KitchenMenu";
 import { cityLabel } from "../../lib/cityLabel";
 import { kitchenPhoto } from "../../lib/plate";
-import { activeOrder, cuisineTiles, greetingZone, ofCuisine } from "../../lib/contract";
+import { activeOrder, cuisineTiles, greetingZone, ofCuisine, ofFilters, type HomeFilter } from "../../lib/contract";
 import { Icon } from "../../lib/icons";
 import { useMyOrders } from "../../lib/orders";
 import { useDiscover } from "../../lib/restaurants";
@@ -78,7 +78,14 @@ export default function Home() {
   }, [at, headY, kitchens.length, loading]);
   const covers = useMemo(() => Object.fromEntries(kitchens.map((k) => [k.id, kitchenPhoto(k)])), [kitchens]);
   const tiles = useMemo(() => cuisineTiles(data?.cuisines, kitchens), [data, kitchens]);
-  const shown = ofCuisine(kitchens, cuisine);
+  const [filters, setFilters] = useState<ReadonlySet<HomeFilter>>(new Set());
+  const toggleFilter = (f: HomeFilter) => setFilters((cur) => {
+    const next = new Set(cur);
+    if (next.has(f)) next.delete(f);
+    else next.add(f);
+    return next;
+  });
+  const shown = ofFilters(ofCuisine(kitchens, cuisine), filters);
   const chosen = panes && picked && shown.some((k) => k.id === picked) ? picked : null; // only the kitchen the customer tapped, never a default
   // R68: the grid's columns: as many ~300 dp cards (wider at large text) as fit beside the rail, 1 to 3, and never fewer than 2
   // on an expanded window (one card across 800+ dp is mostly photo); one column beside a menu
@@ -161,6 +168,7 @@ export default function Home() {
             </Text>
           ) : null}
         </View>
+        {served && kitchens.length ? <FilterChips on={filters} onToggle={toggleFilter} free={!!data?.free_delivery_chip} /> : null}
 
         {status === "failed" && apiFailure ? (
           <View testID="home-last" style={{ paddingHorizontal: space[5] }}>

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  activeOrder, boundsOf, cuisineTiles, distanceLeft, initials, kmBetween, minutesUntil, nextStop, ofCuisine, offerBadge, offerPayer,
+  activeOrder, boundsOf, cuisineTiles, distanceLeft, initials, kmBetween, minutesUntil, nextStop, ofCuisine, ofFilters, offerBadge, offerPayer,
   orderAgain, paidAfterRefunds, photoUrl, ratingOf, riderFirstName, trackHeadline, type KitchenCard, type Offer, type Order,
 } from "../lib/contract.ts";
 
@@ -56,6 +56,17 @@ test("cuisines: the API's photos, one each, never twice; without photos from the
   assert.deepEqual(older, [{ name: "Pizza", count: 2, photo: "/food/a-800.webp" }]);
   assert.deepEqual(ofCuisine(kitchens, "PIZZA").map((k) => k.id), ["1", "2"]);
   assert.equal(ofCuisine(kitchens, null).length, 3);
+});
+
+test("home filter chips keep what every chosen filter keeps (the website's rules)", () => {
+  const k = (id: string, x: Partial<KitchenCard>) => ({ id, cuisine_types: [], tags: [], open_now: true, eta_max: 45, offer: null, free_delivery: false, delivery_fee: "2.00", ...x }) as unknown as KitchenCard;
+  const list = [k("a", { eta_max: 25 }), k("b", { open_now: false, tags: ["pure-veg"] }), k("c", { delivery_fee: "0", eta_max: 30, offer: {} as never })];
+  assert.deepEqual(ofFilters(list, new Set()).map((x) => x.id), ["a", "b", "c"]);
+  assert.deepEqual(ofFilters(list, new Set(["open"] as const)).map((x) => x.id), ["a", "c"]);
+  assert.deepEqual(ofFilters(list, new Set(["fast"] as const)).map((x) => x.id), ["a", "c"]);
+  assert.deepEqual(ofFilters(list, new Set(["veg"] as const)).map((x) => x.id), ["b"]);
+  assert.deepEqual(ofFilters(list, new Set(["free", "offers"] as const)).map((x) => x.id), ["c"]);
+  assert.deepEqual(ofFilters(list, new Set(["veg", "open"] as const)).map((x) => x.id), []);
 });
 
 test("offers say who pays", () => {

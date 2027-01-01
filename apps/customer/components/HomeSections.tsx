@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 
 import {
-  minutesUntil, offerPayer, offerSubtitle, offerTitle, orderAgain, riderFirstName, type CuisineTileData, type Offer, type Order,
+  HOME_FILTERS, minutesUntil, offerPayer, offerSubtitle, offerTitle, orderAgain, riderFirstName, type CuisineTileData, type HomeFilter, type Offer, type Order,
 } from "../lib/contract";
 import { okToReplaceBag } from "../lib/newBag";
 import { reorder } from "../lib/orders";
@@ -142,6 +142,27 @@ export function CuisineRow({ tiles, selected, onSelect }: { tiles: CuisineTileDa
         })}
       </ScrollView>
     </View>
+  );
+}
+
+/** R86: the website's filter chips (Open now, Under 30 min, Offers, Veg only, Free delivery), a sideways row; each
+ * toggles; "Free delivery" only when a restaurant here funds it. */
+export function FilterChips({ on, onToggle, free }: { on: ReadonlySet<HomeFilter>; onToggle: (f: HomeFilter) => void; free: boolean }) {
+  const { t } = useI18n();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="home-filters" accessibilityLabel={t("home.filters")}
+      contentContainerStyle={{ paddingHorizontal: space[5], gap: space[2], paddingTop: space[3] }}>
+      {HOME_FILTERS.filter((f) => f !== "free" || free).map((f) => {
+        const pressed = on.has(f);
+        return (
+          <Pressable key={f} testID={`filter-${f}`} accessibilityRole="button" accessibilityState={{ selected: pressed }} onPress={() => onToggle(f)}
+            style={{ minHeight: touch.min, justifyContent: "center", paddingHorizontal: space[4], paddingVertical: space[1], borderRadius: radius.pill,
+              borderWidth: 1, borderColor: pressed ? color.kohl : color.line, backgroundColor: pressed ? color.kohl : color.white }}>
+            <Text maxFontSizeMultiplier={CONTROL_FONT_SCALE} style={[type.label, { color: pressed ? color.white : color.kohl }]}>{t(`home.filter_${f}`)}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
   );
 }
 
