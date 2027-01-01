@@ -369,8 +369,9 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
   // R67: always that row: the tabs share the width when they fit and scroll when they don't ("Preparing" broke as "Prepa ring"
   // on a small phone at text 1.0, and "Ready for pickup" stood three lines beside the side rail on a medium tablet)
   const tabsStyle = [s.tabs, { flexGrow: 1 }, cards && { paddingHorizontal: space[6], paddingTop: space[4], gap: space[3] }];
-  // R84: a tablet upright (the full cards) has the height: its tabs wrap to a second row, each whole; sideways they left "Ready for
-  // pickup" cut at the edge (7" upright, text 2.0). A phone keeps the one scrolling row.
+  // R84: a tablet upright (the full cards) has the height: its tabs wrap to a second row, each whole at its own width (no flex: 1,
+  // which squeezed them to "Prepar ing"); sideways they left "Ready for pickup" cut at the edge (7" upright, text 2.0). A phone
+  // keeps the one scrolling row.
   const row = (kids: ReactNode) => (cards
     ? <View accessibilityRole="tablist" testID="order-tabs" style={[tabsStyle, { flexWrap: "wrap", flexGrow: 0 }]}>{kids}</View>
     : <ScrollView horizontal accessibilityRole="tablist" style={{ flexGrow: 0 }} contentContainerStyle={tabsStyle} showsHorizontalScrollIndicator={false}>{kids}</ScrollView>
@@ -384,7 +385,7 @@ function TabBoard({ fresh, cooking, ready, defaultPrep, act, cards = false }: {
           const badge: [string, string] = x.key === "new" && !on && x.list.length > 0 ? [color.chili, color.white] : x.badge;
           return (
             <Pressable key={x.key} testID={`column-${x.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={x.title}
-              onPress={() => setTab(x.key)} style={[s.tab, cards && { minHeight: KITCHEN_BUTTON }, { flexGrow: 1, flexShrink: 0, flexBasis: "auto", paddingHorizontal: space[4] }, on && s.tabOn]}>
+              onPress={() => setTab(x.key)} style={[s.tab, cards && { minHeight: KITCHEN_BUTTON, flex: undefined, minWidth: undefined }, { flexGrow: 1, flexShrink: 0, flexBasis: "auto", paddingHorizontal: space[4] }, on && s.tabOn]}>
               <Text style={[tabText, { color: on ? color.kohl : color.muted, flexShrink: 0 }]}>{x.short}</Text>
               <Count n={x.list.length} bg={badge[0]} fg={badge[1]} />
             </Pressable>
