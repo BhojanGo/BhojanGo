@@ -189,8 +189,10 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
     # R87: every status a customer can see, each on a real card of the website at a real address, in both markets. The
     # demo seed keeps a standing mix (tools/seed/demo_data.py STATES/PICKUP: one busy, one paused, one coming soon,
     # pickup on where a kitchen can be too far); the rest comes from the opening hours. FAR: addresses inside a served
-    # zone where some kitchens are beyond the city's delivery distance (probed on QA).
-    far = {"hyd": [(17.362, 78.475)], "boi": [(43.556, -116.161), (43.599, -116.2895)]}[CITY]
+    # zone where some kitchens are beyond the city's delivery distance (probed on QA),
+    # and addresses in each area with a standing state (the paused or coming-soon kitchen is "too far" from the home one)
+    far = {"hyd": [(17.362, 78.475), (17.445, 78.462), (17.488, 78.402)],
+           "boi": [(43.556, -116.161), (43.599, -116.2895), (43.597, -116.200), (43.612, -116.170)]}[CITY]
 
     def state_of(c: dict) -> str | None:
         if c.get("deliverable") is False:
