@@ -234,8 +234,8 @@ HYD_KITCHENS = [
             }),
     kitchen("chaat-chowk-jubilee-hills", "Chaat Chowk", "Jubilee Hills",
             "Road No. 36", "500033", 17.4320, 78.4080, ["Street Food", "Chaat"],
-            "Evening chaat: pani puri, papdi chaat and kathi rolls.",
-            (20, 30), "25.00", "99.00", ["snacks", "pure-veg"], daily("15:00", "23:00"), {
+            "Street chaat from late morning: pani puri, papdi chaat and kathi rolls.",
+            (20, 30), "25.00", "99.00", ["snacks", "pure-veg"], daily("11:00", "23:00"), {
                 "Chaat": [
                     ("Pani Puri (6)", "69.00", True, "Crisp puris, spiced potato, tangy mint water.", [
                         g("Water", [("Spicy pudina", 0), ("Sweet imli", 0), ("Both", 0)], True)]),
@@ -831,6 +831,7 @@ STATES = {"green-bowl-co-hitec-city": "busy", "noor-mahal-haleem-house-old-city"
           "lahori-tandoor-house-begumpet": "paused", "mithaas-sweets-kukatpally": "soon",
           "morning-ridge-bakery-north-end": "busy", "sawtooth-smash-burgers-downtown": "busy",  # busy 06:30-01:00
           "greenhouse-salads-boise-state": "paused", "himalayan-curry-house-east-end": "soon"}
+# pickup kitchens cover the day in each city (hyd: 06:30-11:30, 11:00-23:00, 18:00-03:00), so a too-far card offers pickup
 PICKUP = frozenset({"smash-street-burgers-madhapur", "chaat-chowk-jubilee-hills", "udupi-tiffin-corner-madhapur",
                     "ridgeline-pizza-kitchen-west-boise", "smokestack-bbq-southeast-boise", "taqueria-rio-azul-boise-bench"})
 BUSY_EXTRA_MINUTES = 15
