@@ -69,8 +69,16 @@ appId: com.bhojango.partner
     notVisible:
       id: "group-editor"
     timeout: 15000
+# R87: the hours are above the option groups. A swipe's fling can carry past them (the text was seen, then gone): scroll
+# up to them, let it settle, and come back down if it went too far
+- waitForAnimationToEnd:
+    timeout: 3000
 - runFlow:
     file: ../common/scroll-up-to-text.yaml
+    env:
+      TEXT: "When it's served Set hours"
+- runFlow:
+    file: ../common/scroll-to-text.yaml
     env:
       TEXT: "When it's served Set hours"
 - tapOn: "When it's served Set hours"

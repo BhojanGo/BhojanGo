@@ -74,7 +74,7 @@ appId: com.bhojango.partner
       - repeat:
           while:
             notVisible:
-            id: "pickup-code-input"
+              id: "pickup-code-input"
           times: 8
           commands:
             - swipe:
