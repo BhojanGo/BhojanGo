@@ -823,14 +823,14 @@ BOI_KITCHENS = [
 # Phones: the seed ranges, 250 for the demo rider, 261 and up for the simulator's.
 # Customers: (key, name, street, area, postal, lat, lng, delivery notes); the first
 # is "the" demo customer (favourites, saved card, the order on its way).
-# R87: a realistic mix of states on the customer's list at any hour, on kitchens no test depends on: one busy
-# (extra prep time), one paused by the restaurant, one approved but not open yet ("coming soon": no order history).
+# R87: a realistic mix of states on the customer's list at any hour: busy (extra prep time; two kitchens whose hours
+# together cover the day), one paused by the restaurant, one approved but not open yet ("coming soon": no order history).
 # Pickup is on where a kitchen can be too far to deliver to part of the city (and off on others), so "too far,
 # pickup only" and "too far" both show. Everything else comes from the opening hours above.
-STATES = {"shubh-thali-house-begumpet": "busy", "lahori-tandoor-house-begumpet": "paused",
-          "mithaas-sweets-kukatpally": "soon",
-          "olive-and-zaatar-boise-state": "busy", "greenhouse-salads-boise-state": "paused",
-          "himalayan-curry-house-east-end": "soon"}
+STATES = {"green-bowl-co-hitec-city": "busy", "noor-mahal-haleem-house-old-city": "busy",  # busy 10:00-01:00
+          "lahori-tandoor-house-begumpet": "paused", "mithaas-sweets-kukatpally": "soon",
+          "morning-ridge-bakery-north-end": "busy", "sawtooth-smash-burgers-downtown": "busy",  # busy 06:30-23:00
+          "greenhouse-salads-boise-state": "paused", "himalayan-curry-house-east-end": "soon"}
 PICKUP = frozenset({"smash-street-burgers-madhapur", "chaat-chowk-jubilee-hills", "udupi-tiffin-corner-madhapur",
                     "ridgeline-pizza-kitchen-west-boise", "smokestack-bbq-southeast-boise", "taqueria-rio-azul-boise-bench"})
 BUSY_EXTRA_MINUTES = 15
