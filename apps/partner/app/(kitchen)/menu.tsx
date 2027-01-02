@@ -156,15 +156,17 @@ export default function MenuScreen() {
   // R66: the items table takes the wider share and its stock column only what the switch needs: the item names stood three words a line on an 11" tablet
   const itemsPanel = (
     <View style={[s.panel, stacked ? { minHeight: size.mapLg } : { flex: 2 }, narrow && s.panelNarrow]} accessibilityLabel={tr("partner.menu.items")}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2], paddingBottom: space[3] }}>
+      {/* R87: while selecting, only the selection bar: with both (and the store panels beside them) the dishes were pushed
+          off the bottom of a tablet on its side and couldn't be ticked */}
+      {picked ? null : <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2], paddingBottom: space[3] }}>
         <Btn testID="add-dish" title={tr("partner.edit.add_dish")} kind="primary" onPress={() => setDish("new")} disabled={!menu.data} />
         <Btn testID="manage-categories" title={tr("partner.edit.categories")} onPress={() => setSheet("categories")} disabled={!menu.data} />
         <Btn testID="reorder-dishes" title={tr("partner.edit.reorder_dishes")} onPress={() => setSheet("dishes")}
           disabled={!!q || !currentCategory || (menu.data?.items.filter((x) => x.category_id === currentCategory.id).length ?? 0) < 2} />
         <Btn testID="import-menu" title={tr("partner.import.open")} onPress={() => setSheet("import")} disabled={!menu.data} />
         <Btn testID="menu-history" title={tr("partner.edit.history")} onPress={() => setSheet({ history: null })} disabled={!menu.data} />
-        {picked ? null : <Btn testID="select-dishes" title={tr("partner.bulk.select")} onPress={() => { setPicked(new Set()); setBulkMsg(null); }} disabled={!menu.data} />}
-      </View>
+        <Btn testID="select-dishes" title={tr("partner.bulk.select")} onPress={() => { setPicked(new Set()); setBulkMsg(null); }} disabled={!menu.data} />
+      </View>}
       {picked ? (
         <View testID="bulk-bar" style={s.bulkBar}>
           <Text testID="bulk-count" style={[type.label, { minWidth: size.column }]}>{tr("partner.bulk.selected", { count: picked.size })}</Text>
@@ -339,7 +341,7 @@ export default function MenuScreen() {
       ) : (
         <View style={s.body}>
           {itemsPanel}
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: space[4] }}>{storePanels}</ScrollView>
+          {picked ? null : <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: space[4] }}>{storePanels}</ScrollView>}
         </View>
       )}
       <CreateOffer visible={creating} currency={cur} onClose={() => setCreating(false)} onCreate={async (body) => {

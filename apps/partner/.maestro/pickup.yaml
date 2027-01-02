@@ -64,6 +64,23 @@ appId: com.bhojango.partner
                 direction: UP
                 duration: 700
 - tapOn: "Mark ready"
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:  # R87: the Ready column scrolls on its own; other cards can be above this one
+    when:
+      visible:
+        id: "column-ready-scroll"
+    commands:
+      - repeat:
+          while:
+            notVisible:
+              id: "pickup-code-input"
+          times: 30
+          commands:
+            - swipe:  # short, slow steps: a whole-column swipe flung past the code box (the column is ~2 cards' height)
+                start: "84%,82%"
+                end: "84%,70%"
+                duration: 1200
 - extendedWaitUntil:
     visible:
       id: "pickup-code-input"
@@ -81,6 +98,22 @@ appId: com.bhojango.partner
 - hideKeyboard
 - tapOn:
     id: "pickup-hand-over"
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:  # R87: the Ready column scrolls on its own; other cards can be above this one
+    when:
+      visible:
+        id: "column-ready-scroll"
+    commands:
+      - repeat:
+          while:
+            notVisible: "That code doesn't match. Check it with the customer."
+          times: 30
+          commands:
+            - swipe:  # short, slow steps: a whole-column swipe flung past the code box (the column is ~2 cards' height)
+                start: "84%,82%"
+                end: "84%,70%"
+                duration: 1200
 - extendedWaitUntil:
     visible: "That code doesn't match. Check it with the customer."
     timeout: 10000

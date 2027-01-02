@@ -33,10 +33,19 @@ appId: com.bhojango.partner
     file: ../common/scroll-to-id.yaml
     env:
       ID: "category-name-${output.last}"
-- tapOn:
-    id: "category-name-${output.last}"
-- eraseText: 40
+# R87: eraseText deletes only before the cursor, and a tap in the middle of the text puts it there: tap the field's
+# end (twice: a name longer than the box shows only its start at first)
+- repeat:
+    times: 2
+    commands:
+      - tapOn:
+          id: "category-name-${output.last}"
+          point: "95%,50%"
+      - eraseText: 40
 - inputText: ${output.cat2}
+- assertVisible:
+    id: "category-name-${output.last}"
+    text: ${output.cat2}
 - pressKey: Enter  # not hideKeyboard: with no keyboard up it presses Back, which closes the dialog
 - tapOn:
     id: "category-rename-${output.last}"

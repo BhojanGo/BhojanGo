@@ -210,7 +210,6 @@ export function HoursSheet({ rid, weekly, day, onClose, onSaved, served = [] }: 
   served?: { name: string; from: string | null; until: string | null }[];
 }) {
   const { tr } = useTr();
-  const { narrow } = useLayout();
   const start = (d: number): Range[] => weekly.filter((w) => w.weekday === d).map((w) => ({ from: w.opens.slice(0, 5), until: w.closes.slice(0, 5) }));
   const [days, setDays] = useState<Range[][]>(() => [0, 1, 2, 3, 4, 5, 6].map(start));
   const [busy, setBusy] = useState(false);
@@ -265,13 +264,15 @@ export function HoursSheet({ rid, weekly, day, onClose, onSaved, served = [] }: 
       })()}
       <Btn testID="hours-copy" title={tr("partner.hours.copy")} disabled={!days[0]!.length} onPress={() => setDays(days.map(() => days[0]!.map((x) => ({ ...x }))))} />
       {days.map((ranges, d) => (
-        <View key={d} testID={`hours-day-${d}`} style={{ flexDirection: narrow ? "column" : "row", alignItems: narrow ? "stretch" : "center", gap: space[3], paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: color.line }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space[3], width: narrow ? undefined : size.rail }}>
+        // R87: the times go under the day: on one line with it the closing time was cut off past the edge of the side
+        // pane on a tablet and couldn't be set
+        <View key={d} testID={`hours-day-${d}`} style={{ gap: space[3], paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: color.line }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
             <Text style={[type.label, { width: size.avatarLg }]}>{day(d)}</Text>
             <Toggle testID={`hours-open-${d}`} on={ranges.length > 0} label={ranges.length ? tr("partner.hours.open") : tr("partner.hours.closed")}
               onPress={() => set(d, ranges.length ? [] : [{ from: "11:00", until: "22:00" }])} />
           </View>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2], flex: 1 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }}>
             {ranges.map((_, i) => (
               <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
                 {time(d, i, "from", tr("partner.hours.opens"))}

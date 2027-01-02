@@ -32,16 +32,18 @@ function login(email) {
 var customer = login("customer2.hyd@example.com");
 if (STEP === "order") {
   var rest = call("GET", API + "/restaurants?limit=50").body.items.filter(function (r) { return r.name === "Spice Route Kitchen"; })[0];
-  // R86: the board's columns hold several cards now; pickup orders an earlier flow (or try) left in Preparing or Ready
-  // would take "Mark ready" and the code box. Finish them as the tablet does: ready, then handed over with their code.
+  // R86: the board's columns hold several cards now. Orders an earlier flow (or try) left in Preparing would take
+  // "Mark ready" (R87: delivery ones too, or this run's order stays unmarked), and pickup ones left in Ready would take
+  // the code box. Finish them as the tablet does: ready, then (pickup) handed over with their code.
   var kitchen = login("partner.hyd@example.com");
   var board = call("GET", API + "/orders/restaurant/" + rest.id + "?limit=100", kitchen).body;
   ((board && board.items) || []).forEach(function (o) {
-    if (o.fulfillment !== "pickup" || ["accepted", "preparing", "ready"].indexOf(o.status) < 0) return;
+    if (["accepted", "preparing", "almost_ready", "ready"].indexOf(o.status) < 0) return;
     if (o.status !== "ready") {
       if (o.status === "accepted") call("PUT", API + "/orders/" + o.id + "/status", kitchen, { status: "preparing" });
       call("PUT", API + "/orders/" + o.id + "/status", kitchen, { status: "ready" });
     }
+    if (o.fulfillment !== "pickup") return;
     var mine = call("GET", API + "/orders/" + o.id, customer);
     if (mine.status === 200 && mine.body.pickup_code) call("POST", API + "/orders/" + o.id + "/pickup", kitchen, { code: mine.body.pickup_code });
   });

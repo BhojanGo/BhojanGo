@@ -39,8 +39,16 @@ appId: com.bhojango.partner
     id: "option-name-0"
 - inputText: "Half"
 - pressKey: Enter
+- runFlow:  # R87: the button and the second row are below the sheet's fold
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "add-option"
 - tapOn:
     id: "add-option"
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "option-name-1"
 - tapOn:
     id: "option-name-1"
 - inputText: "Full"
@@ -61,11 +69,33 @@ appId: com.bhojango.partner
     notVisible:
       id: "group-editor"
     timeout: 15000
+# R87: the hours are above the option groups. A swipe's fling can carry past them (the text was seen, then gone): scroll
+# up to them, let it settle, and come back down if it went too far
+- waitForAnimationToEnd:
+    timeout: 3000
 - runFlow:
     file: ../common/scroll-up-to-text.yaml
     env:
       TEXT: "When it's served Set hours"
+- runFlow:
+    file: ../common/scroll-to-text.yaml
+    env:
+      TEXT: "When it's served Set hours"
 - tapOn: "When it's served Set hours"
+- runFlow:  # only the top of "Set hours" was in view (the tap fell outside it): bring it up and tap again
+    when:
+      notVisible:
+        id: "dish-from"
+    commands:
+      - swipe:
+          start: "75%,60%"
+          end: "75%,40%"
+          duration: 1200
+      - tapOn: "When it's served Set hours"
+      - runFlow:
+          file: ../common/scroll-to-id.yaml
+          env:
+            ID: "dish-from"
 - tapOn:
     id: "dish-from"
 - eraseText: 5

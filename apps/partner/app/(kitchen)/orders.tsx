@@ -4,7 +4,7 @@
 // On a phone (portrait, lib/layout.ts) the three columns become tabs over one list,
 // and tapping an order opens its detail (the same card); Back returns to the list.
 // R27: a tablet held upright gets the same tabs, with the full cards in the list.
-import { Text, api, ApiError, fitChips, KITCHEN_ROOM, LanguagePill, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n, size, Grid } from "@bhojango/mobile-core";
+import { Text, api, ApiError, fitChips, KITCHEN_ROOM, LanguagePill, LoadError, loadErrorText, num, Screen, space, touch, type Translate, type, unwrap, useI18n, useKeyboardOpen, size, Grid } from "@bhojango/mobile-core";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Alert, BackHandler, Modal, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 
@@ -25,6 +25,9 @@ export default function Orders() {
   const { clock } = useFormat();
   const { narrow, expanded } = useLayout();
   const { height: winHeight } = useWindowDimensions();
+  // R87: with the keyboard up (the pickup code) a tablet on its side had no room left for the columns: they shrank to no
+  // height and Android took the focus from the code box, so nothing could be typed. The header steps aside while typing.
+  const typing = useKeyboardOpen();
   // compact and medium: the tabbed board; expanded: the three columns. R83 gave a short window (a 7" tablet on its side, 600 dp
   // tall) at a large text size the tabs (the header took the height); R84: its header is one row, the columns keep the height.
   const tabs = !expanded;
@@ -66,7 +69,7 @@ export default function Orders() {
     <Screen testID="orders-screen" edges={["top", "right", "bottom"]} style={{ flex: 1 }}>
       {/* R61: on a phone the header and its notes (an outage line, a push warning) could fill the screen at a big text size and
           push the order tabs under the tab bar: they scroll in at most 45% of the height, the board keeps the rest. */}
-      <ScrollView testID="orders-head" style={tabs ? { flexGrow: 0, flexShrink: 0, maxHeight: Math.round(winHeight * 0.45) } : { flexGrow: 0 }}
+      <ScrollView testID="orders-head" style={[tabs ? { flexGrow: 0, flexShrink: 0, maxHeight: Math.round(winHeight * 0.45) } : { flexGrow: 0 }, typing && { display: "none" }]}
         scrollEnabled={tabs}>
         <Header today={today} onBusy={busy} onPause={() => (today?.paused ? pause(null, false) : setPausing(true))} onPickup={pickupToggle} />
         <PushOffBar />
@@ -525,11 +528,12 @@ function PickupReadyCard({ order: o, act }: { order: Order; act: Act }) {
       <View style={[s.rider, { flexDirection: "column", alignItems: "stretch", gap: space[2] }]}>
         <Text style={kc.label}>{locked ? tr("partner.orders.waiting_customer") : tr("partner.orders.enter_code")}</Text>
         {!locked ? (
-          <View style={{ flexDirection: "row", gap: space[2], alignItems: "center" }}>
+          // R87: in a narrow column the button goes under the code box: beside it the four digits didn't fit
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2], alignItems: "center" }}>
             <TextInput testID="pickup-code-input" value={pin} onChangeText={(v) => { setPin(v.replace(/\D/g, "").slice(0, 4)); setWhy(null); }}
               keyboardType="number-pad" maxLength={4} accessibilityLabel={tr("partner.orders.enter_code")} placeholder="0000"
-              style={[type.h2, { flex: 1, minHeight: touch.primary, letterSpacing: 8, textAlign: "center", borderRadius: space[3], borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white }]} />
-            <Btn testID="pickup-hand-over" title={tr("partner.orders.hand_over")} kind="primary" height={KITCHEN_BUTTON} textStyle={kc.label} style={s.cardBtn} busy={busy}
+              style={[type.h2, { flex: 1, minWidth: size.column, minHeight: touch.primary, letterSpacing: 8, textAlign: "center", borderRadius: space[3], borderWidth: 1.5, borderColor: color.line, backgroundColor: color.white }]} />
+            <Btn testID="pickup-hand-over" title={tr("partner.orders.hand_over")} kind="primary" height={KITCHEN_BUTTON} textStyle={kc.label} grow style={s.cardBtn} busy={busy}
               onPress={() => { if (pin.length === 4) void handOver(); }} />
           </View>
         ) : null}

@@ -31,6 +31,22 @@ appId: com.bhojango.partner
     visible: "25 min left|24 min left"
     timeout: 20000
 - takeScreenshot: docs/screenshots/partner/04-preparing
+# the Preparing column scrolls on its own (R83): the button can sit below its fold
+- runFlow:
+    when:
+      visible:
+        id: "column-preparing-scroll"
+    commands:
+      - repeat:
+          while:
+            notVisible: "Mark ready"
+          times: 6
+          commands:
+            - swipe:
+                from:
+                  id: "column-preparing-scroll"
+                direction: UP
+                duration: 700
 - tapOn: "Mark ready"
 - extendedWaitUntil:
     visible: 'ready \d.*'
