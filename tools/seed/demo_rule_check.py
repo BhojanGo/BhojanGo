@@ -32,7 +32,8 @@ async def main() -> int:
     async with engine.connect() as db:
         for key in DEMO:
             delivered = (await db.execute(HISTORY, {"pattern": f"demo%.{key}@example.com"})).scalar() or 0
-            played = (await db.execute(PLAYED_KITCHENS_SQL, {"email": f"demo1.{key}@example.com"})).all()
+            played = (await db.execute(PLAYED_KITCHENS_SQL, {"email": f"demo1.{key}@example.com",
+                                                             "partner": f"partner.demo.{key}@example.com"})).all()
             print(f"demo {key}: {delivered} delivered orders from the demo customers; the simulator plays {len(played)} kitchens")
             if delivered == 0:
                 problems.append(f"{key}: no order history (the seed was refused by the live-tablet rule?)")
