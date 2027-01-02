@@ -239,6 +239,10 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
                 here.first.click()
             settle(q, 3500)
             card = q.locator(f"[data-testid=kitchen-card-{c['slug']}]")
+            more = q.get_by_role("button", name=re.compile(r"^See all", re.I))
+            if not card.count() and more.count():  # the home shows the first 8, then "See all N"
+                more.first.click()
+                q.wait_for_timeout(600)
             if not card.count():
                 wrong.append(f"{st}: {c['name']} not on the website's list at {geo}")
                 b2.close()
