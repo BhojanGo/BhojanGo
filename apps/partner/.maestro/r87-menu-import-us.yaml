@@ -1,0 +1,9 @@
+# R87: menu import through the screen (us). See r87/menu-import.yaml. Run with suite=functional, flows=r87-menu-import-us
+# (tools/mobile/functional.sh makes and pushes the files).
+appId: com.bhojango.partner
+env:
+  MARKET: "us"
+  EMAIL: "partner.boi@example.com"
+  REST: "Boise Bowl Co."
+---
+- runFlow: r87/menu-import.yaml

@@ -76,11 +76,25 @@ dismiss_anr() {
   esac
 }
 
+# R87: the menu import flows choose files from Downloads: made again for each try (new dish names each time). The
+# template they tap opens in Chrome, whose first-run screens are switched off.
+import_files() {
+  d="$OUT/work/import-$1"
+  python3 "$ROOT/tools/mobile/menu_import_files.py" "$1" "$d"
+  for file in "$d"/*; do
+    adb -s "$DEVICE" push "$file" /sdcard/Download/ >/dev/null
+    adb -s "$DEVICE" shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Download/$(basename "$file")" >/dev/null 2>&1
+  done
+  adb -s "$DEVICE" shell "echo '_ --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"
+  adb -s "$DEVICE" shell am set-debug-app --persistent com.android.chrome >/dev/null 2>&1
+}
+
 # run_flow <flow>: one try; 0 on PASS. The log of try N is $LOGS/<app>-<flow>-tryN.log.
 run_flow() {
   dismiss_anr
   $COMPOSE exec -T redis sh -c "redis-cli -n 0 --scan --pattern 'otp_*' | xargs -r redis-cli -n 0 del" >/dev/null 2>&1
   adb -s "$DEVICE" logcat -c >/dev/null 2>&1
+  case "$1" in r87-menu-import-*) import_files "${1##*-}" ;; esac
   (cd "$OUT/work" && timeout 900 maestro --device "$DEVICE" test "$ROOT/apps/$APP/.maestro/$1.yaml") > "$LOGS/$APP-$1-try$2.log" 2>&1
 }
 # Why it failed, from Maestro's log: the line after the last failed step, else the last lines.

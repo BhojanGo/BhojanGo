@@ -1,0 +1,121 @@
+# R87 (brief item 3): the owner imports the menu from a file in the restaurant app, US or India (MARKET). Open the
+# sheet, get the template (the browser saves it), choose a good CSV (preview, Import), the same file again (nothing to
+# change), an Excel file with one price changed (1 update), then a file with errors (row errors, Import off).
+appId: com.bhojango.partner
+---
+- runFlow:
+    file: ../r43/open-menu.yaml
+- takeScreenshot: docs/screenshots/partner/r87-import-${MARKET}-01-menu
+- tapOn:
+    id: "import-menu"
+- extendedWaitUntil:
+    visible:
+      id: "menu-import"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: docs/screenshots/partner/r87-import-${MARKET}-02-sheet
+# the template opens in the browser, which saves it; then back to the app, the sheet still open
+- tapOn:
+    id: "import-template-csv"
+- extendedWaitUntil:
+    visible: ".*menu-template.*|.*[Dd]ownload.*"
+    timeout: 45000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: docs/screenshots/partner/r87-import-${MARKET}-03-template-browser
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: "import-choose"
+    timeout: 30000
+# a good CSV: the preview, then Import
+- runFlow:
+    file: pick-file.yaml
+    env:
+      FILE: "r87-${MARKET}.csv"
+      SHOT: docs/screenshots/partner/r87-import-${MARKET}-04-pick-csv
+- runFlow:
+    file: ../../common/scroll-to-text.yaml
+    env:
+      TEXT: "2 new dishes"
+- assertVisible: "2 new dishes"
+- takeScreenshot: docs/screenshots/partner/r87-import-${MARKET}-05-preview-csv
+- tapOn:
+    id: "import-run"
+- extendedWaitUntil:
+    visible:
+      id: "import-done"
+    timeout: 30000
+- assertVisible: "Imported: 2 new, 0 updated."
+- takeScreenshot: docs/screenshots/partner/r87-import-${MARKET}-06-imported-csv
+# the same file again: nothing to change, Import off
+- runFlow:
+    file: pick-file.yaml
+    env:
+      FILE: "r87-${MARKET}.csv"
+      SHOT: docs/screenshots/partner/r87-import-${MARKET}-07-pick-same
+- runFlow:
+    file: ../../common/scroll-to-text.yaml
+    env:
+      TEXT: "Nothing to change.*"
+- assertVisible: "0 new dishes"
+- assertVisible: "2 dishes stay as they are"
+- assertVisible: "Nothing to change.*"
+- assertVisible:
+    id: "import-run"
+    enabled: false
+- takeScreenshot: docs/screenshots/partner/r87-import-${MARKET}-08-same-file-nothing
+# an Excel file with one new price
+- runFlow:
+    file: pick-file.yaml
+    env:
+      FILE: "r87-${MARKET}.xlsx"
+      SHOT: docs/screenshots/partner/r87-import-${MARKET}-09-pick-xlsx
+- runFlow:
+    file: ../../common/scroll-to-text.yaml
+    env:
+      TEXT: "1 dish to update"
+- assertVisible: "0 new dishes"
+- assertVisible: "1 dish to update"
+- takeScreenshot: docs/screenshots/partner/r87-import-${MARKET}-10-preview-xlsx
+- tapOn:
+    id: "import-run"
+- extendedWaitUntil:
+    visible:
+      id: "import-done"
+    timeout: 30000
+- assertVisible: "Imported: 0 new, 1 updated."
+- takeScreenshot: docs/screenshots/partner/r87-import-${MARKET}-11-imported-xlsx
+# a file with errors: each row says what is wrong, Import off
+- runFlow:
+    file: pick-file.yaml
+    env:
+      FILE: "r87-${MARKET}-bad.csv"
+      SHOT: docs/screenshots/partner/r87-import-${MARKET}-12-pick-bad
+- runFlow:
+    file: ../../common/scroll-to-id.yaml
+    env:
+      ID: "import-row-3"
+- assertVisible: ".*abc is not a number.*"
+- assertVisible: "Enter a whole number from 0 to 3"
+- assertVisible:
+    id: "import-run"
+    enabled: false
+- takeScreenshot: docs/screenshots/partner/r87-import-${MARKET}-13-row-errors
+# the menu afterwards: one Lemon Rice (no duplicates), at the Excel file's price
+- tapOn:
+    id: "menu-import-close"
+- tapOn:
+    id: "menu-search"
+- inputText: "Lemon Rice"
+- pressKey: Enter
+- hideKeyboard
+- extendedWaitUntil:
+    visible: 'Lemon Rice \d+'
+    timeout: 15000
+- assertNotVisible:
+    id: "menu-item-1"
+- takeScreenshot: docs/screenshots/partner/r87-import-${MARKET}-14-menu-no-duplicates
