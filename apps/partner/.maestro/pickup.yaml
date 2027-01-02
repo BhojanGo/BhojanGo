@@ -75,7 +75,7 @@ appId: com.bhojango.partner
           while:
             notVisible:
               id: "pickup-code-input"
-          times: 12
+          times: 30
           commands:
             - swipe:  # short, slow steps: a whole-column swipe flung past the code box (the column is ~2 cards' height)
                 start: "84%,82%"
@@ -108,7 +108,7 @@ appId: com.bhojango.partner
       - repeat:
           while:
             notVisible: "That code doesn't match. Check it with the customer."
-          times: 12
+          times: 30
           commands:
             - swipe:  # short, slow steps: a whole-column swipe flung past the code box (the column is ~2 cards' height)
                 start: "84%,82%"
