@@ -83,7 +83,7 @@ UPDATE restaurants SET delivery_radius_km = :radius, opens_at = :opens, closes_a
     food_permit_number = CASE WHEN country = 'US' THEN 'CDH-' || upper(substr(md5(slug), 1, 6)) END, food_permit_expires_on = CASE WHEN country = 'US' THEN DATE '2028-06-30' END, food_permit_status = CASE WHEN country = 'US' THEN 'approved' END, food_permit_reminded_for = NULL, 
     is_open = NOT :paused, busy_extra_minutes = CASE WHEN :busy THEN :busy_min ELSE 0 END,
     busy_until = CASE WHEN :busy THEN now() + interval '1 year' END,
-    live_since = CASE WHEN :soon THEN now() + make_interval(days => :soon_days) END,
+    live_since = CASE WHEN :soon THEN CAST(:soon_at AS timestamptz) END,
     created_at = CASE WHEN :new THEN now() - interval '6 days' ELSE now() - interval '14 months' END
 WHERE id = :id
 """)
@@ -223,12 +223,15 @@ class Demo:
             "currency": market["currency"], "country": market["country"], "city": market["city"], "tags": k["tags"], "pickup": bool(k.get("pickup")),
         })).scalar_one()
         first = k["hours"][0]
+        # a coming-soon kitchen goes live at local midnight, so its card says it opens at its usual opening time that day
+        zone = TZ["boi"] if market["country"] == "US" else TZ["hyd"]
+        soon_at = datetime.combine(datetime.now(zone).date() + timedelta(days=SOON_IN_DAYS), time(0, 0), zone)
         fssai = f"{city['fssai_base'] + i}" if city["fssai_base"] else None
         await self.db.execute(UPDATE_KITCHEN, {
             "id": rid, "radius": Decimal(str(k["radius_km"])), "opens": first[1],
             "closes": first[2], "tier": None, "fssai": fssai, "fssai_expires": date(2028, 3, 31) if fssai else None,
             "new": k["new"], "paused": k.get("state") == "paused", "busy": k.get("state") == "busy",
-            "busy_min": BUSY_EXTRA_MINUTES, "soon": k.get("state") == "soon", "soon_days": SOON_IN_DAYS})
+            "busy_min": BUSY_EXTRA_MINUTES, "soon": k.get("state") == "soon", "soon_at": soon_at})
         await self.db.execute(text("DELETE FROM store_hours WHERE restaurant_id = :r"), {"r": rid})
         # R87: the demo kitchens keep their own hours: the "open all day" days the QA screen fixtures once added go
         await self.db.execute(text("DELETE FROM store_hour_overrides WHERE restaurant_id = :r AND note = 'QA: open all day'"), {"r": rid})

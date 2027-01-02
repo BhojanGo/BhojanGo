@@ -57,6 +57,8 @@
       "other": "{n} பேர் காத்திருக்கிறார்கள்"
     },
     "closed_opens_day": "மூடியுள்ளது · {day} {time}க்குத் திறக்கும்",
+    "opens": "{time}க்குத் திறக்கும்",
+    "opens_day": "{day} {time}க்குத் திறக்கும்",
     "n_minutes": {
       "one": "{count} நிமிடம்",
       "other": "{count} நிமிடங்கள்"

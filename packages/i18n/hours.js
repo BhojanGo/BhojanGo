@@ -28,7 +28,8 @@ function dayKey(date, timeZone) {
 
 /**
  * { time: "6:30 am", day: null } when `iso` is later on `now`'s day in `timeZone`, else
- * { time, day: "Sat" } (the weekday in `language`). Null for a missing or bad time.
+ * { time, day: "Sat" } (the weekday in `language`), or { time, day: "Jan 22" } a week or more ahead (a
+ * restaurant opening soon). Null for a missing or bad time.
  */
 function opensWhen(iso, { timeZone, formatLocale, language, now, period } = {}) {
   if (!iso) return null;
@@ -36,8 +37,11 @@ function opensWhen(iso, { timeZone, formatLocale, language, now, period } = {}) 
   if (Number.isNaN(at.getTime())) return null;
   const zone = timeZone ? { timeZone } : {};
   const time = localizePeriod(parts(at, formatLocale || undefined, { hour: "numeric", minute: "2-digit", ...zone }).toLowerCase(), period);
-  const same = dayKey(at, timeZone) === dayKey(now || new Date(), timeZone);
-  return { time, day: same ? null : parts(at, language || formatLocale || undefined, { weekday: "short", ...zone }) };
+  const from = now || new Date();
+  const same = dayKey(at, timeZone) === dayKey(from, timeZone);
+  const far = at.getTime() - from.getTime() >= 6.5 * 86400000;
+  const day = far ? { month: "short", day: "numeric" } : { weekday: "short" };
+  return { time, day: same ? null : parts(at, language || formatLocale || undefined, { ...day, ...zone }) };
 }
 
 /**

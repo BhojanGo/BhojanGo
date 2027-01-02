@@ -57,6 +57,8 @@
       "other": "{n} জন অপেক্ষায়"
     },
     "closed_opens_day": "বন্ধ · খুলবে {day} {time}",
+    "opens": "খুলবে {time}",
+    "opens_day": "খুলবে {day} {time}",
     "n_minutes": {
       "one": "{count} মিনিট",
       "other": "{count} মিনিট"
