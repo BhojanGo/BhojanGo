@@ -2,6 +2,9 @@
 # inside the sheet: scrollUntilVisible swipes at the screen's centre, over the list behind the sheet. Env: TEXT.
 appId: com.bhojango.partner
 ---
+# a sheet that is still opening (its fade) counts: let it settle, then decide
+- waitForAnimationToEnd:
+    timeout: 2500
 - runFlow:
     when:
       visible:

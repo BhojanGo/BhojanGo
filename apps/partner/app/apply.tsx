@@ -209,7 +209,7 @@ function StepBody({ app: a, stepKey, onSaved }: { app: Application; stepKey: str
   const text = stepText(tr, step, gst);
   if (stepKey === "fssai" && a.food_permit) return <Permit app={a} permit={a.food_permit as unknown as FoodPermit} onSaved={onSaved} />;
   if (stepKey === "fssai") return <Fssai app={a} onSaved={onSaved} />;
-  if (stepKey === "gst_bank") return <GstBank app={a} onSaved={onSaved} />;
+  if (stepKey === "gst_bank") return <GstBank app={a} gst={gst} onSaved={onSaved} />;
   return (
     <>
       <Text style={t.big}>{text.title}</Text>
@@ -407,7 +407,7 @@ function Permit({ permit, onSaved }: { app: Application; permit: FoodPermit; onS
   );
 }
 
-function GstBank({ app: a, onSaved }: { app: Application; onSaved: () => Promise<void> }) {
+function GstBank({ app: a, gst, onSaved }: { app: Application; gst: boolean; onSaved: () => Promise<void> }) {
   const kitchen = useKitchen((s) => s.kitchen)!;
   const { t: tr } = useI18n();
   const [gstin, setGstin] = useState(a.gstin ?? "");
@@ -455,8 +455,10 @@ function GstBank({ app: a, onSaved }: { app: Application; onSaved: () => Promise
   }
   return (
     <>
-      <Text style={t.big}>{tr("partner.apply.gst_title")}</Text>
-      <Text style={t.body}>{tr("partner.apply.gst_sub")}</Text>
+      {/* R86: GSTIN and PAN only where the restaurant's country uses GST (as the website): a US restaurant was asked for them */}
+      <Text style={t.big}>{gst ? tr("partner.apply.gst_title") : tr("partner.apply.steps.tax_other")}</Text>
+      <Text style={t.body}>{gst ? tr("partner.apply.gst_sub") : tr("partner.apply.steps.tax_other_detail")}</Text>
+      {gst ? <>
       <Text style={t.label}>{tr("partner.apply.gstin")}</Text>
       <View style={{ flexDirection: "row", gap: space[3] }}>
         <TextInput disableFullscreenUI testID="gstin" accessibilityLabel={tr("partner.apply.gstin")} value={gstin} onChangeText={(v) => { setGstin(v.toUpperCase()); setGstLeft(false); }} onBlur={() => setGstLeft(true)} autoCapitalize="characters" maxLength={15}
@@ -473,6 +475,7 @@ function GstBank({ app: a, onSaved }: { app: Application; onSaved: () => Promise
         <Btn testID="pan-save" title={a.pan ? tr("partner.apply.update") : tr("partner.apply.save_pan")} height={touch.primary} busy={busy} disabled={!panOk} onPress={savePan} />
       </View>
       <Text style={t.muted}>{tr("partner.apply.pan_hint")}</Text>
+      </> : null}
       <Text style={t.label}>{tr("partner.apply.bank")}</Text>
       <View style={s.file}>
         <View style={{ flex: 1 }}>
