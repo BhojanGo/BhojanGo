@@ -1,0 +1,37 @@
+# R87: "Choose a file" in the import sheet, then the file in Android's picker. Env: FILE (in Download), SHOT.
+appId: com.bhojango.partner
+---
+- tapOn:
+    id: "import-choose"
+# as r39-permit-us: a pushed file may not be in Recent, then browse Show roots > the device > Download
+- extendedWaitUntil:
+    visible: "Recent|Show roots|Downloads?"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible: ${FILE}
+    timeout: 4000
+    optional: true
+- runFlow:
+    when:
+      notVisible: ${FILE}
+    commands:
+      - tapOn: "Show roots"
+      - tapOn: "sdk_gphone.*|Android SDK.*|Internal storage"
+      - tapOn: "Download"
+- extendedWaitUntil:
+    visible: ${FILE}
+    timeout: 15000
+- takeScreenshot: ${SHOT}
+# stay in the picker past the board's 15 s offline limit, as an owner looking for a file does: the sheet must still be
+# there on the way back (R87: the offline banner used to remount the screens and close it). Nothing matches: it waits.
+- extendedWaitUntil:
+    visible: "r87-waits-in-the-picker"
+    timeout: 17000
+    optional: true
+- tapOn: ${FILE}
+- extendedWaitUntil:
+    visible:
+      id: "import-file"
+    timeout: 30000
