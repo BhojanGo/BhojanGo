@@ -58,6 +58,24 @@ async def test_no_partner_alert_fires_moves_the_estimate_and_resolves(client: As
         assert alert.status == "resolved" and alert.ends_at is not None
 
 
+async def test_an_order_ended_elsewhere_ends_its_alert(client: AsyncClient) -> None:  # noqa: F811
+    """R87: an order cancelled through core (not by realtime) no longer leaves its alert firing in Operations."""
+    from core_api.modules.support.models import OpsAlert
+    from shared.db import AsyncSessionLocal
+
+    cust, partner = await login(client, "customer3.hyd@example.com"), await login(client, "partner.hyd@example.com")
+    order = await new_order(client, cust)
+    await pay(client, cust, order)
+    assert (await move(client, partner, order["id"], "accepted")).status_code == 200
+    r = await signed(client, "POST", f"/api/v1/internal/orders/{order['id']}/no-partner", {"firing": True, "waited_minutes": 8})
+    assert r.status_code == 200, r.text
+    r = await client.post(f"/api/v1/orders/{order['id']}/cancel", headers=partner, json={"reason": "item_unavailable"})
+    assert r.status_code == 200, r.text
+    async with AsyncSessionLocal() as db:
+        alert = (await db.execute(OpsAlert.__table__.select().where(OpsAlert.fingerprint == f"no-partner-{order['id']}"))).one()
+        assert alert.status == "resolved" and alert.ends_at is not None
+
+
 async def test_needing_rider_lists_ready_delivery_orders_without_a_partner(client: AsyncClient) -> None:  # noqa: F811
     """The list realtime reconciles against: ready, no partner -> listed; assigned or unsigned -> not."""
     cust, partner = await login(client, "customer3.hyd@example.com"), await login(client, "partner.hyd@example.com")
