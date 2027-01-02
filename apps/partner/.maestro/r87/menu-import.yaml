@@ -38,7 +38,7 @@ appId: com.bhojango.partner
       FILE: "r87-${MARKET}.csv"
       SHOT: docs/screenshots/partner/r87-import-${MARKET}-04-pick-csv
 - runFlow:
-    file: ../../common/scroll-to-text.yaml
+    file: ../common/scroll-to-text.yaml
     env:
       TEXT: "2 new dishes"
 - assertVisible: "2 new dishes"
@@ -58,7 +58,7 @@ appId: com.bhojango.partner
       FILE: "r87-${MARKET}.csv"
       SHOT: docs/screenshots/partner/r87-import-${MARKET}-07-pick-same
 - runFlow:
-    file: ../../common/scroll-to-text.yaml
+    file: ../common/scroll-to-text.yaml
     env:
       TEXT: "Nothing to change.*"
 - assertVisible: "0 new dishes"
@@ -75,7 +75,7 @@ appId: com.bhojango.partner
       FILE: "r87-${MARKET}.xlsx"
       SHOT: docs/screenshots/partner/r87-import-${MARKET}-09-pick-xlsx
 - runFlow:
-    file: ../../common/scroll-to-text.yaml
+    file: ../common/scroll-to-text.yaml
     env:
       TEXT: "1 dish to update"
 - assertVisible: "0 new dishes"
@@ -96,7 +96,7 @@ appId: com.bhojango.partner
       FILE: "r87-${MARKET}-bad.csv"
       SHOT: docs/screenshots/partner/r87-import-${MARKET}-12-pick-bad
 - runFlow:
-    file: ../../common/scroll-to-id.yaml
+    file: ../common/scroll-to-id.yaml
     env:
       ID: "import-row-3"
 - assertVisible: ".*abc is not a number.*"
