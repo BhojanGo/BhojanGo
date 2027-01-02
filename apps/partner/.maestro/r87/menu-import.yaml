@@ -24,6 +24,14 @@ appId: com.bhojango.partner
     optional: true
 - waitForAnimationToEnd:
     timeout: 5000
+# a fresh Chrome may first ask about notifications
+- runFlow:
+    when:
+      visible: "No thanks"
+    commands:
+      - tapOn: "No thanks"
+      - waitForAnimationToEnd:
+          timeout: 5000
 - takeScreenshot: docs/screenshots/partner/r87-import-${MARKET}-03-template-browser
 - launchApp:
     stopApp: false

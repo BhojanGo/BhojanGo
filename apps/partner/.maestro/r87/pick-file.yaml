@@ -24,6 +24,12 @@ appId: com.bhojango.partner
     visible: ${FILE}
     timeout: 15000
 - takeScreenshot: ${SHOT}
+# stay in the picker past the board's 15 s offline limit, as an owner looking for a file does: the sheet must still be
+# there on the way back (R87: the offline banner used to remount the screens and close it). Nothing matches: it waits.
+- extendedWaitUntil:
+    visible: "r87-waits-in-the-picker"
+    timeout: 17000
+    optional: true
 - tapOn: ${FILE}
 - extendedWaitUntil:
     visible:
