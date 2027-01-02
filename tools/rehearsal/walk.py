@@ -912,6 +912,56 @@ def owner(pw) -> None:  # type: ignore[no-untyped-def]
 def admin(pw) -> None:  # type: ignore[no-untyped-def]
     rows = admin_logins()
     R.ok(rows, "no admin logins")
+
+    def numbers() -> str:
+        """R87: the overview's numbers for this country, worked out again from the orders list behind them (today, on
+        each city's clock) and the customer's restaurant list: completed, cancelled, in progress, GMV (completed
+        orders), the restaurants count; then shown on the console's overview."""
+        from datetime import datetime  # noqa: PLC0415
+        from decimal import Decimal  # noqa: PLC0415
+        from zoneinfo import ZoneInfo  # noqa: PLC0415
+        tok = R.admin_token(R.APPROVER)
+        cc = CFG["cc"]
+        ov = R.core("GET", f"/ops/overview?scope={cc}", tok)["countries"][0]
+        t = ov["totals"]
+        today = datetime.now(ZoneInfo(CFG["tz"])).date().isoformat()
+        hist = lambda st: R.core("GET", f"/ops/orders?scope={cc}&view=history&status={st}&date_from={today}&date_to={today}&limit=300", tok)  # noqa: E731
+        done, cancelled = hist("delivered"), hist("cancelled")
+        live = R.core("GET", f"/ops/orders?scope={cc}&view=live&limit=300", tok)
+        midnight = datetime.now(ZoneInfo(CFG["tz"])).replace(hour=0, minute=0, second=0, microsecond=0)
+        live_today = [o for o in live if o.get("placed_at") and datetime.fromisoformat(o["placed_at"].replace("Z", "+00:00")) >= midnight]
+        gmv = sum((Decimal(str(o["total"])) for o in done), Decimal(0))
+        kitchens = sum(x["totals"]["kitchens"] for st in ov["states"] for x in st["cities"])
+        listed = len(R.core("GET", f"/discover?city={CFG['code']}").get("restaurants", []))
+        checks = [("completed today", t["completed_today"], len(done)), ("cancelled today", t["cancelled_today"], len(cancelled)),
+                  ("in progress today", t["in_progress_today"], len(live_today)), ("GMV today (completed)", Decimal(str(t["gmv_today"])), gmv),
+                  ("orders today = completed + cancelled + in progress", t["today"], t["completed_today"] + t["cancelled_today"] + t["in_progress_today"])]
+        if listed is not None:
+            checks.append(("restaurants (admin) vs listed to customers", kitchens, listed))
+        wrong = [f"{name}: overview {a} vs {b}" for name, a, b in checks if a != b]
+        lead = lead_super_admin()
+        row = next(((e, p_, k) for _, e, p_, k in admin_logins() if e == R.APPROVER), None) or ((lead[0], lead[1], "") if lead else None)
+        if row:
+            b, ctx = context(pw, "desktop")
+            p = page_for(ctx)
+            console_sign_in(p, *row)
+            p.goto(f"{ADMIN}/overview?scope={cc}", wait_until="networkidle")
+            settle(p, 2500)
+            R.shot("a0-overview-numbers")
+            shown = p.get_by_test_id("stat-orders-today").inner_text().replace("\n", " · ")
+            gmv_txt = p.get_by_test_id("stat-gmv").inner_text().replace("\n", " · ")
+            on_time = p.get_by_test_id("stat-on-time").inner_text().replace("\n", " · ")
+            b.close()
+            if f"{t['completed_today']} completed" not in shown and t["today"]:
+                wrong.append(f"the console shows '{shown}'")
+        else:
+            shown = gmv_txt = on_time = "(no console login)"
+        R.ok(not wrong, "; ".join(wrong))
+        return (" · ".join(f"{name} {a}" for name, a, _ in checks) + f" | console: {shown} | {gmv_txt} | {on_time} "
+                f"(on time of {t['on_time_of']} delivered)")
+
+    step("A0", "Overview numbers match the orders behind them and the customer's list; split shown on the console", "super admin",
+         numbers, critical=False)
     for role, email, password, key in rows:
         tag = re.sub(r"\W+", "-", role).strip("-")
 
