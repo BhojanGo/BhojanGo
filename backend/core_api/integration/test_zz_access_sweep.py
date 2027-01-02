@@ -265,6 +265,7 @@ POLICY: dict[tuple[str, str], Policy] = {
     ("GET", "/api/v1/ops/tickets"): admin(),
     ("GET", "/api/v1/ops/alerts"): admin(),  # P23
     ("POST", "/api/v1/ops/alerts/test"): admin("ops_hyd", "viewer", "finance_us", "cm_us"),  # R39: super admins only
+    ("POST", "/api/v1/ops/alerts/{alert_id}/acknowledge"): admin(),  # R87: orders.edit where the alert is (test_observe proves the roles)
     ("POST", "/api/v1/ops/tickets/{ticket_id}/resolve"): admin("ops_boi", "viewer", "finance_in", body=lambda c: {"resolution": "Sweep"}),
     # quick messages (B2): the order's customer and rider only; not the kitchen, not admins
     ("GET", "/api/v1/orders/{order_id}/messages"): user("other_customer", "other_partner", "other_rider", "partner", "ops_hyd"),
@@ -576,7 +577,8 @@ class Ctx:
                   "day": (date.today() + timedelta(days=30)).isoformat(),
                   "pause_id": self.pause, "refund_id": self.bulk_refund, "message_id": self.message, "dispute_id": self.dispute,
                   "country": "IN", "region": "IN-TG", "city": "IN-TG-HYD", "code": "IN-TG-HYD",
-                  "name": "customer-signed-in", "fixture_id": "0" * 32}
+                  "name": "customer-signed-in", "fixture_id": "0" * 32,
+                  "alert_id": "00000000-0000-0000-0000-000000000000"}  # R87: no such alert (404 past the role check)
         return template.format(**values)
 
 
