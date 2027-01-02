@@ -90,6 +90,16 @@ onFlowComplete:  # R44: pass or fail, the restaurant account this flow made is d
 - extendedWaitUntil:
     visible: "Tax and bank.*|Bank account"  # R86: the step heading can scroll off
     timeout: 20000
+# R86: the steps list (its own column on a tablet on its side) has scrolled to its end: back up to the permit step
+- repeat:
+    while:
+      notVisible: "Food permit"
+    times: 4
+    commands:
+      - swipe:
+          from: "Tablet and go live"
+          direction: DOWN
+          duration: 600
 - tapOn: "Food permit"
 - assertVisible:
     id: "permit-status"
