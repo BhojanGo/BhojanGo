@@ -57,6 +57,8 @@
       "other": "{n} लोग इंतज़ार में"
     },
     "closed_opens_day": "बंद · {day} {time} खुलेगा",
+    "opens": "{time} खुलेगा",
+    "opens_day": "{day} {time} खुलेगा",
     "n_minutes": {
       "one": "{count} मिनट",
       "other": "{count} मिनट"

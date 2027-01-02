@@ -57,6 +57,8 @@
       "other": "{n} लोक वाट पाहत आहेत"
     },
     "closed_opens_day": "बंद · {day} {time} वाजता उघडेल",
+    "opens": "{time} वाजता उघडेल",
+    "opens_day": "{day} {time} वाजता उघडेल",
     "n_minutes": {
       "one": "{count} मिनिट",
       "other": "{count} मिनिटे"

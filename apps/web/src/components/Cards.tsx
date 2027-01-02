@@ -46,11 +46,13 @@ export function offerSubtitle(o: Offer, t: T, currency: string, formatLocale: st
 
 /** R27: "Closed · opens 6:30 am" (another day: "Closed · opens Sat 6:30 am", the weekday in the visitor's language),
  *  on the kitchen's city clock: `timeZone` (discover's), else the time's own offset. */
-function closedOpens(t: T, iso: string, formatLocale: string, timeZone?: string | null, language?: string | null): string {
-  if (timeZone) return opensLabel(t, iso, { timeZone, formatLocale, language }) ?? t("common.closed_opens", { time: iso });
+const OPENS = { today: "common.opens", day: "common.opens_day" };
+
+function closedOpens(t: T, iso: string, formatLocale: string, timeZone?: string | null, language?: string | null, keys?: typeof OPENS): string {
+  if (timeZone) return opensLabel(t, iso, { timeZone, formatLocale, language }, keys) ?? t(keys?.today ?? "common.closed_opens", { time: iso });
   const m = /T(\d{2}):(\d{2})/.exec(iso);
   const time = m ? wallClock(`${m[1]}:${m[2]}`, formatLocale) : null;
-  return t("common.closed_opens", { time: time ?? iso });
+  return t(keys?.today ?? "common.closed_opens", { time: time ?? iso });
 }
 
 function Img({ src, alt = "", className }: { src: string | null; alt?: string; className?: string }) {
@@ -136,9 +138,9 @@ export function KitchenCard({ k, t, currency, formatLocale, distanceUnit, feeFro
           ) : k.closed_for_now ? (
             <span className="text-muted" data-testid="closed-for-now">{t("kitchen.closed_for_now")}</span>
           ) : k.opening_soon ? (
-            <span className="text-muted" data-testid="opening-soon">{[t("common.opening_soon"), k.opens_at ? closedOpens(t, k.opens_at, formatLocale, timeZone, language) : null].filter(Boolean).join(" · ")}</span>
+            <span className="text-muted" data-testid="opening-soon">{[t("common.opening_soon"), k.opens_at ? closedOpens(t, k.opens_at, formatLocale, timeZone, language, OPENS) : null].filter(Boolean).join(" · ")}</span>
           ) : k.paused ? (
-            <span className="text-muted" data-testid="paused">{[t("common.paused"), k.opens_at ? closedOpens(t, k.opens_at, formatLocale, timeZone, language) : null].filter(Boolean).join(" · ")}</span>
+            <span className="text-muted" data-testid="paused">{[t("common.paused"), k.opens_at ? closedOpens(t, k.opens_at, formatLocale, timeZone, language, OPENS) : null].filter(Boolean).join(" · ")}</span>
           ) : k.not_taking_orders ? (
             <span className="text-muted" data-testid="not-taking-orders">{t(k.temporarily_unavailable ? "kitchen.temporarily_unavailable" : "kitchen.not_taking_orders")}</span>
           ) : (

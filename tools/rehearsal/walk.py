@@ -189,12 +189,16 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
     # R87: every status a customer can see, each on a real card of the website at a real address, in both markets. The
     # demo seed keeps a standing mix (tools/seed/demo_data.py STATES/PICKUP: one busy, one paused, one coming soon,
     # pickup on where a kitchen can be too far); the rest comes from the opening hours. FAR: addresses inside a served
-    # zone where some kitchens are beyond the city's delivery distance (probed on QA).
-    far = {"hyd": [(17.362, 78.475)], "boi": [(43.556, -116.161), (43.599, -116.2895)]}[CITY]
+    # zone where some kitchens are beyond the city's delivery distance (probed on QA),
+    # and addresses in each area with a standing state (the paused or coming-soon kitchen is "too far" from the home one)
+    far = {"hyd": [(17.362, 78.475), (17.445, 78.462), (17.488, 78.402)],
+           "boi": [(43.556, -116.161), (43.599, -116.2895), (43.597, -116.200), (43.612, -116.170)]}[CITY]
 
     def state_of(c: dict) -> str | None:
-        if c.get("deliverable") is False:
-            return "too-far-pickup-on" if c.get("pickup_only") else "too-far-pickup-off"
+        if c.get("deliverable") is False and not c.get("pickup_only"):
+            return "too-far-pickup-off"
+        if c.get("deliverable") is False and c.get("open_now"):
+            return "too-far-pickup-on"  # closed, it says when it opens (a closed card)
         if c.get("open_now"):
             return "busy" if c.get("busy") else "open"
         if c.get("opening_soon"):
@@ -239,6 +243,10 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
                 here.first.click()
             settle(q, 3500)
             card = q.locator(f"[data-testid=kitchen-card-{c['slug']}]")
+            more = q.get_by_role("button", name=re.compile(r"^See all", re.I))
+            if not card.count() and more.count():  # the home shows the first 8, then "See all N"
+                more.first.click()
+                q.wait_for_timeout(600)
             if not card.count():
                 wrong.append(f"{st}: {c['name']} not on the website's list at {geo}")
                 b2.close()

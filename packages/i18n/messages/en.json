@@ -57,6 +57,8 @@
       "other": "{n} people waiting"
     },
     "closed_opens_day": "Closed · opens {day} {time}",
+    "opens": "opens {time}",
+    "opens_day": "opens {day} {time}",
     "n_minutes": {
       "one": "{count} minute",
       "other": "{count} minutes"

@@ -23,6 +23,14 @@ test("another day: with the weekday", () => {
   assert.equal(opensLabel(t, null, BOISE), null);
 });
 
+test("a week or more ahead (opening soon): the date, and no 'Closed' in front", () => {
+  const t = createTranslator("en", en, en);
+  assert.equal(opensLabel(t, "2026-12-12T17:00:00Z", { ...BOISE, now }, { today: "common.opens", day: "common.opens_day" }),
+    "opens Dec 12 10:00 am");
+  assert.equal(opensLabel(t, "2026-11-24T17:00:00Z", { ...BOISE, now }, { today: "common.opens", day: "common.opens_day" }),
+    "opens Tue 10:00 am");
+});
+
 test("Telugu: the status and weekday in Telugu, the time in India's format", () => {
   const t = createTranslator("te", te, en);
   const hyd = { timeZone: "Asia/Kolkata", formatLocale: "en-IN", language: "te", now: new Date("2026-11-20T18:00:00Z") };
