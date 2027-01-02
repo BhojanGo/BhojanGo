@@ -24,6 +24,14 @@ appId: com.bhojango.partner
     optional: true
 - waitForAnimationToEnd:
     timeout: 5000
+# a Chrome that saved it before asks whether to save it again
+- runFlow:
+    when:
+      visible: "Download file again.*"
+    commands:
+      - tapOn: "Download"
+      - waitForAnimationToEnd:
+          timeout: 5000
 # a fresh Chrome may first ask about notifications
 - runFlow:
     when:
@@ -119,8 +127,7 @@ appId: com.bhojango.partner
 - tapOn:
     id: "menu-search"
 - inputText: "Lemon Rice"
-- pressKey: Enter
-- hideKeyboard
+- pressKey: Enter  # closes the keyboard too (no hideKeyboard: with none up it is Back, out of the app)
 - extendedWaitUntil:
     visible: 'Lemon Rice \d+'
     timeout: 15000

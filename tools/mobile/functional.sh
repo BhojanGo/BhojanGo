@@ -81,6 +81,7 @@ dismiss_anr() {
 import_files() {
   d="$OUT/work/import-$1"
   python3 "$ROOT/tools/mobile/menu_import_files.py" "$1" "$d"
+  adb -s "$DEVICE" shell "rm -f /sdcard/Download/menu-template*"  # an earlier try's download: Chrome would ask again
   for file in "$d"/*; do
     adb -s "$DEVICE" push "$file" /sdcard/Download/ >/dev/null
     adb -s "$DEVICE" shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Download/$(basename "$file")" >/dev/null 2>&1
