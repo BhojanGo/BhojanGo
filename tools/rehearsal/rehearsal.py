@@ -999,6 +999,12 @@ def tidy() -> None:
         off = [r for r in rows if (r.get("is_test") or r in legacy) and r["id"] != keep]
         for r in off:
             core("PUT", f"/restaurants/{r['id']}", ops, {"is_open": False, "status": "inactive"})
+        # applications a test run left waiting (pending, or asked for a fix) are closed too: they aren't real restaurants
+        pend = [r for r in core("GET", "/restaurants/admin/pending", ops) if r.get("country") == CFG["cc"] and r["id"] != keep
+                and (r.get("is_test") or (str(r.get("name", "")).startswith("Rehearsal Kitchen") and "R57-" in r["name"]))]
+        for r in pend:
+            core("PUT", f"/restaurants/{r['id']}", ops, {"is_test": True})
+            core("POST", f"/restaurants/{r['id']}/reject?reason={urllib.request.quote('Test application from a QA run: closed')}", ops, {})
         live = core("GET", f"/ops/orders?scope={CFG['cc']}&view=live&limit=300", ops)
         now = datetime.now(timezone.utc)
         stale = [o for o in live if o.get("placed_at")
@@ -1013,12 +1019,15 @@ def tidy() -> None:
                 failed.append(f"{o.get('code')} {st} {str(body)[:80]}")
         left = [o for o in core("GET", f"/ops/orders?scope={CFG['cc']}&view=live&limit=300", ops)
                 if o.get("placed_at") and now - datetime.fromisoformat(o["placed_at"].replace("Z", "+00:00")) > STALE_AFTER]
-        S["tidy"] = {"kitchens_off": [r["name"] for r in off], "legacy_marked": len(legacy), "orders_cancelled": cancelled,
+        S["tidy"] = {"kitchens_off": [r["name"] for r in off], "legacy_marked": len(legacy), "applications_closed": len(pend),
+                     "orders_cancelled": cancelled,
                      "failed": failed, "stale_left": len(left)}
         ok(not left, f"{len(left)} left-over orders still open: {failed[:5]}")
         return (f"{len(off)} test restaurants switched off ({len(legacy)} older ones marked test first); "
+                f"{len(pend)} test applications closed; "
                 f"{cancelled} left-over orders cancelled; none left")
-    step("T1", "Tidy QA: test restaurants off, left-over test orders cancelled", "city ops", go, critical=False)
+    step("T1", "Tidy QA: test restaurants off, test applications closed, left-over test orders cancelled", "city ops", go,
+         critical=False)
 
 
 def login_phone(phone: str) -> str:
