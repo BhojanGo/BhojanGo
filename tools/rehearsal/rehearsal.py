@@ -984,8 +984,9 @@ def tidy() -> None:
     """R87: after every rehearsal run and walk (deploy.yml), and on its own (rehearsal-tidy): QA stays clean.
     City ops switches off every test restaurant except the one this run still needs (KEEP: its id; none after the
     walk, the last step), marking older rehearsal restaurants made before the test flag existed as test ones first,
-    and cancels left-over test orders (placed more than 6 hours ago and still not delivered) with a reason, which
-    refunds any that were paid. Everything goes through the admin API (audited), as an operator would."""
+    closes test applications a run left waiting, and cancels left-over test orders (placed more than 6 hours ago and
+    still not delivered) with a reason, which refunds any that were paid; one a delivery partner already picked up
+    can't be cancelled, so it is closed as delivered. Everything goes through the admin API (audited), as an operator would."""
     keep = os.environ.get("KEEP", "").strip()
 
     def go() -> str:
@@ -1013,10 +1014,14 @@ def tidy() -> None:
         for o in stale:
             st, body = core("POST", f"/orders/{o['id']}/cancel", ops,
                             {"reason": "driver_not_found", "note": "QA test order left over from a test run: closed by city ops"}, raw=True)
+            if st != 200 and o.get("status") == "picked_up":
+                # after pickup an order can't be cancelled (the delivery partner has it): city ops closes it as delivered
+                st, body = core("PUT", f"/orders/{o['id']}/status", ops,
+                                {"status": "delivered", "note": "QA test order left with a delivery partner: closed by city ops"}, raw=True)
             if st == 200:
                 cancelled += 1
             else:
-                failed.append(f"{o.get('code')} {st} {str(body)[:80]}")
+                failed.append(f"{o.get('code')} {o.get('status')} {st} {str(body)[:80]}")
         left = [o for o in core("GET", f"/ops/orders?scope={CFG['cc']}&view=live&limit=300", ops)
                 if o.get("placed_at") and now - datetime.fromisoformat(o["placed_at"].replace("Z", "+00:00")) > STALE_AFTER]
         S["tidy"] = {"kitchens_off": [r["name"] for r in off], "legacy_marked": len(legacy), "applications_closed": len(pend),
@@ -1025,7 +1030,7 @@ def tidy() -> None:
         ok(not left, f"{len(left)} left-over orders still open: {failed[:5]}")
         return (f"{len(off)} test restaurants switched off ({len(legacy)} older ones marked test first); "
                 f"{len(pend)} test applications closed; "
-                f"{cancelled} left-over orders cancelled; none left")
+                f"{cancelled} left-over orders closed (cancelled, or delivered if already picked up); none left")
     step("T1", "Tidy QA: test restaurants off, test applications closed, left-over test orders cancelled", "city ops", go,
          critical=False)
 
