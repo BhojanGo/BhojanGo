@@ -142,6 +142,17 @@ def customer_cancel_window(status: str, placed_at: datetime | None, window_minut
     return now <= until, until
 
 
+# R87: once a delivery partner has the order, or it is over, its "no delivery partner" alert in admin Operations ends,
+# whoever ended it (realtime only hears of the orders it dispatches; ops, the tidy-up and the sweepers end others here).
+PARTNER_SETTLED = frozenset({"picked_up", *sm.TERMINAL_STATES})
+
+
+async def _end_no_partner_alert(db: AsyncSession, order_id: uuid.UUID, now: datetime) -> None:
+    from core_api.modules.support.service.alerts import resolve_alert
+
+    await resolve_alert(db, f"no-partner-{order_id}", now)
+
+
 async def customer_cancel(db: AsyncSession, order: Order, now: datetime | None = None) -> dict | None:
     """What the customer's "Cancel order" needs (OrderResponse.customer_cancel), or None."""
     if order.status not in CUSTOMER_CANCEL_STATES:
@@ -686,6 +697,8 @@ class OrderService:
         order.status_history = [*(order.status_history or []), {"status": new, "at": now.isoformat(), "by": actor}]
         for k, v in (extra or {}).items():
             setattr(order, k, v)
+        if new in PARTNER_SETTLED:
+            await _end_no_partner_alert(self.db, order.id, now)
         await self.db.flush()
         await outbox.add(self.db, "order.placed" if new == "placed" else "order.status_changed", "order", order.id,
                          _event_payload(order, previous_status=previous, new_status=new, by=actor, note=note), SOURCE)
@@ -699,6 +712,7 @@ class OrderService:
         now = datetime.now(UTC)
         previous = order.status
         order.status, order.cancelled_at, order.cancelled_by = "cancelled", now, actor
+        await _end_no_partner_alert(self.db, order.id, now)
         order.cancellation_reason, order.cancellation_note = reason, note
         order.payment_due_at = order.accept_due_at = None
         order.status_history = [*(order.status_history or []), {"status": "cancelled", "at": now.isoformat(), "by": actor}]
