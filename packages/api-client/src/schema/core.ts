@@ -2654,6 +2654,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ops/alerts/{alert_id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledge Alert
+         * @description R87: an admin who can edit orders where the alert is (everywhere, for a platform-wide one) ends a firing
+         *     alert that needs no more work, e.g. "refunded now" from the refund sweeper, which nothing else ends. Written
+         *     to the audit log with who did it. A condition still true raises the alert again at its next check.
+         */
+        post: operations["acknowledge_alert_api_v1_ops_alerts__alert_id__acknowledge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ops/help/articles": {
         parameters: {
             query?: never;
@@ -8922,6 +8944,11 @@ export interface components {
             description: string | null;
             /** Ends At */
             ends_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /** Name */
             name: string;
             /** Severity */
@@ -16815,6 +16842,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestAlertOut"];
+                };
+            };
+        };
+    };
+    acknowledge_alert_api_v1_ops_alerts__alert_id__acknowledge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsAlertOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

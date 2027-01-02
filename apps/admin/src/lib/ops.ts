@@ -96,7 +96,7 @@ export const CANCEL_WORDS: Record<string, string> = {
 };
 
 // Alerts from Prometheus via Alertmanager (P23), firing in your scope.
-export interface OpsAlert { name: string; status: string; severity: string; city: string | null; summary: string; description: string | null; starts_at: string }
+export interface OpsAlert { id: string; name: string; status: string; severity: string; city: string | null; summary: string; description: string | null; starts_at: string }
 
 export function useAlerts(scope: string) {
   return useQuery({
