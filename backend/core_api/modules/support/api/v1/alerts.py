@@ -138,7 +138,7 @@ async def acknowledge_alert(alert_id: uuid.UUID, admin: Viewer, db: DB) -> OpsAl
     """R87: an admin who can edit orders where the alert is (everywhere, for a platform-wide one) ends a firing
     alert that needs no more work, e.g. "refunded now" from the refund sweeper, which nothing else ends. Written
     to the audit log with who did it. A condition still true raises the alert again at its next check."""
-    a = await db.get(OpsAlert, alert_id)
+    a = await db.get(OpsAlert, alert_id, with_for_update=True)  # one acknowledgement, one audit row
     if a is None or a.status != "firing" or not admin.can("orders.view", a.city or "*"):
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No firing alert with that id")
     admin.require("orders.edit", a.city or "*")
