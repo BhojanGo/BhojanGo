@@ -823,6 +823,23 @@ BOI_KITCHENS = [
 # Phones: the seed ranges, 250 for the demo rider, 261 and up for the simulator's.
 # Customers: (key, name, street, area, postal, lat, lng, delivery notes); the first
 # is "the" demo customer (favourites, saved card, the order on its way).
+# R87: a realistic mix of states on the customer's list at any hour, on kitchens no test depends on: one busy
+# (extra prep time), one paused by the restaurant, one approved but not open yet ("coming soon": no order history).
+# Pickup is on where a kitchen can be too far to deliver to part of the city (and off on others), so "too far,
+# pickup only" and "too far" both show. Everything else comes from the opening hours above.
+STATES = {"shubh-thali-house-begumpet": "busy", "lahori-tandoor-house-begumpet": "paused",
+          "mithaas-sweets-kukatpally": "soon",
+          "olive-and-zaatar-boise-state": "busy", "greenhouse-salads-boise-state": "paused",
+          "himalayan-curry-house-east-end": "soon"}
+PICKUP = frozenset({"smash-street-burgers-madhapur", "chaat-chowk-jubilee-hills", "udupi-tiffin-corner-madhapur",
+                    "ridgeline-pizza-kitchen-west-boise", "smokestack-bbq-southeast-boise", "taqueria-rio-azul-boise-bench"})
+BUSY_EXTRA_MINUTES = 15
+SOON_IN_DAYS = 21
+for _k in HYD_KITCHENS + BOI_KITCHENS:
+    _k["state"] = STATES.get(_k["slug"])
+    _k["pickup"] = _k["slug"] in PICKUP
+
+
 SIM_POOL = "demo_sim"  # users.dispatch_pool of the simulator's riders (realtime: dispatch.same_pool)
 DEMO = {
     "hyd": {

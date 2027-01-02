@@ -30,6 +30,8 @@ export function clock(iso: string | null | undefined, zone?: string | null): str
 
 export interface Totals {
   live: number; today: number; gmv_today: string; median_delivery_min: number | null; on_time_pct: number | null;
+  // R87: today's orders split; on_time_pct is of on_time_of delivered orders
+  completed_today: number; cancelled_today: number; refunded_today: number; in_progress_today: number; on_time_of: number;
   completed_pct: number | null; refund_pct: number | null; waiting_for_rider: number; late: number; kitchens: number;
 }
 export interface OCity { code: string; name: string; status: string; timezone: string; totals: Totals }
@@ -175,6 +177,7 @@ export function useDispatch(city: string | null) {
 export interface Kitchen {
   id: string; name: string; slug: string; city: string; country: string; status: string; cuisine_types: string[]; rating: number;
   currency?: string; fssai_number?: string | null; fssai_expires_on?: string | null; is_open?: boolean; created_at?: string; address?: Record<string, string>;
+  is_test?: boolean; // R87: made by a test run (never listed to customers)
 }
 
 export interface RiderDoc {

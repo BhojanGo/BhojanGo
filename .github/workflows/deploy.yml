@@ -46,7 +46,7 @@ on:
         description: QA task
         required: true
         type: choice
-        options: [check, android-release, seed, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-end-commission-deals, rehearsal-cancel-order-boi, rehearsal-cancel-order-hyd, rehearsal-walk-boi, rehearsal-walk-hyd, fixtures-proof, fixtures-key-handback, payments-proof, payments-proof-boi, payments-proof-hyd, payments-proof-hyd-webhook, payments-proof-never-accepted, disk, money-audit, qa-logins]
+        options: [check, android-release, seed, demo-kitchens, tls, rehearsal-hyd, rehearsal-boi, rehearsal-payout-hyd, rehearsal-payout-boi, rehearsal-cleanup, rehearsal-tidy, rehearsal-end-commission-deals, rehearsal-cancel-order-boi, rehearsal-cancel-order-hyd, rehearsal-walk-boi, rehearsal-walk-hyd, fixtures-proof, fixtures-key-handback, payments-proof, payments-proof-boi, payments-proof-hyd, payments-proof-hyd-webhook, payments-proof-never-accepted, disk, money-audit, qa-logins]
       state_run:
         description: Rehearsal payout / clean-up - the run id of the city run whose state to use
         required: false
@@ -440,6 +440,9 @@ jobs:
       - name: Seed both countries
         if: inputs.qa_task == 'seed'
         run: bash infra/scripts/qa-seed.sh "$GITHUB_SHA"
+      - name: Refresh the demo kitchens only, both countries (R87; no account or password touched)
+        if: inputs.qa_task == 'demo-kitchens'
+        run: bash infra/scripts/qa-demo-kitchens.sh "$GITHUB_SHA"
       - name: The lead's QA logins, both countries (R75; emails and password hashes from a secret, none printed)
         if: inputs.qa_task == 'qa-logins'
         shell: bash
@@ -659,7 +662,7 @@ jobs:
           python-version: '3.12'
       - name: Playwright
         run: |
-          python -m pip install --quiet playwright
+          python -m pip install --quiet playwright openpyxl
           python -m playwright install --with-deps chromium
       - name: Run the rehearsal
         shell: bash
@@ -676,6 +679,7 @@ jobs:
             rehearsal-payout-hyd) CITIES=hyd; TASK=payout ;;
             rehearsal-payout-boi) CITIES=boi; TASK=payout ;;
             rehearsal-cleanup) CITIES="hyd boi"; TASK=cleanup ;;
+            rehearsal-tidy) CITIES="hyd boi"; TASK=tidy ;;  # R87: test restaurants off, left-over test orders cancelled
             rehearsal-end-commission-deals) CITIES=hyd; TASK=end_deals ;;  # both countries: the super admin ends them all
             rehearsal-cancel-order-boi) CITIES=boi; TASK=cancel_order ;;
             rehearsal-cancel-order-hyd) CITIES=hyd; TASK=cancel_order ;;
@@ -695,7 +699,18 @@ jobs:
               found=$(find "$tmp" -path "*rehearsal-$c/state.json" | head -1)
               [ -n "$found" ] && prev="$found"
             done
-            if [ "$TASK" != run ] && [ "$TASK" != end_deals ] && [ "$TASK" != cancel_order ] && [ -z "$prev" ]; then
+            # R87: after a run and after the walk, QA is tidied (tools/rehearsal/rehearsal.py tidy): every test restaurant
+            # but the one this run still needs is switched off, and left-over test orders are cancelled
+            tidy_after() {
+              keep=""
+              if [ "$1" = run ] && [ -f "$out/state.json" ]; then
+                keep=$(python -c "import json,sys; print(json.load(open(sys.argv[1], encoding='utf-8')).get('rest_id') or '')" "$out/state.json")
+              fi
+              mkdir -p "$out/tidy"
+              CITY=$c TASK=tidy KEEP="$keep" LOGINS="$LOGINS_FILE" OUT="$out/tidy" python tools/rehearsal/rehearsal.py || rc=1
+              [ -f "$out/tidy/summary.md" ] && cat "$out/tidy/summary.md" >> "$GITHUB_STEP_SUMMARY"
+            }
+            if [ "$TASK" != run ] && [ "$TASK" != end_deals ] && [ "$TASK" != cancel_order ] && [ "$TASK" != tidy ] && [ -z "$prev" ]; then
               echo "::warning::no state for $c in state_run '$STATE_RUN'"
               continue
             fi
@@ -709,10 +724,12 @@ jobs:
             if [ "$TASK" = walk ]; then
               CITY=$c STATE="$out/state.json" LOGINS="$LOGINS_FILE" OUT="$out" python tools/rehearsal/walk.py || rc=1
               [ -f "$out/walk.md" ] && cat "$out/walk.md" >> "$GITHUB_STEP_SUMMARY"
+              tidy_after walk
               continue
             fi
             CITY=$c TASK=$TASK LOGINS="$LOGINS_FILE" OUT="$out" python tools/rehearsal/rehearsal.py || rc=1
             [ -f "$out/summary.md" ] && cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$TASK" = run ]; then tidy_after run; fi
           done
           exit $rc
       - uses: actions/upload-artifact@v4
@@ -749,7 +766,7 @@ jobs:
           python-version: '3.12'
       - name: Playwright
         run: |
-          python -m pip install --quiet playwright
+          python -m pip install --quiet playwright openpyxl
           python -m playwright install --with-deps chromium
       - name: Pay, check and refund
         shell: bash

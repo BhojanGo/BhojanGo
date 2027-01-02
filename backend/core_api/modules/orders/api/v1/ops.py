@@ -35,10 +35,17 @@ RIDER_WAIT_ALERT = timedelta(minutes=5)
 
 class OpsTotals(BaseModel):
     live: int = 0
-    today: int = 0
-    gmv_today: Decimal = Decimal(0)
+    today: int = 0  # placed today (the city's local day): in progress + completed + cancelled
+    # R87: today's orders split so an operator can read them: completed (delivered or collected), cancelled, refunded
+    # (completed with a refund: part of completed) and still in progress
+    completed_today: int = 0
+    cancelled_today: int = 0
+    refunded_today: int = 0
+    in_progress_today: int = 0
+    gmv_today: Decimal = Decimal(0)  # R87: completed orders only (what customers paid, before refunds)
     median_delivery_min: float | None = None
-    on_time_pct: float | None = None
+    on_time_pct: float | None = None  # R87: of today's delivered orders that had a promised time (on_time_of)
+    on_time_of: int = 0
     completed_pct: float | None = None
     refund_pct: float | None = None
     waiting_for_rider: int = 0
@@ -125,23 +132,30 @@ def _totals(orders: list, refunds: dict, start_utc: datetime, now: datetime) -> 
     today = [o for o in orders if o.created_at >= start_utc and o.status != "pending_payment"]
     t.live = sum(1 for o in orders if o.status in ACTIVE)
     t.today = len(today)
-    t.gmv_today = sum((Decimal(o.total) for o in today if o.status != "cancelled"), Decimal(0))
-    delivered = [o for o in today if o.status == "delivered" and o.actual_delivery_time and o.placed_at]
+    done = [o for o in today if o.status == "delivered"]
+    t.completed_today = len(done)
+    t.cancelled_today = sum(1 for o in today if o.status == "cancelled")
+    t.refunded_today = sum(1 for o in done if refunds.get(o.id))
+    t.in_progress_today = t.today - t.completed_today - t.cancelled_today
+    # R87: GMV is what customers paid for completed orders (a cancelled or unfinished order isn't sales yet)
+    t.gmv_today = sum((Decimal(o.total) for o in done), Decimal(0))
+    delivered = [o for o in done if o.actual_delivery_time and o.placed_at]
     # Median delivery time: completed orders only, and only once there are enough of them.
     if len(delivered) >= MIN_FOR_MEDIAN:
         t.median_delivery_min = round(statistics.median((o.actual_delivery_time - o.placed_at).total_seconds() / 60 for o in delivered), 1)
-    # On time: delivered within 5 min of the time the customer was given. Orders still on
-    # their way and already past it count as late, so a bad evening shows at once.
-    timed = [o for o in delivered if o.estimated_delivery_time]
-    running_late = [o for o in today if o.status in ACTIVE and o.estimated_delivery_time and now > o.estimated_delivery_time + LATE_AFTER]
-    if timed or running_late:
+    # R87: on time = delivered orders that arrived within 5 min of the time the customer was given, out of the
+    # delivered orders that had one (on_time_of says how many; pickups aren't delivered). Orders still on their way
+    # are in "late", not here.
+    timed = [o for o in delivered if o.estimated_delivery_time and getattr(o, "fulfillment", None) != "pickup"]
+    t.on_time_of = len(timed)
+    if timed:
         on_time = sum(1 for o in timed if o.actual_delivery_time <= o.estimated_delivery_time + LATE_AFTER)
-        t.on_time_pct = round(100 * on_time / (len(timed) + len(running_late)), 1)
-    if delivered:
-        t.refund_pct = round(100 * sum(1 for o in delivered if refunds.get(o.id)) / len(delivered), 1)
-    finished = [o for o in today if o.status in ("delivered", "cancelled")]
+        t.on_time_pct = round(100 * on_time / len(timed), 1)
+    if done:
+        t.refund_pct = round(100 * t.refunded_today / len(done), 1)
+    finished = t.completed_today + t.cancelled_today
     if finished:
-        t.completed_pct = round(100 * sum(1 for o in finished if o.status == "delivered") / len(finished), 1)
+        t.completed_pct = round(100 * t.completed_today / finished, 1)
     t.waiting_for_rider = sum(1 for o in orders if o.status in WAITING_FOR_RIDER and o.driver_id is None and o.fulfillment != "pickup")
     t.late = sum(1 for o in orders if o.status in ACTIVE and o.estimated_delivery_time and now > o.estimated_delivery_time + LATE_AFTER)
     return t
@@ -174,8 +188,8 @@ async def overview(admin: Viewer, db: DB, scope: str = Query("*", pattern=r"^(\*
     rmap = {i: True for i in refunds}
     kitchens: dict[str, int] = defaultdict(int)
     for name, n in (await db.execute(select(Restaurant.city, Restaurant.id).where(
-            Restaurant.status == "active", Restaurant.deleted_at.is_(None)))).all():
-        kitchens[name] += 1
+            Restaurant.status == "active", Restaurant.deleted_at.is_(None), Restaurant.is_test.is_(False)))).all():
+        kitchens[name] += 1  # R87: test restaurants aren't counted
     by_city: dict[str, list] = defaultdict(list)  # type: ignore[type-arg]
     for o in orders:
         by_city[o.market_city].append(o)

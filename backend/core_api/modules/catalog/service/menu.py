@@ -63,7 +63,8 @@ def clock_words(t: datetime) -> str:
 def _opens_words(nxt: datetime | None, local: datetime) -> str:
     if nxt is None:
         return ""
-    day = "" if nxt.date() == local.date() else f"{nxt:%a} "
+    ahead = (nxt.date() - local.date()).days
+    day = "" if ahead == 0 else f"{nxt:%a} " if ahead < 7 else f"{nxt:%b} {nxt.day} "  # R87: weeks ahead: the date
     return f" · opens {day}{clock_words(nxt)}"
 
 
@@ -152,6 +153,11 @@ async def availability(db: AsyncSession, restaurant_id: uuid.UUID, now: datetime
     code_ = None
     if not r.is_active:
         reason, code_, nxt = "Not taking orders", "inactive", None
+    elif r.live_since is not None and r.live_since > local:
+        # R87: approved to open on a later day ("coming soon"): no orders before then; it says when it opens
+        reason, code_ = "Opening soon", "not_live_yet"
+        nxt = H.next_orderable(r.live_since.astimezone(tz), weekly, overrides, service_hours)
+        reason += _opens_words(nxt, local)
     elif r.closed_for_now:  # R17: an admin paused it (an incident); before the kitchen's own settings
         reason, code_ = "Closed for now", "closed_for_now"
         back = r.admin_paused_until.astimezone(tz) if r.admin_paused_until else None
@@ -200,7 +206,7 @@ async def availability(db: AsyncSession, restaurant_id: uuid.UUID, now: datetime
 
 
 OPENING_SOON_DAYS = 30
-_NOT_YET = ("closed", "closed_today", "outside_delivery_hours", "not_taking_orders", "tablet_not_fetching")
+_NOT_YET = ("not_live_yet", "closed", "closed_today", "outside_delivery_hours", "not_taking_orders", "tablet_not_fetching")
 
 
 def before_first_opening(live_since: datetime | None, now: datetime, reason_code: str | None, weekly: list, overrides: dict,

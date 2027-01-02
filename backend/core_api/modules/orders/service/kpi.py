@@ -25,9 +25,9 @@ L = ["country", "city"]
 
 LIVE = Gauge("bhojango_orders_live", "Orders on their way now", L)
 TODAY = Gauge("bhojango_orders_today", "Orders placed today (the city's local day)", L)
-GMV = Gauge("bhojango_gmv_today", "Value of today's orders, in the country's currency", L + ["currency"])
+GMV = Gauge("bhojango_gmv_today", "Value of today's completed orders, in the country's currency", L + ["currency"])
 MEDIAN = Gauge("bhojango_median_delivery_minutes", "Median delivery time today (completed orders, NaN under 5)", L)
-ON_TIME = Gauge("bhojango_on_time_percent", "Delivered within 5 min of the promised time (late ones still out count)", L)
+ON_TIME = Gauge("bhojango_on_time_percent", "Of today's delivered orders, the share delivered within 5 min of the promised time", L)
 COMPLETED = Gauge("bhojango_completed_percent", "Finished orders that were delivered, not cancelled", L)
 REFUNDED = Gauge("bhojango_refund_percent", "Delivered orders with a refund", L)
 WAITING = Gauge("bhojango_orders_waiting_for_rider", "Ready (or almost) orders without a rider", L)

@@ -186,16 +186,23 @@ async def search(db: DB, viewer: Looker, q: str = Query(..., min_length=2, max_l
 
 
 def list_order(c: "Card") -> tuple:
-    """R36: open and deliverable first, then pickup only (too far to deliver, takes pickup), then closed;
-    a kitchen that's too far and takes no pickup last. Nearest first within each."""
-    if c.open_now and c.deliverable:
-        group = 0
-    elif c.open_now and c.pickup_only:
-        group = 1
-    elif c.deliverable or c.pickup_only:
+    """R87: the order a customer reads the list in: open (nearest first), then busy (open, slower), then pickup only
+    (open, too far to deliver), then opening soon, then closed (they say when they open), then paused by the
+    restaurant; a kitchen too far that takes no pickup can't be ordered from at all, so it's last. Nearest first
+    within each group."""
+    pickup_only = bool(getattr(c, "pickup_only", False))
+    if not c.deliverable and not pickup_only:
+        group = 6
+    elif c.open_now and c.deliverable:
+        group = 1 if getattr(c, "busy", False) else 0
+    elif c.open_now:
         group = 2
-    else:
+    elif getattr(c, "opening_soon", False):
         group = 3
+    elif getattr(c, "paused", False):
+        group = 5
+    else:
+        group = 4
     return (group, c.distance if c.distance is not None else 0, c.name)
 
 
@@ -458,7 +465,8 @@ async def _compute_facts(db: AsyncSession, city, region, country, zone_id, city_
 
     rows = (await db.execute(select(Restaurant).where(
         Restaurant.country == country.code, Restaurant.city.ilike(city.name), Restaurant.status == "active",
-        Restaurant.is_active.is_(True), Restaurant.deleted_at.is_(None)))).scalars().all()
+        Restaurant.is_active.is_(True), Restaurant.deleted_at.is_(None),
+        Restaurant.is_test.is_(False)))).scalars().all()  # R87: a test run's restaurant is never listed
     rules_svc = RuleService(db)
     shown = await photos_for(db, rows)
     dish_photos = await _dish_photos(db, [k.id for k in rows])

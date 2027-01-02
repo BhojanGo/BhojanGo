@@ -89,6 +89,7 @@ class RestaurantUpdateRequest(BaseModel):
     pickup_enabled: bool | None = None  # R32: the restaurant takes pickup orders
     tags: list[str] | None = None
     status: RestaurantStatus | None = None
+    is_test: bool | None = None  # R87: an admin marks a test run's restaurant (never listed to customers)
 
 
 class PricingConfigRequest(BaseModel):
@@ -179,6 +180,7 @@ class RestaurantResponse(PublicRestaurant):
     approve, the admin lists): adds the commission terms, owner and licence expiry."""
 
     owner_id: uuid.UUID
+    is_test: bool = False  # R87
     # Pain-point layer
     pricing_model: str = "percentage_commission"
     flat_fee_per_order: float = 0.0

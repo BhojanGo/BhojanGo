@@ -192,6 +192,8 @@ def _rated_count(rng: random.Random, k: dict, orders: int, typed: int) -> int:
 
 
 def plan_kitchen(key: str, k: dict, people: list[tuple], today: date, now_local: datetime) -> list[Planned]:
+    if k.get("state") == "soon":
+        return []  # R87: approved but not open yet: no orders so far
     rng = random.Random(f"history/{key}/{k['slug']}")
     here = (k["lat"], k["lng"])
     demo_keys = {c[0] for c in DEMO[key]["customers"]}

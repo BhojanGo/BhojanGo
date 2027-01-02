@@ -69,6 +69,11 @@ def customer_email(key: str) -> str:
     return f"demo1.{key}@example.com"
 
 
+def partner_email(key: str) -> str:
+    """R87: the demo partner who owns the city's demo kitchens (the demo seed's DEMO[key]["partner"])."""
+    return f"partner.demo.{key}@example.com"
+
+
 def is_demo_customer(email: str | None) -> bool:
     return bool(DEMO_CUSTOMER.match((email or "").lower()))
 

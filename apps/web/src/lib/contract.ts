@@ -13,17 +13,19 @@ export type RatingDisplay = { new: true } | { new: false; stars: number; count: 
 export const RATINGS_SHOWN_FROM = 5;
 
 /** The API's rating_display, else the same rule over rating / review_count. */
-/** R36: the list's order: open and deliverable first, then pickup only, then closed; too far without pickup last
- *  (nearest first within each). The API sends this order; a page that merges two lists sorts again. */
-export function listGroup(k: { open_now: boolean; deliverable?: boolean; pickup_only?: boolean }): number {
+/** R87: the list's order, as the API sends it: open, busy, pickup only (open, too far to deliver), opening soon,
+ *  closed, paused; too far without pickup last (nearest first within each). A page that merges two lists sorts again. */
+export function listGroup(k: { open_now: boolean; deliverable?: boolean; pickup_only?: boolean; busy?: boolean; opening_soon?: boolean; paused?: boolean }): number {
   const deliverable = k.deliverable !== false;
-  if (k.open_now && deliverable) return 0;
-  if (k.open_now && k.pickup_only) return 1;
-  if (deliverable || k.pickup_only) return 2;
-  return 3;
+  if (!deliverable && !k.pickup_only) return 6;
+  if (k.open_now && deliverable) return k.busy ? 1 : 0;
+  if (k.open_now) return 2;
+  if (k.opening_soon) return 3;
+  if (k.paused) return 5;
+  return 4;
 }
 
-export function byListOrder<K extends { open_now: boolean; deliverable?: boolean; pickup_only?: boolean; distance?: number | null; name: string }>(a: K, b: K): number {
+export function byListOrder<K extends { open_now: boolean; deliverable?: boolean; pickup_only?: boolean; busy?: boolean; opening_soon?: boolean; paused?: boolean; distance?: number | null; name: string }>(a: K, b: K): number {
   return listGroup(a) - listGroup(b) || (a.distance ?? 0) - (b.distance ?? 0) || a.name.localeCompare(b.name);
 }
 

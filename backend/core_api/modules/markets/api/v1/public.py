@@ -95,7 +95,8 @@ async def _restaurant_counts(db: AsyncSession) -> dict[tuple[str, str], int]:
 
     rows = (await db.execute(
         select(Restaurant.country, Restaurant.city, func.count(Restaurant.id))
-        .where(Restaurant.status == "active", Restaurant.is_active.is_(True), Restaurant.deleted_at.is_(None))
+        .where(Restaurant.status == "active", Restaurant.is_active.is_(True), Restaurant.deleted_at.is_(None),
+               Restaurant.is_test.is_(False))  # R87
         .group_by(Restaurant.country, Restaurant.city))).all()
     return {(c or "", (city or "").lower()): n for c, city, n in rows}
 

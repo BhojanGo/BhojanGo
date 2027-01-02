@@ -9079,13 +9079,28 @@ export interface components {
         };
         /** OpsTotals */
         OpsTotals: {
+            /**
+             * Cancelled Today
+             * @default 0
+             */
+            cancelled_today?: number;
             /** Completed Pct */
             completed_pct?: number | null;
+            /**
+             * Completed Today
+             * @default 0
+             */
+            completed_today?: number;
             /**
              * Gmv Today
              * @default 0
              */
             gmv_today?: string;
+            /**
+             * In Progress Today
+             * @default 0
+             */
+            in_progress_today?: number;
             /**
              * Kitchens
              * @default 0
@@ -9103,10 +9118,20 @@ export interface components {
             live?: number;
             /** Median Delivery Min */
             median_delivery_min?: number | null;
+            /**
+             * On Time Of
+             * @default 0
+             */
+            on_time_of?: number;
             /** On Time Pct */
             on_time_pct?: number | null;
             /** Refund Pct */
             refund_pct?: number | null;
+            /**
+             * Refunded Today
+             * @default 0
+             */
+            refunded_today?: number;
             /**
              * Today
              * @default 0
@@ -10922,6 +10947,11 @@ export interface components {
             is_active: boolean;
             /** Is Open */
             is_open: boolean;
+            /**
+             * Is Test
+             * @default false
+             */
+            is_test?: boolean;
             /** Lat */
             lat: number | null;
             /** Lng */
@@ -11002,6 +11032,8 @@ export interface components {
             description?: string | null;
             /** Is Open */
             is_open?: boolean | null;
+            /** Is Test */
+            is_test?: boolean | null;
             /** Logo Url */
             logo_url?: string | null;
             /** Minimum Order Amount */

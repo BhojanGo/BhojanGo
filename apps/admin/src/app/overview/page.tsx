@@ -15,13 +15,26 @@ function pct(v: number | null) {
   return v == null ? "—" : `${v}%`;
 }
 
-function Stat({ label, value }: { label: string; value: string | number }) {
+function Stat({ label, value, note, testId }: { label: string; value: string | number; note?: string; testId?: string }) {
   return (
-    <div className="rounded-2xl bg-white p-4">
+    <div className="min-w-0 rounded-2xl bg-white p-4 [overflow-wrap:anywhere]" data-testid={testId}>
       <div className="text-label text-muted">{label}</div>
       <div className="mt-1 text-h2 tabular-nums">{value}</div>
+      {note ? <div className="mt-1 text-small text-muted tabular-nums">{note}</div> : null}
     </div>
   );
+}
+
+/** R87: what "orders today" is made of, in words an operator reads at a glance. */
+function todaySplit(t: Totals): string {
+  if (!t.today) return "none yet";
+  return [`${t.completed_today} completed`, t.refunded_today ? `${t.refunded_today} refunded` : null, `${t.cancelled_today} cancelled`,
+    t.in_progress_today ? `${t.in_progress_today} in progress` : null].filter(Boolean).join(" · ");
+}
+
+/** R87: on time is worked out on delivered orders only, and says how many. */
+function onTimeBasis(t: Totals): string {
+  return t.on_time_of ? `of ${count(t.on_time_of, "delivered order")}` : "no delivered orders yet";
 }
 
 const ACTION_LINK: Record<string, (scope: string) => string> = {
@@ -72,9 +85,9 @@ function AllCountries({ countries }: { countries: OCountry[] }) {
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <MiniStat label="Live orders" value={c.totals.live} />
-              <MiniStat label="Orders today" value={c.totals.today.toLocaleString()} />
+              <MiniStat label="Orders today" value={c.totals.today.toLocaleString()} note={todaySplit(c.totals)} />
               <MiniStat label="Median delivery" value={c.totals.median_delivery_min != null ? `${Math.round(c.totals.median_delivery_min)} min` : "—"} />
-              <MiniStat label="GMV today" value={money(c.totals.gmv_today, c.currency)} />
+              <MiniStat label="GMV today" value={money(c.totals.gmv_today, c.currency)} note="completed orders" />
             </div>
             <ul className="divide-y divide-line text-small">
               {c.states.map((s) => (
@@ -130,11 +143,12 @@ function AllCountries({ countries }: { countries: OCountry[] }) {
   );
 }
 
-function MiniStat({ label, value }: { label: string; value: string | number }) {
+function MiniStat({ label, value, note }: { label: string; value: string | number; note?: string }) {
   return (
     <div className="min-w-0 rounded-xl bg-porcelain px-3 py-2.5 [overflow-wrap:anywhere]">
       <div className="text-small text-muted">{label}</div>
       <div className="text-h3 tabular-nums">{value}</div>
+      {note ? <div className="text-caption text-muted tabular-nums">{note}</div> : null}
     </div>
   );
 }
@@ -156,9 +170,9 @@ function Market({ country, scope }: { country: OCountry; scope: string }) {
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Live orders" value={t.live} />
-        <Stat label="Orders today" value={t.today.toLocaleString()} />
-        <Stat label="GMV today" value={money(t.gmv_today, country.currency)} />
-        <Stat label="On time" value={pct(t.on_time_pct)} />
+        <Stat label="Orders today" value={t.today.toLocaleString()} note={todaySplit(t)} testId="stat-orders-today" />
+        <Stat label="GMV today" value={money(t.gmv_today, country.currency)} note="completed orders, before refunds" testId="stat-gmv" />
+        <Stat label="On time" value={pct(t.on_time_pct)} note={onTimeBasis(t)} testId="stat-on-time" />
       </div>
       <section className="rounded-2xl bg-white p-4 md:p-6" aria-label="States and cities">
         <div className="mb-3 flex items-baseline justify-between">

@@ -15,6 +15,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 
 import { api, coreFetch, useHydrated, useSession } from "@/lib/client";
 import { useFormat, useLanguage, useT } from "@/lib/i18n";
+import { MenuImport } from "./MenuImport";
 import { apiProblem, applicationState, cityOptions, defaultCity, e164, splitLinks, validate, type FieldKey, type SignUpFields, type Terms } from "@/lib/kitchenJoin";
 
 type T = ReturnType<typeof useT>;
@@ -534,6 +535,7 @@ function MyApplication({ taxRegimes, created }: PanelProps & { created: string |
           {live ? t("kitchen_join.app_live_body", { phone: user?.phone ? formatPhone(user.phone) : who }) : t("kitchen_join.app_paused_body")}
         </p>
         {!live && <Link href="/help" className="mt-4 inline-flex min-h-12 items-center rounded-pill bg-peacock px-6 text-label text-white hover:text-white py-1.5">{t("footer.help")}</Link>}
+        {live && <MenuImport rid={app.restaurant_id} />}
       </div>
     );
   }
@@ -655,6 +657,7 @@ function StepBody({ app, stepKey, gst, onSaved }: { app: Application; stepKey: s
         {stepKey === "fssai" ? t("kitchen_join.permit_done") : stepKey === "go_live" && allDone ? t("kitchen_join.app_review") : text.detail}
       </p>
       <p className={`m-0 mt-4 text-label ${step.done ? "text-peacock" : "text-[#8A5A12]"}`}>{step.done ? t("kitchen_join.step_done") : t("kitchen_join.step_todo")}</p>
+      {stepKey === "menu" && <MenuImport rid={app.restaurant_id} onImported={onSaved} />}
     </>
   );
 }

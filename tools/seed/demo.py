@@ -45,7 +45,8 @@ import demo_history  # noqa: E402
 import seed as base  # noqa: E402  (also puts the backend on sys.path)
 from core_api.modules.orders.service.pin import delivery_pin  # noqa: E402
 from data import MARKETS, covers, dish_photo, menu_dishes, photo_url  # noqa: E402
-from demo_data import ACTIVE, DEMO, ORDERS, PROMOTIONS, SIM_POOL, active_rider, demo_keys  # noqa: E402
+from demo_data import (  # noqa: E402
+    ACTIVE, BUSY_EXTRA_MINUTES, DEMO, ORDERS, PROMOTIONS, SIM_POOL, SOON_IN_DAYS, active_rider, demo_keys)
 from sqlalchemy import text  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine  # noqa: E402
 
@@ -80,7 +81,9 @@ UPDATE_KITCHEN = text("""
 UPDATE restaurants SET delivery_radius_km = :radius, opens_at = :opens, closes_at = :closes,
     tier = :tier, fssai_number = :fssai, fssai_expires_on = :fssai_expires, paused_reason = NULL, paused_until = NULL,
     food_permit_number = CASE WHEN country = 'US' THEN 'CDH-' || upper(substr(md5(slug), 1, 6)) END, food_permit_expires_on = CASE WHEN country = 'US' THEN DATE '2028-06-30' END, food_permit_status = CASE WHEN country = 'US' THEN 'approved' END, food_permit_reminded_for = NULL, 
-    is_open = true, busy_extra_minutes = 0, busy_until = NULL,
+    is_open = NOT :paused, busy_extra_minutes = CASE WHEN :busy THEN :busy_min ELSE 0 END,
+    busy_until = CASE WHEN :busy THEN now() + interval '1 year' END,
+    live_since = CASE WHEN :soon THEN now() + make_interval(days => :soon_days) END,
     created_at = CASE WHEN :new THEN now() - interval '6 days' ELSE now() - interval '14 months' END
 WHERE id = :id
 """)
@@ -224,7 +227,8 @@ class Demo:
         await self.db.execute(UPDATE_KITCHEN, {
             "id": rid, "radius": Decimal(str(k["radius_km"])), "opens": first[1],
             "closes": first[2], "tier": None, "fssai": fssai, "fssai_expires": date(2028, 3, 31) if fssai else None,
-            "new": k["new"]})
+            "new": k["new"], "paused": k.get("state") == "paused", "busy": k.get("state") == "busy",
+            "busy_min": BUSY_EXTRA_MINUTES, "soon": k.get("state") == "soon", "soon_days": SOON_IN_DAYS})
         await self.db.execute(text("DELETE FROM store_hours WHERE restaurant_id = :r"), {"r": rid})
         for days, opens, closes in k["hours"]:
             for day in days:
@@ -539,6 +543,36 @@ async def demo(database_url: str) -> tuple[list, dict]:
     return d.logins, counts | {"written": d.counts}
 
 
+async def kitchens_only(database_url: str) -> dict:
+    """R87: only the demo kitchens (their details, menus, hours, pickup and standing states, covers and ratings), for a
+    hosted QA that is already seeded: no account is touched, so no password changes (infra/scripts/qa-demo-kitchens.sh)."""
+    refuse_production()
+    for m in ("catalog.models", "identity.models.user", "markets.models", "orders.models", "payments.models"):
+        __import__(f"core_api.modules.{m}")
+    engine = create_async_engine(database_url)
+    session = async_sessionmaker(engine, expire_on_commit=False)
+    out = {}
+    async with session() as db:
+        d = Demo(db)
+        keys = demo_keys(set((await db.execute(text("SELECT code FROM cities"))).scalars()))
+        for key in keys:
+            city = DEMO[key]
+            market = next(m for m in MARKETS if m["key"] == key)
+            owner = (await db.execute(text("SELECT id FROM users WHERE email = :e"), {"e": city["partner"][0]})).scalar()
+            if owner is None:
+                out[key] = "not seeded yet: run the full seed first"
+                continue
+            for i, k in enumerate(city["kitchens"]):
+                await d.kitchen(market, city, k, owner, i)
+            await d.city_covers(key, market, city)
+            await d.ratings(key)
+            out[key] = {k["slug"]: k.get("state") or ("pickup" if k.get("pickup") else "") for k in city["kitchens"]
+                        if k.get("state") or k.get("pickup")}
+        await db.commit()
+    await engine.dispose()
+    return out
+
+
 def main() -> None:
     refuse_production()
     url = os.environ.get("DATABASE_URL")
@@ -546,6 +580,10 @@ def main() -> None:
         sys.exit("DATABASE_URL is not set")
     if url.startswith("postgresql://"):
         url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
+    if "--kitchens-only" in sys.argv:
+        for key, done in asyncio.run(kitchens_only(url)).items():
+            print(f"Demo kitchens {key}: {done}")
+        return
     logins, counts = asyncio.run(demo(url))
     for code, c in counts.items():
         print(f"Demo {code}: {c}")

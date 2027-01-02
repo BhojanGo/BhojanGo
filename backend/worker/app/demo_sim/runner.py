@@ -128,12 +128,17 @@ WHERE c.email = :email AND o.status = 'delivered'
 # Cities that take orders (core_api markets rules.OPEN): a beta city (Boise) is one of them.
 OPEN_CITY_STATUSES = ("beta", "live")
 # R27: the kitchens the simulator plays (it orders from them again and accepts as their owner): every
-# kitchen the demo customer had an order delivered from in an open city. Each tick it says so
-# (shared/kitchen_live.sim_beat), so they stay open without a tablet; a kitchen a real tablet has
-# run in the last 12 h is governed by that tablet alone (kitchen_live).
+# kitchen the demo customer had an order delivered from in an open city. R87: and every kitchen the demo
+# partner owns there, so the demo city looks real at any hour: its opening hours (the demo seed gives
+# breakfast-only, evenings-only and closed-day kitchens) decide open or closed, not a missing tablet.
+# Each tick it says so (shared/kitchen_live.sim_beat), so they stay open without a tablet; a kitchen a
+# real tablet has run in the last 12 h is governed by that tablet alone (kitchen_live).
 PLAYED_KITCHENS_SQL = text("""
 SELECT DISTINCT o.restaurant_id FROM orders o JOIN users c ON c.id = o.customer_id JOIN cities ci ON ci.code = o.market_city
 WHERE c.email = :email AND o.status = 'delivered' AND ci.status IN ('beta', 'live')
+UNION
+SELECT r.id FROM restaurants r JOIN users p ON p.id = r.owner_id
+WHERE p.email = :partner AND r.status = 'active' AND r.is_active AND r.deleted_at IS NULL
 """)
 PAST_ORDERS_SQL = text("""
 SELECT o.id FROM orders o JOIN users c ON c.id = o.customer_id JOIN cities ci ON ci.code = o.market_city
@@ -287,7 +292,8 @@ class City:
             rows = (await db.execute(ORDERS_SQL, {"email": self.customer_email})).all()
             last = (await db.execute(LAST_DELIVERED_SQL, {"email": self.customer_email})).scalar()
             owners = {str(r.owner_id): (await db.execute(OWNER_SQL, {"id": r.owner_id})).first() for r in rows if r.owner_id}
-            played = {str(k) for (k,) in (await db.execute(PLAYED_KITCHENS_SQL, {"email": self.customer_email})).all()}
+            played = {str(k) for (k,) in (await db.execute(PLAYED_KITCHENS_SQL, {"email": self.customer_email,
+                                                                                   "partner": rules.partner_email(self.key)})).all()}
         await kitchen_live.sim_beat(sorted(played | {str(r.restaurant_id) for r in rows}), await get_redis())
         ours = set(await (await get_redis()).smembers(OURS))
         mine = [o for o in map(_order, rows) if rules.is_sim_order(o, ours) and o.id not in self.given_up]

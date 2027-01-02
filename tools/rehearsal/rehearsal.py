@@ -530,7 +530,10 @@ def _run(pw, cc: str, cur: str) -> None:  # type: ignore[no-untyped-def]
             return "already live (approved in an earlier run)"
         pend = core("GET", "/restaurants/admin/pending", ops)
         ok(any(r["id"] == rid for r in pend), "the application is not in the admin's pending list")
-        extra = ""
+        # R87: a test run's restaurant is marked as one before it goes live: customers never see it in a list
+        marked = core("PUT", f"/restaurants/{rid}", ops, {"is_test": True})
+        ok(marked.get("is_test") is True, f"marking it a test restaurant -> {str(marked)[:200]}")
+        extra = "marked a test restaurant; "
         if cc == "US":
             fp = core("GET", f"/restaurants/{rid}/food-permit", ops, raw=True)
             if fp[0] == 200 and (fp[1].get("number") or fp[1].get("status")):
@@ -669,15 +672,17 @@ def _run(pw, cc: str, cur: str) -> None:  # type: ignore[no-untyped-def]
     def c1_search() -> str:
         slug = core("GET", f"/restaurants/{rid}", c1tok).get("slug")
         S["slug"] = slug
+        # R87: a test restaurant is never listed to customers (search, the home list); its link still opens it
         res = core("GET", f"/discover/search?q={urllib.request.quote('Rehearsal Kitchen')}&lat={CFG['home'][0]}&lng={CFG['home'][1]}", c1tok)
-        text = json.dumps(res)
-        ok(rid in text or S["kitchen"] in text, "search does not find the new restaurant")
+        ok(rid not in json.dumps(res), "search lists the test restaurant to a customer")
+        home = core("GET", f"/discover?lat={CFG['home'][0]}&lng={CFG['home'][1]}", c1tok)
+        ok(rid not in json.dumps(home), "the home list shows the test restaurant to a customer")
         c1.goto(f"{WEB}{CFG['path']}/{slug}", wait_until="networkidle")
         shot("21-cust1-restaurant")
         ok(c1.get_by_text("Veg Dum Biryani").count() > 0, "the restaurant page shows no dishes")
-        return "found by search (API) and the restaurant page opens"
+        return "not in search or the home list (a test restaurant); its link opens the restaurant page"
 
-    step("17", "Customer 1: finds the new restaurant", "customer", c1_search)
+    step("17", "Customer 1: opens the new (test) restaurant by its link; customers never see it listed", "customer", c1_search)
 
     def pay_in_checkout(p, fulfillment: str, tip) -> str:  # type: ignore[no-untyped-def]
         p.goto(f"{WEB}/checkout", wait_until="networkidle")
@@ -972,6 +977,50 @@ def cleanup() -> None:
     step("C1", "Clean-up: restaurant off, customers deleted, partner offline, owner delete", "all", go, critical=False)
 
 
+STALE_AFTER = timedelta(hours=6)  # a QA test order still "on its way" this long after it was placed is left over
+
+
+def tidy() -> None:
+    """R87: after every rehearsal run and walk (deploy.yml), and on its own (rehearsal-tidy): QA stays clean.
+    City ops switches off every test restaurant except the one this run still needs (KEEP: its id; none after the
+    walk, the last step), marking older rehearsal restaurants made before the test flag existed as test ones first,
+    and cancels left-over test orders (placed more than 6 hours ago and still not delivered) with a reason, which
+    refunds any that were paid. Everything goes through the admin API (audited), as an operator would."""
+    keep = os.environ.get("KEEP", "").strip()
+
+    def go() -> str:
+        ops = admin_token(CFG["ops"])
+        listed = core("GET", f"/restaurants/admin/kitchens?country={CFG['cc']}&limit=100", ops, raw=True)[1] or {}
+        rows = listed.get("items") or []
+        # before R87 there was no flag: the rehearsal's restaurants were known by the name it gave them
+        legacy = [r for r in rows if not r.get("is_test") and str(r.get("name", "")).startswith("Rehearsal Kitchen") and "R57-" in r["name"]]
+        for r in legacy:
+            core("PUT", f"/restaurants/{r['id']}", ops, {"is_test": True})
+        off = [r for r in rows if (r.get("is_test") or r in legacy) and r["id"] != keep]
+        for r in off:
+            core("PUT", f"/restaurants/{r['id']}", ops, {"is_open": False, "status": "inactive"})
+        live = core("GET", f"/ops/orders?scope={CFG['cc']}&view=live&limit=300", ops)
+        now = datetime.now(timezone.utc)
+        stale = [o for o in live if o.get("placed_at")
+                 and now - datetime.fromisoformat(o["placed_at"].replace("Z", "+00:00")) > STALE_AFTER]
+        cancelled, failed = 0, []
+        for o in stale:
+            st, body = core("POST", f"/orders/{o['id']}/cancel", ops,
+                            {"reason": "driver_not_found", "note": "QA test order left over from a test run: closed by city ops"}, raw=True)
+            if st == 200:
+                cancelled += 1
+            else:
+                failed.append(f"{o.get('code')} {st} {str(body)[:80]}")
+        left = [o for o in core("GET", f"/ops/orders?scope={CFG['cc']}&view=live&limit=300", ops)
+                if o.get("placed_at") and now - datetime.fromisoformat(o["placed_at"].replace("Z", "+00:00")) > STALE_AFTER]
+        S["tidy"] = {"kitchens_off": [r["name"] for r in off], "legacy_marked": len(legacy), "orders_cancelled": cancelled,
+                     "failed": failed, "stale_left": len(left)}
+        ok(not left, f"{len(left)} left-over orders still open: {failed[:5]}")
+        return (f"{len(off)} test restaurants switched off ({len(legacy)} older ones marked test first); "
+                f"{cancelled} left-over orders cancelled; none left")
+    step("T1", "Tidy QA: test restaurants off, left-over test orders cancelled", "city ops", go, critical=False)
+
+
 def login_phone(phone: str) -> str:
     cc = "IN" if phone.startswith("+91") else "US"
     for attempt in range(2):
@@ -1052,7 +1101,7 @@ def payout() -> None:
 if __name__ == "__main__":
     code = 0
     try:
-        {"run": run, "payout": payout, "cleanup": cleanup, "end_deals": end_deals, "cancel_order": cancel_order}[TASK]()
+        {"run": run, "payout": payout, "cleanup": cleanup, "tidy": tidy, "end_deals": end_deals, "cancel_order": cancel_order}[TASK]()
     except Blocked:
         code = 1
     except Exception:  # noqa: BLE001

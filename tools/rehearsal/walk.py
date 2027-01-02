@@ -186,16 +186,51 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
         threading.Thread(target=R.heartbeat, args=(S["rest_id"], S["owner_email"], stop), daemon=True).start()
         time.sleep(6)
 
-    def card_states() -> str:
-        """The rehearsal restaurant through each status its owner, an admin or the customer's place can give it."""
-        R.ok(S.get("rest_id"), "no rehearsal restaurant in the state")
-        rid, otok = S["rest_id"], R.login(S["owner_email"])
-        from datetime import datetime, timedelta  # noqa: PLC0415
-        from zoneinfo import ZoneInfo  # noqa: PLC0415
-        seen: list[str] = []
+    # R87: every status a customer can see, each on a real card of the website at a real address, in both markets. The
+    # demo seed keeps a standing mix (tools/seed/demo_data.py STATES/PICKUP: one busy, one paused, one coming soon,
+    # pickup on where a kitchen can be too far); the rest comes from the opening hours. FAR: addresses inside a served
+    # zone where some kitchens are beyond the city's delivery distance (probed on QA).
+    far = {"hyd": [(17.362, 78.475)], "boi": [(43.556, -116.161), (43.599, -116.2895)]}[CITY]
 
-        def look(label: str, geo=CFG["home"]) -> str:
-            time.sleep(65)  # the website keeps a restaurant list for up to 60 s: what a customer sees a minute later
+    def state_of(c: dict) -> str | None:
+        if c.get("deliverable") is False:
+            return "too-far-pickup-on" if c.get("pickup_only") else "too-far-pickup-off"
+        if c.get("open_now"):
+            return "busy" if c.get("busy") else "open"
+        if c.get("opening_soon"):
+            return "coming-soon"
+        if c.get("paused"):
+            return "paused"
+        if c.get("opens_at") and not c.get("not_taking_orders") and not c.get("closed_for_now"):
+            return "closed-next-opening"
+        return None
+
+    def group(c: dict) -> int:  # the order the API promises (catalog discover.list_order)
+        if c.get("deliverable") is False and not c.get("pickup_only"):
+            return 6
+        if c.get("open_now"):
+            return (1 if c.get("busy") else 0) if c.get("deliverable") is not False else 2
+        return 3 if c.get("opening_soon") else 5 if c.get("paused") else 4
+
+    def card_states() -> str:
+        wanted = ["open", "busy", "closed-next-opening", "coming-soon", "paused", "too-far-pickup-on", "too-far-pickup-off"]
+        found: dict[str, tuple] = {}
+        notes, wrong = [], []
+        for geo in [CFG["home"], *far]:
+            disc = R.core("GET", f"/discover?lat={geo[0]}&lng={geo[1]}")
+            cards = disc.get("restaurants") or []
+            groups = [group(c) for c in cards]
+            if groups != sorted(groups):
+                wrong.append(f"list at {geo} not in order: {[(c['name'], g) for c, g in zip(cards, groups)][:12]}")
+            for c in cards:
+                st = state_of(c)
+                if st and st not in found:
+                    found[st] = (geo, c)
+        for st in wanted:
+            if st not in found:
+                wrong.append(f"no kitchen is {st} on QA now")
+                continue
+            geo, c = found[st]
             b2, c2 = context(pw, "phone", geo)
             q = page_for(c2)
             q.goto(WEB, wait_until="networkidle")
@@ -203,44 +238,23 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
             if here.count():
                 here.first.click()
             settle(q, 3500)
-            card = q.locator(f"[data-testid=kitchen-card-{S['slug']}]")
+            card = q.locator(f"[data-testid=kitchen-card-{c['slug']}]")
             if not card.count():
-                q.goto(city_url, wait_until="networkidle")
-                settle(q, 2500)
-                card = q.locator(f"[data-testid=kitchen-card-{S['slug']}]")
-            if card.count():
-                card.first.scroll_into_view_if_needed()
-                q.wait_for_timeout(400)
-                status = card.first.get_attribute("data-status") or "?"
-                text = card.first.inner_text().replace("\n", " · ")[:200]
-            else:
-                status, text = "not listed", q.inner_text("main")[:120].replace("\n", " · ") if q.locator("main").count() else ""
-            R.shot(f"c1b-state-{label}")
+                wrong.append(f"{st}: {c['name']} not on the website's list at {geo}")
+                b2.close()
+                continue
+            card.first.scroll_into_view_if_needed()
+            q.wait_for_timeout(500)
+            text = card.first.inner_text().replace("\n", " · ")[:160]
+            R.shot(f"c1b-state-{st}")
+            card.first.screenshot(path=str(OUT / "shots" / f"{CITY}-c1b-card-{st}.png"))
+            expect = {"open": r"min", "busy": r"Busy", "closed-next-opening": r"[Oo]pens", "coming-soon": r"[Oo]pening soon|[Cc]oming soon",
+                      "paused": r"[Pp]aused", "too-far-pickup-on": r"[Pp]ickup only", "too-far-pickup-off": r"[Tt]oo far"}[st]
+            if not re.search(expect, text):
+                wrong.append(f"{st}: {c['name']} drawn as '{text}'")
+            notes.append(f"{st}: {c['name']} ({text})")
             b2.close()
-            seen.append(f"{label}: {status} ({text})")
-            return status
-
-        wrong = []
-        if look("open") != "open":
-            wrong.append("open drawn as not open")
-        R.core("PUT", f"/restaurants/{rid}/busy", otok, {"extra_minutes": 10})
-        look("busy-plus-10")
-        R.core("PUT", f"/restaurants/{rid}/busy", otok, {"extra_minutes": 0})
-        R.core("PUT", f"/restaurants/{rid}/pause", otok, {"paused": True, "minutes": 30})
-        if look("paused") == "open":
-            wrong.append("paused drawn as open")
-        R.core("PUT", f"/restaurants/{rid}/pause", otok, {"paused": False, "minutes": None})
-        now = datetime.now(ZoneInfo(CFG["tz"]))
-        later = (now + timedelta(hours=2)).strftime("%H:%M")
-        end = (now + timedelta(hours=3)).strftime("%H:%M")
-        R.core("PUT", f"/restaurants/{rid}/hours", otok, {"weekly": [{"weekday": d, "opens": later, "closes": end} for d in range(7)]})
-        if look("closed-next-opening") == "open" or "opens" not in seen[-1]:
-            wrong.append("closed drawn without its next opening")
-        R.core("PUT", f"/restaurants/{rid}/hours", otok, {"weekly": [{"weekday": d, "opens": "00:30", "closes": "23:30"} for d in range(7)]})
-        look("open-again")
-        # too far / pickup only: every address QA's zones serve is inside every kitchen's delivery distance (probed
-        # at several offsets), so QA can't show them without changing a city's delivery bands for everyone
-        seen.append("too far / pickup only: not reachable with QA's zones (see the note)")
+        # out of area: a place no city covers
         b3, c3 = context(pw, "phone", (CFG["home"][0] + 4, CFG["home"][1] + 4))
         q = page_for(c3)
         q.goto(WEB, wait_until="networkidle")
@@ -250,15 +264,15 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
         settle(q, 3500)
         R.shot("c1b-state-out-of-area")
         head = q.locator("main h1").first.inner_text() if q.locator("main h1").count() else ""
-        seen.append("out of area (website home from a place no city covers): " + head)
-        if re.search(r"delivered fairly", head, re.I):
+        notes.append("out of area: " + head)
+        if re.search(r"delivered fairly", head, re.I) or not head:
             wrong.append("out of area still shows the first-visit landing page")
         b3.close()
-        R.ok(not wrong, "; ".join(wrong) + " | " + " | ".join(seen))
-        return " | ".join(seen)
+        R.ok(not wrong, "; ".join(wrong) + " | " + " | ".join(notes))
+        return " | ".join(notes)
 
-    step("W1b", "Home: each status drawn a minute later (open, busy, paused, closed with next opening, out of area)",
-           "customer", card_states, critical=False)
+    step("W1b", "Home: every status drawn on a real card, list in order (open, busy, closed with next opening, coming soon, "
+                "paused, too far with and without pickup, out of area)", "customer", card_states, critical=False)
 
     b, ctx = context(pw, "phone", CFG["home"])
     p = page_for(ctx)
@@ -697,6 +711,92 @@ def owner(pw) -> None:  # type: ignore[no-untyped-def]
 
     step("O1", "Menu import: template, good CSV, re-import (no duplicates), Excel update, file with errors", "restaurant owner",
          import_steps)
+
+    def import_on_website() -> str:
+        """R87: the same import through the website's screens (partner page, the live kitchen): templates downloaded,
+        a good CSV previewed and imported, the same file again (nothing to change), an Excel file with a new price
+        (one update), a file with errors (rows shown, Import off). Its own dish names (another tag)."""
+        import csv, io  # noqa: E401, PLC0415
+        wtag = f"{tag}W"
+        good = [r[:] for r in rows]
+        for r_ in good[1:]:
+            r_[0] = r_[0].replace(tag, wtag) if r_[0] else r_[0]
+            r_[1] = r_[1].replace(tag, wtag)
+
+        def as_csv(rs) -> bytes:  # type: ignore[no-untyped-def]
+            out = io.StringIO()
+            csv.writer(out).writerows(rs)
+            return out.getvalue().encode("utf-8")
+
+        b, ctx = context(pw, "desktop")
+        p = page_for(ctx)
+        R.sign_in_website(p, S["owner_email"])
+        p.goto(f"{WEB}/partner", wait_until="networkidle")
+        box = p.get_by_test_id("web-menu-import")
+        box.wait_for(timeout=30000)
+        box.scroll_into_view_if_needed()
+        R.shot("o1w-1-import-open")
+        notes = []
+        for fmt in ("csv", "xlsx"):
+            with p.expect_download(timeout=30000) as dl:
+                p.get_by_test_id(f"import-template-{fmt}").click()
+            path = OUT / "files" / f"{CITY}-template.{fmt}"
+            path.parent.mkdir(exist_ok=True)
+            dl.value.save_as(str(path))
+            R.ok(path.stat().st_size > 100, f"the {fmt} template is empty")
+            notes.append(f"template {fmt} {path.stat().st_size} bytes")
+
+        def choose(name: str, body: bytes, mime: str, shot: str) -> None:
+            p.get_by_test_id("import-file-input").set_input_files({"name": name, "mimeType": mime, "buffer": body})
+            p.get_by_test_id("import-summary").wait_for(timeout=30000)
+            p.wait_for_timeout(400)
+            box.scroll_into_view_if_needed()
+            R.shot(shot)
+
+        def run_import(shot: str) -> str:
+            p.get_by_test_id("import-run").click()
+            p.get_by_test_id("import-done").wait_for(timeout=30000)
+            R.shot(shot)
+            return p.get_by_test_id("import-done").inner_text()
+
+        choose("menu.csv", as_csv(good), "text/csv", "o1w-2-preview-good-csv")
+        summary = p.get_by_test_id("import-summary").inner_text().replace("\n", " · ")
+        R.ok(re.search(r"2 new dishes", summary), f"good csv preview says {summary}")
+        notes.append(f"good csv preview: {summary}")
+        notes.append("imported: " + run_import("o1w-3-imported-csv"))
+        choose("menu.csv", as_csv(good), "text/csv", "o1w-4-reimport-nothing-to-change")
+        R.ok(p.get_by_test_id("import-nothing").count() == 1 and p.get_by_test_id("import-run").is_disabled(),
+             "the same file again offers to change something")
+        notes.append("same file again: nothing to change, Import off")
+        from openpyxl import Workbook  # noqa: PLC0415
+        changed = [r_[:] for r_ in good]
+        changed[1][3] = "195" if big else "11"
+        wb = Workbook()
+        for r_ in changed:
+            wb.active.append(r_)
+        buf = io.BytesIO()
+        wb.save(buf)
+        choose("menu.xlsx", buf.getvalue(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "o1w-5-preview-excel")
+        summary = p.get_by_test_id("import-summary").inner_text().replace("\n", " · ")
+        R.ok(re.search(r"1 dish to update", summary) and re.search(r"0 new dishes", summary), f"excel preview says {summary}")
+        notes.append("excel: " + run_import("o1w-6-imported-excel"))
+        bad = [r_[:] for r_ in good]
+        bad[1][3] = "abc"
+        bad[2][1] = ""
+        choose("bad.csv", as_csv(bad), "text/csv", "o1w-7-file-with-errors")
+        R.ok(p.get_by_test_id("import-errors").count() == 1 and p.get_by_test_id("import-run").is_disabled(),
+             "a file with errors can be imported")
+        errs = p.get_by_test_id("import-errors").inner_text().replace("\n", " · ")[:240]
+        notes.append(f"file with errors: {errs}")
+        b.close()
+        names = [i["name"] for i in R.core("GET", f"/restaurants/{rid}/menu/manage", otok).get("items", [])]
+        for n in (good[1][1], good[2][1]):
+            R.ok(names.count(n) == 1, f"{n} is on the menu {names.count(n)} times")
+        notes.append("no duplicates on the menu")
+        return "; ".join(notes)
+
+    step("O1w", "Menu import on the website: templates, good CSV, same file again, Excel, file with errors", "restaurant owner",
+         import_on_website)
 
     def dish_facts() -> str:
         did = S["dishes"]["Paneer Tikka"]["id"]
