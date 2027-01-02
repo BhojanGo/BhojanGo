@@ -9821,6 +9821,11 @@
       },
       "OpsTotals": {
         "properties": {
+          "cancelled_today": {
+            "default": 0,
+            "title": "Cancelled Today",
+            "type": "integer"
+          },
           "completed_pct": {
             "anyOf": [
               {
@@ -9832,10 +9837,20 @@
             ],
             "title": "Completed Pct"
           },
+          "completed_today": {
+            "default": 0,
+            "title": "Completed Today",
+            "type": "integer"
+          },
           "gmv_today": {
             "default": "0",
             "title": "Gmv Today",
             "type": "string"
+          },
+          "in_progress_today": {
+            "default": 0,
+            "title": "In Progress Today",
+            "type": "integer"
           },
           "kitchens": {
             "default": 0,
@@ -9863,6 +9878,11 @@
             ],
             "title": "Median Delivery Min"
           },
+          "on_time_of": {
+            "default": 0,
+            "title": "On Time Of",
+            "type": "integer"
+          },
           "on_time_pct": {
             "anyOf": [
               {
@@ -9884,6 +9904,11 @@
               }
             ],
             "title": "Refund Pct"
+          },
+          "refunded_today": {
+            "default": 0,
+            "title": "Refunded Today",
+            "type": "integer"
           },
           "today": {
             "default": 0,
@@ -14451,6 +14476,11 @@
             "title": "Is Open",
             "type": "boolean"
           },
+          "is_test": {
+            "default": false,
+            "title": "Is Test",
+            "type": "boolean"
+          },
           "lat": {
             "anyOf": [
               {
@@ -14763,6 +14793,17 @@
               }
             ],
             "title": "Is Open"
+          },
+          "is_test": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Test"
           },
           "logo_url": {
             "anyOf": [

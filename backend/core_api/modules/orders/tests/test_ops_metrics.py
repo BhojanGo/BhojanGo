@@ -1,6 +1,6 @@
-"""The admin overview's numbers agree with each other (P21 review): late orders
-count against "on time", and the median delivery time comes only from
-completed orders, once there are at least five."""
+"""The admin overview's numbers agree with each other (P21 review; R87): today's orders split into completed,
+cancelled, refunded and in progress; GMV counts completed orders; "on time" is of delivered orders only and says
+how many; the median delivery time comes only from completed orders, once there are at least five."""
 import uuid
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -29,13 +29,24 @@ def test_median_needs_five_completed_orders() -> None:
     assert _totals(five, {}, START, NOW).median_delivery_min == 30.0  # cancelled or live orders never count
 
 
-def test_late_orders_count_against_on_time() -> None:
+def test_on_time_is_of_delivered_orders_only_and_says_how_many() -> None:
     orders = [order("delivered", 30), order("delivered", 30), order("delivered", 50)]  # given 35 min: two on time, one late
-    assert _totals(orders, {}, START, NOW).on_time_pct == 66.7
-    # One more still on its way and already 20 min past what the customer was told.
+    t = _totals(orders, {}, START, NOW)
+    assert (t.on_time_pct, t.on_time_of) == (66.7, 3)
+    # R87: an order still on its way, already late, shows in "late", not in on time (only delivered orders count)
     orders.append(order("picked_up", eta_from_now=-20))
     t = _totals(orders, {}, START, NOW)
-    assert t.on_time_pct == 50.0 and t.late == 1
-    # On its way but not late yet: not counted either way.
-    orders.append(order("preparing", eta_from_now=15))
-    assert _totals(orders, {}, START, NOW).on_time_pct == 50.0
+    assert (t.on_time_pct, t.on_time_of, t.late) == (66.7, 3, 1)
+    # a pickup order is collected, not delivered: never in on time
+    collected = order("delivered", 60)
+    collected.fulfillment = "pickup"
+    assert _totals([*orders, collected], {}, START, NOW).on_time_of == 3
+
+
+def test_orders_today_split_and_gmv_counts_completed_orders() -> None:
+    done, refunded = order("delivered", 30), order("delivered", 30)
+    orders = [done, refunded, order("cancelled"), order("preparing", eta_from_now=10)]
+    t = _totals(orders, {refunded.id: True}, START, NOW)
+    assert (t.today, t.completed_today, t.cancelled_today, t.refunded_today, t.in_progress_today) == (4, 2, 1, 1, 1)
+    assert str(t.gmv_today) == "1000.00"  # the two completed orders; not the cancelled one nor the one cooking
+    assert (t.completed_pct, t.refund_pct) == (66.7, 50.0)

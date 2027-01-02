@@ -166,7 +166,9 @@ function Kitchens({ scope }: { scope: string }) {
             <tbody className="divide-y divide-line">
               {list.map((k) => (
                 <tr key={k.id} onClick={() => setOpen(k.id)} className={`cursor-pointer ${open === k.id ? "bg-peacock-tint" : "hover:bg-porcelain"}`}>
-                  <td className="stack-title px-4 py-3 font-bold"><button type="button" aria-pressed={open === k.id} className="min-h-11 text-left font-bold md:min-h-0">{k.name}</button></td>
+                  <td className="stack-title px-4 py-3 font-bold"><button type="button" aria-pressed={open === k.id} className="min-h-11 text-left font-bold md:min-h-0">{k.name}</button>
+                    {/* R87: a test run's restaurant: customers never see it listed */}
+                    {k.is_test ? <span className="ml-2 rounded-md bg-kesar-tint px-1.5 py-0.5 text-caption font-normal text-kesar-ink" title="Made by a test run: customers never see it listed">Test</span> : null}</td>
                   <td data-label="City">{k.city}</td><td data-label="Cuisine" className="text-muted">{k.cuisine_types.join(", ")}</td>
                   <td data-label="Rating" className="tabular-nums">{k.rating ? `★ ${Number(k.rating).toFixed(1)}` : "—"}</td>
                   <td data-label={licenceLabel} className="text-muted tabular-nums">{k.fssai_expires_on ? `until ${k.fssai_expires_on}` : "—"}</td>

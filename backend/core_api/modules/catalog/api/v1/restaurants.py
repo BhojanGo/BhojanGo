@@ -133,7 +133,7 @@ async def search_restaurants(
     restaurants = []
     for rid in result["ids"]:
         r = await repo.get_by_id(uuid.UUID(rid))
-        if r and not hidden.kitchen(r.country, r.city):  # R19: never the store reviewers' kitchen
+        if r and not r.is_test and not hidden.kitchen(r.country, r.city):  # R19: never the store reviewers' kitchen; R87: nor a test one
             restaurants.append(r)
 
     return PublicRestaurantList(
@@ -377,9 +377,9 @@ async def update_restaurant(
 ) -> RestaurantResponse:
     r = await access.manage(db, current_user, restaurant_id)
     _own_photos(current_user, r.owner_id, data.logo_url, data.cover_url)
-    if data.status is not None:
+    if data.status is not None or data.is_test is not None:
         # R21 security review (S4): going live, suspending or un-suspending is an admin's call
-        # (approve / reject, partners.edit in the city), never the owner's.
+        # (approve / reject, partners.edit in the city), never the owner's. R87: so is marking it a test restaurant.
         await access.administer(db, current_user, restaurant_id)
     repo = RestaurantRepository(db)
 

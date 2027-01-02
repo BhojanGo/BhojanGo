@@ -106,7 +106,8 @@ async def public_cities(db: DB) -> list[PublicCity]:
         select(City, Region, Country).join(Region, Region.id == City.region_id).join(Country, Country.id == City.country_id)
         .where(City.status.in_(("live", "beta"))).order_by(Country.code, City.name))).all()
     counts = dict((await db.execute(select(Restaurant.city, func.count(Restaurant.id)).where(
-        Restaurant.status == "active", Restaurant.is_active.is_(True), Restaurant.deleted_at.is_(None)).group_by(Restaurant.city))).all())
+        Restaurant.status == "active", Restaurant.is_active.is_(True), Restaurant.deleted_at.is_(None),
+        Restaurant.is_test.is_(False)).group_by(Restaurant.city))).all())  # R87: test restaurants aren't counted
     from core_api.modules.markets.service.review import is_review_only
 
     from core_api.modules.markets.service.rules import RIDER_OFFLINE_AFTER, RIDER_OFFLINE_DEFAULT

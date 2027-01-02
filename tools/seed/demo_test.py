@@ -160,7 +160,9 @@ class HistoryTests(unittest.TestCase):
                 stars = [p.review[0] for p in rated]
                 self.assertTrue(all(1 <= s <= 5 for s in stars))
                 self.assertLess(len(rated), len(mine) + 1)
-                if k["new"]:
+                if k.get("state") == "soon":
+                    self.assertEqual(mine, [], k["slug"])  # R87: approved, not open yet: no orders so far
+                elif k["new"]:
                     news += 1
                     self.assertTrue(1 <= len(mine) <= 6, (k["slug"], len(mine)))
                     self.assertLess(len(rated) + typed, h.MIN_RATINGS_FOR_STARS, k["slug"])

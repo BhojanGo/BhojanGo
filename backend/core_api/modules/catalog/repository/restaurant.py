@@ -68,7 +68,8 @@ class RestaurantRepository:
         """``exclude``: (country, lower-case city name) pairs whose kitchens are left out
         (R19: review-only cities, markets.service.review)."""
         conditions = [Restaurant.is_active == True, Restaurant.status == "active", Restaurant.deleted_at.is_(None),  # noqa: E712
-                      Restaurant.paused_reason.is_(None)]  # P10: e.g. an expired FSSAI licence hides the listing
+                      Restaurant.paused_reason.is_(None),  # P10: e.g. an expired FSSAI licence hides the listing
+                      Restaurant.is_test.is_(False)]  # R87: a test run's restaurant is never listed
         for c, name in exclude:
             conditions.append(not_(and_(Restaurant.country == c, func.lower(Restaurant.city) == name)))
 
