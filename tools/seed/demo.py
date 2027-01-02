@@ -230,6 +230,8 @@ class Demo:
             "new": k["new"], "paused": k.get("state") == "paused", "busy": k.get("state") == "busy",
             "busy_min": BUSY_EXTRA_MINUTES, "soon": k.get("state") == "soon", "soon_days": SOON_IN_DAYS})
         await self.db.execute(text("DELETE FROM store_hours WHERE restaurant_id = :r"), {"r": rid})
+        # R87: the demo kitchens keep their own hours: the "open all day" days the QA screen fixtures once added go
+        await self.db.execute(text("DELETE FROM store_hour_overrides WHERE restaurant_id = :r AND note = 'QA: open all day'"), {"r": rid})
         for days, opens, closes in k["hours"]:
             for day in days:
                 await self.db.execute(text(

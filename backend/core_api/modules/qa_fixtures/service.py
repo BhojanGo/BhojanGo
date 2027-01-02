@@ -27,7 +27,7 @@ from urllib.parse import urlencode
 
 import structlog
 from sqlalchemy import delete as sa_delete
-from sqlalchemy import or_, select, text, update
+from sqlalchemy import and_, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core_api.modules.catalog.models.menu import MenuItem
@@ -48,6 +48,7 @@ logger = structlog.get_logger(__name__)
 
 EXPIRY = timedelta(hours=2)
 EMAIL_PREFIX = "qa-fixture-"
+DEMO_PARTNER = "partner.demo."  # R87: the demo seed's partner (tools/seed/demo_data.py DEMO[key]["partner"])
 EMAIL_DOMAIN = "example.com"  # settings.OTP_FIXED_CODE_EMAIL_DOMAINS: a test domain
 assert FIXTURE_EMAIL_LIKE == f"{EMAIL_PREFIX}%@{EMAIL_DOMAIN}"  # the timeout sweeper knows fixture customers by it
 POOL = "qa_fixture"
@@ -162,13 +163,16 @@ class Builder:
 
     # ── kitchens ──────────────────────────────────────────────────────────
     async def kitchens(self) -> list[Restaurant]:
-        """The seeded demo kitchens of this country: owned by a seed account (phone in the seed ranges)."""
+        """The seeded kitchens of this country the screens use: owned by a seed account (phone in the seed ranges). R87: the
+        test partner's kitchens (the base seed's), not the demo partner's: those keep their real opening hours, so a
+        customer on QA sees open, closed and opening-later restaurants as in a real city (always_open would run them
+        around the clock)."""
         rows = (await self.db.execute(
             select(Restaurant).join(User, User.id == Restaurant.owner_id)
             .where(Restaurant.country == self.m["country"], Restaurant.status == "active",
-                   Restaurant.is_active.is_(True), Restaurant.deleted_at.is_(None),
+                   Restaurant.is_active.is_(True), Restaurant.deleted_at.is_(None), Restaurant.is_test.is_(False),
                    User.phone.startswith(self.m["seed"][0]),
-                   or_(User.email.is_(None), User.email.not_like(f"{EMAIL_PREFIX}%")))
+                   or_(User.email.is_(None), and_(User.email.not_like(f"{EMAIL_PREFIX}%"), User.email.not_like(f"{DEMO_PARTNER}%"))))
             .order_by(Restaurant.slug))).scalars().all()
         if len(rows) < 2:
             raise FixtureError(f"needs two seeded demo restaurants in {self.m['country']} (run the QA seed)")
