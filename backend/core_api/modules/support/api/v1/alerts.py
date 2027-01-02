@@ -6,6 +6,7 @@ Alertmanager posts its standard webhook body; we keep one row per alert
 (fingerprint), so repeats update it rather than piling up.
 """
 import hmac
+import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
@@ -47,6 +48,7 @@ class AmWebhook(BaseModel):
 class OpsAlertOut(BaseModel):
     model_config = {"from_attributes": True}
 
+    id: uuid.UUID
     name: str
     status: str
     severity: str
@@ -129,3 +131,25 @@ async def list_alerts(admin: Viewer, db: DB, scope: str = Query("*", pattern=r"^
             if (a.city is None and admin.can("orders.view", "*")) or
             (a.city is not None and authz.covers(scope, a.city) and admin.can("orders.view", a.city))]
     return [OpsAlertOut.model_validate(a) for a in rows]
+
+
+@router.post("/{alert_id}/acknowledge", response_model=OpsAlertOut)
+async def acknowledge_alert(alert_id: uuid.UUID, admin: Viewer, db: DB) -> OpsAlertOut:
+    """R87: an admin who can edit orders where the alert is (everywhere, for a platform-wide one) ends a firing
+    alert that needs no more work, e.g. "refunded now" from the refund sweeper, which nothing else ends. Written
+    to the audit log with who did it. A condition still true raises the alert again at its next check."""
+    a = await db.get(OpsAlert, alert_id, with_for_update=True)  # one acknowledgement, one audit row
+    if a is None or a.status != "firing" or not admin.can("orders.view", a.city or "*"):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No firing alert with that id")
+    admin.require("orders.edit", a.city or "*")
+    from core_api.modules.audit import service as audit
+
+    now = datetime.now(UTC)
+    before = {"status": a.status, "summary": a.summary}
+    a.status, a.ends_at, a.updated_at = "resolved", now, now
+    await audit.record(db, actor_id=admin.user.id, action="ops_alert.acknowledged", entity_type="ops_alert", entity_id=a.id,
+                       scope=a.city or "*", before=before, after={"status": "resolved", "fingerprint": a.fingerprint})
+    await db.commit()
+    await db.refresh(a)
+    logger.info("ops_alert_acknowledged", alert=a.name, fingerprint=a.fingerprint, by=str(admin.user.id))
+    return OpsAlertOut.model_validate(a)

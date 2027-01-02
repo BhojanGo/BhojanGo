@@ -9309,6 +9309,11 @@
             ],
             "title": "Ends At"
           },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -9332,6 +9337,7 @@
           }
         },
         "required": [
+          "id",
           "name",
           "status",
           "severity",
@@ -25353,6 +25359,55 @@
           }
         ],
         "summary": "Send Test Alert",
+        "tags": [
+          "Operations"
+        ]
+      }
+    },
+    "/api/v1/ops/alerts/{alert_id}/acknowledge": {
+      "post": {
+        "description": "R87: an admin who can edit orders where the alert is (everywhere, for a platform-wide one) ends a firing\nalert that needs no more work, e.g. \"refunded now\" from the refund sweeper, which nothing else ends. Written\nto the audit log with who did it. A condition still true raises the alert again at its next check.",
+        "operationId": "acknowledge_alert_api_v1_ops_alerts__alert_id__acknowledge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Alert Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsAlertOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Acknowledge Alert",
         "tags": [
           "Operations"
         ]

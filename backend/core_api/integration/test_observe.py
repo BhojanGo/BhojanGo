@@ -52,6 +52,43 @@ async def test_alerts_reach_the_console(client: AsyncClient, monkeypatch) -> Non
     assert any(a["name"] == "ErrorSpike" and a["ends_at"] for a in resolved)
 
 
+async def test_an_admin_acknowledges_an_alert(client: AsyncClient, monkeypatch) -> None:  # noqa: F811
+    """R87: an alert nothing else ends (e.g. 'refunded now') is acknowledged by an admin who can edit orders there;
+    a read-only role or another city can't, a platform-wide one needs everywhere, and it's in the audit log."""
+    from shared.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "ALERT_WEBHOOK_TOKEN", "test-token")
+    auth = {"Authorization": "Bearer test-token"}
+    body = {"status": "firing", "alerts": [_alert("RefundHeld", "firing", "fp-ack-hyd", "IN-TG-HYD"),
+                                           _alert("ErrorSpike", "firing", "fp-ack-global")]}
+    assert (await client.post("/api/v1/ops/alerts/webhook", json=body, headers=auth)).status_code == 204
+    admin = await login(client, "admin@example.com", PW)
+    rows = {a["name"]: a["id"] for a in (await client.get("/api/v1/ops/alerts", headers=admin)).json() if a["summary"].endswith(" test")}
+    hyd_id, global_id = rows["RefundHeld"], rows["ErrorSpike"]
+
+    support = await login(client, "support.hyd@example.com", PW)  # sees it, may not edit orders
+    assert (await client.post(f"/api/v1/ops/alerts/{hyd_id}/acknowledge", headers=support)).status_code == 403
+    boise = await login(client, "ops.boi@example.com", PW)  # another city: not even there
+    assert (await client.post(f"/api/v1/ops/alerts/{hyd_id}/acknowledge", headers=boise)).status_code == 404
+    hyd = await login(client, "ops.hyd@example.com", PW)
+    assert (await client.post(f"/api/v1/ops/alerts/{global_id}/acknowledge", headers=hyd)).status_code == 404  # platform-wide
+    r = await client.post(f"/api/v1/ops/alerts/{hyd_id}/acknowledge", headers=hyd)
+    assert r.status_code == 200 and r.json()["status"] == "resolved" and r.json()["ends_at"], r.text
+    assert (await client.post(f"/api/v1/ops/alerts/{hyd_id}/acknowledge", headers=hyd)).status_code == 404  # no longer firing
+    assert hyd_id not in [a["id"] for a in (await client.get("/api/v1/ops/alerts", headers=hyd)).json()]
+    assert (await client.post(f"/api/v1/ops/alerts/{global_id}/acknowledge", headers=admin)).status_code == 200
+
+    from sqlalchemy import select
+
+    from core_api.modules.audit.models import AuditLog
+    from shared.db import AsyncSessionLocal
+
+    async with AsyncSessionLocal() as db:
+        acts = (await db.execute(select(AuditLog.action).where(AuditLog.entity_type == "ops_alert",
+                                                               AuditLog.entity_id.in_([hyd_id, global_id])))).scalars().all()
+    assert sorted(acts) == ["ops_alert.acknowledged", "ops_alert.acknowledged"]
+
+
 async def test_kpis_for_prometheus(client: AsyncClient) -> None:  # noqa: F811
     from prometheus_client import REGISTRY
     from sqlalchemy import text

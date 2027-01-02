@@ -41,19 +41,43 @@ const STATUS: Record<string, string> = {
   picked_up: "On the way", delivered: "Delivered", cancelled: "Cancelled", pending_payment: "Not paid",
 };
 
-/** Alerts firing now (P23): payment failures, orders without a rider, error spikes. */
+/** Alerts firing now (P23): payment failures, orders without a rider, error spikes. An admin who can edit orders
+ *  there acknowledges one that needs no more work (R87); one still true comes back at its next check. */
 function Alerts({ scope }: { scope: string }) {
   const { data } = useAlerts(scope);
+  const { data: me } = useAdminMe();
+  const qc = useQueryClient();
   const zoneOf = useZoneOf();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function acknowledge(id: string) {
+    setBusy(id);
+    setMsg(null);
+    try {
+      await adminApi.post(`/user/ops/alerts/${id}/acknowledge`);
+      await qc.invalidateQueries({ queryKey: ["ops", "alerts"] });
+    } catch (e) {
+      setMsg(apiMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  }
   if (!data?.length) return null;
   return (
     <section aria-label="Alerts" className="space-y-2 rounded-2xl bg-danger-tint p-4 text-danger-ink">
       <h2 className="m-0 text-label">Alerts · {data.length} firing</h2>
       {data.map((a) => (
-        <div key={`${a.name}-${a.city ?? "all"}`} className="text-small">
-          <b>{a.summary}</b> <span className="opacity-80">· since {clock(a.starts_at, zoneOf(a.city))}{a.description ? ` · ${a.description}` : ""}</span>
+        <div key={a.id} className="flex items-start justify-between gap-3 text-small" data-testid="ops-alert">
+          <span><b>{a.summary}</b> <span className="opacity-80">· since {clock(a.starts_at, zoneOf(a.city))}{a.description ? ` · ${a.description}` : ""}</span></span>
+          {can(me, "orders.edit", a.city ?? "*") ? (
+            <button type="button" disabled={busy === a.id} onClick={() => void acknowledge(a.id)} data-testid="ops-alert-ack"
+              className="shrink-0 rounded-full border border-danger-ink/40 bg-white px-3 py-1 text-caption font-bold text-danger-ink disabled:opacity-50">
+              {busy === a.id ? "Acknowledging…" : "Acknowledge"}
+            </button>
+          ) : null}
         </div>
       ))}
+      {msg ? <p role="alert" className="m-0 text-small">{msg}</p> : null}
     </section>
   );
 }
