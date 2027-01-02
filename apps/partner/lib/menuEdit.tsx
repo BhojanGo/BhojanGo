@@ -265,13 +265,15 @@ export function HoursSheet({ rid, weekly, day, onClose, onSaved, served = [] }: 
       })()}
       <Btn testID="hours-copy" title={tr("partner.hours.copy")} disabled={!days[0]!.length} onPress={() => setDays(days.map(() => days[0]!.map((x) => ({ ...x }))))} />
       {days.map((ranges, d) => (
-        <View key={d} testID={`hours-day-${d}`} style={{ flexDirection: narrow ? "column" : "row", alignItems: narrow ? "stretch" : "center", gap: space[3], paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: color.line }}>
+        // R87: the times wrap under the day when the sheet is too narrow for one line (the side pane on a tablet: the
+        // closing time was cut off past its edge and couldn't be set)
+        <View key={d} testID={`hours-day-${d}`} style={{ flexDirection: narrow ? "column" : "row", flexWrap: narrow ? "nowrap" : "wrap", alignItems: narrow ? "stretch" : "center", gap: space[3], paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: color.line }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[3], width: narrow ? undefined : size.rail }}>
             <Text style={[type.label, { width: size.avatarLg }]}>{day(d)}</Text>
             <Toggle testID={`hours-open-${d}`} on={ranges.length > 0} label={ranges.length ? tr("partner.hours.open") : tr("partner.hours.closed")}
               onPress={() => set(d, ranges.length ? [] : [{ from: "11:00", until: "22:00" }])} />
           </View>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2], flex: 1 }}>
+          <View style={[{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }, !narrow && { flexGrow: 1, flexShrink: 1, flexBasis: size.column * 2 + space[8] }]}>
             {ranges.map((_, i) => (
               <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
                 {time(d, i, "from", tr("partner.hours.opens"))}

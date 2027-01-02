@@ -39,8 +39,16 @@ appId: com.bhojango.partner
     id: "option-name-0"
 - inputText: "Half"
 - pressKey: Enter
+- runFlow:  # R87: the button and the second row are below the sheet's fold
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "add-option"
 - tapOn:
     id: "add-option"
+- runFlow:
+    file: ../common/scroll-to-id.yaml
+    env:
+      ID: "option-name-1"
 - tapOn:
     id: "option-name-1"
 - inputText: "Full"

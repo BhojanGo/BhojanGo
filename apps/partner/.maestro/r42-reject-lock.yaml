@@ -64,6 +64,24 @@ appId: com.bhojango.partner
                 direction: UP
                 duration: 700
 - tapOn: "Mark ready"
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:  # R87: the Ready column scrolls on its own; other cards can be above this one
+    when:
+      visible:
+        id: "column-ready-scroll"
+    commands:
+      - repeat:
+          while:
+            notVisible:
+            id: "pickup-code-input"
+          times: 8
+          commands:
+            - swipe:
+                from:
+                  id: "column-ready-scroll"
+                direction: UP
+                duration: 700
 - extendedWaitUntil:
     visible:
       id: "pickup-code-input"
@@ -83,6 +101,21 @@ appId: com.bhojango.partner
       - tapOn:
           id: "pickup-hand-over"
       - waitForAnimationToEnd
+- runFlow:  # R87: the Ready column scrolls on its own; other cards can be above this one
+    when:
+      visible:
+        id: "column-ready-scroll"
+    commands:
+      - repeat:
+          while:
+            notVisible: "Too many wrong codes.*"
+          times: 8
+          commands:
+            - swipe:
+                from:
+                  id: "column-ready-scroll"
+                direction: UP
+                duration: 700
 - extendedWaitUntil:
     visible: "Too many wrong codes.*"
     timeout: 15000

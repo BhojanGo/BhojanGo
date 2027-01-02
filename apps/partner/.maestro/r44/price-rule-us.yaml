@@ -15,8 +15,8 @@ appId: com.bhojango.partner
     id: "dish-name"
 - inputText: "R44 Price check"
 - pressKey: Enter
-# R86: the editor grew (description, calories, diet): the price can sit under the keyboard
-- hideKeyboard
+# R86: the editor grew (description, calories, diet): scroll to the price. R87: no hideKeyboard here: Enter closed the
+# keyboard already, so it pressed Back and asked "Discard your changes?"
 - runFlow:
     file: ../common/scroll-to-id.yaml
     env:
