@@ -82,6 +82,20 @@ appId: com.bhojango.partner
     env:
       TEXT: "When it's served Set hours"
 - tapOn: "When it's served Set hours"
+- runFlow:  # only the top of "Set hours" was in view (the tap fell outside it): bring it up and tap again
+    when:
+      notVisible:
+        id: "dish-from"
+    commands:
+      - swipe:
+          start: "75%,60%"
+          end: "75%,40%"
+          duration: 1200
+      - tapOn: "When it's served Set hours"
+      - runFlow:
+          file: ../common/scroll-to-id.yaml
+          env:
+            ID: "dish-from"
 - tapOn:
     id: "dish-from"
 - eraseText: 5

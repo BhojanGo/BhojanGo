@@ -75,13 +75,12 @@ appId: com.bhojango.partner
           while:
             notVisible:
               id: "pickup-code-input"
-          times: 8
+          times: 12
           commands:
-            - swipe:
-                from:
-                  id: "column-ready-scroll"
-                direction: UP
-                duration: 700
+            - swipe:  # short, slow steps: a whole-column swipe flung past the code box (the column is ~2 cards' height)
+                start: "84%,82%"
+                end: "84%,70%"
+                duration: 1200
 - extendedWaitUntil:
     visible:
       id: "pickup-code-input"
@@ -109,13 +108,12 @@ appId: com.bhojango.partner
       - repeat:
           while:
             notVisible: "Too many wrong codes.*"
-          times: 8
+          times: 12
           commands:
-            - swipe:
-                from:
-                  id: "column-ready-scroll"
-                direction: UP
-                duration: 700
+            - swipe:  # short, slow steps: a whole-column swipe flung past the code box (the column is ~2 cards' height)
+                start: "84%,82%"
+                end: "84%,70%"
+                duration: 1200
 - extendedWaitUntil:
     visible: "Too many wrong codes.*"
     timeout: 15000
