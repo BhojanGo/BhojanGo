@@ -449,7 +449,7 @@ BOI_KITCHENS = [
     kitchen("ridgeline-pizza-kitchen-west-boise", "Ridgeline Pizza Kitchen", "West Boise",
             "1450 N Milwaukee St", "83704", 43.6110, -116.2780, ["Pizza", "Italian"],
             "New York-style pies by the slice-load, with a West Boise crowd.",
-            (25, 40), "2.99", "15.00", ["pizza"], daily("11:00", "22:00"), {
+            (25, 40), "2.99", "15.00", ["pizza"], daily("11:00", "01:00"), {
                 "Pizza": [
                     ("Pepperoni Pizza", "17.50", False, "Cup-and-char pepperoni, whole-milk mozzarella.", [PIZZA_SIZE_US, CRUST]),
                     ("Sausage & Peppers Pizza", "18.50", False, "Fennel sausage, roasted peppers, onions.", [PIZZA_SIZE_US, CRUST]),
@@ -469,7 +469,7 @@ BOI_KITCHENS = [
     kitchen("sawtooth-smash-burgers-downtown", "Sawtooth Smash Burgers", "Downtown",
             "812 W Bannock St", "83702", 43.6175, -116.2005, ["Burgers", "American"],
             "Smashed burgers, crinkle fries and huckleberry shakes.",
-            (20, 30), "2.49", "12.00", ["late-night"], daily("11:00", "23:00"), {
+            (20, 30), "2.49", "12.00", ["late-night"], daily("11:00", "01:00"), {
                 "Burgers": [
                     ("Bacon Cheeseburger", "14.50", False, "Two smashed patties, bacon, American cheese, pickles, Sawtooth sauce.", [
                         g("Patties", [("Double", 0), ("Triple", 3.5)], True),
@@ -829,7 +829,7 @@ BOI_KITCHENS = [
 # pickup only" and "too far" both show. Everything else comes from the opening hours above.
 STATES = {"green-bowl-co-hitec-city": "busy", "noor-mahal-haleem-house-old-city": "busy",  # busy 10:00-01:00
           "lahori-tandoor-house-begumpet": "paused", "mithaas-sweets-kukatpally": "soon",
-          "morning-ridge-bakery-north-end": "busy", "sawtooth-smash-burgers-downtown": "busy",  # busy 06:30-23:00
+          "morning-ridge-bakery-north-end": "busy", "sawtooth-smash-burgers-downtown": "busy",  # busy 06:30-01:00
           "greenhouse-salads-boise-state": "paused", "himalayan-curry-house-east-end": "soon"}
 PICKUP = frozenset({"smash-street-burgers-madhapur", "chaat-chowk-jubilee-hills", "udupi-tiffin-corner-madhapur",
                     "ridgeline-pizza-kitchen-west-boise", "smokestack-bbq-southeast-boise", "taqueria-rio-azul-boise-bench"})

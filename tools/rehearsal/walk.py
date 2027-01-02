@@ -195,8 +195,10 @@ def customer(pw) -> None:  # type: ignore[no-untyped-def]
            "boi": [(43.556, -116.161), (43.599, -116.2895), (43.597, -116.200), (43.612, -116.170)]}[CITY]
 
     def state_of(c: dict) -> str | None:
-        if c.get("deliverable") is False:
-            return "too-far-pickup-on" if c.get("pickup_only") else "too-far-pickup-off"
+        if c.get("deliverable") is False and not c.get("pickup_only"):
+            return "too-far-pickup-off"
+        if c.get("deliverable") is False and c.get("open_now"):
+            return "too-far-pickup-on"  # closed, it says when it opens (a closed card)
         if c.get("open_now"):
             return "busy" if c.get("busy") else "open"
         if c.get("opening_soon"):
